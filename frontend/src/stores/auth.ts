@@ -1,4 +1,4 @@
-import { defineStore } from 'pinia';
+import { acceptHMRUpdate, defineStore } from 'pinia';
 
 import { api } from '@/core/api';
 import { AUTH_TENANT_KEY, AUTH_TOKEN_KEY } from '@/core/constants';
@@ -17,17 +17,34 @@ export const useAuthStore = defineStore('auth', {
    actions: {
       async register(payload: RegisterPayload) {
          const { data } = await api.post<{ access_token: string }>('/auth/register', payload);
-         this.setToken(data.access_token);
-         await this.fetchMe();
+         await this.startSession(data.access_token);
       },
       async login(payload: LoginPayload) {
          const { data } = await api.post<{ access_token: string }>('/auth/login', payload);
-         this.setToken(data.access_token);
-         await this.fetchMe();
+         await this.startSession(data.access_token);
+      },
+      // Сессия сохраняется только целиком: токен без загруженного пользователя
+      // оставил бы шапку в состоянии «вошёл» без имени и организации.
+      async startSession(token: string) {
+         this.setToken(token);
+         try {
+            await this.fetchMe();
+         } catch (error) {
+            this.logout();
+            throw error;
+         }
       },
       async fetchMe() {
          const { data } = await api.get<MeResponse>('/auth/me');
-         this.user = data;
+         // Неполный контракт (например, старый backend без organization_name)
+         // не должен ломать шапку: Select падает на undefined-названии.
+         this.user = {
+            ...data,
+            memberships: data.memberships.map((item) => ({
+               ...item,
+               organization_name: item.organization_name ?? 'Организация',
+            })),
+         };
 
          const active = data.memberships.filter((item) => item.is_active);
          const tenantIsValid = active.some((item) => item.tenant_id === this.tenantId);
@@ -55,3 +72,7 @@ export const useAuthStore = defineStore('auth', {
       },
    },
 });
+
+if (import.meta.hot) {
+   import.meta.hot.accept(acceptHMRUpdate(useAuthStore, import.meta.hot));
+}

@@ -12,7 +12,10 @@ const router = useRouter();
 
 onMounted(() => {
    if (authStore.isAuthenticated) {
-      authStore.fetchMe().catch(() => authStore.logout());
+      authStore.fetchMe().catch(() => {
+         authStore.logout();
+         router.push({ name: 'login' });
+      });
    }
 });
 
@@ -34,7 +37,7 @@ function logout() {
             <span>Crystal CRM</span>
          </RouterLink>
          <div class="app__actions">
-            <template v-if="authStore.isAuthenticated">
+            <template v-if="authStore.user">
                <Select
                   v-if="authStore.memberships.length > 0"
                   class="app__org-select"
@@ -45,14 +48,10 @@ function logout() {
                   placeholder="Организация"
                   @update:model-value="onTenantChange"
                />
-               <span class="app__user">{{ authStore.user?.full_name }}</span>
+               <span class="app__user">{{ authStore.user.full_name }}</span>
                <Button label="Выйти" severity="secondary" text @click="logout" />
             </template>
-            <template v-else>
-               <RouterLink class="app__link" :to="{ name: 'login' }">Вход</RouterLink>
-               <RouterLink class="app__link" :to="{ name: 'register' }">Регистрация</RouterLink>
-               <span class="app__version">Foundation · {{ appStore.version }}</span>
-            </template>
+            <span v-else class="app__version">Foundation · {{ appStore.version }}</span>
          </div>
       </header>
 
