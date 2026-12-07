@@ -1,0 +1,42 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Node
+node_modules/
+*.local
+
+# Build
+dist/
+
+# Env / secrets
+.env
+*.env
+!.env.example
+
+# Local tooling: в git — только скрипты запуска (pg_start.bat, redis_start.bat, *.vbs).
+# Данные БД, портативный Redis и любые файлы с паролями остаются игнорируемыми.
+tools/pgdata/
+tools/redis/
+tools/redis.zip
+tools/password.md
+tools/pg_password.txt
+tools/demo_accounts.md
+*.log
+
+# IDE
+.idea/
+.vscode/
+
+# Graphify (локальный граф кода) и локальные настройки Qwen Code
+graphify-out/
+.qwen/
+
+# Артефакты Playwright MCP (снапшоты страниц, логи консоли)
+.playwright-mcp/

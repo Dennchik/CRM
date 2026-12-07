@@ -1,0 +1,111 @@
+@use './core/variables' as *;
+@use './core/mixins' as *;
+@use './core/fonts';
+
+:root {
+   font-family: Inter, Arial, sans-serif;
+   color: $color-text;
+   background: $color-background;
+   font-synthesis: none;
+   text-rendering: optimizeLegibility;
+   -webkit-font-smoothing: antialiased;
+   -moz-osx-font-smoothing: grayscale;
+}
+
+* {
+   box-sizing: border-box;
+}
+
+body {
+   min-width: 320px;
+   min-height: 100vh;
+   margin: 0;
+}
+
+button,
+a {
+   font: inherit;
+}
+
+a {
+   color: inherit;
+   text-decoration: none;
+}
+
+#app {
+   min-height: 100vh;
+}
+
+.app {
+   min-height: 100vh;
+
+   &__header {
+      display: flex;
+      min-height: 76px;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 5vw;
+      border-bottom: 1px solid $color-border;
+      background: $color-surface;
+   }
+
+   &__brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 18px;
+      font-weight: 700;
+   }
+
+   &__brand-mark {
+      display: grid;
+      width: 36px;
+      height: 36px;
+      place-items: center;
+      border-radius: 11px;
+      color: #fff;
+      background: $color-primary;
+   }
+
+   &__version {
+      color: $color-muted;
+      font-size: 13px;
+   }
+
+   &__main {
+      min-height: calc(100vh - 76px);
+   }
+}
+
+.dashboard {
+   display: grid;
+   min-height: calc(100vh - 76px);
+   place-items: center;
+   padding: 48px 24px;
+
+   &__content {
+      width: min(100%, 620px);
+   }
+
+   &__eyebrow {
+      color: $color-primary;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+   }
+
+   &__title {
+      margin: 14px 0;
+      font-size: clamp(36px, 6vw, 64px);
+      letter-spacing: -0.05em;
+   }
+
+   &__description {
+      max-width: 540px;
+      margin: 0 0 28px;
+      color: $color-muted;
+      font-size: 17px;
+      line-height: 1.7;
+   }
+}
