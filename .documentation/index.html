@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="CRM — самостоятельная платформа для управления клиентами, процессами и взаимодействием команды."
+    />
+    <meta name="theme-color" content="#111827" />
+    <title>Crystal — CRM-платформа</title>
+    <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="assets/css/style.css" />
+    <script type="module" src="assets/js/main.js"></script>
+  </head>
+  <body>
+    <div class="layout">
+      <aside class="sidebar" id="sidebar">
+        <a class="brand" href="index.html">
+          <img class="brand-icon" src="assets/logo.svg" alt="" />
+          <span><b>Crystal CRM</b><small>CRM-платформа</small></span>
+        </a>
+        <div class="caption">ДОКУМЕНТАЦИЯ</div>
+        <nav aria-label="Основная навигация">
+          <a class="nav-link" href="architecture.html">Архитектура платформы</a>
+          <a class="nav-link" href="strategy.html">Стратегия продукта</a>
+        </nav>
+        <div class="sidebar-footer"><i></i> Проектирование · v0.1</div>
+      </aside>
+
+      <main class="main">
+        <header class="topbar offset-header">
+          <button
+            class="menu-toggle"
+            id="menuToggle"
+            aria-label="Открыть меню"
+            aria-expanded="false"
+          >
+            ☰
+          </button>
+          <div class="crumb">CRM <span>/</span> Главная</div>
+          <div class="top-label">CRYSTAL · CRM-платформа</div>
+        </header>
+
+        <article class="article home-article">
+          <section class="home-hero">
+            <div class="home-hero__column">
+              <h1 class="eyebrow">CRYSTAL · CRM · ПЛАТФОРМА</h1>
+              <div>
+                CRM — единое пространство для работы с клиентами и
+                бизнес-процессами
+              </div>
+              <p class="lead">
+                Создаём гибкую и производительную платформу, в которой данные,
+                процессы, коммуникации и инструменты команды работают как единая
+                система.
+              </p>
+            </div>
+            <div class="hero-actions">
+              <a class="primary-link" href="architecture.html"
+                >Архитектура платформы <span>→</span></a
+              >
+              <a class="secondary-link" href="strategy.html"
+                >Стратегия продукта</a
+              >
+              <a class="secondary-link" href="#overview">О проекте</a>
+            </div>
+            <div class="hero-visual" aria-hidden="true">
+              <div class="visual-orbit orbit-one"></div>
+              <div class="visual-orbit orbit-two"></div>
+              <div class="visual-core">CRM</div>
+              <span class="visual-node node-one">Клиенты</span>
+              <span class="visual-node node-two">Процессы</span>
+              <span class="visual-node node-three">Данные</span>
+            </div>
+          </section>
+
+          <section id="overview">
+            <div class="section-heading">
+              <div class="eyebrow">КРАТКО О ПРОЕКТЕ</div>
+              <h2>Что мы создаём</h2>
+              <p>
+                CRM разрабатывается с нуля как самостоятельный продукт. В основе
+                — понятная архитектура, единая модель данных и возможность
+                адаптировать систему под разные сценарии бизнеса.
+              </p>
+            </div>
+            <div class="home-grid home-grid-three">
+              <div class="home-card">
+                <span class="card-icon">◇</span>
+                <h3>Единая система</h3>
+                <p>
+                  Клиенты, компании, сделки, задачи, документы и коммуникации
+                  связаны в общем рабочем пространстве.
+                </p>
+              </div>
+              <div class="home-card">
+                <span class="card-icon">⌘</span>
+                <h3>Гибкая настройка</h3>
+                <p>
+                  Сущности, поля, представления и процессы можно адаптировать
+                  под потребности организации.
+                </p>
+              </div>
+              <div class="home-card">
+                <span class="card-icon">↗</span>
+                <h3>Расширяемая платформа</h3>
+                <p>
+                  API, события и интеграции позволяют развивать систему без
+                  привязки к закрытым форматам.
+                </p>
+              </div>
+            </div>
+          </section>
+
+          <section>
+            <div class="section-heading">
+              <div class="eyebrow">ФУНКЦИОНАЛЬНЫЕ НАПРАВЛЕНИЯ</div>
+              <h2>Основные возможности платформы</h2>
+              <p>
+                Функциональность будет развиваться поэтапно. Ниже — целевые
+                направления продукта, а не перечень уже реализованных функций.
+              </p>
+            </div>
+            <div class="home-grid home-grid-two">
+              <div class="feature-card">
+                <span>01</span>
+                <div>
+                  <h3>Клиенты и продажи</h3>
+                  <p>
+                    Контакты, компании, лиды, сделки, воронки и история
+                    взаимодействия.
+                  </p>
+                </div>
+              </div>
+              <div class="feature-card">
+                <span>02</span>
+                <div>
+                  <h3>Задачи и совместная работа</h3>
+                  <p>
+                    Задачи, проекты, сроки, ответственные и командные
+                    коммуникации.
+                  </p>
+                </div>
+              </div>
+              <div class="feature-card">
+                <span>03</span>
+                <div>
+                  <h3>Автоматизация процессов</h3>
+                  <p>
+                    События, правила, сценарии, триггеры и контроль исполнения.
+                  </p>
+                </div>
+              </div>
+              <div class="feature-card">
+                <span>04</span>
+                <div>
+                  <h3>Аналитика и отчёты</h3>
+                  <p>
+                    Показатели, отчётность, фильтры и настраиваемые
+                    представления данных.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section>
+            <div class="section-heading">
+              <div class="eyebrow">ТЕХНОЛОГИЧЕСКАЯ ОСНОВА</div>
+              <h2>Современный технологический стек</h2>
+              <p>
+                Backend и frontend развиваются как отдельные части одного
+                приложения и взаимодействуют через API.
+              </p>
+            </div>
+            <div class="stack-grid">
+              <div class="stack-card">
+                <div class="stack-label">BACKEND</div>
+                <h3>Python · FastAPI</h3>
+                <p>PostgreSQL · SQLAlchemy · Alembic · Redis · Celery</p>
+              </div>
+              <div class="stack-card">
+                <div class="stack-label">FRONTEND</div>
+                <h3>Vue 3 · TypeScript</h3>
+                <p>Pinia · Vue Router · PrimeVue · SCSS</p>
+              </div>
+              <div class="stack-card">
+                <div class="stack-label">АРХИТЕКТУРА</div>
+                <h3>Модульный монолит</h3>
+                <p>
+                  Единый backend с функциональными модулями и отдельным
+                  SPA-интерфейсом.
+                </p>
+              </div>
+            </div>
+          </section>
+
+          <section class="home-architecture">
+            <div class="architecture-copy">
+              <div class="eyebrow">ТЕХНИЧЕСКАЯ ДОКУМЕНТАЦИЯ</div>
+              <h2>Архитектура платформы</h2>
+              <p>
+                Принципы, слои приложения, функциональные модули, модель данных,
+                безопасность, API, автоматизация и план развития собраны в одном
+                архитектурном документе.
+              </p>
+              <a class="primary-link" href="architecture.html"
+                >Перейти к архитектуре <span>→</span></a
+              >
+            </div>
+            <div class="architecture-art" aria-hidden="true">
+              <div class="arch-layer">Пользовательский интерфейс</div>
+              <div class="arch-layer">API и прикладная логика</div>
+              <div class="arch-layer">Доменные модули</div>
+              <div class="arch-layer">Данные и инфраструктура</div>
+            </div>
+          </section>
+
+          <section class="status-section">
+            <div class="section-heading">
+              <div class="eyebrow">ТЕКУЩИЙ ЭТАП</div>
+              <h2>Этап 0. Технический фундамент</h2>
+              <p>
+                Верхнеуровневая архитектура, физическая стратегия tenant isolation
+                и модель пользовательских полей утверждены. Начинается создание
+                технического фундамента: backend-окружение, конфигурация, база
+                данных, миграции, API, логирование и тестовая инфраструктура.
+              </p>
+            </div>
+            <div class="status-line">
+              <span class="status-dot"></span><b>Этап:</b> 0 — технический
+              фундамент
+              <span class="status-version">Версия концепции 0.1</span>
+            </div>
+          </section>
+
+          <footer class="footer">
+            <div>
+              <b>CRM · Документация проекта</b
+              ><span
+                >Документация актуализируется по мере развития проекта.</span
+              >
+            </div>
+            <span>Главная страница</span>
+          </footer>
+        </article>
+      </main>
+    </div>
+  </body>
+</html>
