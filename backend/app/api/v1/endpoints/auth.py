@@ -9,7 +9,6 @@ from app.core.security import create_access_token
 from app.modules.identity_access.models import User
 from app.modules.identity_access.schemas import (
     LoginRequest,
-    MembershipResponse,
     MeResponse,
     RegisterRequest,
     TokenResponse,
@@ -56,5 +55,5 @@ async def me(
         id=user.id,
         email=user.email,
         full_name=user.full_name,
-        memberships=[MembershipResponse.model_validate(item) for item in memberships],
+        memberships=memberships,
     )

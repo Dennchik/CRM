@@ -27,6 +27,7 @@ class MembershipResponse(BaseModel):
     tenant_id: UUID
     role_code: str
     is_active: bool
+    organization_name: str
 
 
 class MeResponse(BaseModel):

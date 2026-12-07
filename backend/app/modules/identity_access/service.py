@@ -12,7 +12,7 @@ from app.modules.identity_access.errors import (
     OrganizationSlugTakenError,
 )
 from app.modules.identity_access.models import Membership, Organization, User
-from app.modules.identity_access.schemas import RegisterRequest
+from app.modules.identity_access.schemas import MembershipResponse, RegisterRequest
 
 ROLE_OWNER = "owner"
 
@@ -84,8 +84,19 @@ async def get_active_membership(
     return await session.scalar(statement)
 
 
-async def list_memberships(session: AsyncSession, user_id: UUID) -> list[Membership]:
-    result = await session.scalars(
-        select(Membership).where(Membership.user_id == user_id).order_by(Membership.created_at)
+async def list_memberships(session: AsyncSession, user_id: UUID) -> list[MembershipResponse]:
+    rows = await session.execute(
+        select(Membership, Organization.name)
+        .join(Organization, Organization.id == Membership.tenant_id)
+        .where(Membership.user_id == user_id)
+        .order_by(Membership.created_at)
     )
-    return list(result)
+    return [
+        MembershipResponse(
+            tenant_id=membership.tenant_id,
+            role_code=membership.role_code,
+            is_active=membership.is_active,
+            organization_name=organization_name,
+        )
+        for membership, organization_name in rows.all()
+    ]

@@ -72,6 +72,27 @@ a {
       font-size: 13px;
    }
 
+   &__actions {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+   }
+
+   &__org-select {
+      min-width: 220px;
+   }
+
+   &__user {
+      color: $color-muted;
+      font-size: 14px;
+   }
+
+   &__link {
+      color: $color-primary;
+      font-size: 14px;
+      font-weight: 600;
+   }
+
    &__main {
       min-height: calc(100vh - 76px);
    }
@@ -107,5 +128,63 @@ a {
       color: $color-muted;
       font-size: 17px;
       line-height: 1.7;
+   }
+}
+
+.auth {
+   display: grid;
+   min-height: calc(100vh - 76px);
+   place-items: center;
+   padding: 48px 24px;
+
+   &__card {
+      width: min(100%, 440px);
+      padding: 36px;
+      border: 1px solid $color-border;
+      border-radius: 16px;
+      background: $color-surface;
+   }
+
+   &__eyebrow {
+      color: $color-primary;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+   }
+
+   &__title {
+      margin: 10px 0 24px;
+      font-size: 28px;
+      letter-spacing: -0.02em;
+   }
+
+   &__form {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+   }
+
+   &__field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+   }
+
+   &__label {
+      color: $color-muted;
+      font-size: 13px;
+      font-weight: 600;
+   }
+
+   &__footer {
+      margin: 22px 0 0;
+      color: $color-muted;
+      font-size: 14px;
+   }
+
+   &__link {
+      color: $color-primary;
+      font-weight: 600;
    }
 }
