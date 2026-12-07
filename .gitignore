@@ -1,0 +1,37 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Node
+node_modules/
+*.local
+
+# Env / secrets
+.env
+*.env
+!.env.example
+
+# Logs
+*.log
+
+# Локальные файлы с паролями и данными инструментов
+tools/.md
+tools/password.md
+tools/pg_password.txt
+tools/demo_accounts.md
+tools/pgdata/
+tools/redis/
+tools/redis.zip
+
+# IDE
+.idea/
+.vscode/
+
+# Локальные настройки Qwen Code
+.qwen/
