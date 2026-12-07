@@ -3,6 +3,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+from app.api.errors import register_error_handlers
 from app.api.v1.router import api_router
 from app.core.config import get_settings
 from app.core.database import dispose_database
@@ -25,6 +26,7 @@ app = FastAPI(
     lifespan=lifespan,
 )
 app.include_router(api_router, prefix=settings.api_prefix)
+register_error_handlers(app)
 
 
 @app.get("/", include_in_schema=False)

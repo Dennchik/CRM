@@ -1,0 +1,88 @@
+import logging
+
+from fastapi import FastAPI, HTTPException, Request, status
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+
+from app.modules.identity_access.errors import (
+    EmailAlreadyRegisteredError,
+    IdentityError,
+    InactiveUserError,
+    InvalidCredentialsError,
+    OrganizationSlugTakenError,
+    TenantAccessDeniedError,
+)
+
+logger = logging.getLogger(__name__)
+
+_DOMAIN_ERROR_STATUS: dict[type[IdentityError], int] = {
+    EmailAlreadyRegisteredError: status.HTTP_409_CONFLICT,
+    OrganizationSlugTakenError: status.HTTP_409_CONFLICT,
+    InvalidCredentialsError: status.HTTP_401_UNAUTHORIZED,
+    InactiveUserError: status.HTTP_403_FORBIDDEN,
+    TenantAccessDeniedError: status.HTTP_403_FORBIDDEN,
+}
+
+_HTTP_ERROR_CODES: dict[int, str] = {
+    400: "bad_request",
+    401: "unauthorized",
+    403: "forbidden",
+    404: "not_found",
+    405: "method_not_allowed",
+    409: "conflict",
+    429: "rate_limited",
+    503: "service_unavailable",
+}
+
+
+def _error_response(status_code: int, code: str, message: str) -> JSONResponse:
+    return JSONResponse(
+        status_code=status_code,
+        content={"error": {"code": code, "message": message}},
+    )
+
+
+def register_error_handlers(app: FastAPI) -> None:
+    @app.exception_handler(HTTPException)
+    async def http_exception_handler(request: Request, exc: HTTPException) -> JSONResponse:
+        detail = exc.detail
+        if isinstance(detail, dict) and "code" in detail and "message" in detail:
+            return _error_response(exc.status_code, str(detail["code"]), str(detail["message"]))
+        code = _HTTP_ERROR_CODES.get(exc.status_code, "http_error")
+        return _error_response(exc.status_code, code, str(detail))
+
+    @app.exception_handler(RequestValidationError)
+    async def validation_exception_handler(
+        request: Request, exc: RequestValidationError
+    ) -> JSONResponse:
+        details = [
+            {
+                "field": ".".join(str(part) for part in error["loc"][1:]),
+                "message": error["msg"],
+            }
+            for error in exc.errors()
+        ]
+        return JSONResponse(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            content={
+                "error": {
+                    "code": "validation_error",
+                    "message": "Ошибка валидации запроса.",
+                    "details": details,
+                }
+            },
+        )
+
+    @app.exception_handler(IdentityError)
+    async def identity_error_handler(request: Request, exc: IdentityError) -> JSONResponse:
+        status_code = _DOMAIN_ERROR_STATUS.get(type(exc), status.HTTP_400_BAD_REQUEST)
+        return _error_response(status_code, exc.code, exc.message)
+
+    @app.exception_handler(Exception)
+    async def unhandled_error_handler(request: Request, exc: Exception) -> JSONResponse:
+        logger.exception("Необработанная ошибка сервера.")
+        return _error_response(
+            status.HTTP_500_INTERNAL_SERVER_ERROR,
+            "internal_error",
+            "Внутренняя ошибка сервера.",
+        )

@@ -1,0 +1,30 @@
+class IdentityError(Exception):
+    """Базовая доменная ошибка модуля Identity & Access."""
+
+    code: str = "identity_error"
+    message: str = "Ошибка операции с учётной записью."
+
+
+class EmailAlreadyRegisteredError(IdentityError):
+    code = "email_already_registered"
+    message = "Пользователь с таким email уже зарегистрирован."
+
+
+class OrganizationSlugTakenError(IdentityError):
+    code = "organization_slug_taken"
+    message = "Организация с таким slug уже существует."
+
+
+class InvalidCredentialsError(IdentityError):
+    code = "invalid_credentials"
+    message = "Неверный email или пароль."
+
+
+class InactiveUserError(IdentityError):
+    code = "user_inactive"
+    message = "Учётная запись пользователя отключена."
+
+
+class TenantAccessDeniedError(IdentityError):
+    code = "tenant_access_denied"
+    message = "Нет доступа к указанной организации."

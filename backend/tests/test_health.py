@@ -22,7 +22,7 @@ def test_readiness_requires_database_configuration(monkeypatch) -> None:
     response = client.get("/api/v1/health/ready")
 
     assert response.status_code == 503
-    assert response.json()["detail"]["code"] == "database_not_configured"
+    assert response.json()["error"]["code"] == "database_not_configured"
 
 
 def test_openapi_document_is_available() -> None:

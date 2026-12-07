@@ -18,6 +18,8 @@ class Settings(BaseSettings):
     debug: bool = False
     api_prefix: str = "/api/v1"
     database_url: str | None = None
+    secret_key: str | None = None
+    access_token_expire_minutes: int = 60
     log_level: str = "INFO"
     sql_echo: bool = False
 
