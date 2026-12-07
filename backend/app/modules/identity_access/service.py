@@ -5,6 +5,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.security import hash_password, verify_password
+from app.modules.audit import service as audit_service
 from app.modules.identity_access.errors import (
     EmailAlreadyRegisteredError,
     InactiveUserError,
@@ -12,9 +13,8 @@ from app.modules.identity_access.errors import (
     OrganizationSlugTakenError,
 )
 from app.modules.identity_access.models import Membership, Organization, User
+from app.modules.identity_access.permissions import ROLE_OWNER
 from app.modules.identity_access.schemas import MembershipResponse, RegisterRequest
-
-ROLE_OWNER = "owner"
 
 # Проверка пароля против фиктивного хеша выравнивает время ответа
 # при отсутствии пользователя и защищает от перебора email.
@@ -42,6 +42,13 @@ async def register_organization(session: AsyncSession, data: RegisterRequest) ->
     await session.flush()
 
     session.add(Membership(tenant_id=organization.id, user_id=user.id, role_code=ROLE_OWNER))
+    await audit_service.record(
+        session,
+        "organization.registered",
+        actor_id=user.id,
+        tenant_id=organization.id,
+        details={"slug": organization.slug},
+    )
     try:
         await session.commit()
     except IntegrityError as exc:
@@ -60,11 +67,26 @@ async def authenticate(session: AsyncSession, email: str, password: str) -> User
     user = await session.scalar(select(User).where(User.email == email))
     if user is None:
         verify_password(password, _DUMMY_PASSWORD_HASH)
+        await audit_service.record(
+            session, "auth.login_failure", details={"email": email, "reason": "unknown_email"}
+        )
+        await session.commit()
         raise InvalidCredentialsError()
     if not verify_password(password, user.password_hash):
+        await audit_service.record(
+            session, "auth.login_failure", actor_id=user.id, details={"reason": "wrong_password"}
+        )
+        await session.commit()
         raise InvalidCredentialsError()
     if not user.is_active:
+        await audit_service.record(
+            session, "auth.login_failure", actor_id=user.id, details={"reason": "inactive"}
+        )
+        await session.commit()
         raise InactiveUserError()
+
+    await audit_service.record(session, "auth.login_success", actor_id=user.id)
+    await session.commit()
     return user
 
 

@@ -6,6 +6,12 @@ export const api = axios.create({
    baseURL: '/api/v1',
 });
 
+let unauthorizedHandler: (() => void) | null = null;
+
+export function setUnauthorizedHandler(handler: () => void) {
+   unauthorizedHandler = handler;
+}
+
 api.interceptors.request.use((config) => {
    const token = localStorage.getItem(AUTH_TOKEN_KEY);
    if (token) {
@@ -19,6 +25,18 @@ api.interceptors.request.use((config) => {
 
    return config;
 });
+
+api.interceptors.response.use(
+   (response) => response,
+   (error) => {
+      const url: string = error.config?.url ?? '';
+      const isAuthEndpoint = url.startsWith('/auth/login') || url.startsWith('/auth/register');
+      if (axios.isAxiosError(error) && error.response?.status === 401 && !isAuthEndpoint) {
+         unauthorizedHandler?.();
+      }
+      return Promise.reject(error);
+   },
+);
 
 export function extractApiError(error: unknown): string {
    if (axios.isAxiosError(error)) {

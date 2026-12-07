@@ -32,8 +32,16 @@ uvicorn app.main:app --reload
 - `POST /api/v1/auth/login` — вход по email и паролю, возвращает JWT.
 - `GET /api/v1/auth/me` — текущий пользователь и его членство (заголовок `Authorization: Bearer <token>`).
 - `GET /api/v1/organizations/current` — организация подтверждённого контекста (дополнительно заголовок `X-Tenant-ID`; членство проверяется сервером).
+- `GET /api/v1/audit/logs` — журнал аудита текущей организации (пагинация `limit`/`offset`); требуется право `audit.view`.
+
+Роли и права (RBAC-минимум): `owner`, `admin`, `member` задаются в членстве; наборы прав описаны в `app/modules/identity_access/permissions.py`. Проверка прав централизована зависимостью `require_permission` поверх подтверждённого tenant-контекста; неизвестная роль не имеет прав.
 
 Ошибки возвращаются в едином формате `{"error": {"code", "message"}}`.
+
+Аудит и ограничение частоты:
+
+- Значимые действия фиксируются в `audit_log` в той же транзакции, что и операция: `organization.registered`, `auth.login_success`, `auth.login_failure`.
+- `POST /api/v1/auth/login` — не более 10 попыток за 5 минут с одного IP; `POST /api/v1/auth/register` — не более 5 за 5 минут. При превышении — 429 `rate_limited`. Лимитер хранит скользящие окна в памяти процесса (монолит с одним экземпляром); при горизонтальном масштабировании переносится в Redis.
 
 ## Миграции и проверки
 

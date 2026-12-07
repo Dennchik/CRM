@@ -7,11 +7,14 @@ import 'primeicons/primeicons.css';
 
 import App from './App.vue';
 import router from './router';
+import { setUnauthorizedHandler } from '@/core/api';
+import { useAuthStore } from '@/stores/auth';
 import './scss/app.scss';
 
 const app = createApp(App);
+const pinia = createPinia();
 
-app.use(createPinia());
+app.use(pinia);
 app.use(router);
 app.use(PrimeVue, {
    theme: {
@@ -20,4 +23,11 @@ app.use(PrimeVue, {
 });
 
 app.component('Button', Button);
+
+const authStore = useAuthStore(pinia);
+setUnauthorizedHandler(() => {
+   authStore.logout();
+   router.push({ name: 'login' });
+});
+
 app.mount('#app');

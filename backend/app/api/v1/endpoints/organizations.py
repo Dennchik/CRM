@@ -3,10 +3,11 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.v1.deps import get_verified_tenant_context
+from app.api.v1.deps import require_permission
 from app.core.database import get_db_session
 from app.core.tenant import TenantContext
 from app.modules.identity_access.models import Organization
+from app.modules.identity_access.permissions import PERMISSION_ORGANIZATION_VIEW
 from app.modules.identity_access.schemas import OrganizationResponse
 
 router = APIRouter(prefix="/organizations", tags=["Organizations"])
@@ -18,7 +19,7 @@ router = APIRouter(prefix="/organizations", tags=["Organizations"])
     summary="Организация текущего подтверждённого контекста",
 )
 async def current_organization(
-    context: Annotated[TenantContext, Depends(get_verified_tenant_context)],
+    context: Annotated[TenantContext, Depends(require_permission(PERMISSION_ORGANIZATION_VIEW))],
     session: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> OrganizationResponse:
     organization = await session.get(Organization, context.tenant_id)

@@ -36,6 +36,7 @@ function logout() {
          <div class="app__actions">
             <template v-if="authStore.isAuthenticated">
                <Select
+                  v-if="authStore.memberships.length > 0"
                   class="app__org-select"
                   :model-value="authStore.tenantId"
                   :options="authStore.memberships"

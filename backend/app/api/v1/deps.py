@@ -1,3 +1,4 @@
+from collections.abc import Callable
 from typing import Annotated
 from uuid import UUID
 
@@ -11,6 +12,7 @@ from app.core.security import decode_access_token
 from app.core.tenant import TenantContext
 from app.modules.identity_access.errors import InactiveUserError, TenantAccessDeniedError
 from app.modules.identity_access.models import User
+from app.modules.identity_access.permissions import has_permission
 from app.modules.identity_access.service import get_active_membership
 
 bearer_scheme = HTTPBearer(auto_error=False)
@@ -72,3 +74,20 @@ async def get_verified_tenant_context(
     )
     request.state.tenant_context = context
     return context
+
+
+def require_permission(permission: str) -> Callable[[TenantContext], TenantContext]:
+    def dependency(
+        context: Annotated[TenantContext, Depends(get_verified_tenant_context)],
+    ) -> TenantContext:
+        if not has_permission(context.role_code, permission):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail={
+                    "code": "permission_denied",
+                    "message": "Недостаточно прав для выполнения операции.",
+                },
+            )
+        return context
+
+    return dependency

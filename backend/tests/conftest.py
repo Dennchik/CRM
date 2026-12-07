@@ -36,6 +36,7 @@ from app.core.config import get_settings  # noqa: E402
 get_settings.cache_clear()
 
 from app.core.database import dispose_database, get_engine  # noqa: E402
+from app.core.rate_limit import reset_rate_limits  # noqa: E402
 from app.main import app  # noqa: E402
 
 
@@ -54,9 +55,13 @@ def _apply_migrations() -> None:
 
 @pytest.fixture
 async def client() -> AsyncIterator[AsyncClient]:
+    reset_rate_limits()
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
         yield ac
 
     async with get_engine().begin() as connection:
-        await connection.execute(text("TRUNCATE organizations, users, memberships CASCADE"))
+        await connection.execute(
+            text("TRUNCATE organizations, users, memberships, audit_log CASCADE")
+        )
     await dispose_database()
+    reset_rate_limits()
