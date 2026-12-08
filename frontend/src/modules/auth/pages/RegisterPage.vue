@@ -6,6 +6,7 @@ import Password from 'primevue/password';
 import Message from 'primevue/message';
 
 import { extractApiError } from '@/core/api';
+import AuthLayout from '@/modules/auth/components/AuthLayout.vue';
 import { useAuthStore } from '@/stores/auth';
 
 const authStore = useAuthStore();
@@ -59,44 +60,40 @@ async function submit() {
 </script>
 
 <template>
-   <section class="auth">
-      <div class="auth__card">
-         <span class="auth__eyebrow">Crystal CRM</span>
-         <h1 class="auth__title">Регистрация организации</h1>
-         <form class="auth__form" @submit.prevent="submit">
-            <Message v-if="error" severity="error" :closable="false">{{ error }}</Message>
-            <label class="auth__field">
-               <span class="auth__label">Название организации</span>
-               <InputText v-model="organizationName" autocomplete="organization" fluid />
-            </label>
-            <label class="auth__field">
-               <span class="auth__label">Slug организации</span>
-               <InputText v-model="organizationSlug" placeholder="naprimer: acme" fluid />
-            </label>
-            <label class="auth__field">
-               <span class="auth__label">Ваше имя</span>
-               <InputText v-model="fullName" autocomplete="name" fluid />
-            </label>
-            <label class="auth__field">
-               <span class="auth__label">Email</span>
-               <InputText v-model="email" type="email" autocomplete="email" fluid />
-            </label>
-            <label class="auth__field">
-               <span class="auth__label">Пароль</span>
-               <Password
-                  v-model="password"
-                  :feedback="false"
-                  toggle-mask
-                  autocomplete="new-password"
-                  fluid
-               />
-            </label>
-            <Button type="submit" label="Создать организацию" :loading="loading" />
-         </form>
-         <p class="auth__footer">
-            Уже есть аккаунт?
-            <RouterLink class="auth__link" :to="{ name: 'login' }">Войти</RouterLink>
-         </p>
-      </div>
-   </section>
+   <AuthLayout title="Регистрация организации">
+      <form class="auth__form" @submit.prevent="submit">
+         <Message v-if="error" severity="error" :closable="false">{{ error }}</Message>
+         <label class="auth__field">
+            <span class="auth__label">Название организации</span>
+            <InputText v-model="organizationName" autocomplete="organization" fluid />
+         </label>
+         <label class="auth__field">
+            <span class="auth__label">Slug организации</span>
+            <InputText v-model="organizationSlug" placeholder="naprimer: acme" fluid />
+         </label>
+         <label class="auth__field">
+            <span class="auth__label">Ваше имя</span>
+            <InputText v-model="fullName" autocomplete="name" fluid />
+         </label>
+         <label class="auth__field">
+            <span class="auth__label">Email</span>
+            <InputText v-model="email" type="email" autocomplete="email" fluid />
+         </label>
+         <label class="auth__field">
+            <span class="auth__label">Пароль</span>
+            <Password
+               v-model="password"
+               :feedback="false"
+               toggle-mask
+               autocomplete="new-password"
+               fluid
+            />
+         </label>
+         <Button type="submit" class="auth__submit" label="Создать организацию" :loading="loading" />
+      </form>
+      <p class="auth__footer">
+         Уже есть аккаунт?
+         <RouterLink class="auth__link" :to="{ name: 'login' }">Войти</RouterLink>
+      </p>
+   </AuthLayout>
 </template>

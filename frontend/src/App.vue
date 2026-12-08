@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { onMounted } from 'vue';
-import { useRouter } from 'vue-router';
+import { computed, onMounted } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import Select from 'primevue/select';
 
 import { useAppStore } from '@/stores/app';
@@ -9,6 +9,8 @@ import { useAuthStore } from '@/stores/auth';
 const appStore = useAppStore();
 const authStore = useAuthStore();
 const router = useRouter();
+const route = useRoute();
+const isAuthPage = computed(() => route.name === 'login' || route.name === 'register');
 
 onMounted(() => {
    if (authStore.isAuthenticated) {
@@ -31,7 +33,7 @@ function logout() {
 
 <template>
    <div class="app">
-      <header class="app__header">
+      <header v-if="!isAuthPage" class="app__header">
          <RouterLink class="app__brand" :to="{ name: 'dashboard' }" aria-label="Crystal CRM — главная">
             <span class="app__brand-mark">C</span>
             <span>Crystal CRM</span>
@@ -55,7 +57,7 @@ function logout() {
          </div>
       </header>
 
-      <main class="app__main">
+      <main class="app__main" :class="{ 'app__main--full': isAuthPage }">
          <RouterView />
       </main>
    </div>

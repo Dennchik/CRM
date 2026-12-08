@@ -89,6 +89,10 @@ a {
 
    &__main {
       min-height: calc(100vh - 76px);
+
+      &--full {
+         min-height: 100vh;
+      }
    }
 }
 
@@ -127,29 +131,44 @@ a {
 
 .auth {
    display: grid;
-   min-height: calc(100vh - 76px);
-   place-items: center;
-   padding: 48px 24px;
+   grid-template-columns: minmax(0, 1fr) minmax(320px, 34%);
+   min-height: 100vh;
 
-   &__card {
-      width: min(100%, 440px);
-      padding: 36px;
-      border: 1px solid $color-border;
-      border-radius: 16px;
-      background: $color-surface;
+   &__panel {
+      display: grid;
+      place-items: center;
+      padding: 48px 24px;
+      background: linear-gradient(160deg, $color-auth-panel 0%, $color-auth-panel-dark 100%);
    }
 
-   &__eyebrow {
-      color: $color-primary;
-      font-size: 12px;
+   &__content {
+      width: min(100%, 420px);
+   }
+
+   &__brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 44px;
+      color: $color-surface;
+      font-size: 18px;
       font-weight: 700;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
+   }
+
+   &__brand-mark {
+      display: grid;
+      width: 36px;
+      height: 36px;
+      place-items: center;
+      border-radius: 11px;
+      color: $color-auth-panel-dark;
+      background: $color-auth-accent;
    }
 
    &__title {
-      margin: 10px 0 24px;
-      font-size: 28px;
+      margin: 0 0 28px;
+      color: $color-surface;
+      font-size: 32px;
       letter-spacing: -0.02em;
    }
 
@@ -157,6 +176,28 @@ a {
       display: flex;
       flex-direction: column;
       gap: 18px;
+
+      .p-inputtext,
+      .p-password-input {
+         width: 100%;
+         border: none;
+         border-radius: 10px;
+         background: $color-auth-input;
+         color: $color-text;
+      }
+
+      .p-inputtext:enabled:focus,
+      .p-password-input:enabled:focus {
+         box-shadow: 0 0 0 3px rgb(52 211 153 / 35%);
+      }
+
+      .p-password {
+         width: 100%;
+      }
+
+      .p-password svg {
+         color: $color-auth-panel;
+      }
    }
 
    &__field {
@@ -166,19 +207,70 @@ a {
    }
 
    &__label {
-      color: $color-muted;
+      color: rgb(255 255 255 / 72%);
       font-size: 13px;
       font-weight: 600;
    }
 
+   &__submit.p-button {
+      width: 100%;
+      justify-content: center;
+      border: none;
+      border-radius: 10px;
+      background: $color-surface;
+      color: $color-auth-panel-dark;
+      font-weight: 600;
+   }
+
+   &__submit.p-button:not(:disabled):hover {
+      background: $color-auth-input;
+      color: $color-auth-panel-dark;
+   }
+
    &__footer {
       margin: 22px 0 0;
-      color: $color-muted;
+      color: rgb(255 255 255 / 64%);
       font-size: 14px;
    }
 
    &__link {
-      color: $color-primary;
+      color: $color-auth-accent;
       font-weight: 600;
+   }
+
+   &__welcome {
+      display: flex;
+      align-items: center;
+      padding: 48px 40px;
+      background: $color-background;
+   }
+
+   &__welcome-eyebrow {
+      color: $color-muted;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+   }
+
+   &__welcome-title {
+      margin: 14px 0;
+      font-size: clamp(32px, 3.4vw, 44px);
+      letter-spacing: -0.03em;
+   }
+
+   &__welcome-text {
+      margin: 0;
+      color: $color-muted;
+      font-size: 16px;
+      line-height: 1.7;
+   }
+
+   @media (max-width: 960px) {
+      grid-template-columns: 1fr;
+
+      &__welcome {
+         padding: 32px 24px;
+      }
    }
 }
