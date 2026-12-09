@@ -65,12 +65,28 @@
          box-shadow: 0 0 0 3px rgb(52 211 153 / 35%);
       }
 
+      // Chrome красит автозаполненные поля правилом UA-уровня с !important,
+      // поэтому фон перекрываем inset-тенью: background-color его не перебивает.
+      .p-inputtext:autofill,
+      .p-inputtext:-webkit-autofill {
+         -webkit-text-fill-color: $color-text;
+         caret-color: $color-text;
+         box-shadow: 0 0 0 1000px $color-auth-input inset;
+      }
+
+      .p-inputtext:enabled:focus:autofill,
+      .p-inputtext:enabled:focus:-webkit-autofill {
+         box-shadow:
+            0 0 0 1000px $color-auth-input inset,
+            0 0 0 3px rgb(52 211 153 / 35%);
+      }
+
       .p-password {
          width: 100%;
       }
 
       .p-password svg {
-         color: $color-auth-panel;
+         color: $color-auth-input;
       }
    }
 
