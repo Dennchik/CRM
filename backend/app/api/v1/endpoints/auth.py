@@ -27,6 +27,10 @@ router = APIRouter(prefix="/auth", tags=["Auth"])
 
 REFRESH_COOKIE = "crystal_refresh"
 REFRESH_COOKIE_PATH = "/api/v1/auth"
+# Несекретная метка наличия сессии: клиент проверяет её перед refresh,
+# чтобы не слать заведомо лишние запросы после выхода и у гостей.
+HINT_COOKIE = "crystal_session_hint"
+HINT_COOKIE_PATH = "/"
 
 
 def _set_refresh_cookie(response: Response, token: str) -> None:
@@ -40,6 +44,15 @@ def _set_refresh_cookie(response: Response, token: str) -> None:
         samesite="strict",
         path=REFRESH_COOKIE_PATH,
     )
+    response.set_cookie(
+        HINT_COOKIE,
+        "1",
+        max_age=settings.refresh_token_expire_days * 86400,
+        httponly=False,
+        secure=settings.cookie_secure,
+        samesite="strict",
+        path=HINT_COOKIE_PATH,
+    )
 
 
 def _clear_refresh_cookie(response: Response) -> None:
@@ -48,6 +61,13 @@ def _clear_refresh_cookie(response: Response) -> None:
         REFRESH_COOKIE,
         path=REFRESH_COOKIE_PATH,
         httponly=True,
+        secure=settings.cookie_secure,
+        samesite="strict",
+    )
+    response.delete_cookie(
+        HINT_COOKIE,
+        path=HINT_COOKIE_PATH,
+        httponly=False,
         secure=settings.cookie_secure,
         samesite="strict",
     )

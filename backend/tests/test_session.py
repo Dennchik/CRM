@@ -119,3 +119,26 @@ async def test_logout_without_cookie_succeeds(client: AsyncClient) -> None:
     response = await client.post("/api/v1/auth/logout", headers=AJAX)
 
     assert response.status_code == 204
+
+
+async def test_session_hint_cookie_set_and_cleared(client: AsyncClient) -> None:
+    response = await client.post("/api/v1/auth/register", json=REGISTER_PAYLOAD)
+
+    hints = [
+        cookie
+        for cookie in response.headers.get_list("set-cookie")
+        if cookie.startswith("crystal_session_hint=")
+    ]
+    assert hints
+    assert "HttpOnly" not in hints[0]
+    assert "Path=/" in hints[0]
+    assert client.cookies.get("crystal_session_hint") == "1"
+
+    logout = await client.post("/api/v1/auth/logout", headers=AJAX)
+    cleared = [
+        cookie
+        for cookie in logout.headers.get_list("set-cookie")
+        if cookie.startswith("crystal_session_hint=")
+    ]
+    assert cleared
+    assert "Max-Age=0" in cleared[0]

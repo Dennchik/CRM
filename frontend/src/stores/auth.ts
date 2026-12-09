@@ -1,6 +1,6 @@
 import { acceptHMRUpdate, defineStore } from 'pinia';
 
-import { api, refreshSession, setAccessToken } from '@/core/api';
+import { api, clearSessionHint, refreshSession, setAccessToken } from '@/core/api';
 import { AUTH_TENANT_KEY } from '@/core/constants';
 import type { LoginPayload, MeResponse, RegisterPayload } from '@/modules/auth/types';
 
@@ -102,6 +102,7 @@ export const useAuthStore = defineStore('auth', {
          this.token = null;
          this.user = null;
          setAccessToken(null);
+         clearSessionHint();
          this.setTenant(null);
       },
    },

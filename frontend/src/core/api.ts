@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-import { AUTH_TENANT_KEY } from '@/core/constants';
+import { AUTH_TENANT_KEY, SESSION_HINT_COOKIE } from '@/core/constants';
 
 export const api = axios.create({
    baseURL: '/api/v1',
@@ -19,7 +19,19 @@ export function setUnauthorizedHandler(handler: () => void) {
    unauthorizedHandler = handler;
 }
 
+export function hasSessionHint(): boolean {
+   return document.cookie.split('; ').some((cookie) => cookie.startsWith(`${SESSION_HINT_COOKIE}=`));
+}
+
+export function clearSessionHint(): void {
+   document.cookie = `${SESSION_HINT_COOKIE}=; Max-Age=0; path=/`;
+}
+
 export function refreshSession(): Promise<string> {
+   // Без метки сессии refresh заведомо лишний (гость или недавний выход).
+   if (!hasSessionHint()) {
+      return Promise.reject(new Error('Сессия отсутствует.'));
+   }
    if (!refreshPromise) {
       refreshPromise = api
          .post<{ access_token: string }>('/auth/refresh')

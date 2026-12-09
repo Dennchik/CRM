@@ -65,19 +65,19 @@ async function submit() {
          <Message v-if="error" severity="error" :closable="false">{{ error }}</Message>
          <label class="auth__field">
             <span class="auth__label">Название организации</span>
-            <InputText v-model="organizationName" autocomplete="organization" fluid />
+            <InputText id="register-organization-name" name="organization-name" v-model="organizationName" autocomplete="organization" fluid />
          </label>
          <label class="auth__field">
             <span class="auth__label">Slug организации</span>
-            <InputText v-model="organizationSlug" placeholder="naprimer: acme" fluid />
+            <InputText id="register-organization-slug" name="organization-slug" v-model="organizationSlug" placeholder="naprimer: acme" fluid />
          </label>
          <label class="auth__field">
             <span class="auth__label">Ваше имя</span>
-            <InputText v-model="fullName" autocomplete="name" fluid />
+            <InputText id="register-full-name" name="full-name" v-model="fullName" autocomplete="name" fluid />
          </label>
          <label class="auth__field">
             <span class="auth__label">Email</span>
-            <InputText v-model="email" type="email" autocomplete="email" fluid />
+            <InputText id="register-email" name="email" v-model="email" type="email" autocomplete="email" fluid />
          </label>
          <label class="auth__field">
             <span class="auth__label">Пароль</span>
@@ -86,6 +86,7 @@ async function submit() {
                :feedback="false"
                toggle-mask
                autocomplete="new-password"
+               :pt="{ pcInputText: { root: { id: 'register-password', name: 'password', autocomplete: 'new-password' } } }"
                fluid
             />
          </label>

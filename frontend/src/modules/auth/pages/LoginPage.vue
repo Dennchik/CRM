@@ -42,7 +42,7 @@ async function submit() {
          <Message v-if="error" severity="error" :closable="false">{{ error }}</Message>
          <label class="auth__field">
             <span class="auth__label">Email</span>
-            <InputText v-model="email" type="email" autocomplete="email" fluid />
+            <InputText id="login-email" name="email" v-model="email" type="email" autocomplete="email" fluid />
          </label>
          <label class="auth__field">
             <span class="auth__label">Пароль</span>
@@ -51,6 +51,7 @@ async function submit() {
                :feedback="false"
                toggle-mask
                autocomplete="current-password"
+               :pt="{ pcInputText: { root: { id: 'login-password', name: 'password', autocomplete: 'current-password' } } }"
                fluid
             />
          </label>

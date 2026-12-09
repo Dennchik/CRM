@@ -8,3 +8,27 @@ $color-auth-panel: #0d4433;
 $color-auth-panel-dark: #062b21;
 $color-auth-accent: #34d399;
 $color-auth-input: #edf6f0;
+//* -------------------------------- Container --------------------------------
+
+$maxWidthContainer: 1920px;
+//* -------------------------------- Fonts -------------------------------------
+
+$font-path: '/fonts';
+
+$font-family-default: 'Manrope', sans-serif;
+$font-family-secondary: 'InterTight', sans-serif;
+
+$font-weight-default: 400;
+$font-color: var(--color-text);
+$font-weight-default: 400;
+$font-color: var(--color-text);
+
+:root {
+   font-family: Manrope, Arial, sans-serif;
+   color: $color-text;
+   background: $color-background;
+   font-synthesis: none;
+   text-rendering: optimizeLegibility;
+   -webkit-font-smoothing: antialiased;
+   -moz-osx-font-smoothing: grayscale;
+}
