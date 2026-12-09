@@ -1,16 +1,27 @@
 <script setup lang="ts">
-import { computed, onMounted } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import Select from 'primevue/select';
 
 import { useAppStore } from '@/stores/app';
 import { useAuthStore } from '@/stores/auth';
+import { ROLE_LABELS } from '@/modules/auth/types';
 
 const appStore = useAppStore();
 const authStore = useAuthStore();
 const router = useRouter();
 const route = useRoute();
 const isAuthPage = computed(() => route.name === 'login' || route.name === 'register');
+const roleLabel = computed(
+   () => ROLE_LABELS[authStore.currentMembership?.role_code ?? ''] ?? 'Участник',
+);
+
+// До завершения первой навигации маршрут ещё не определён: без этого ожидания
+// на страницах приветствия мелькает гостевая шапка.
+const routerReady = ref(false);
+router.isReady().then(() => {
+   routerReady.value = true;
+});
 
 onMounted(() => {
    authStore.restoreSession();
@@ -28,7 +39,7 @@ async function logout() {
 
 <template>
    <div class="app">
-      <header v-if="!isAuthPage" class="app__header">
+      <header v-if="routerReady && !isAuthPage" class="app__header">
          <RouterLink class="app__brand" :to="{ name: 'dashboard' }" aria-label="Crystal CRM — главная">
             <span class="app__brand-mark">C</span>
             <span>Crystal CRM</span>
@@ -45,7 +56,10 @@ async function logout() {
                   placeholder="Организация"
                   @update:model-value="onTenantChange"
                />
-               <span class="app__user">{{ authStore.user.full_name }}</span>
+               <span class="app__user">
+                  {{ authStore.user.full_name }}
+                  <span class="app__role">({{ roleLabel }})</span>
+               </span>
                <Button label="Выйти" severity="secondary" text @click="logout" />
             </template>
             <span v-else class="app__version">Foundation · {{ appStore.version }}</span>

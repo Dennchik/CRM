@@ -16,6 +16,8 @@ export const useAuthStore = defineStore('auth', {
    getters: {
       isAuthenticated: (state) => Boolean(state.token),
       memberships: (state) => state.user?.memberships.filter((item) => item.is_active) ?? [],
+      currentMembership: (state) =>
+         state.user?.memberships.find((item) => item.tenant_id === state.tenantId) ?? null,
    },
    actions: {
       async register(payload: RegisterPayload) {

@@ -1,3 +1,9 @@
+export const ROLE_LABELS: Record<string, string> = {
+   owner: 'Владелец',
+   admin: 'Администратор',
+   member: 'Участник',
+};
+
 export interface Membership {
    tenant_id: string;
    role_code: string;

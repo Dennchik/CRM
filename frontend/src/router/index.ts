@@ -7,9 +7,15 @@ const router = createRouter({
    routes: [
       {
          path: '/',
-         name: 'dashboard',
-         component: () => import('@/modules/dashboard/pages/DashboardPage.vue'),
+         component: () => import('@/modules/workspace/components/WorkspaceLayout.vue'),
          meta: { requiresAuth: true },
+         children: [
+            {
+               path: '',
+               name: 'dashboard',
+               component: () => import('@/modules/dashboard/pages/DashboardPage.vue'),
+            },
+         ],
       },
       {
          path: '/login',
