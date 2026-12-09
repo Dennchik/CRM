@@ -35,3 +35,6 @@ tools/redis.zip
 
 # Локальные настройки Qwen Code
 .qwen/
+
+# Индекс Graphify
+graphify-out/

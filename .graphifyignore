@@ -1,0 +1,16 @@
+node_modules/
+vite/
+.vite/
+vendor/
+dist/
+build/
+coverage/
+.cache/
+tmp/
+logs/
+.venv/
+__pycache__/
+graphify-out/
+tools/pgdata/
+tools/redis/
+.git/
