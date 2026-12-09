@@ -1,26 +1,52 @@
 import axios from 'axios';
 
-import { AUTH_TENANT_KEY, AUTH_TOKEN_KEY } from '@/core/constants';
+import { AUTH_TENANT_KEY } from '@/core/constants';
 
 export const api = axios.create({
    baseURL: '/api/v1',
 });
 
+let accessToken: string | null = null;
 let unauthorizedHandler: (() => void) | null = null;
+let refreshPromise: Promise<string> | null = null;
+const retriedRequests = new WeakSet<object>();
+
+export function setAccessToken(token: string | null) {
+   accessToken = token;
+}
 
 export function setUnauthorizedHandler(handler: () => void) {
    unauthorizedHandler = handler;
 }
 
+export function refreshSession(): Promise<string> {
+   if (!refreshPromise) {
+      refreshPromise = api
+         .post<{ access_token: string }>('/auth/refresh')
+         .then(({ data }) => {
+            setAccessToken(data.access_token);
+            return data.access_token;
+         })
+         .finally(() => {
+            refreshPromise = null;
+         });
+   }
+   return refreshPromise;
+}
+
 api.interceptors.request.use((config) => {
-   const token = localStorage.getItem(AUTH_TOKEN_KEY);
-   if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
+   if (accessToken) {
+      config.headers.Authorization = `Bearer ${accessToken}`;
    }
 
    const tenantId = localStorage.getItem(AUTH_TENANT_KEY);
    if (tenantId) {
       config.headers['X-Tenant-ID'] = tenantId;
+   }
+
+   const url = config.url ?? '';
+   if (url.startsWith('/auth/refresh') || url.startsWith('/auth/logout')) {
+      config.headers['X-Requested-With'] = 'XMLHttpRequest';
    }
 
    return config;
@@ -30,9 +56,29 @@ api.interceptors.response.use(
    (response) => response,
    (error) => {
       const url: string = error.config?.url ?? '';
-      const isAuthEndpoint = url.startsWith('/auth/login') || url.startsWith('/auth/register');
-      if (axios.isAxiosError(error) && error.response?.status === 401 && !isAuthEndpoint) {
-         unauthorizedHandler?.();
+      const isAuthEndpoint =
+         url.startsWith('/auth/login') ||
+         url.startsWith('/auth/register') ||
+         url.startsWith('/auth/refresh');
+      const config = error.config;
+      if (
+         axios.isAxiosError(error) &&
+         error.response?.status === 401 &&
+         !isAuthEndpoint &&
+         config &&
+         !retriedRequests.has(config)
+      ) {
+         retriedRequests.add(config);
+         return refreshSession().then(
+            (token) => {
+               config.headers.Authorization = `Bearer ${token}`;
+               return api.request(config);
+            },
+            () => {
+               unauthorizedHandler?.();
+               return Promise.reject(error);
+            },
+         );
       }
       return Promise.reject(error);
    },

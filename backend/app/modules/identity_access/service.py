@@ -1,18 +1,26 @@
-from uuid import UUID
+from datetime import UTC, datetime, timedelta
+from uuid import UUID, uuid4
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.security import hash_password, verify_password
+from app.core.config import get_settings
+from app.core.security import (
+    generate_refresh_token,
+    hash_password,
+    hash_refresh_token,
+    verify_password,
+)
 from app.modules.audit import service as audit_service
 from app.modules.identity_access.errors import (
     EmailAlreadyRegisteredError,
     InactiveUserError,
     InvalidCredentialsError,
+    InvalidRefreshTokenError,
     OrganizationSlugTakenError,
 )
-from app.modules.identity_access.models import Membership, Organization, User
+from app.modules.identity_access.models import AuthSession, Membership, Organization, User
 from app.modules.identity_access.permissions import ROLE_OWNER
 from app.modules.identity_access.schemas import MembershipResponse, RegisterRequest
 
@@ -21,7 +29,7 @@ from app.modules.identity_access.schemas import MembershipResponse, RegisterRequ
 _DUMMY_PASSWORD_HASH = hash_password("crystal-dummy-password")
 
 
-async def register_organization(session: AsyncSession, data: RegisterRequest) -> User:
+async def register_organization(session: AsyncSession, data: RegisterRequest) -> tuple[User, str]:
     email_taken = await session.scalar(select(User.id).where(User.email == data.email))
     if email_taken is not None:
         raise EmailAlreadyRegisteredError()
@@ -49,6 +57,7 @@ async def register_organization(session: AsyncSession, data: RegisterRequest) ->
         tenant_id=organization.id,
         details={"slug": organization.slug},
     )
+    refresh_token = await create_session(session, user)
     try:
         await session.commit()
     except IntegrityError as exc:
@@ -60,10 +69,10 @@ async def register_organization(session: AsyncSession, data: RegisterRequest) ->
             raise OrganizationSlugTakenError() from exc
         raise
 
-    return user
+    return user, refresh_token
 
 
-async def authenticate(session: AsyncSession, email: str, password: str) -> User:
+async def authenticate(session: AsyncSession, email: str, password: str) -> tuple[User, str]:
     user = await session.scalar(select(User).where(User.email == email))
     if user is None:
         verify_password(password, _DUMMY_PASSWORD_HASH)
@@ -86,8 +95,9 @@ async def authenticate(session: AsyncSession, email: str, password: str) -> User
         raise InactiveUserError()
 
     await audit_service.record(session, "auth.login_success", actor_id=user.id)
+    refresh_token = await create_session(session, user)
     await session.commit()
-    return user
+    return user, refresh_token
 
 
 async def get_active_membership(
@@ -122,3 +132,74 @@ async def list_memberships(session: AsyncSession, user_id: UUID) -> list[Members
         )
         for membership, organization_name in rows.all()
     ]
+
+
+async def create_session(session: AsyncSession, user: User) -> str:
+    token = generate_refresh_token()
+    session.add(
+        AuthSession(
+            user_id=user.id,
+            token_hash=hash_refresh_token(token),
+            family_id=uuid4(),
+            expires_at=datetime.now(UTC) + timedelta(days=get_settings().refresh_token_expire_days),
+        )
+    )
+    return token
+
+
+async def _revoke_family(session: AsyncSession, family_id: UUID) -> None:
+    await session.execute(
+        update(AuthSession)
+        .where(AuthSession.family_id == family_id, AuthSession.revoked_at.is_(None))
+        .values(revoked_at=datetime.now(UTC))
+    )
+
+
+async def rotate_session(session: AsyncSession, refresh_token: str) -> tuple[User, str]:
+    row = await session.scalar(
+        select(AuthSession).where(AuthSession.token_hash == hash_refresh_token(refresh_token))
+    )
+    if row is None:
+        raise InvalidRefreshTokenError()
+    if row.revoked_at is not None:
+        # Повторное использование отозванного токена означает компрометацию:
+        # отзываем всю семью сессий этого входа.
+        await _revoke_family(session, row.family_id)
+        await audit_service.record(
+            session,
+            "auth.session_reuse",
+            actor_id=row.user_id,
+            details={"family_id": str(row.family_id)},
+        )
+        await session.commit()
+        raise InvalidRefreshTokenError()
+    if row.expires_at <= datetime.now(UTC):
+        raise InvalidRefreshTokenError()
+
+    user = await session.get(User, row.user_id)
+    if user is None or not user.is_active:
+        raise InvalidRefreshTokenError()
+
+    row.revoked_at = datetime.now(UTC)
+    new_token = generate_refresh_token()
+    session.add(
+        AuthSession(
+            user_id=row.user_id,
+            token_hash=hash_refresh_token(new_token),
+            family_id=row.family_id,
+            expires_at=datetime.now(UTC) + timedelta(days=get_settings().refresh_token_expire_days),
+        )
+    )
+    await session.commit()
+    return user, new_token
+
+
+async def revoke_session(session: AsyncSession, refresh_token: str) -> None:
+    row = await session.scalar(
+        select(AuthSession).where(AuthSession.token_hash == hash_refresh_token(refresh_token))
+    )
+    if row is None or row.revoked_at is not None:
+        return
+    await _revoke_family(session, row.family_id)
+    await audit_service.record(session, "auth.logout", actor_id=row.user_id)
+    await session.commit()

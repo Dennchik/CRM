@@ -28,3 +28,8 @@ class InactiveUserError(IdentityError):
 class TenantAccessDeniedError(IdentityError):
     code = "tenant_access_denied"
     message = "Нет доступа к указанной организации."
+
+
+class InvalidRefreshTokenError(IdentityError):
+    code = "invalid_refresh"
+    message = "Сессия недействительна или истекла. Войдите снова."

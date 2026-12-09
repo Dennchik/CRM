@@ -13,7 +13,7 @@ python -m pip install -e ".[dev]"
 Copy-Item .env.example .env
 ```
 
-Перед запуском укажите корректный `CRYSTAL_DATABASE_URL` в `.env`. Целевая СУБД проекта — PostgreSQL 18. Для аутентификации задайте `CRYSTAL_SECRET_KEY` (случайная строка не короче 32 байт); срок действия токена задаётся `CRYSTAL_ACCESS_TOKEN_EXPIRE_MINUTES`.
+Перед запуском укажите корректный `CRYSTAL_DATABASE_URL` в `.env`. Целевая СУБД проекта — PostgreSQL 18. Для аутентификации задайте `CRYSTAL_SECRET_KEY` (случайная строка не короче 32 байт); срок действия access-токена задаётся `CRYSTAL_ACCESS_TOKEN_EXPIRE_MINUTES` (по умолчанию 15 минут), срок жизни refresh-сессии — `CRYSTAL_REFRESH_TOKEN_EXPIRE_DAYS` (по умолчанию 30 дней). В production задайте `CRYSTAL_COOKIE_SECURE=true` (refresh-cookie передаётся только по HTTPS).
 
 ## Запуск
 
@@ -28,8 +28,10 @@ uvicorn app.main:app --reload
 
 Аутентификация и контекст организации:
 
-- `POST /api/v1/auth/register` — регистрация организации и пользователя-владельца, возвращает JWT.
-- `POST /api/v1/auth/login` — вход по email и паролю, возвращает JWT.
+- `POST /api/v1/auth/register` — регистрация организации и пользователя-владельца, возвращает access-JWT и устанавливает refresh-cookie.
+- `POST /api/v1/auth/login` — вход по email и паролю, возвращает access-JWT и устанавливает refresh-cookie.
+- `POST /api/v1/auth/refresh` — обновление access-токена по refresh-cookie с ротацией refresh-токена; требует заголовок `X-Requested-With: XMLHttpRequest`.
+- `POST /api/v1/auth/logout` — отзыв семьи сессий и очистка refresh-cookie (204); требует заголовок `X-Requested-With: XMLHttpRequest`.
 - `GET /api/v1/auth/me` — текущий пользователь и его членство (заголовок `Authorization: Bearer <token>`).
 - `GET /api/v1/organizations/current` — организация подтверждённого контекста (дополнительно заголовок `X-Tenant-ID`; членство проверяется сервером).
 - `GET /api/v1/audit/logs` — журнал аудита текущей организации (пагинация `limit`/`offset`); требуется право `audit.view`.
@@ -38,10 +40,18 @@ uvicorn app.main:app --reload
 
 Ошибки возвращаются в едином формате `{"error": {"code", "message"}}`.
 
+Жизненный цикл сессии:
+
+- Access-токен (JWT HS256) короткоживущий и хранится клиентом только в памяти; постоянное хранение — refresh-cookie `crystal_refresh` (`HttpOnly`, `SameSite=Strict`, `Path=/api/v1/auth`, `Secure` в production).
+- Refresh-токен — opaque-строка, в БД (`auth_sessions`) хранится только её SHA-256-хеш. При каждом обновлении токен ротируется: прежняя строка отзывается, новая входит в ту же семью сессий.
+- Повторное использование отозванного refresh-токена трактуется как компрометация: отзывается вся семья сессий входа, событие фиксируется в аудите (`auth.session_reuse`).
+- Выход отзывает семью сессий (`auth.logout` в аудите); после выхода refresh недоступен (401 `invalid_refresh`).
+- Cookie-эндпоинты (`refresh`, `logout`) дополнительно требуют кастомный заголовок `X-Requested-With`, что блокирует кросс-доменные запросы без CORS-preflight; вместе с `SameSite=Strict` это защита от CSRF.
+
 Аудит и ограничение частоты:
 
-- Значимые действия фиксируются в `audit_log` в той же транзакции, что и операция: `organization.registered`, `auth.login_success`, `auth.login_failure`.
-- `POST /api/v1/auth/login` — не более 10 попыток за 5 минут с одного IP; `POST /api/v1/auth/register` — не более 5 за 5 минут. При превышении — 429 `rate_limited`. Лимитер хранит скользящие окна в памяти процесса (монолит с одним экземпляром); при горизонтальном масштабировании переносится в Redis.
+- Значимые действия фиксируются в `audit_log` в той же транзакции, что и операция: `organization.registered`, `auth.login_success`, `auth.login_failure`, `auth.logout`, `auth.session_reuse`.
+- `POST /api/v1/auth/login` — не более 10 попыток за 5 минут с одного IP; `POST /api/v1/auth/register` — не более 5 за 5 минут; `POST /api/v1/auth/refresh` — не более 60 за 5 минут. При превышении — 429 `rate_limited`. Лимитер хранит скользящие окна в памяти процесса (монолит с одним экземпляром); при горизонтальном масштабировании переносится в Redis.
 
 ## Миграции и проверки
 

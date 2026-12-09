@@ -26,8 +26,9 @@ app.component('Button', Button);
 
 const authStore = useAuthStore(pinia);
 setUnauthorizedHandler(() => {
-   authStore.logout();
-   router.push({ name: 'login' });
+   void authStore.logout().then(() => {
+      router.push({ name: 'login' });
+   });
 });
 
 app.mount('#app');

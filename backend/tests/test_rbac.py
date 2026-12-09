@@ -30,7 +30,7 @@ async def _add_member(tenant_id: str, email: str, role_code: str) -> str:
             Membership(tenant_id=uuid.UUID(tenant_id), user_id=user.id, role_code=role_code)
         )
         await session.commit()
-        authenticated = await authenticate(session, email, "member-password-123")
+        authenticated, _refresh = await authenticate(session, email, "member-password-123")
 
     return create_access_token(authenticated.id)
 

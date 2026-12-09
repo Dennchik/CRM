@@ -13,20 +13,15 @@ const route = useRoute();
 const isAuthPage = computed(() => route.name === 'login' || route.name === 'register');
 
 onMounted(() => {
-   if (authStore.isAuthenticated) {
-      authStore.fetchMe().catch(() => {
-         authStore.logout();
-         router.push({ name: 'login' });
-      });
-   }
+   authStore.restoreSession();
 });
 
 function onTenantChange(tenantId: string) {
    authStore.setTenant(tenantId);
 }
 
-function logout() {
-   authStore.logout();
+async function logout() {
+   await authStore.logout();
    router.push({ name: 'login' });
 }
 </script>

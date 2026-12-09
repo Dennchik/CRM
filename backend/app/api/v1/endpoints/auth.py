@@ -1,9 +1,10 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.deps import get_current_user
+from app.core.config import get_settings
 from app.core.database import get_db_session
 from app.core.rate_limit import rate_limit
 from app.core.security import create_access_token
@@ -18,9 +19,48 @@ from app.modules.identity_access.service import (
     authenticate,
     list_memberships,
     register_organization,
+    revoke_session,
+    rotate_session,
 )
 
 router = APIRouter(prefix="/auth", tags=["Auth"])
+
+REFRESH_COOKIE = "crystal_refresh"
+REFRESH_COOKIE_PATH = "/api/v1/auth"
+
+
+def _set_refresh_cookie(response: Response, token: str) -> None:
+    settings = get_settings()
+    response.set_cookie(
+        REFRESH_COOKIE,
+        token,
+        max_age=settings.refresh_token_expire_days * 86400,
+        httponly=True,
+        secure=settings.cookie_secure,
+        samesite="strict",
+        path=REFRESH_COOKIE_PATH,
+    )
+
+
+def _clear_refresh_cookie(response: Response) -> None:
+    settings = get_settings()
+    response.delete_cookie(
+        REFRESH_COOKIE,
+        path=REFRESH_COOKIE_PATH,
+        httponly=True,
+        secure=settings.cookie_secure,
+        samesite="strict",
+    )
+
+
+def _require_ajax(x_requested_with: str | None) -> None:
+    # Cookie-эндпоинты защищены SameSite=Strict; кастомный заголовок дополнительно
+    # требует CORS-preflight для кросс-доменных запросов.
+    if x_requested_with != "XMLHttpRequest":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={"code": "csrf_protection", "message": "Запрос отклонён защитой от CSRF."},
+        )
 
 
 @router.post(
@@ -32,9 +72,11 @@ router = APIRouter(prefix="/auth", tags=["Auth"])
 )
 async def register(
     data: RegisterRequest,
+    response: Response,
     session: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> TokenResponse:
-    user = await register_organization(session, data)
+    user, refresh_token = await register_organization(session, data)
+    _set_refresh_cookie(response, refresh_token)
     return TokenResponse(access_token=create_access_token(user.id))
 
 
@@ -46,10 +88,54 @@ async def register(
 )
 async def login(
     data: LoginRequest,
+    response: Response,
     session: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> TokenResponse:
-    user = await authenticate(session, data.email, data.password)
+    user, refresh_token = await authenticate(session, data.email, data.password)
+    _set_refresh_cookie(response, refresh_token)
     return TokenResponse(access_token=create_access_token(user.id))
+
+
+@router.post(
+    "/refresh",
+    response_model=TokenResponse,
+    summary="Обновление access-токена по refresh-cookie с ротацией",
+    dependencies=[Depends(rate_limit("auth.refresh", 60, 300))],
+)
+async def refresh(
+    request: Request,
+    response: Response,
+    session: Annotated[AsyncSession, Depends(get_db_session)],
+    x_requested_with: Annotated[str | None, Header(alias="X-Requested-With")] = None,
+) -> TokenResponse:
+    _require_ajax(x_requested_with)
+    token = request.cookies.get(REFRESH_COOKIE)
+    if not token:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail={"code": "invalid_refresh", "message": "Сессия недействительна или истекла."},
+        )
+    user, new_token = await rotate_session(session, token)
+    _set_refresh_cookie(response, new_token)
+    return TokenResponse(access_token=create_access_token(user.id))
+
+
+@router.post(
+    "/logout",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Выход: отзыв семьи сессий и очистка refresh-cookie",
+)
+async def logout(
+    request: Request,
+    response: Response,
+    session: Annotated[AsyncSession, Depends(get_db_session)],
+    x_requested_with: Annotated[str | None, Header(alias="X-Requested-With")] = None,
+) -> None:
+    _require_ajax(x_requested_with)
+    token = request.cookies.get(REFRESH_COOKIE)
+    if token:
+        await revoke_session(session, token)
+    _clear_refresh_cookie(response)
 
 
 @router.get("/me", response_model=MeResponse, summary="Текущий пользователь и его членство")

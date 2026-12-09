@@ -19,7 +19,9 @@ class Settings(BaseSettings):
     api_prefix: str = "/api/v1"
     database_url: str | None = None
     secret_key: str | None = None
-    access_token_expire_minutes: int = 60
+    access_token_expire_minutes: int = 15
+    refresh_token_expire_days: int = 30
+    cookie_secure: bool = False
     log_level: str = "INFO"
     sql_echo: bool = False
 

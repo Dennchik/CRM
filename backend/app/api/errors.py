@@ -9,6 +9,7 @@ from app.modules.identity_access.errors import (
     IdentityError,
     InactiveUserError,
     InvalidCredentialsError,
+    InvalidRefreshTokenError,
     OrganizationSlugTakenError,
     TenantAccessDeniedError,
 )
@@ -19,6 +20,7 @@ _DOMAIN_ERROR_STATUS: dict[type[IdentityError], int] = {
     EmailAlreadyRegisteredError: status.HTTP_409_CONFLICT,
     OrganizationSlugTakenError: status.HTTP_409_CONFLICT,
     InvalidCredentialsError: status.HTTP_401_UNAUTHORIZED,
+    InvalidRefreshTokenError: status.HTTP_401_UNAUTHORIZED,
     InactiveUserError: status.HTTP_403_FORBIDDEN,
     TenantAccessDeniedError: status.HTTP_403_FORBIDDEN,
 }

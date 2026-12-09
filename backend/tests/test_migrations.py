@@ -22,4 +22,4 @@ def test_migrations_downgrade_and_upgrade_roundtrip() -> None:
     _alembic("upgrade", "head")
 
     current = _alembic("current")
-    assert "0002_audit_log (head)" in current.stdout
+    assert "0003_auth_sessions (head)" in current.stdout

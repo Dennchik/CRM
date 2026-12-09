@@ -1,12 +1,15 @@
 import { acceptHMRUpdate, defineStore } from 'pinia';
 
-import { api } from '@/core/api';
-import { AUTH_TENANT_KEY, AUTH_TOKEN_KEY } from '@/core/constants';
+import { api, refreshSession, setAccessToken } from '@/core/api';
+import { AUTH_TENANT_KEY } from '@/core/constants';
 import type { LoginPayload, MeResponse, RegisterPayload } from '@/modules/auth/types';
+
+let restorePromise: Promise<boolean> | null = null;
 
 export const useAuthStore = defineStore('auth', {
    state: () => ({
-      token: localStorage.getItem(AUTH_TOKEN_KEY) as string | null,
+      // Access-токен живёт только в памяти; постоянное хранение — httpOnly refresh-cookie.
+      token: null as string | null,
       tenantId: localStorage.getItem(AUTH_TENANT_KEY) as string | null,
       user: null as MeResponse | null,
    }),
@@ -52,9 +55,30 @@ export const useAuthStore = defineStore('auth', {
             this.setTenant(active[0]?.tenant_id ?? null);
          }
       },
+      async restoreSession(): Promise<boolean> {
+         if (this.isAuthenticated) {
+            return true;
+         }
+         if (!restorePromise) {
+            restorePromise = refreshSession()
+               .then(async (token) => {
+                  this.setToken(token);
+                  await this.fetchMe();
+                  return true;
+               })
+               .catch(() => {
+                  this.clearSession();
+                  return false;
+               })
+               .finally(() => {
+                  restorePromise = null;
+               });
+         }
+         return restorePromise;
+      },
       setToken(token: string) {
          this.token = token;
-         localStorage.setItem(AUTH_TOKEN_KEY, token);
+         setAccessToken(token);
       },
       setTenant(tenantId: string | null) {
          this.tenantId = tenantId;
@@ -64,11 +88,19 @@ export const useAuthStore = defineStore('auth', {
             localStorage.removeItem(AUTH_TENANT_KEY);
          }
       },
-      logout() {
+      async logout() {
+         try {
+            await api.post('/auth/logout');
+         } catch {
+            // Сервер недоступен — локальную сессию всё равно очищаем.
+         }
+         this.clearSession();
+      },
+      clearSession() {
          this.token = null;
          this.user = null;
+         setAccessToken(null);
          this.setTenant(null);
-         localStorage.removeItem(AUTH_TOKEN_KEY);
       },
    },
 });
