@@ -1,166 +1,207 @@
 @use '../core/variables' as *;
+
 .auth {
-   display: grid;
-   grid-template-columns: minmax(0, 1fr) minmax(320px, 34%);
-   min-height: 100vh;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(320px, 34%);
+	min-height: 100vh;
 
-   &__panel {
-      display: grid;
-      place-items: center;
-      padding: 48px 24px;
-      background: linear-gradient(
-         160deg,
-         $color-auth-panel 0%,
-         $color-auth-panel-dark 100%
-      );
-   }
+	&__panel {
+		display: grid;
+		place-items: center;
+		padding: 48px 24px;
+		background: linear-gradient(
+				160deg,
+				$color-auth-panel 0%,
+				$color-auth-panel-dark 100%
+		);
+	}
 
-   &__content {
-      width: min(100%, 420px);
-   }
+	&__content {
+		width: min(100%, 420px);
+	}
 
-   &__brand {
-      display: inline-flex;
-      align-items: center;
-      gap: 12px;
-      margin-bottom: 44px;
-      color: $color-surface;
-      font-size: 18px;
-      font-weight: 700;
-   }
+	&__brand {
+		display: inline-flex;
+		align-items: center;
+		gap: 12px;
+		margin-bottom: 44px;
+		color: $color-surface;
+		font-size: 18px;
+		font-weight: 700;
+	}
 
-   &__brand-mark {
-      display: grid;
-      width: 36px;
-      height: 36px;
-      place-items: center;
-      border-radius: 11px;
-      color: $color-auth-panel-dark;
-      background: $color-auth-accent;
-   }
+	&__brand-mark {
+		display: grid;
+		width: 36px;
+		height: 36px;
+		place-items: center;
+		border-radius: 11px;
+		color: $color-auth-panel-dark;
+		background: $color-auth-accent;
+	}
 
-   &__title {
-      margin: 0 0 28px;
-      color: $color-surface;
-      font-size: 32px;
-      letter-spacing: -0.02em;
-   }
+	&__title {
+		margin: 0 0 28px;
+		color: $color-surface;
+		font-size: 32px;
+		letter-spacing: -0.02em;
+	}
 
-   &__form {
-      display: flex;
-      flex-direction: column;
-      gap: 18px;
+	&__form {
+		display: flex;
+		flex-direction: column;
+		gap: 18px;
 
-      .p-inputtext,
-      .p-password-input {
-         width: 100%;
-         border: none;
-         border-radius: 10px;
-         background: $color-auth-input;
-         color: $color-text;
-      }
+		.p-inputtext,
+		.p-password-input {
+			width: 100%;
+			border: none;
+			border-radius: 10px;
+			background: $color-auth-input;
+			color: $color-text;
+		}
 
-      .p-inputtext:enabled:focus,
-      .p-password-input:enabled:focus {
-         box-shadow: 0 0 0 3px rgb(52 211 153 / 35%);
-      }
+		.p-inputtext:enabled:focus,
+		.p-password-input:enabled:focus {
+			box-shadow: 0 0 0 3px rgb(52 211 153 / 35%);
+		}
 
-      // Chrome красит автозаполненные поля правилом UA-уровня с !important,
-      // поэтому фон перекрываем inset-тенью: background-color его не перебивает.
-      .p-inputtext:autofill,
-      .p-inputtext:-webkit-autofill {
-         -webkit-text-fill-color: $color-text;
-         caret-color: $color-text;
-         box-shadow: 0 0 0 1000px $color-auth-input inset;
-      }
+		// Chrome красит автозаполненные поля правилом UA-уровня с !important,
+		// поэтому фон перекрываем inset-тенью: background-color его не перебивает.
+		.p-inputtext:autofill,
+		.p-inputtext:-webkit-autofill {
+			-webkit-text-fill-color: $color-text;
+			caret-color: $color-text;
+			box-shadow: 0 0 0 1000px $color-auth-input inset;
+		}
 
-      .p-inputtext:enabled:focus:autofill,
-      .p-inputtext:enabled:focus:-webkit-autofill {
-         box-shadow:
-            0 0 0 1000px $color-auth-input inset,
-            0 0 0 3px rgb(52 211 153 / 35%);
-      }
+		.p-inputtext:enabled:focus:autofill,
+		.p-inputtext:enabled:focus:-webkit-autofill {
+			box-shadow: 0 0 0 1000px $color-auth-input inset,
+			0 0 0 3px rgb(52 211 153 / 35%);
+		}
 
-      .p-password {
-         width: 100%;
-      }
+		.p-password {
+			width: 100%;
+		}
 
-      .p-password svg {
-         color: $color-auth-input;
-      }
-   }
+		.p-password svg {
+			color: $color-auth-input;
+		}
+	}
 
-   &__field {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-   }
+	// .auth__field
+	&__field {
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
 
-   &__label {
-      color: rgb(255 255 255 / 72%);
-      font-size: 13px;
-      font-weight: 600;
-   }
+		.icon {
+			color: $color-primary;
+			font-size: 2.8rem;
+			justify-content: center;
+			align-items: center;
+			display: flex;
+		}
 
-   &__submit.p-button {
-      width: 100%;
-      justify-content: center;
-      border: none;
-      border-radius: 10px;
-      background: $color-surface;
-      color: $color-auth-panel-dark;
-      font-weight: 600;
-   }
+		.password-field__toggle {
+			cursor: pointer;
+			background: 0 0;
+			border: 0;
+			justify-content: center;
+			align-items: center;
+			padding: .6rem;
+			display: flex;
+			position: absolute;
+			top: 50%;
+			right: .6rem;
+			transform: translateY(-50%);
+		}
+	}
 
-   &__submit.p-button:not(:disabled):hover {
-      background: $color-auth-input;
-      color: $color-auth-panel-dark;
-   }
+	&__label {
+		color: rgb(255 255 255 / 72%);
+		font-size: 13px;
+		font-weight: 600;
+	}
 
-   &__footer {
-      margin: 22px 0 0;
-      color: rgb(255 255 255 / 64%);
-      font-size: 14px;
-   }
+	// auth__input
+	&__input {
+		position: relative;
 
-   &__link {
-      color: $color-auth-accent;
-      font-weight: 600;
-   }
+		input {
+			border-radius: 100vh;
+			width: 100%;
+			min-height: 4.8rem;
+			color: var(--color-text);
+			background-color: $color-background;
+			border: 1px solid #0000;
+			outline: none;
+			padding: 0 1.6rem;
+			font-size: 1.6rem;
+			transition: border-color .2s, box-shadow .2s;
+		}
+	}
 
-   &__welcome {
-      display: flex;
-      align-items: center;
-      padding: 48px 40px;
-      background: $color-background;
-   }
+	&__submit.p-button {
+		width: 100%;
+		justify-content: center;
+		border: none;
+		border-radius: 10px;
+		background: $color-surface;
+		color: $color-auth-panel-dark;
+		font-weight: 600;
+	}
 
-   &__welcome-eyebrow {
-      color: $color-muted;
-      font-size: 13px;
-      font-weight: 700;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-   }
+	&__submit.p-button:not(:disabled):hover {
+		background: $color-auth-input;
+		color: $color-auth-panel-dark;
+	}
 
-   &__welcome-title {
-      margin: 14px 0;
-      font-size: clamp(32px, 3.4vw, 44px);
-      letter-spacing: -0.03em;
-   }
+	&__footer {
+		margin: 22px 0 0;
+		color: rgb(255 255 255 / 64%);
+		font-size: 14px;
+	}
 
-   &__welcome-text {
-      margin: 0;
-      color: $color-muted;
-      font-size: 16px;
-      line-height: 1.7;
-   }
+	&__link {
+		color: $color-auth-accent;
+		font-weight: 600;
+	}
 
-   @media (max-width: 960px) {
-      grid-template-columns: 1fr;
+	&__welcome {
+		display: flex;
+		align-items: center;
+		padding: 48px 40px;
+		background: $color-background;
+	}
 
-      &__welcome {
-         padding: 32px 24px;
-      }
-   }
+	&__welcome-eyebrow {
+		color: $color-muted;
+		font-size: 13px;
+		font-weight: 700;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+	}
+
+	&__welcome-title {
+		margin: 14px 0;
+		font-size: clamp(32px, 3.4vw, 44px);
+		letter-spacing: -0.03em;
+	}
+
+	&__welcome-text {
+		margin: 0;
+		color: $color-muted;
+		font-size: 16px;
+		line-height: 1.7;
+	}
+
+	@media (max-width: 960px) {
+		grid-template-columns: 1fr;
+
+		&__welcome {
+			padding: 32px 24px;
+		}
+	}
 }

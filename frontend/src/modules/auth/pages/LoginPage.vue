@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import InputText from 'primevue/inputtext';
-import Password from 'primevue/password';
 import Message from 'primevue/message';
 
+import { initPasswordFields } from '@/assets/password-field';
 import { extractApiError } from '@/core/api';
 import AuthLayout from '@/modules/auth/components/AuthLayout.vue';
 import { useAuthStore } from '@/stores/auth';
@@ -16,6 +16,10 @@ const email = ref('');
 const password = ref('');
 const error = ref('');
 const loading = ref(false);
+
+onMounted(() => {
+   initPasswordFields();
+});
 
 async function submit() {
    error.value = '';
@@ -42,18 +46,22 @@ async function submit() {
          <Message v-if="error" severity="error" :closable="false">{{ error }}</Message>
          <label class="auth__field">
             <span class="auth__label">Email</span>
-            <InputText id="login-email" name="email" v-model="email" type="email" autocomplete="email" fluid />
+            <InputText class="auth__input" id="login-email" name="email" v-model="email" type="email"
+               autocomplete="email" fluid />
+
          </label>
          <label class="auth__field">
             <span class="auth__label">Пароль</span>
-            <Password
-               v-model="password"
-               :feedback="false"
-               toggle-mask
-               autocomplete="current-password"
-               :pt="{ pcInputText: { root: { id: 'login-password', name: 'password', autocomplete: 'current-password' } } }"
-               fluid
-            />
+            <span class="auth__input password-field">
+               <input
+                  id="password"
+                  name="password"
+                  type="password"
+                  autocomplete="current-password"
+                  v-model="password"
+                  required
+               />
+            </span>
          </label>
          <Button type="submit" class="auth__submit" label="Войти" :loading="loading" />
       </form>

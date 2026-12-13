@@ -5,27 +5,39 @@ import { useAuthStore } from '@/stores/auth';
 const router = createRouter({
    history: createWebHistory(import.meta.env.BASE_URL),
    routes: [
+      // Группа 1: рабочее пространство
       {
          path: '/',
-         component: () => import('@/modules/workspace/components/WorkspaceLayout.vue'),
+         component: () =>
+            import('@/modules/workspace/components/WorkspaceLayout.vue'),
          meta: { requiresAuth: true },
          children: [
             {
                path: '',
                name: 'dashboard',
-               component: () => import('@/modules/dashboard/pages/DashboardPage.vue'),
+               component: () =>
+                  import('@/modules/dashboard/pages/DashboardPage.vue'),
             },
          ],
       },
+
+      // Группа 2: страницы входа
       {
-         path: '/login',
-         name: 'login',
-         component: () => import('@/modules/auth/pages/LoginPage.vue'),
-      },
-      {
-         path: '/register',
-         name: 'register',
-         component: () => import('@/modules/auth/pages/RegisterPage.vue'),
+         path: '/auth',
+         component: () => import('@/modules/auth/components/AuthShell.vue'),
+         meta: { guestOnly: true },
+         children: [
+            {
+               path: 'login',
+               name: 'login',
+               component: () => import('@/modules/auth/pages/LoginPage.vue'),
+            },
+            {
+               path: 'register',
+               name: 'register',
+               component: () => import('@/modules/auth/pages/RegisterPage.vue'),
+            },
+         ],
       },
    ],
 });
@@ -38,7 +50,7 @@ router.beforeEach(async (to) => {
    if (to.meta.requiresAuth && !authStore.isAuthenticated) {
       return { name: 'login' };
    }
-   if ((to.name === 'login' || to.name === 'register') && authStore.isAuthenticated) {
+   if (to.meta.guestOnly && authStore.isAuthenticated) {
       return { name: 'dashboard' };
    }
    return true;
