@@ -1,3 +1,6 @@
+//! ✅ vite.config.js
+// noinspection JSValidateTypes
+//* ✅ Plugins
 import autoprefixer from 'autoprefixer';
 import vue from '@vitejs/plugin-vue';
 import { dirname, resolve } from 'node:path';
@@ -5,13 +8,17 @@ import { fileURLToPath } from 'node:url';
 import postcssMediaMinMax from 'postcss-media-minmax';
 import sortMediaQueries from 'postcss-sort-media-queries';
 import { defineConfig } from 'vite';
-
+//* ✅ config
 import { app } from './vite/config/app.js';
+//* ✅ Path
+import { paths } from './vite/config/path.js';
+import { fonts } from './vite/tasks/fonts.js';
 import { fontStyle } from './vite/tasks/fontsStyle.js';
 import { convertImagesToWebp } from './vite/tasks/webp.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-
+//* ✅ Вызываем fontStyle ДО конфигурации
+fonts(paths.fonts.src);
 export default defineConfig(({ command }) => {
    const isProd = command === 'build';
 

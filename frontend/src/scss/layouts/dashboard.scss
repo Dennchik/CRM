@@ -1,0 +1,53 @@
+@use '../core/variables' as *;
+
+.dashboard {
+   &__eyebrow {
+      color: $color-primary;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+   }
+
+   &__title {
+      margin: 14px 0;
+      font-size: clamp(28px, 3vw, 40px);
+      letter-spacing: -0.03em;
+   }
+
+   &__description {
+      max-width: 640px;
+      margin: 0 0 28px;
+      color: $color-muted;
+      font-size: 16px;
+      line-height: 1.7;
+   }
+
+   &__cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      max-width: 640px;
+   }
+
+   &__card {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 18px;
+      border: 1px solid $color-border;
+      border-radius: 14px;
+      background: $color-surface;
+   }
+
+   &__card-label {
+      color: $color-muted;
+      font-size: 13px;
+      font-weight: 600;
+   }
+
+   &__card-value {
+      font-size: 18px;
+      font-weight: 700;
+   }
+}
