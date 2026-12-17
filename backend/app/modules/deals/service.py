@@ -1,0 +1,408 @@
+from uuid import UUID
+
+from sqlalchemy import Select, func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.query import apply_list_options
+from app.core.schemas import ListQuery
+from app.core.tenant import TenantContext
+from app.modules.audit import service as audit_service
+from app.modules.companies import service as companies_service
+from app.modules.companies.models import Company
+from app.modules.contacts import service as contacts_service
+from app.modules.contacts.models import Contact
+from app.modules.deals.errors import (
+    DealNotFoundError,
+    PipelineHasDealsError,
+    PipelineNotFoundError,
+    StageHasDealsError,
+    StageNotFoundError,
+)
+from app.modules.deals.models import Deal, Pipeline, PipelineStage
+from app.modules.deals.schemas import DealCreate, DealUpdate, PipelineCreate, PipelineStageUpdate
+from app.modules.leads import service as leads_service
+from app.modules.leads.models import Lead
+
+DEFAULT_PIPELINE_NAME = "Воронка продаж"
+DEFAULT_STAGES: tuple[tuple[str, str | None], ...] = (
+    ("Новый", None),
+    ("В работе", None),
+    ("Предложение", None),
+    ("Переговоры", None),
+    ("Выиграна", "won"),
+    ("Проиграна", "lost"),
+)
+
+DealRow = tuple[Deal, str, UUID, str, str | None, str | None, str | None]
+
+
+def _status_for_outcome(outcome: str | None) -> str:
+    return outcome if outcome in ("won", "lost") else "open"
+
+
+async def seed_default_pipeline(session: AsyncSession, tenant_id: UUID) -> None:
+    """Воронка по умолчанию для новой организации (в транзакции регистрации)."""
+    pipeline = Pipeline(tenant_id=tenant_id, name=DEFAULT_PIPELINE_NAME)
+    session.add(pipeline)
+    await session.flush()
+    _add_stages(session, tenant_id, pipeline.id, DEFAULT_STAGES)
+
+
+def _add_stages(
+    session: AsyncSession,
+    tenant_id: UUID,
+    pipeline_id: UUID,
+    stages: tuple[tuple[str, str | None], ...] | list[tuple[str, str | None]],
+) -> list[PipelineStage]:
+    result = []
+    for position, (name, outcome) in enumerate(stages, start=1):
+        stage = PipelineStage(
+            tenant_id=tenant_id,
+            pipeline_id=pipeline_id,
+            name=name,
+            position=position,
+            outcome=outcome,
+        )
+        session.add(stage)
+        result.append(stage)
+    return result
+
+
+async def create_pipeline(
+    session: AsyncSession, context: TenantContext, data: PipelineCreate
+) -> tuple[Pipeline, list[PipelineStage]]:
+    pipeline = Pipeline(tenant_id=context.tenant_id, name=data.name)
+    session.add(pipeline)
+    await session.flush()
+    stages_source: list[tuple[str, str | None]]
+    if data.stages:
+        stages_source = [(stage.name, stage.outcome) for stage in data.stages]
+    else:
+        stages_source = list(DEFAULT_STAGES)
+    stages = _add_stages(session, context.tenant_id, pipeline.id, stages_source)
+    await audit_service.record(
+        session,
+        "pipeline.created",
+        actor_id=context.user_id,
+        tenant_id=context.tenant_id,
+        details={"name": pipeline.name, "stages": len(stages)},
+    )
+    await session.commit()
+    return pipeline, stages
+
+
+async def _get_pipeline(
+    session: AsyncSession, tenant_id: UUID, pipeline_id: UUID
+) -> tuple[Pipeline, list[PipelineStage]]:
+    pipeline = await session.scalar(
+        select(Pipeline).where(Pipeline.id == pipeline_id, Pipeline.tenant_id == tenant_id)
+    )
+    if pipeline is None:
+        raise PipelineNotFoundError()
+    stages = list(
+        await session.scalars(
+            select(PipelineStage)
+            .where(PipelineStage.pipeline_id == pipeline.id)
+            .order_by(PipelineStage.position, PipelineStage.id)
+        )
+    )
+    return pipeline, stages
+
+
+async def list_pipelines(
+    session: AsyncSession, tenant_id: UUID, query: ListQuery
+) -> tuple[list[Pipeline], dict[UUID, list[PipelineStage]], int]:
+    statement = apply_list_options(
+        select(Pipeline).where(Pipeline.tenant_id == tenant_id),
+        Pipeline,
+        query,
+        allowed_sort={"name", "created_at", "updated_at"},
+        default_sort="created_at",
+    )
+    pipelines = list(await session.scalars(statement))
+    grouped: dict[UUID, list[PipelineStage]] = {pipeline.id: [] for pipeline in pipelines}
+    if pipelines:
+        stage_rows = await session.scalars(
+            select(PipelineStage)
+            .where(PipelineStage.pipeline_id.in_([p.id for p in pipelines]))
+            .order_by(PipelineStage.pipeline_id, PipelineStage.position, PipelineStage.id)
+        )
+        for stage in stage_rows:
+            grouped[stage.pipeline_id].append(stage)
+    total = await session.scalar(
+        select(func.count()).select_from(Pipeline).where(Pipeline.tenant_id == tenant_id)
+    )
+    return pipelines, grouped, total or 0
+
+
+async def get_pipeline(
+    session: AsyncSession, tenant_id: UUID, pipeline_id: UUID
+) -> tuple[Pipeline, list[PipelineStage]]:
+    return await _get_pipeline(session, tenant_id, pipeline_id)
+
+
+async def update_pipeline(
+    session: AsyncSession, context: TenantContext, pipeline_id: UUID, name: str
+) -> tuple[Pipeline, list[PipelineStage]]:
+    pipeline, stages = await _get_pipeline(session, context.tenant_id, pipeline_id)
+    pipeline.name = name
+    await audit_service.record(
+        session,
+        "pipeline.updated",
+        actor_id=context.user_id,
+        tenant_id=context.tenant_id,
+        details={"pipeline_id": str(pipeline.id), "fields": ["name"]},
+    )
+    await session.commit()
+    await session.refresh(pipeline)
+    return pipeline, stages
+
+
+async def delete_pipeline(session: AsyncSession, context: TenantContext, pipeline_id: UUID) -> None:
+    pipeline, stages = await _get_pipeline(session, context.tenant_id, pipeline_id)
+    stage_ids = [stage.id for stage in stages]
+    if stage_ids:
+        deals_count = await session.scalar(
+            select(func.count()).select_from(Deal).where(Deal.stage_id.in_(stage_ids))
+        )
+        if deals_count:
+            raise PipelineHasDealsError()
+    await audit_service.record(
+        session,
+        "pipeline.deleted",
+        actor_id=context.user_id,
+        tenant_id=context.tenant_id,
+        details={"pipeline_id": str(pipeline.id), "name": pipeline.name},
+    )
+    await session.delete(pipeline)
+    await session.commit()
+
+
+async def add_stage(
+    session: AsyncSession,
+    context: TenantContext,
+    pipeline_id: UUID,
+    name: str,
+    outcome: str | None = None,
+) -> PipelineStage:
+    pipeline, stages = await _get_pipeline(session, context.tenant_id, pipeline_id)
+    position = max((stage.position for stage in stages), default=0) + 1
+    stage = PipelineStage(
+        tenant_id=context.tenant_id,
+        pipeline_id=pipeline.id,
+        name=name,
+        position=position,
+        outcome=outcome,
+    )
+    session.add(stage)
+    await audit_service.record(
+        session,
+        "stage.created",
+        actor_id=context.user_id,
+        tenant_id=context.tenant_id,
+        details={"pipeline_id": str(pipeline.id), "name": name},
+    )
+    await session.commit()
+    await session.refresh(stage)
+    return stage
+
+
+async def _get_stage(session: AsyncSession, tenant_id: UUID, stage_id: UUID) -> PipelineStage:
+    stage = await session.scalar(
+        select(PipelineStage).where(
+            PipelineStage.id == stage_id, PipelineStage.tenant_id == tenant_id
+        )
+    )
+    if stage is None:
+        raise StageNotFoundError()
+    return stage
+
+
+async def update_stage(
+    session: AsyncSession,
+    context: TenantContext,
+    pipeline_id: UUID,
+    stage_id: UUID,
+    data: PipelineStageUpdate,
+) -> PipelineStage:
+    stage = await _get_stage(session, context.tenant_id, stage_id)
+    if stage.pipeline_id != pipeline_id:
+        raise StageNotFoundError()
+    changes = data.model_dump(exclude_unset=True)
+    for field, value in changes.items():
+        setattr(stage, field, value)
+    await audit_service.record(
+        session,
+        "stage.updated",
+        actor_id=context.user_id,
+        tenant_id=context.tenant_id,
+        details={"stage_id": str(stage.id), "fields": sorted(changes)},
+    )
+    await session.commit()
+    await session.refresh(stage)
+    return stage
+
+
+async def delete_stage(
+    session: AsyncSession, context: TenantContext, pipeline_id: UUID, stage_id: UUID
+) -> None:
+    stage = await _get_stage(session, context.tenant_id, stage_id)
+    if stage.pipeline_id != pipeline_id:
+        raise StageNotFoundError()
+    deals_count = await session.scalar(
+        select(func.count()).select_from(Deal).where(Deal.stage_id == stage.id)
+    )
+    if deals_count:
+        raise StageHasDealsError()
+    await audit_service.record(
+        session,
+        "stage.deleted",
+        actor_id=context.user_id,
+        tenant_id=context.tenant_id,
+        details={"stage_id": str(stage.id), "name": stage.name},
+    )
+    await session.delete(stage)
+    await session.commit()
+
+
+async def _validate_links(
+    session: AsyncSession,
+    tenant_id: UUID,
+    company_id: UUID | None,
+    contact_id: UUID | None,
+    lead_id: UUID | None,
+) -> None:
+    if company_id is not None:
+        await companies_service.get_company(session, tenant_id, company_id)
+    if contact_id is not None:
+        await contacts_service.get_contact(session, tenant_id, contact_id)
+    if lead_id is not None:
+        await leads_service.get_lead(session, tenant_id, lead_id)
+
+
+def _row_statement(
+    deal_id: UUID | None, tenant_id: UUID
+) -> Select[Deal, str, UUID, str, str, str, str]:
+    statement = (
+        select(
+            Deal,
+            PipelineStage.name,
+            Pipeline.id,
+            Pipeline.name,
+            Company.name,
+            Contact.full_name,
+            Lead.title,
+        )
+        .join(PipelineStage, PipelineStage.id == Deal.stage_id)
+        .join(Pipeline, Pipeline.id == PipelineStage.pipeline_id)
+        .outerjoin(Company, Company.id == Deal.company_id)
+        .outerjoin(Contact, Contact.id == Deal.contact_id)
+        .outerjoin(Lead, Lead.id == Deal.lead_id)
+        .where(Deal.tenant_id == tenant_id)
+    )
+    if deal_id is not None:
+        statement = statement.where(Deal.id == deal_id)
+    return statement
+
+
+async def create_deal(session: AsyncSession, context: TenantContext, data: DealCreate) -> DealRow:
+    stage = await _get_stage(session, context.tenant_id, data.stage_id)
+    await _validate_links(
+        session, context.tenant_id, data.company_id, data.contact_id, data.lead_id
+    )
+    deal = Deal(
+        tenant_id=context.tenant_id,
+        status=_status_for_outcome(stage.outcome),
+        **data.model_dump(),
+    )
+    session.add(deal)
+    await audit_service.record(
+        session,
+        "deal.created",
+        actor_id=context.user_id,
+        tenant_id=context.tenant_id,
+        details={"title": deal.title, "stage_id": str(stage.id), "status": deal.status},
+    )
+    await session.commit()
+    return await get_deal(session, context.tenant_id, deal.id)
+
+
+async def get_deal(session: AsyncSession, tenant_id: UUID, deal_id: UUID) -> DealRow:
+    row = (await session.execute(_row_statement(deal_id, tenant_id))).first()
+    if row is None:
+        raise DealNotFoundError()
+    return row[0], row[1], row[2], row[3], row[4], row[5], row[6]
+
+
+async def list_deals(
+    session: AsyncSession,
+    tenant_id: UUID,
+    query: ListQuery,
+    search: str | None = None,
+    status: str | None = None,
+    pipeline_id: UUID | None = None,
+) -> tuple[list[DealRow], int]:
+    conditions = [Deal.tenant_id == tenant_id]
+    if search:
+        conditions.append(Deal.title.ilike(f"%{search}%"))
+    if status is not None:
+        conditions.append(Deal.status == status)
+    if pipeline_id is not None:
+        stage_ids = select(PipelineStage.id).where(
+            PipelineStage.tenant_id == tenant_id, PipelineStage.pipeline_id == pipeline_id
+        )
+        conditions.append(Deal.stage_id.in_(stage_ids))
+    statement = apply_list_options(
+        _row_statement(None, tenant_id).where(*conditions),
+        Deal,
+        query,
+        allowed_sort={"title", "status", "amount", "created_at", "updated_at"},
+        default_sort="created_at",
+    )
+    rows = (await session.execute(statement)).all()
+    total = await session.scalar(select(func.count()).select_from(Deal).where(*conditions))
+    return [(row[0], row[1], row[2], row[3], row[4], row[5], row[6]) for row in rows], total or 0
+
+
+async def update_deal(
+    session: AsyncSession, context: TenantContext, deal_id: UUID, data: DealUpdate
+) -> DealRow:
+    deal, _, _, _, _, _, _ = await get_deal(session, context.tenant_id, deal_id)
+    changes = data.model_dump(exclude_unset=True)
+    if "stage_id" in changes:
+        stage = await _get_stage(session, context.tenant_id, changes["stage_id"])
+        # Смена этапа пересчитывает статус: won/lost-этап закрывает сделку.
+        deal.status = _status_for_outcome(stage.outcome)
+    await _validate_links(
+        session,
+        context.tenant_id,
+        changes.get("company_id"),
+        changes.get("contact_id"),
+        changes.get("lead_id"),
+    )
+    for field, value in changes.items():
+        setattr(deal, field, value)
+    await audit_service.record(
+        session,
+        "deal.updated",
+        actor_id=context.user_id,
+        tenant_id=context.tenant_id,
+        details={"deal_id": str(deal.id), "fields": sorted(changes), "status": deal.status},
+    )
+    await session.commit()
+    # updated_at вычисляется БД: без refresh lazy-загрузка упала бы в async-сессии.
+    await session.refresh(deal)
+    return await get_deal(session, context.tenant_id, deal_id)
+
+
+async def delete_deal(session: AsyncSession, context: TenantContext, deal_id: UUID) -> None:
+    deal, _, _, _, _, _, _ = await get_deal(session, context.tenant_id, deal_id)
+    await audit_service.record(
+        session,
+        "deal.deleted",
+        actor_id=context.user_id,
+        tenant_id=context.tenant_id,
+        details={"deal_id": str(deal.id), "title": deal.title},
+    )
+    await session.delete(deal)
+    await session.commit()

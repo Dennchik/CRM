@@ -13,6 +13,7 @@ from app.core.security import (
     verify_password,
 )
 from app.modules.audit import service as audit_service
+from app.modules.deals import service as deals_service
 from app.modules.identity_access.errors import (
     EmailAlreadyRegisteredError,
     InactiveUserError,
@@ -50,6 +51,7 @@ async def register_organization(session: AsyncSession, data: RegisterRequest) ->
     await session.flush()
 
     session.add(Membership(tenant_id=organization.id, user_id=user.id, role_code=ROLE_OWNER))
+    await deals_service.seed_default_pipeline(session, organization.id)
     await audit_service.record(
         session,
         "organization.registered",

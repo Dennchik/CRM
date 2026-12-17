@@ -1,0 +1,417 @@
+import uuid
+from decimal import Decimal
+
+from httpx import AsyncClient
+from sqlalchemy import select
+
+from app.core.database import get_session_factory
+from app.core.security import create_access_token, hash_password
+from app.modules.audit.models import AuditLog
+from app.modules.identity_access.models import Membership, User
+from app.modules.identity_access.service import authenticate
+from tests.test_auth import REGISTER_PAYLOAD
+
+
+async def _owner(client: AsyncClient) -> tuple[str, str]:
+    response = await client.post("/api/v1/auth/register", json=REGISTER_PAYLOAD)
+    token = response.json()["access_token"]
+    me = await client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {token}"})
+    return token, me.json()["memberships"][0]["tenant_id"]
+
+
+def _headers(token: str, tenant_id: str) -> dict[str, str]:
+    return {"Authorization": f"Bearer {token}", "X-Tenant-ID": tenant_id}
+
+
+async def _member_token(tenant_id: str, email: str, role_code: str) -> str:
+    async with get_session_factory()() as session:
+        user = User(
+            email=email,
+            password_hash=hash_password("member-password-123"),
+            full_name="Участник",
+        )
+        session.add(user)
+        await session.flush()
+        session.add(
+            Membership(tenant_id=uuid.UUID(tenant_id), user_id=user.id, role_code=role_code)
+        )
+        await session.commit()
+        authenticated, _refresh = await authenticate(session, email, "member-password-123")
+    return create_access_token(authenticated.id)
+
+
+async def _default_pipeline(client: AsyncClient, headers: dict[str, str]) -> dict:
+    response = await client.get("/api/v1/pipelines", headers=headers)
+    assert response.status_code == 200
+    assert response.json()["total"] == 1
+    return response.json()["items"][0]
+
+
+def _stage(pipeline: dict, name: str) -> dict:
+    return next(stage for stage in pipeline["stages"] if stage["name"] == name)
+
+
+async def test_default_pipeline_created_on_register(client: AsyncClient) -> None:
+    token, tenant_id = await _owner(client)
+    headers = _headers(token, tenant_id)
+    pipeline = await _default_pipeline(client, headers)
+
+    assert pipeline["name"] == "Воронка продаж"
+    names = [stage["name"] for stage in pipeline["stages"]]
+    assert names == ["Новый", "В работе", "Предложение", "Переговоры", "Выиграна", "Проиграна"]
+    assert _stage(pipeline, "Выиграна")["outcome"] == "won"
+    assert _stage(pipeline, "Проиграна")["outcome"] == "lost"
+    assert _stage(pipeline, "Новый")["outcome"] is None
+
+
+async def test_pipeline_and_stage_crud_and_audit(client: AsyncClient) -> None:
+    token, tenant_id = await _owner(client)
+    headers = _headers(token, tenant_id)
+
+    created = await client.post(
+        "/api/v1/pipelines",
+        json={
+            "name": "Продления",
+            "stages": [
+                {"name": "Заявка"},
+                {"name": "Счёт"},
+                {"name": "Оплачено", "outcome": "won"},
+            ],
+        },
+        headers=headers,
+    )
+    assert created.status_code == 201
+    pipeline = created.json()
+    assert [stage["name"] for stage in pipeline["stages"]] == ["Заявка", "Счёт", "Оплачено"]
+    assert pipeline["stages"][0]["position"] == 1
+    pipeline_id = pipeline["id"]
+
+    stage = await client.post(
+        f"/api/v1/pipelines/{pipeline_id}/stages",
+        json={"name": "Дожим", "outcome": "lost"},
+        headers=headers,
+    )
+    assert stage.status_code == 201
+    stage_id = stage.json()["id"]
+    assert stage.json()["position"] == 4
+    assert stage.json()["outcome"] == "lost"
+
+    patched_stage = await client.patch(
+        f"/api/v1/pipelines/{pipeline_id}/stages/{stage_id}",
+        json={"name": "Отказ", "outcome": None},
+        headers=headers,
+    )
+    assert patched_stage.status_code == 200
+    assert patched_stage.json()["name"] == "Отказ"
+    assert patched_stage.json()["outcome"] is None
+
+    patched = await client.patch(
+        f"/api/v1/pipelines/{pipeline_id}", json={"name": "Вторичные продажи"}, headers=headers
+    )
+    assert patched.status_code == 200
+    assert patched.json()["name"] == "Вторичные продажи"
+    assert len(patched.json()["stages"]) == 4
+
+    assert (await client.get(f"/api/v1/pipelines/{stage_id}", headers=headers)).status_code == 404
+    deleted_stage = await client.delete(
+        f"/api/v1/pipelines/{pipeline_id}/stages/{stage_id}", headers=headers
+    )
+    assert deleted_stage.status_code == 204
+    deleted = await client.delete(f"/api/v1/pipelines/{pipeline_id}", headers=headers)
+    assert deleted.status_code == 204
+    assert (await client.get("/api/v1/pipelines", headers=headers)).json()["total"] == 1
+
+    async with get_session_factory()() as session:
+        actions = list(
+            await session.scalars(
+                select(AuditLog.action)
+                .where(AuditLog.tenant_id == uuid.UUID(tenant_id))
+                .order_by(AuditLog.created_at)
+            )
+        )
+    for expected in (
+        "pipeline.created",
+        "stage.created",
+        "stage.updated",
+        "pipeline.updated",
+        "stage.deleted",
+        "pipeline.deleted",
+    ):
+        assert expected in actions
+
+
+async def test_deal_crud_and_status_derivation(client: AsyncClient) -> None:
+    token, tenant_id = await _owner(client)
+    headers = _headers(token, tenant_id)
+    pipeline = await _default_pipeline(client, headers)
+    company = await client.post("/api/v1/companies", json={"name": "Ромашка"}, headers=headers)
+    contact = await client.post(
+        "/api/v1/contacts", json={"full_name": "Иван Петров"}, headers=headers
+    )
+    lead = await client.post("/api/v1/leads", json={"title": "Заявка с сайта"}, headers=headers)
+
+    created = await client.post(
+        "/api/v1/deals",
+        json={
+            "title": "Поставка оборудования",
+            "stage_id": _stage(pipeline, "В работе")["id"],
+            "amount": "150000.00",
+            "expected_close_date": "2026-12-31",
+            "company_id": company.json()["id"],
+            "contact_id": contact.json()["id"],
+            "lead_id": lead.json()["id"],
+            "comment": "Ждёт КП",
+        },
+        headers=headers,
+    )
+    assert created.status_code == 201
+    deal = created.json()
+    assert deal["status"] == "open"
+    assert deal["stage_name"] == "В работе"
+    assert deal["pipeline_name"] == "Воронка продаж"
+    assert Decimal(str(deal["amount"])) == Decimal("150000.00")
+    assert deal["expected_close_date"] == "2026-12-31"
+    assert deal["company_name"] == "Ромашка"
+    assert deal["contact_name"] == "Иван Петров"
+    assert deal["lead_title"] == "Заявка с сайта"
+    deal_id = deal["id"]
+
+    won = await client.patch(
+        f"/api/v1/deals/{deal_id}",
+        json={"stage_id": _stage(pipeline, "Выиграна")["id"]},
+        headers=headers,
+    )
+    assert won.status_code == 200
+    assert won.json()["status"] == "won"
+    assert won.json()["stage_name"] == "Выиграна"
+    assert won.json()["title"] == "Поставка оборудования"
+
+    reopened = await client.patch(
+        f"/api/v1/deals/{deal_id}",
+        json={"stage_id": _stage(pipeline, "Переговоры")["id"]},
+        headers=headers,
+    )
+    assert reopened.json()["status"] == "open"
+
+    lost = await client.patch(
+        f"/api/v1/deals/{deal_id}",
+        json={"stage_id": _stage(pipeline, "Проиграна")["id"]},
+        headers=headers,
+    )
+    assert lost.json()["status"] == "lost"
+
+    card = await client.get(f"/api/v1/deals/{deal_id}", headers=headers)
+    assert card.json()["status"] == "lost"
+
+    deleted = await client.delete(f"/api/v1/deals/{deal_id}", headers=headers)
+    assert deleted.status_code == 204
+    assert (await client.get("/api/v1/deals", headers=headers)).json()["total"] == 0
+
+    async with get_session_factory()() as session:
+        actions = list(
+            await session.scalars(
+                select(AuditLog.action)
+                .where(AuditLog.tenant_id == uuid.UUID(tenant_id))
+                .order_by(AuditLog.created_at)
+            )
+        )
+    assert "deal.created" in actions
+    assert "deal.updated" in actions
+    assert "deal.deleted" in actions
+
+
+async def test_stage_and_pipeline_delete_blocked_by_deals(client: AsyncClient) -> None:
+    token, tenant_id = await _owner(client)
+    headers = _headers(token, tenant_id)
+    pipeline = await _default_pipeline(client, headers)
+    stage_id = _stage(pipeline, "Новый")["id"]
+
+    deal = await client.post(
+        "/api/v1/deals", json={"title": "Тест", "stage_id": stage_id}, headers=headers
+    )
+    assert deal.status_code == 201
+
+    blocked_stage = await client.delete(
+        f"/api/v1/pipelines/{pipeline['id']}/stages/{stage_id}", headers=headers
+    )
+    assert blocked_stage.status_code == 409
+    assert blocked_stage.json()["error"]["code"] == "stage_has_deals"
+
+    blocked_pipeline = await client.delete(f"/api/v1/pipelines/{pipeline['id']}", headers=headers)
+    assert blocked_pipeline.status_code == 409
+    assert blocked_pipeline.json()["error"]["code"] == "pipeline_has_deals"
+
+    deleted_deal = await client.delete(f"/api/v1/deals/{deal.json()['id']}", headers=headers)
+    assert deleted_deal.status_code == 204
+    assert (
+        await client.delete(
+            f"/api/v1/pipelines/{pipeline['id']}/stages/{stage_id}", headers=headers
+        )
+    ).status_code == 204
+
+
+async def test_deal_validation_and_tenant_isolation(client: AsyncClient) -> None:
+    token, tenant_id = await _owner(client)
+    headers = _headers(token, tenant_id)
+    pipeline = await _default_pipeline(client, headers)
+
+    empty_title = await client.post(
+        "/api/v1/deals",
+        json={"title": "", "stage_id": pipeline["stages"][0]["id"]},
+        headers=headers,
+    )
+    assert empty_title.status_code == 422
+
+    bad_amount = await client.post(
+        "/api/v1/deals",
+        json={"title": "Тест", "stage_id": pipeline["stages"][0]["id"], "amount": "-5"},
+        headers=headers,
+    )
+    assert bad_amount.status_code == 422
+
+    unknown_stage = await client.post(
+        "/api/v1/deals", json={"title": "Тест", "stage_id": str(uuid.uuid4())}, headers=headers
+    )
+    assert unknown_stage.status_code == 404
+    assert unknown_stage.json()["error"]["code"] == "stage_not_found"
+
+    other = await client.post(
+        "/api/v1/auth/register",
+        json={
+            **REGISTER_PAYLOAD,
+            "organization_slug": "other-org",
+            "email": "other@example.com",
+        },
+    )
+    token_b = other.json()["access_token"]
+    me_b = await client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {token_b}"})
+    headers_b = _headers(token_b, me_b.json()["memberships"][0]["tenant_id"])
+    pipeline_b = await _default_pipeline(client, headers_b)
+
+    foreign_stage = await client.post(
+        "/api/v1/deals",
+        json={"title": "Тест", "stage_id": _stage(pipeline_b, "Новый")["id"]},
+        headers=headers,
+    )
+    assert foreign_stage.status_code == 404
+    assert foreign_stage.json()["error"]["code"] == "stage_not_found"
+
+    foreign_pipeline = await client.get(f"/api/v1/pipelines/{pipeline_b['id']}", headers=headers)
+    assert foreign_pipeline.status_code == 404
+    assert foreign_pipeline.json()["error"]["code"] == "pipeline_not_found"
+    assert (
+        await client.patch(
+            f"/api/v1/pipelines/{pipeline_b['id']}", json={"name": "X"}, headers=headers
+        )
+    ).status_code == 404
+    foreign_delete = await client.delete(f"/api/v1/pipelines/{pipeline_b['id']}", headers=headers)
+    assert foreign_delete.status_code == 404
+
+    deal_b = await client.post(
+        "/api/v1/deals",
+        json={"title": "Чужая сделка", "stage_id": _stage(pipeline_b, "Новый")["id"]},
+        headers=headers_b,
+    )
+    assert deal_b.status_code == 201
+    assert (await client.get("/api/v1/deals", headers=headers)).json()["total"] == 0
+    assert (
+        await client.get(f"/api/v1/deals/{deal_b.json()['id']}", headers=headers)
+    ).status_code == 404
+
+    foreign_company = await client.post(
+        "/api/v1/companies", json={"name": "Чужая"}, headers=headers_b
+    )
+    denied = await client.post(
+        "/api/v1/deals",
+        json={
+            "title": "Тест",
+            "stage_id": pipeline["stages"][0]["id"],
+            "company_id": foreign_company.json()["id"],
+        },
+        headers=headers,
+    )
+    assert denied.status_code == 404
+    assert denied.json()["error"]["code"] == "company_not_found"
+
+
+async def test_deal_permissions(client: AsyncClient) -> None:
+    _, tenant_id = await _owner(client)
+    member_token = await _member_token(tenant_id, "member@example.com", "member")
+    headers = _headers(member_token, tenant_id)
+
+    pipelines = await client.get("/api/v1/pipelines", headers=headers)
+    assert pipelines.status_code == 200
+    pipeline = pipelines.json()["items"][0]
+
+    created = await client.post(
+        "/api/v1/deals",
+        json={"title": "Сделка участника", "stage_id": pipeline["stages"][0]["id"]},
+        headers=headers,
+    )
+    assert created.status_code == 201
+    deal_id = created.json()["id"]
+
+    deleted = await client.delete(f"/api/v1/deals/{deal_id}", headers=headers)
+    assert deleted.status_code == 403
+    assert deleted.json()["error"]["code"] == "permission_denied"
+
+    deleted_stage = await client.delete(
+        f"/api/v1/pipelines/{pipeline['id']}/stages/{_stage(pipeline, 'Переговоры')['id']}",
+        headers=headers,
+    )
+    assert deleted_stage.status_code == 403
+
+
+async def test_deal_filters_and_sorting(client: AsyncClient) -> None:
+    token, tenant_id = await _owner(client)
+    headers = _headers(token, tenant_id)
+    default = await _default_pipeline(client, headers)
+    custom = await client.post(
+        "/api/v1/pipelines",
+        json={"name": "Партнёры", "stages": [{"name": "Черновик"}]},
+        headers=headers,
+    )
+    custom_pipeline = custom.json()
+
+    await client.post(
+        "/api/v1/deals",
+        json={"title": "Первая", "stage_id": _stage(default, "Новый")["id"], "amount": "300"},
+        headers=headers,
+    )
+    won_deal = await client.post(
+        "/api/v1/deals",
+        json={"title": "Вторая", "stage_id": _stage(default, "Выиграна")["id"], "amount": "100"},
+        headers=headers,
+    )
+    await client.post(
+        "/api/v1/deals",
+        json={
+            "title": "Третья",
+            "stage_id": custom_pipeline["stages"][0]["id"],
+            "amount": "200",
+        },
+        headers=headers,
+    )
+    assert won_deal.json()["status"] == "won"
+
+    by_pipeline = await client.get(
+        f"/api/v1/deals?pipeline_id={custom_pipeline['id']}", headers=headers
+    )
+    assert by_pipeline.json()["total"] == 1
+    assert by_pipeline.json()["items"][0]["title"] == "Третья"
+    assert by_pipeline.json()["items"][0]["pipeline_name"] == "Партнёры"
+
+    by_status = await client.get("/api/v1/deals?status=won", headers=headers)
+    assert by_status.json()["total"] == 1
+    assert by_status.json()["items"][0]["title"] == "Вторая"
+
+    searched = await client.get("/api/v1/deals?search=рвая", headers=headers)
+    assert searched.json()["total"] == 1
+
+    sorted_amount = await client.get("/api/v1/deals?sort_by=amount&order=asc", headers=headers)
+    amounts = [Decimal(str(item["amount"])) for item in sorted_amount.json()["items"]]
+    assert amounts == [Decimal("100"), Decimal("200"), Decimal("300")]
+
+    bad_sort = await client.get("/api/v1/deals?sort_by=comment", headers=headers)
+    assert bad_sort.status_code == 422
+    assert bad_sort.json()["error"]["code"] == "invalid_sort"

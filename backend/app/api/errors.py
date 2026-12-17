@@ -11,6 +11,13 @@ from app.modules.contacts.errors import (
     ContactLinkNotFoundError,
     ContactNotFoundError,
 )
+from app.modules.deals.errors import (
+    DealNotFoundError,
+    PipelineHasDealsError,
+    PipelineNotFoundError,
+    StageHasDealsError,
+    StageNotFoundError,
+)
 from app.modules.identity_access.errors import (
     EmailAlreadyRegisteredError,
     IdentityError,
@@ -119,6 +126,30 @@ def register_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(LeadNotFoundError)
     async def lead_not_found_handler(request: Request, exc: LeadNotFoundError) -> JSONResponse:
         return _error_response(status.HTTP_404_NOT_FOUND, exc.code, exc.message)
+
+    @app.exception_handler(PipelineNotFoundError)
+    async def pipeline_not_found_handler(
+        request: Request, exc: PipelineNotFoundError
+    ) -> JSONResponse:
+        return _error_response(status.HTTP_404_NOT_FOUND, exc.code, exc.message)
+
+    @app.exception_handler(StageNotFoundError)
+    async def stage_not_found_handler(request: Request, exc: StageNotFoundError) -> JSONResponse:
+        return _error_response(status.HTTP_404_NOT_FOUND, exc.code, exc.message)
+
+    @app.exception_handler(DealNotFoundError)
+    async def deal_not_found_handler(request: Request, exc: DealNotFoundError) -> JSONResponse:
+        return _error_response(status.HTTP_404_NOT_FOUND, exc.code, exc.message)
+
+    @app.exception_handler(StageHasDealsError)
+    async def stage_has_deals_handler(request: Request, exc: StageHasDealsError) -> JSONResponse:
+        return _error_response(status.HTTP_409_CONFLICT, exc.code, exc.message)
+
+    @app.exception_handler(PipelineHasDealsError)
+    async def pipeline_has_deals_handler(
+        request: Request, exc: PipelineHasDealsError
+    ) -> JSONResponse:
+        return _error_response(status.HTTP_409_CONFLICT, exc.code, exc.message)
 
     @app.exception_handler(Exception)
     async def unhandled_error_handler(request: Request, exc: Exception) -> JSONResponse:

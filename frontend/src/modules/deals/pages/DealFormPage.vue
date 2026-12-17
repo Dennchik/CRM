@@ -1,0 +1,238 @@
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import Button from 'primevue/button';
+import InputNumber from 'primevue/inputnumber';
+import InputText from 'primevue/inputtext';
+import Select from 'primevue/select';
+import Textarea from 'primevue/textarea';
+
+import { api, extractApiError } from '@/core/api';
+import type { Company, CompanyList } from '@/modules/companies/types';
+import type { Contact, ContactList } from '@/modules/contacts/types';
+import type { Deal, DealPayload, Pipeline, PipelineList } from '@/modules/deals/types';
+import { DEAL_STATUS_LABELS } from '@/modules/deals/types';
+import type { Lead, LeadList } from '@/modules/leads/types';
+
+const route = useRoute();
+const router = useRouter();
+const dealId = computed(() => route.params.id as string | undefined);
+const isEdit = computed(() => Boolean(dealId.value));
+
+const title = ref('');
+const pipelineId = ref<string | null>(null);
+const stageId = ref<string | null>(null);
+const amount = ref<number | null>(null);
+const expectedCloseDate = ref('');
+const companyId = ref<string | null>(null);
+const contactId = ref<string | null>(null);
+const leadId = ref<string | null>(null);
+const comment = ref('');
+const status = ref<string>('open');
+const pipelines = ref<Pipeline[]>([]);
+const companies = ref<Company[]>([]);
+const contacts = ref<Contact[]>([]);
+const leads = ref<Lead[]>([]);
+const error = ref('');
+const loading = ref(false);
+// Пока карточка не загружена, отправка пустыми полями затёрла бы данные.
+const initialLoading = ref(isEdit.value);
+
+const selectedPipeline = computed(
+   () => pipelines.value.find((pipeline) => pipeline.id === pipelineId.value) ?? null,
+);
+const stageOptions = computed(() => selectedPipeline.value?.stages ?? []);
+
+onMounted(async () => {
+   try {
+      const [pipelinesResponse, companiesResponse, contactsResponse, leadsResponse] =
+         await Promise.all([
+            api.get<PipelineList>('/pipelines', {
+               params: { limit: 200, sort_by: 'created_at', order: 'asc' },
+            }),
+            api.get<CompanyList>('/companies', {
+               params: { limit: 200, sort_by: 'name', order: 'asc' },
+            }),
+            api.get<ContactList>('/contacts', {
+               params: { limit: 200, sort_by: 'full_name', order: 'asc' },
+            }),
+            api.get<LeadList>('/leads', {
+               params: { limit: 200, sort_by: 'created_at', order: 'asc' },
+            }),
+         ]);
+      pipelines.value = pipelinesResponse.data.items;
+      companies.value = companiesResponse.data.items;
+      contacts.value = contactsResponse.data.items;
+      leads.value = leadsResponse.data.items;
+      if (pipelines.value.length && !pipelineId.value) {
+         pipelineId.value = pipelines.value[0].id;
+      }
+      if (dealId.value) {
+         const { data } = await api.get<Deal>(`/deals/${dealId.value}`);
+         title.value = data.title;
+         pipelineId.value = data.pipeline_id;
+         stageId.value = data.stage_id;
+         amount.value = data.amount === null ? null : Number(data.amount);
+         expectedCloseDate.value = data.expected_close_date ?? '';
+         companyId.value = data.company_id;
+         contactId.value = data.contact_id;
+         leadId.value = data.lead_id;
+         comment.value = data.comment ?? '';
+         status.value = data.status;
+      }
+   } catch (e) {
+      error.value = extractApiError(e);
+   } finally {
+      initialLoading.value = false;
+   }
+});
+
+function onPipelineChange() {
+   // При смене воронки этап из прежней воронки невалиден.
+   stageId.value = null;
+}
+
+async function submit() {
+   error.value = '';
+   if (!stageId.value) {
+      error.value = 'Выберите этап воронки.';
+      return;
+   }
+   loading.value = true;
+   const payload: DealPayload = {
+      title: title.value,
+      stage_id: stageId.value,
+      amount: amount.value === null ? null : String(amount.value),
+      expected_close_date: expectedCloseDate.value || null,
+      company_id: companyId.value,
+      contact_id: contactId.value,
+      lead_id: leadId.value,
+      comment: comment.value || null,
+   };
+   try {
+      if (dealId.value) {
+         await api.patch(`/deals/${dealId.value}`, payload);
+      } else {
+         await api.post('/deals', payload);
+      }
+      router.push({ name: 'deals' });
+   } catch (e) {
+      error.value = extractApiError(e);
+   } finally {
+      loading.value = false;
+   }
+}
+</script>
+
+<template>
+   <section class="deal-form">
+      <h1 class="deal-form__title">{{ isEdit ? 'Карточка сделки' : 'Новая сделка' }}</h1>
+      <p v-if="!initialLoading && !pipelines.length" class="deal-form__hint">
+         Нет ни одной воронки. Сначала создайте воронку на странице
+         <RouterLink class="deal-form__link" :to="{ name: 'pipelines' }">«Воронки продаж»</RouterLink>.
+      </p>
+      <form class="deal-form__form" @submit.prevent="submit">
+         <p v-if="error" class="deal-form__error">{{ error }}</p>
+         <label class="deal-form__field">
+            <span class="deal-form__label">Название</span>
+            <InputText v-model="title" required fluid />
+         </label>
+         <label class="deal-form__field">
+            <span class="deal-form__label">Воронка</span>
+            <Select
+               v-model="pipelineId"
+               :options="pipelines"
+               option-label="name"
+               option-value="id"
+               placeholder="Выберите воронку"
+               fluid
+               @update:model-value="onPipelineChange"
+            />
+         </label>
+         <label class="deal-form__field">
+            <span class="deal-form__label">Этап</span>
+            <Select
+               v-model="stageId"
+               :options="stageOptions"
+               option-label="name"
+               option-value="id"
+               :disabled="!pipelineId"
+               placeholder="Выберите этап"
+               fluid
+            />
+         </label>
+         <p v-if="isEdit" class="deal-form__status">
+            Статус:
+            <span class="deal-form__badge" :class="`deal-form__badge--${status}`">
+               {{ DEAL_STATUS_LABELS[status as keyof typeof DEAL_STATUS_LABELS] ?? status }}
+            </span>
+            — определяется этапом (этапы «Выиграна» / «Проиграна» закрывают сделку).
+         </p>
+         <div class="deal-form__row">
+            <label class="deal-form__field">
+               <span class="deal-form__label">Сумма</span>
+               <InputNumber v-model="amount" :min="0" :max-fraction-digits="2" fluid />
+            </label>
+            <label class="deal-form__field">
+               <span class="deal-form__label">Ожидаемая дата закрытия</span>
+               <InputText v-model="expectedCloseDate" type="date" fluid />
+            </label>
+         </div>
+         <label class="deal-form__field">
+            <span class="deal-form__label">Компания</span>
+            <Select
+               v-model="companyId"
+               :options="companies"
+               option-label="name"
+               option-value="id"
+               placeholder="Не выбрана"
+               show-clear
+               fluid
+            />
+         </label>
+         <label class="deal-form__field">
+            <span class="deal-form__label">Контакт</span>
+            <Select
+               v-model="contactId"
+               :options="contacts"
+               option-label="full_name"
+               option-value="id"
+               placeholder="Не выбран"
+               show-clear
+               fluid
+            />
+         </label>
+         <label class="deal-form__field">
+            <span class="deal-form__label">Лид</span>
+            <Select
+               v-model="leadId"
+               :options="leads"
+               option-label="title"
+               option-value="id"
+               placeholder="Не выбран"
+               show-clear
+               fluid
+            />
+         </label>
+         <label class="deal-form__field">
+            <span class="deal-form__label">Комментарий</span>
+            <Textarea v-model="comment" rows="4" fluid />
+         </label>
+         <div class="deal-form__actions">
+            <Button
+               type="submit"
+               :label="isEdit ? 'Сохранить' : 'Создать'"
+               :loading="loading || initialLoading"
+               :disabled="!pipelines.length"
+            />
+            <Button
+               type="button"
+               label="Отмена"
+               severity="secondary"
+               text
+               @click="router.push({ name: 'deals' })"
+            />
+         </div>
+      </form>
+   </section>
+</template>

@@ -61,6 +61,16 @@ uvicorn app.main:app --reload
 - Статусы лида: `new`, `in_progress`, `qualified`, `converted`, `rejected` (CHECK-ограничение в БД и Literal в схемах); связи `company_id`/`contact_id` опциональны, ссылаются только на сущности своей организации (иначе 404), при удалении компании/контакта связь обнуляется (SET NULL).
 - Аудит: `lead.created`, `lead.updated`, `lead.deleted`.
 
+Сделки и воронки продаж (этап 3, пункт 4):
+
+- `GET /api/v1/pipelines` — воронки организации со списком этапов (сортировка по `position`); `POST` — создание (без `stages` — со стандартными этапами «Новый / В работе / Предложение / Переговоры / Выиграна / Проиграна»); `GET /{id}`, `PATCH` (переименование), `DELETE` (204). Права: чтение `deal.view`, изменение `deal.manage`, удаление `deal.delete`.
+- `POST /api/v1/pipelines/{id}/stages` — этап (`name`, опциональный `outcome` = `won`/`lost`); `PATCH /api/v1/pipelines/{id}/stages/{stage_id}` — изменение имени/исхода (явный `null` в `outcome` снимает флаг); `DELETE` — удаление (204). Удаление этапа или воронки со сделками — 409 `stage_has_deals` / `pipeline_has_deals` (FK сделки на этап — RESTRICT).
+- `GET /api/v1/deals` — список сделок: пагинация, сортировка (`title`, `status`, `amount`, `created_at`, `updated_at`), поиск `search`, фильтры `status` и `pipeline_id`; право `deal.view`.
+- `POST /api/v1/deals` — создание (201; обязательный `stage_id` своей организации, иначе 404 `stage_not_found`); `GET /{id}` — карточка с именами этапа/воронки/компании/контакта/лида; `PATCH` — изменение; `DELETE` — удаление (204). Права: `deal.view`, `deal.manage`, `deal.delete` (удаление — owner/admin).
+- Статус сделки (`open`/`won`/`lost`) клиентом не задаётся: он производен от этапа — перенос на won/lost-этап закрывает сделку, возврат на обычный этап открывает. Связи `company_id`/`contact_id`/`lead_id` опциональны, только своей организации (иначе 404), при удалении обнуляются (SET NULL).
+- При регистрации организации автоматически создаётся воронка по умолчанию «Воронка продаж» с шестью стандартными этапами; существующие организации заполнены сидом миграции `0007_deals`.
+- Аудит: `pipeline.created`, `pipeline.updated`, `pipeline.deleted`, `stage.created`, `stage.updated`, `stage.deleted`, `deal.created`, `deal.updated`, `deal.deleted`.
+
 Роли и права (RBAC-минимум): `owner`, `admin`, `member` задаются в членстве; наборы прав описаны в `app/modules/identity_access/permissions.py`. Проверка прав централизована зависимостью `require_permission` поверх подтверждённого tenant-контекста; неизвестная роль не имеет прав. Компании: просмотр и изменение доступны всем ролям, удаление — только `owner` и `admin`.
 
 Ошибки возвращаются в едином формате `{"error": {"code", "message"}}`.

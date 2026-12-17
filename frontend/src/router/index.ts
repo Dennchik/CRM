@@ -69,6 +69,26 @@ const router = createRouter({
                name: 'lead-edit',
                component: () => import('@/modules/leads/pages/LeadFormPage.vue'),
             },
+            {
+               path: 'deals',
+               name: 'deals',
+               component: () => import('@/modules/deals/pages/DealsPage.vue'),
+            },
+            {
+               path: 'deals/new',
+               name: 'deal-create',
+               component: () => import('@/modules/deals/pages/DealFormPage.vue'),
+            },
+            {
+               path: 'deals/:id',
+               name: 'deal-edit',
+               component: () => import('@/modules/deals/pages/DealFormPage.vue'),
+            },
+            {
+               path: 'pipelines',
+               name: 'pipelines',
+               component: () => import('@/modules/deals/pages/PipelinesPage.vue'),
+            },
          ],
       },
 

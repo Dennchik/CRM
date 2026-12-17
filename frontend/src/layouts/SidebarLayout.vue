@@ -36,6 +36,14 @@ const collapsed = defineModel<boolean>('collapsed', { default: false });
             <i class="pi pi-inbox" />
             <span v-show="!collapsed">Лиды</span>
          </RouterLink>
+         <RouterLink class="workspace__nav-item" :to="{ name: 'deals' }">
+            <i class="pi pi-shopping-cart" />
+            <span v-show="!collapsed">Сделки</span>
+         </RouterLink>
+         <RouterLink class="workspace__nav-item" :to="{ name: 'pipelines' }">
+            <i class="pi pi-sitemap" />
+            <span v-show="!collapsed">Воронки</span>
+         </RouterLink>
       </nav>
    </aside>
 </template>
