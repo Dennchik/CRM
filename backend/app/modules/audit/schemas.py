@@ -14,8 +14,3 @@ class AuditLogResponse(BaseModel):
     tenant_id: UUID | None
     details: dict[str, Any] | None
     created_at: datetime
-
-
-class AuditLogListResponse(BaseModel):
-    items: list[AuditLogResponse]
-    total: int

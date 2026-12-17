@@ -4,6 +4,7 @@ from fastapi import FastAPI, HTTPException, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
+from app.core.errors import PlatformError
 from app.modules.identity_access.errors import (
     EmailAlreadyRegisteredError,
     IdentityError,
@@ -79,6 +80,10 @@ def register_error_handlers(app: FastAPI) -> None:
     async def identity_error_handler(request: Request, exc: IdentityError) -> JSONResponse:
         status_code = _DOMAIN_ERROR_STATUS.get(type(exc), status.HTTP_400_BAD_REQUEST)
         return _error_response(status_code, exc.code, exc.message)
+
+    @app.exception_handler(PlatformError)
+    async def platform_error_handler(request: Request, exc: PlatformError) -> JSONResponse:
+        return _error_response(status.HTTP_422_UNPROCESSABLE_CONTENT, exc.code, exc.message)
 
     @app.exception_handler(Exception)
     async def unhandled_error_handler(request: Request, exc: Exception) -> JSONResponse:
