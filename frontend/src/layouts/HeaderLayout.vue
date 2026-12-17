@@ -12,7 +12,7 @@ const authStore = useAuthStore();
 const router = useRouter();
 
 const roleLabel = computed(
-   () => ROLE_LABELS[authStore.currentMembership?.role_code ?? ''] ?? 'Участник',
+   () => ROLE_LABELS[authStore.currentMembership?.role_code ?? ''] ?? 'Участник'
 );
 
 function onTenantChange(tenantId: string) {
@@ -26,16 +26,12 @@ async function logout() {
 </script>
 
 <template>
-   <header class="app__header">
-      <RouterLink class="app__brand" :to="{ name: 'dashboard' }" aria-label="Crystal CRM — главная">
-         <span class="app__brand-mark">C</span>
-         <span>Crystal CRM</span>
-      </RouterLink>
-      <div class="app__actions">
+   <header class="header">
+      <div class="header__actions">
          <template v-if="authStore.user">
             <Select
                v-if="authStore.memberships.length > 0"
-               class="app__org-select"
+               class="header__org-select"
                :model-value="authStore.tenantId"
                :options="authStore.memberships"
                option-label="organization_name"
@@ -43,15 +39,15 @@ async function logout() {
                placeholder="Организация"
                @update:model-value="onTenantChange"
             />
-            <span class="app__user">
-                  {{ authStore.user.full_name }}
-                  <span class="app__role">({{ roleLabel }})</span>
-               </span>
+            <span class="header__user">
+               {{ authStore.user.full_name }}
+               <span class="app__role">({{ roleLabel }})</span>
+            </span>
             <Button label="Выйти" severity="secondary" text @click="logout" />
          </template>
-         <span v-else class="app__version">Foundation · {{ appStore.version }}</span>
+         <span v-else class="app__version"
+            >Foundation · {{ appStore.version }}</span
+         >
       </div>
    </header>
-
-
 </template>

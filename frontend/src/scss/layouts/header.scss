@@ -1,0 +1,65 @@
+@use '../core/variables' as *;
+@use '../core/mixins' as *;
+
+.header {
+   display: flex;
+   align-items: center;
+   justify-content: space-between;
+
+   min-height: 75px;
+   border-bottom: 1px solid $color-border;
+
+   &__brand {
+      display: inline-flex;
+      gap: 12px;
+      align-items: center;
+
+      font-size: 1.8rem;
+      font-weight: 700;
+   }
+
+   &__brand-mark {
+      display: grid;
+      place-items: center;
+
+      width: 36px;
+      height: 36px;
+      border-radius: 11px;
+
+      color: #fff;
+
+      background: $color-primary;
+   }
+
+   &__version {
+      font-size: 13px;
+      color: $color-muted;
+   }
+
+   &__actions {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+   }
+
+   &__org-select {
+      min-width: 220px;
+   }
+
+   &__user {
+      font-size: 14px;
+      color: $color-muted;
+   }
+
+   &__role {
+      font-size: 12px;
+   }
+
+   &__main {
+      min-height: calc(100vh - 76px);
+
+      &--full {
+         min-height: 100vh;
+      }
+   }
+}

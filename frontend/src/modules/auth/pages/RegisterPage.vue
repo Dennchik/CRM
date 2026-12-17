@@ -23,7 +23,13 @@ const loading = ref(false);
 const SLUG_PATTERN = /^[a-z0-9][a-z0-9-]{2,79}$/;
 
 function validate(): string {
-   if (!organizationName.value || !organizationSlug.value || !fullName.value || !email.value || !password.value) {
+   if (
+      !organizationName.value ||
+      !organizationSlug.value ||
+      !fullName.value ||
+      !email.value ||
+      !password.value
+   ) {
       return 'Заполните все поля.';
    }
    if (!SLUG_PATTERN.test(organizationSlug.value)) {
@@ -62,22 +68,49 @@ async function submit() {
 <template>
    <AuthLayout title="Регистрация организации">
       <form class="auth__form" @submit.prevent="submit">
-         <Message v-if="error" severity="error" :closable="false">{{ error }}</Message>
+         <Message v-if="error" severity="error" :closable="false">{{
+            error
+         }}</Message>
          <label class="auth__field">
             <span class="auth__label">Название организации</span>
-            <InputText id="register-organization-name" name="organization-name" v-model="organizationName" autocomplete="organization" fluid />
+            <InputText
+               id="register-organization-name"
+               name="organization-name"
+               v-model="organizationName"
+               autocomplete="organization"
+               fluid
+            />
          </label>
          <label class="auth__field">
             <span class="auth__label">Slug организации</span>
-            <InputText id="register-organization-slug" name="organization-slug" v-model="organizationSlug" placeholder="naprimer: acme" fluid />
+            <InputText
+               id="register-organization-slug"
+               name="organization-slug"
+               v-model="organizationSlug"
+               placeholder="naprimer: acme"
+               fluid
+            />
          </label>
          <label class="auth__field">
             <span class="auth__label">Ваше имя</span>
-            <InputText id="register-full-name" name="full-name" v-model="fullName" autocomplete="name" fluid />
+            <InputText
+               id="register-full-name"
+               name="full-name"
+               v-model="fullName"
+               autocomplete="name"
+               fluid
+            />
          </label>
          <label class="auth__field">
             <span class="auth__label">Email</span>
-            <InputText id="register-email" name="email" v-model="email" type="email" autocomplete="email" fluid />
+            <InputText
+               id="register-email"
+               name="email"
+               v-model="email"
+               type="email"
+               autocomplete="email"
+               fluid
+            />
          </label>
          <label class="auth__field">
             <span class="auth__label">Пароль</span>
@@ -86,15 +119,30 @@ async function submit() {
                :feedback="false"
                toggle-mask
                autocomplete="new-password"
-               :pt="{ pcInputText: { root: { id: 'register-password', name: 'password', autocomplete: 'new-password' } } }"
+               :pt="{
+                  pcInputText: {
+                     root: {
+                        id: 'register-password',
+                        name: 'password',
+                        autocomplete: 'new-password',
+                     },
+                  },
+               }"
                fluid
             />
          </label>
-         <Button type="submit" class="auth__submit" label="Создать организацию" :loading="loading" />
+         <Button
+            type="submit"
+            class="auth__submit"
+            label="Создать организацию"
+            :loading="loading"
+         />
       </form>
       <p class="auth__footer">
          Уже есть аккаунт?
-         <RouterLink class="auth__link" :to="{ name: 'login' }">Войти</RouterLink>
+         <RouterLink class="auth__link" :to="{ name: 'login' }"
+            >Войти</RouterLink
+         >
       </p>
    </AuthLayout>
 </template>

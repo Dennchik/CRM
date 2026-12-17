@@ -8,9 +8,7 @@ const collapsed = ref(false);
 <template>
    <div class="main-content app">
       <div class="workspace" :class="{ 'workspace--collapsed': collapsed }">
-         <aside class="workspace__sidebar">
-            <SidebarLayout v-model:collapsed="collapsed" />
-         </aside>
+         <SidebarLayout v-model:collapsed="collapsed" />
 
          <main class="main-content">
             <header class="main-content__header container">

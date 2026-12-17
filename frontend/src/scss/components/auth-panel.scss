@@ -1,207 +1,867 @@
 @use '../core/variables' as *;
+@use '../core/mixins' as *;
 
 .auth {
-	display: grid;
-	grid-template-columns: minmax(0, 1fr) minmax(320px, 34%);
-	min-height: 100vh;
+   display: grid;
+   grid-template-columns: minmax(0, 1fr) minmax(320px, 34%);
+   min-height: 100vh;
 
-	&__panel {
-		display: grid;
-		place-items: center;
-		padding: 48px 24px;
-		background: linear-gradient(
-				160deg,
-				$color-auth-panel 0%,
-				$color-auth-panel-dark 100%
-		);
-	}
+   @include screen-960 {
+      grid-template-columns: 1fr;
+   }
 
-	&__content {
-		width: min(100%, 420px);
-	}
+   // .auth__panel
+   &__panel {
+      position: relative;
 
-	&__brand {
-		display: inline-flex;
-		align-items: center;
-		gap: 12px;
-		margin-bottom: 44px;
-		color: $color-surface;
-		font-size: 18px;
-		font-weight: 700;
-	}
+      display: grid;
+      place-items: center;
 
-	&__brand-mark {
-		display: grid;
-		width: 36px;
-		height: 36px;
-		place-items: center;
-		border-radius: 11px;
-		color: $color-auth-panel-dark;
-		background: $color-auth-accent;
-	}
+      padding: 48px 24px;
 
-	&__title {
-		margin: 0 0 28px;
-		color: $color-surface;
-		font-size: 32px;
-		letter-spacing: -0.02em;
-	}
+      background-color: hsl(163deg 75% 9% / 100%);
+      background-image:
+         radial-gradient(
+            at 99% 71%,
+            hsl(161deg 67% 15% / 100%) 0,
+            transparent 50%
+         ),
+         radial-gradient(
+            at 0% 2%,
+            hsl(161deg 67% 15% / 100%) 0,
+            transparent 50%
+         ),
+         radial-gradient(
+            at 60% 100%,
+            hsl(161deg 67% 15% / 100%) 0,
+            transparent 50%
+         );
+   }
 
-	&__form {
-		display: flex;
-		flex-direction: column;
-		gap: 18px;
+   // .auth__bg
+   &__bg {
+      position: absolute;
+      z-index: 1;
+      top: 0;
 
-		.p-inputtext,
-		.p-password-input {
-			width: 100%;
-			border: none;
-			border-radius: 10px;
-			background: $color-auth-input;
-			color: $color-text;
-		}
+      width: 100%;
+      height: 100%;
 
-		.p-inputtext:enabled:focus,
-		.p-password-input:enabled:focus {
-			box-shadow: 0 0 0 3px rgb(52 211 153 / 35%);
-		}
+      svg {
+         position: absolute;
+         top: 0;
 
-		// Chrome красит автозаполненные поля правилом UA-уровня с !important,
-		// поэтому фон перекрываем inset-тенью: background-color его не перебивает.
-		.p-inputtext:autofill,
-		.p-inputtext:-webkit-autofill {
-			-webkit-text-fill-color: $color-text;
-			caret-color: $color-text;
-			box-shadow: 0 0 0 1000px $color-auth-input inset;
-		}
+         width: 100%;
+         height: 100%;
 
-		.p-inputtext:enabled:focus:autofill,
-		.p-inputtext:enabled:focus:-webkit-autofill {
-			box-shadow: 0 0 0 1000px $color-auth-input inset,
-			0 0 0 3px rgb(52 211 153 / 35%);
-		}
+         object-fit: contain;
+      }
+   }
 
-		.p-password {
-			width: 100%;
-		}
+   // .auth__content
+   &__content {
+      position: relative;
+      z-index: 2;
+      width: min(100%, 420px);
+   }
 
-		.p-password svg {
-			color: $color-auth-input;
-		}
-	}
+   // .auth__brand
+   &__brand {
+      display: inline-flex;
+      gap: 12px;
+      align-items: center;
 
-	// .auth__field
-	&__field {
-		display: flex;
-		flex-direction: column;
-		gap: 6px;
+      margin-bottom: 44px;
 
-		.icon {
-			color: $color-primary;
-			font-size: 2.8rem;
-			justify-content: center;
-			align-items: center;
-			display: flex;
-		}
+      font-size: 18px;
+      font-weight: 700;
+      color: $color-surface;
+   }
 
-		.password-field__toggle {
-			cursor: pointer;
-			background: 0 0;
-			border: 0;
-			justify-content: center;
-			align-items: center;
-			padding: .6rem;
-			display: flex;
-			position: absolute;
-			top: 50%;
-			right: .6rem;
-			transform: translateY(-50%);
-		}
-	}
+   // auth__brand-mark
+   &__brand-mark {
+      display: grid;
+      place-items: center;
 
-	&__label {
-		color: rgb(255 255 255 / 72%);
-		font-size: 13px;
-		font-weight: 600;
-	}
+      width: 36px;
+      height: 36px;
+      border-radius: 11px;
 
-	// auth__input
-	&__input {
-		position: relative;
+      color: $color-auth-panel-dark;
 
-		input {
-			border-radius: 100vh;
-			width: 100%;
-			min-height: 4.8rem;
-			color: var(--color-text);
-			background-color: $color-background;
-			border: 1px solid #0000;
-			outline: none;
-			padding: 0 1.6rem;
-			font-size: 1.6rem;
-			transition: border-color .2s, box-shadow .2s;
-		}
-	}
+      background: $color-auth-accent;
+   }
 
-	&__submit.p-button {
-		width: 100%;
-		justify-content: center;
-		border: none;
-		border-radius: 10px;
-		background: $color-surface;
-		color: $color-auth-panel-dark;
-		font-weight: 600;
-	}
+   // .auth__title
+   &__title {
+      margin: 0 0 28px;
+      font-size: 32px;
+      color: $color-surface;
+      letter-spacing: -0.02em;
+   }
 
-	&__submit.p-button:not(:disabled):hover {
-		background: $color-auth-input;
-		color: $color-auth-panel-dark;
-	}
+   // .auth__form
+   &__form {
+      display: flex;
+      flex-direction: column;
+      gap: 2rem;
 
-	&__footer {
-		margin: 22px 0 0;
-		color: rgb(255 255 255 / 64%);
-		font-size: 14px;
-	}
+      .p-inputtext,
+      .p-password-input {
+         width: 100%;
+         border: none;
+         border-radius: 10px;
 
-	&__link {
-		color: $color-auth-accent;
-		font-weight: 600;
-	}
+         color: $color-text;
 
-	&__welcome {
-		display: flex;
-		align-items: center;
-		padding: 48px 40px;
-		background: $color-background;
-	}
+         background: $color-auth-input;
+      }
 
-	&__welcome-eyebrow {
-		color: $color-muted;
-		font-size: 13px;
-		font-weight: 700;
-		letter-spacing: 0.08em;
-		text-transform: uppercase;
-	}
+      .p-inputtext:enabled:focus,
+      .p-password-input:enabled:focus {
+         box-shadow: 0 0 0 3px rgb(52 211 153 / 35%);
+      }
 
-	&__welcome-title {
-		margin: 14px 0;
-		font-size: clamp(32px, 3.4vw, 44px);
-		letter-spacing: -0.03em;
-	}
+      // Chrome красит автозаполненные поля правилом UA-уровня с !important,
+      // поэтому фон перекрываем inset-тенью: background-color его не перебивает.
+      .p-inputtext:autofill,
+      .p-inputtext:-webkit-autofill {
+         box-shadow: 0 0 0 1000px $color-auth-input inset;
+         caret-color: $color-text;
 
-	&__welcome-text {
-		margin: 0;
-		color: $color-muted;
-		font-size: 16px;
-		line-height: 1.7;
-	}
+         -webkit-text-fill-color: $color-text;
+      }
 
-	@media (max-width: 960px) {
-		grid-template-columns: 1fr;
+      .p-inputtext:enabled:focus:autofill,
+      .p-inputtext:enabled:focus:-webkit-autofill {
+         box-shadow:
+            0 0 0 1000px $color-auth-input inset,
+            0 0 0 3px rgb(52 211 153 / 35%);
+      }
 
-		&__welcome {
-			padding: 32px 24px;
-		}
-	}
+      .p-password {
+         width: 100%;
+      }
+
+      .p-password svg {
+         color: $color-auth-input;
+      }
+   }
+
+   // .auth__field
+   &__field {
+      display: flex;
+      flex-direction: column;
+      gap: 1.2rem;
+
+      input {
+         width: 100%;
+         height: 100%;
+         min-height: 3.5rem;
+         padding: 0 1.6rem;
+         border: 1px solid transparent;
+         border-radius: 100vh;
+
+         font-size: 1.6rem;
+         color: $color-auth-input;
+
+         background-color: light-dark(rgb(232 240 254), rgb(70 90 126 / 40%));
+
+         transition:
+            border-color 0.2s,
+            box-shadow 0.2s;
+
+         &:focus {
+            border: 3px solid $color-primary;
+         }
+
+         &:enabled:focus:autofill {
+            border: 3px solid $color-primary;
+            color: $color-auth-input;
+            background-color: light-dark(
+               rgb(232 240 254),
+               rgb(70 90 126 / 40%)
+            );
+         }
+      }
+
+      .icon {
+         display: flex;
+         align-items: center;
+         justify-content: center;
+
+         font-size: 2.8rem;
+         font-weight: 700;
+         color: $color-primary;
+      }
+
+      .password-field__toggle {
+         cursor: pointer;
+
+         position: absolute;
+         top: 50%;
+         right: 0.6rem;
+         transform: translateY(-50%);
+
+         display: flex;
+         align-items: center;
+         justify-content: center;
+
+         padding: 0.6rem;
+         border: 0;
+
+         background: 0 0;
+      }
+   }
+
+   // .auth__label
+   &__label {
+      font-size: 13px;
+      font-weight: 600;
+      color: rgb(255 255 255 / 72%);
+   }
+
+   // auth__input
+   &__input {
+      position: relative;
+   }
+
+   // .auth__submit
+   &__submit {
+      flex-direction: row-reverse !important;
+      gap: 1.6rem !important;
+      align-items: center !important;
+
+      .p-button-icon-bottom {
+         font-size: 1.6rem !important;
+      }
+
+      &.p-button {
+         justify-content: center;
+
+         width: 100%;
+         min-height: 3.5rem;
+         border: none;
+         border-radius: 100vh;
+
+         font-size: 1.6rem;
+         font-weight: 600;
+         color: $color-auth-panel-dark;
+
+         background: $color-surface;
+      }
+
+      &.p-button {
+         &:not(:disabled):hover {
+            color: var(--p-slate-900);
+
+            //            color: $color-auth-panel-dark;
+            background: var(--p-indigo-300);
+
+            //            background: $color-auth-input;
+         }
+      }
+   }
+
+   // .auth__footer
+   &__footer {
+      margin: 22px 0 0;
+      font-size: 14px;
+      color: rgb(255 255 255 / 64%);
+   }
+
+   // .auth__link
+   &__link {
+      font-weight: 600;
+      color: $color-auth-accent;
+   }
+
+   // .auth__welcome
+   &__welcome {
+      display: flex;
+      align-items: center;
+
+      padding: 48px 40px;
+
+      background-color: hsl(161deg 17% 73% / 100%);
+      background-image:
+         radial-gradient(
+            at 18% 27%,
+            hsl(163deg 26% 84% / 100%) 0,
+            transparent 50%
+         ),
+         radial-gradient(
+            at 72% 69%,
+            hsl(163deg 26% 84% / 100%) 0,
+            transparent 50%
+         ),
+         radial-gradient(
+            at 51% 98%,
+            hsl(161deg 19% 59% / 50%) 0,
+            transparent 50%
+         ),
+         radial-gradient(
+            at 66% 3%,
+            hsl(161deg 19% 59% / 50%) 0,
+            transparent 50%
+         );
+
+      @include screen-960 {
+         padding: 32px 24px;
+      }
+   }
+
+   // .auth__welcome-eyebrow
+   &__welcome-eyebrow {
+      font-size: 13px;
+      font-weight: 700;
+      color: $color-muted;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+   }
+
+   // .auth__welcome-title
+   &__welcome-title {
+      margin: 14px 0;
+      font-size: clamp(32px, 3.4vw, 44px);
+      letter-spacing: -0.03em;
+   }
+
+   // .auth__welcome-text
+   &__welcome-text {
+      margin: 0;
+      font-size: 16px;
+      line-height: 1.7;
+      color: $color-muted;
+   }
+}
+
+/* CSS */
+.mesh-bg {
+   isolation: isolate;
+   position: relative;
+
+   container-type: inline-size;
+   overflow: hidden;
+
+   width: 100%;
+   height: 100%;
+
+   background-color: #060d1f;
+}
+
+.mesh-blob {
+   pointer-events: none;
+
+   position: absolute;
+   z-index: 0;
+   translate: -50% -50%;
+
+   border-radius: 50%;
+}
+
+.b1 {
+   top: 26.61%;
+   left: 14.3%;
+
+   aspect-ratio: 1;
+   width: 40%;
+
+   opacity: 0.65;
+   background: #061332;
+   filter: blur(15.63cqw);
+
+   animation: mesh-drift-1 14s linear infinite;
+}
+
+.b2 {
+   top: 14.17%;
+   left: 88.06%;
+
+   aspect-ratio: 1;
+   width: 40%;
+
+   opacity: 0.65;
+   background: $color-auth-panel;
+   filter: blur(15.63cqw);
+
+   animation: mesh-drift-2 14s linear infinite;
+}
+
+.b3 {
+   top: 80%;
+   left: 50%;
+
+   aspect-ratio: 1;
+   width: 40%;
+
+   opacity: 0.65;
+   background: $color-auth-panel;
+   filter: blur(15.63cqw);
+
+   animation: mesh-drift-3 14s linear infinite;
+}
+
+.mesh-bg::after {
+   pointer-events: none;
+   content: '';
+
+   position: absolute;
+   z-index: -1;
+   inset: 0;
+
+   background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'140'%20height%3D'140'%3E%3Cfilter%20id%3D'n'%3E%3CfeTurbulence%20type%3D'fractalNoise'%20baseFrequency%3D'0.85'%20numOctaves%3D'2'%20stitchTiles%3D'stitch'%2F%3E%3CfeColorMatrix%20type%3D'saturate'%20values%3D'0'%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D'100%25'%20height%3D'100%25'%20filter%3D'url(%23n)'%20opacity%3D'0.24'%2F%3E%3C%2Fsvg%3E");
+}
+
+@keyframes mesh-drift-1 {
+   0% {
+      top: 29.69%;
+      left: 15.29%;
+      rotate: 3deg;
+      scale: 1.07;
+   }
+
+   5% {
+      top: 32.37%;
+      left: 10.98%;
+      rotate: -0.7deg;
+      scale: 1.05;
+   }
+
+   10% {
+      top: 34.48%;
+      left: 7.93%;
+      rotate: -4.4deg;
+      scale: 1.04;
+   }
+
+   15% {
+      top: 35.82%;
+      left: 7.32%;
+      rotate: -7.7deg;
+      scale: 1.02;
+   }
+
+   20% {
+      top: 36.26%;
+      left: 9.37%;
+      rotate: -10.2deg;
+      scale: 1;
+   }
+
+   25% {
+      top: 35.76%;
+      left: 13.3%;
+      rotate: -11.7deg;
+      scale: 0.97;
+   }
+
+   30% {
+      top: 34.36%;
+      left: 17.62%;
+      rotate: -12deg;
+      scale: 0.96;
+   }
+
+   35% {
+      top: 32.2%;
+      left: 20.66%;
+      rotate: -11.2deg;
+      scale: 0.94;
+   }
+
+   40% {
+      top: 29.49%;
+      left: 21.28%;
+      rotate: -9.3deg;
+      scale: 0.93;
+   }
+
+   45% {
+      top: 26.5%;
+      left: 19.23%;
+      rotate: -6.5deg;
+      scale: 0.93;
+   }
+
+   50% {
+      top: 23.52%;
+      left: 15.29%;
+      rotate: -3deg;
+      scale: 0.93;
+   }
+
+   55% {
+      top: 20.85%;
+      left: 10.98%;
+      rotate: 0.7deg;
+      scale: 0.95;
+   }
+
+   60% {
+      top: 18.73%;
+      left: 7.93%;
+      rotate: 4.4deg;
+      scale: 0.96;
+   }
+
+   65% {
+      top: 17.39%;
+      left: 7.32%;
+      rotate: 7.7deg;
+      scale: 0.98;
+   }
+
+   70% {
+      top: 16.95%;
+      left: 9.37%;
+      rotate: 10.2deg;
+      scale: 1;
+   }
+
+   75% {
+      top: 17.46%;
+      left: 13.3%;
+      rotate: 11.7deg;
+      scale: 1.03;
+   }
+
+   80% {
+      top: 18.86%;
+      left: 17.62%;
+      rotate: 12deg;
+      scale: 1.04;
+   }
+
+   85% {
+      top: 21.01%;
+      left: 20.66%;
+      rotate: 11.2deg;
+      scale: 1.06;
+   }
+
+   90% {
+      top: 23.72%;
+      left: 21.28%;
+      rotate: 9.3deg;
+      scale: 1.07;
+   }
+
+   95% {
+      top: 26.71%;
+      left: 19.23%;
+      rotate: 6.5deg;
+      scale: 1.07;
+   }
+
+   100% {
+      top: 29.69%;
+      left: 15.29%;
+      rotate: 3deg;
+      scale: 1.07;
+   }
+}
+
+@keyframes mesh-drift-2 {
+   0% {
+      top: 6.87%;
+      left: 91.23%;
+      rotate: -5.8deg;
+      scale: 0.99;
+   }
+
+   5% {
+      top: 5.61%;
+      left: 85.58%;
+      rotate: -9deg;
+      scale: 0.98;
+   }
+
+   10% {
+      top: 5.19%;
+      left: 80.87%;
+      rotate: -11.3deg;
+      scale: 0.97;
+   }
+
+   15% {
+      top: 5.65%;
+      left: 78.91%;
+      rotate: -12.5deg;
+      scale: 0.96;
+   }
+
+   20% {
+      top: 6.94%;
+      left: 80.44%;
+      rotate: -12.5deg;
+      scale: 0.95;
+   }
+
+   25% {
+      top: 8.94%;
+      left: 84.89%;
+      rotate: -11.3deg;
+      scale: 0.95;
+   }
+
+   30% {
+      top: 11.45%;
+      left: 90.55%;
+      rotate: -9deg;
+      scale: 0.96;
+   }
+
+   35% {
+      top: 14.23%;
+      left: 95.26%;
+      rotate: -5.7deg;
+      scale: 0.97;
+   }
+
+   40% {
+      top: 17%;
+      left: 97.22%;
+      rotate: -2deg;
+      scale: 0.98;
+   }
+
+   45% {
+      top: 19.49%;
+      left: 95.68%;
+      rotate: 2deg;
+      scale: 0.99;
+   }
+
+   50% {
+      top: 21.47%;
+      left: 91.23%;
+      rotate: 5.8deg;
+      scale: 1.01;
+   }
+
+   55% {
+      top: 22.73%;
+      left: 85.58%;
+      rotate: 9deg;
+      scale: 1.02;
+   }
+
+   60% {
+      top: 23.15%;
+      left: 80.87%;
+      rotate: 11.3deg;
+      scale: 1.03;
+   }
+
+   65% {
+      top: 22.69%;
+      left: 78.91%;
+      rotate: 12.5deg;
+      scale: 1.04;
+   }
+
+   70% {
+      top: 21.4%;
+      left: 80.44%;
+      rotate: 12.5deg;
+      scale: 1.05;
+   }
+
+   75% {
+      top: 19.4%;
+      left: 84.89%;
+      rotate: 11.3deg;
+      scale: 1.05;
+   }
+
+   80% {
+      top: 16.89%;
+      left: 90.55%;
+      rotate: 9deg;
+      scale: 1.04;
+   }
+
+   85% {
+      top: 14.11%;
+      left: 95.26%;
+      rotate: 5.7deg;
+      scale: 1.03;
+   }
+
+   90% {
+      top: 11.34%;
+      left: 97.22%;
+      rotate: 2deg;
+      scale: 1.02;
+   }
+
+   95% {
+      top: 8.84%;
+      left: 95.68%;
+      rotate: -2deg;
+      scale: 1.01;
+   }
+
+   100% {
+      top: 6.87%;
+      left: 91.23%;
+      rotate: -5.8deg;
+      scale: 0.99;
+   }
+}
+
+@keyframes mesh-drift-3 {
+   0% {
+      top: 88.01%;
+      left: 41.6%;
+      rotate: 11.5deg;
+      scale: 1.04;
+   }
+
+   5% {
+      top: 82.19%;
+      left: 43.04%;
+      rotate: 13.9deg;
+      scale: 1.06;
+   }
+
+   10% {
+      top: 75.54%;
+      left: 45.17%;
+      rotate: 14.9deg;
+      scale: 1.06;
+   }
+
+   15% {
+      top: 70.59%;
+      left: 47.76%;
+      rotate: 14.5deg;
+      scale: 1.07;
+   }
+
+   20% {
+      top: 69.23%;
+      left: 50.58%;
+      rotate: 12.7deg;
+      scale: 1.06;
+   }
+
+   25% {
+      top: 71.99%;
+      left: 53.33%;
+      rotate: 9.6deg;
+      scale: 1.05;
+   }
+
+   30% {
+      top: 77.81%;
+      left: 55.76%;
+      rotate: 5.5deg;
+      scale: 1.04;
+   }
+
+   35% {
+      top: 84.46%;
+      left: 57.63%;
+      rotate: 1deg;
+      scale: 1.02;
+   }
+
+   40% {
+      top: 89.41%;
+      left: 58.75%;
+      rotate: -3.7deg;
+      scale: 1;
+   }
+
+   45% {
+      top: 90.77%;
+      left: 59.02%;
+      rotate: -8deg;
+      scale: 0.98;
+   }
+
+   50% {
+      top: 88.01%;
+      left: 58.4%;
+      rotate: -11.5deg;
+      scale: 0.96;
+   }
+
+   55% {
+      top: 82.19%;
+      left: 56.96%;
+      rotate: -13.9deg;
+      scale: 0.94;
+   }
+
+   60% {
+      top: 75.54%;
+      left: 54.83%;
+      rotate: -14.9deg;
+      scale: 0.94;
+   }
+
+   65% {
+      top: 70.59%;
+      left: 52.24%;
+      rotate: -14.5deg;
+      scale: 0.93;
+   }
+
+   70% {
+      top: 69.23%;
+      left: 49.42%;
+      rotate: -12.7deg;
+      scale: 0.94;
+   }
+
+   75% {
+      top: 71.99%;
+      left: 46.67%;
+      rotate: -9.6deg;
+      scale: 0.95;
+   }
+
+   80% {
+      top: 77.81%;
+      left: 44.24%;
+      rotate: -5.5deg;
+      scale: 0.96;
+   }
+
+   85% {
+      top: 84.46%;
+      left: 42.37%;
+      rotate: -1deg;
+      scale: 0.98;
+   }
+
+   90% {
+      top: 89.41%;
+      left: 41.25%;
+      rotate: 3.7deg;
+      scale: 1;
+   }
+
+   95% {
+      top: 90.77%;
+      left: 40.98%;
+      rotate: 8deg;
+      scale: 1.02;
+   }
+
+   100% {
+      top: 88.01%;
+      left: 41.6%;
+      rotate: 11.5deg;
+      scale: 1.04;
+   }
+}
+
+@media (prefers-reduced-motion: reduce) {
+   .mesh-blob {
+      animation: none;
+   }
 }

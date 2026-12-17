@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import InputText from 'primevue/inputtext';
+
+import Button from 'primevue/button';
+
 import Message from 'primevue/message';
 
 import { initPasswordFields } from '@/assets/password-field';
@@ -43,12 +45,19 @@ async function submit() {
 <template>
    <AuthLayout title="Вход">
       <form class="auth__form" @submit.prevent="submit">
-         <Message v-if="error" severity="error" :closable="false">{{ error }}</Message>
+         <Message v-if="error" severity="error" :closable="false">{{
+            error
+         }}</Message>
          <label class="auth__field">
             <span class="auth__label">Email</span>
-            <InputText class="auth__input" id="login-email" name="email" v-model="email" type="email"
-               autocomplete="email" fluid />
-
+            <input
+               class="auth__input"
+               id="login-email"
+               name="email"
+               v-model="email"
+               type="email"
+               autocomplete="email"
+            />
          </label>
          <label class="auth__field">
             <span class="auth__label">Пароль</span>
@@ -62,12 +71,22 @@ async function submit() {
                   required
                />
             </span>
+            <Button
+               icon="pi pi-refresh"
+               iconPos="bottom"
+               type="submit"
+               class="auth__submit"
+               label="Войти"
+               severity="contrast"
+               :loading="loading"
+            />
          </label>
-         <Button type="submit" class="auth__submit" label="Войти" :loading="loading" />
       </form>
       <p class="auth__footer">
          Нет организации?
-         <RouterLink class="auth__link" :to="{ name: 'register' }">Зарегистрироваться</RouterLink>
+         <RouterLink class="auth__link" :to="{ name: 'register' }"
+            >Зарегистрироваться</RouterLink
+         >
       </p>
    </AuthLayout>
 </template>

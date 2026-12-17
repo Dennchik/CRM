@@ -3,11 +3,13 @@
 
 html {
    counter-reset: heading;
-   //* Полоса прокрутки окна показывается всегда: ширина страницы не меняется,
-   //* когда контент становится выше окна (раскрытие веток, открытие модалки).
-   //* scrollbar-gutter тут не помогает — полоса стилизована через ::-webkit-scrollbar.
+
+   // * Полоса прокрутки окна показывается всегда: ширина страницы не меняется,
+   // * когда контент становится выше окна (раскрытие веток, открытие модалки).
+   // * scrollbar-gutter тут не помогает — полоса стилизована через ::-webkit-scrollbar.
    overflow-y: scroll;
    height: 100%;
+
    // scroll-behavior: smooth;
    //	scrollbar-width: thin;
    &::-webkit-scrollbar-thumb {
@@ -109,6 +111,7 @@ select {
 
    field-sizing: content;
    width: 100%;
+
    //	min-width: 10ch; /* чтобы не схлопывался, когда пусто */
    max-width: 100%; /* не вылезал за контейнер */
 
@@ -134,7 +137,7 @@ textarea:active {
    //	outline: none;
 }
 
-//* Клавиатурный фокус остаётся видимым: мышиный клик (:focus без
+// * Клавиатурный фокус остаётся видимым: мышиный клик (:focus без
 //  focus-visible) рамку не показывает, Tab — показывает.
 a:focus-visible,
 button:focus,
@@ -175,25 +178,25 @@ h6 {
 }
 
 h1 {
-   font-family: $font-family-secondary;
+   font-family: $font-family-title;
    font-size: var(--clamp-32);
    font-weight: 600;
 }
 
 h2 {
-   font-family: $font-family-secondary;
+   font-family: $font-family-title;
    font-size: var(--clamp-26);
    font-weight: 500;
 }
 
 h3 {
-   font-family: $font-family-secondary;
+   font-family: $font-family-title;
    font-size: var(--clamp-20);
    font-weight: 500;
 }
 
 h4 {
-   font-family: $font-family-secondary;
+   font-family: $font-family-title;
    font-weight: 500;
 }
 
@@ -211,6 +214,7 @@ h4 {
 
    width: 8px;
    height: 8px;
+
    // padding: 0.031em;
 }
 

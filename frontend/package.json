@@ -1,47 +1,53 @@
 {
-  "name": "crystal-crm-frontend",
-  "private": true,
-  "version": "0.1.0",
-  "type": "module",
-  "scripts": {
-    "dev": "concurrently -k -n api,web -c blue.bold,green.bold \"cd ../backend && .venv\\Scripts\\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8001\" \"vite\"",
-    "dev:web": "vite",
-    "dev:api": "cd ../backend && .venv\\Scripts\\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8001",
-    "build": "vue-tsc -b && vite build",
-    "type-check": "vue-tsc --noEmit",
-    "lint": "oxlint --vue-plugin --ignore-pattern dist",
-    "preview": "concurrently -k -n api,preview -c blue.bold,green.bold \"npm run dev:api\" \"vite preview\""
-  },
-  "dependencies": {
-    "@primeuix/themes": "^2.0.0",
-    "axios": "^1.21.1",
-    "dayjs": "^1.11.23",
-    "pinia": "^3.0.0",
-    "primeicons": "^7.0.0",
-    "primevue": "^4.0.0",
-    "vue": "^3.5.0",
-    "vue-router": "^4.0.0"
-  },
-  "devDependencies": {
-    "@types/node": "^22.15.30",
-    "@vitejs/plugin-vue": "^6.0.0",
-    "autoprefixer": "^10.7.1",
-    "concurrently": "^9.1.2",
-    "glob": "^15.0.2",
-    "oxlint": "^1.94.0",
-    "postcss": "^8.5.34",
-    "postcss-media-minmax": "^5.0.0",
-    "postcss-sort-media-queries": "^6.7.1",
-    "prettier": "^3.10.2",
-    "sass": "^1.108.2",
-    "sharp": "^0.35.6",
-    "ttf2woff": "^3.0.0",
-    "ttf2woff2": "^8.0.1",
-    "typescript": "~5.9.3",
-    "vite": "^8.4.0",
-    "vue-tsc": "^3.1.0"
-  },
-  "allowScripts": {
-    "ttf2woff2@8.0.1": true
-  }
+   "name": "crystal-crm-frontend",
+   "private": true,
+   "version": "0.1.0",
+   "type": "module",
+   "scripts": {
+      "dev": "concurrently -k -n api,web -c blue.bold,green.bold \"cd ../backend && .venv\\Scripts\\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8001\" \"vite\"",
+      "dev:web": "vite",
+      "dev:api": "cd ../backend && .venv\\Scripts\\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8001",
+      "build": "vue-tsc -b && vite build",
+      "type-check": "vue-tsc --noEmit",
+      "lint": "oxlint --vue-plugin --ignore-pattern dist",
+      "preview": "concurrently -k -n api,preview -c blue.bold,green.bold \"npm run dev:api\" \"vite preview\""
+   },
+   "dependencies": {
+      "@primeuix/themes": "^2.0.0",
+      "axios": "^1.21.1",
+      "dayjs": "^1.11.23",
+      "pinia": "^3.0.0",
+      "primeicons": "^7.0.0",
+      "primevue": "^4.0.0",
+      "stylelint-config-clean-order": "^10.0.0",
+      "stylelint-config-standard": "^40.0.0",
+      "stylelint-order": "^8.1.1",
+      "stylelint-scss": "^7.2.0",
+      "vue": "^3.5.0",
+      "vue-router": "^4.0.0"
+   },
+   "devDependencies": {
+      "@types/node": "^22.15.30",
+      "@vitejs/plugin-vue": "^6.0.0",
+      "autoprefixer": "^10.7.1",
+      "concurrently": "^9.1.2",
+      "glob": "^15.0.2",
+      "oxlint": "^1.94.0",
+      "postcss": "^8.5.34",
+      "postcss-media-minmax": "^5.0.0",
+      "postcss-sort-media-queries": "^6.7.1",
+      "prettier": "^3.10.2",
+      "sass": "^1.108.2",
+      "sharp": "^0.35.6",
+      "stylelint": "^17.16.0",
+      "stylelint-config-standard-scss": "^17.0.0",
+      "ttf2woff": "^3.0.0",
+      "ttf2woff2": "^8.0.1",
+      "typescript": "~5.9.3",
+      "vite": "^8.4.0",
+      "vue-tsc": "^3.1.0"
+   },
+   "allowScripts": {
+      "ttf2woff2@8.0.1": true
+   }
 }

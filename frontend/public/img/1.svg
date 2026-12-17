@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500">
+
+    <defs>
+        <filter id="blur0" x="-100%" y="-100%" width="300%" height="300%">
+            <feGaussianBlur stdDeviation="125"/>
+        </filter>
+        <filter id="blur1" x="-100%" y="-100%" width="300%" height="300%">
+            <feGaussianBlur stdDeviation="125"/>
+        </filter>
+        <filter id="blur2" x="-100%" y="-100%" width="300%" height="300%">
+            <feGaussianBlur stdDeviation="125"/>
+        </filter>
+        <filter id="grain">
+            <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" stitchTiles="stitch"/>
+            <feColorMatrix type="saturate" values="0"/>
+        </filter>
+    </defs>
+    <rect width="800" height="500" fill="#060d1f"/>
+    <g class="b0" transform="translate(122.4 148.4) rotate(3) scale(1.07)">
+        <ellipse rx="160" ry="160" fill="#4776e6" opacity="0.65" filter="url(#blur0)"/>
+    </g>
+    <g class="b1" transform="translate(729.9 34.3) rotate(-5.8) scale(0.99)">
+        <ellipse rx="160" ry="160" fill="#5371e9" opacity="0.65" filter="url(#blur1)"/>
+    </g>
+    <g class="b2" transform="translate(332.8 440) rotate(11.5) scale(1.04)">
+        <ellipse rx="160" ry="160" fill="#4673dd" opacity="0.65" filter="url(#blur2)"/>
+    </g>
+    <rect width="800" height="500" filter="url(#grain)" opacity="0.24"/>
+</svg>
