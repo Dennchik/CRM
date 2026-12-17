@@ -36,6 +36,24 @@ const router = createRouter({
                component: () =>
                   import('@/modules/companies/pages/CompanyFormPage.vue'),
             },
+            {
+               path: 'contacts',
+               name: 'contacts',
+               component: () =>
+                  import('@/modules/contacts/pages/ContactsPage.vue'),
+            },
+            {
+               path: 'contacts/new',
+               name: 'contact-create',
+               component: () =>
+                  import('@/modules/contacts/pages/ContactFormPage.vue'),
+            },
+            {
+               path: 'contacts/:id',
+               name: 'contact-edit',
+               component: () =>
+                  import('@/modules/contacts/pages/ContactFormPage.vue'),
+            },
          ],
       },
 

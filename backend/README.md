@@ -45,6 +45,15 @@ uvicorn app.main:app --reload
 - `DELETE /api/v1/companies/{id}` — физическое удаление (204); право `company.delete`.
 - Аудит: `company.created`, `company.updated`, `company.deleted` в той же транзакции; чужая организация получает 404 `company_not_found` на карточку/изменение/удаление.
 
+Контакты и связи с компаниями (этап 3, пункт 2):
+
+- `GET /api/v1/contacts` — список контактов: пагинация, сортировка (`full_name`, `created_at`, `updated_at`), поиск `search`; право `contact.view`.
+- `POST /api/v1/contacts` — создание (201); `GET /api/v1/contacts/{id}` — карточка со списком связанных компаний; `PATCH` — изменение; `DELETE` — удаление (204). Права: `contact.view`, `contact.manage`, `contact.delete` (удаление — owner/admin).
+- `POST /api/v1/contacts/{id}/companies` — связь с компанией (`company_id`, опциональная `role`); повторная связь — 409 `contact_link_exists`; компания чужой организации — 404 `company_not_found`.
+- `DELETE /api/v1/contacts/{id}/companies/{link_id}` — удаление связи (204); отсутствующая связь — 404 `contact_link_not_found`.
+- `GET /api/v1/contacts/by-company/{company_id}` — контактные лица компании (для карточки компании).
+- Аудит: `contact.created`, `contact.updated`, `contact.deleted`, `contact.link_added`, `contact.link_removed`.
+
 Роли и права (RBAC-минимум): `owner`, `admin`, `member` задаются в членстве; наборы прав описаны в `app/modules/identity_access/permissions.py`. Проверка прав централизована зависимостью `require_permission` поверх подтверждённого tenant-контекста; неизвестная роль не имеет прав. Компании: просмотр и изменение доступны всем ролям, удаление — только `owner` и `admin`.
 
 Ошибки возвращаются в едином формате `{"error": {"code", "message"}}`.

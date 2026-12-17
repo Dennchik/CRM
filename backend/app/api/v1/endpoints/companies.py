@@ -30,9 +30,7 @@ async def list_companies(
     page: Annotated[ListQuery, Depends()],
     search: Annotated[str | None, Query(max_length=200)] = None,
 ) -> ListResponse[CompanyResponse]:
-    items, total = await companies_service.list_companies(
-        session, context.tenant_id, page, search
-    )
+    items, total = await companies_service.list_companies(session, context.tenant_id, page, search)
     return ListResponse(
         items=[CompanyResponse.model_validate(item) for item in items],
         total=total,

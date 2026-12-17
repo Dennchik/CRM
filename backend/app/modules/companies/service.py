@@ -78,9 +78,7 @@ async def update_company(
     return company
 
 
-async def delete_company(
-    session: AsyncSession, context: TenantContext, company_id: UUID
-) -> None:
+async def delete_company(session: AsyncSession, context: TenantContext, company_id: UUID) -> None:
     company = await get_company(session, context.tenant_id, company_id)
     await audit_service.record(
         session,

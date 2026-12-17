@@ -99,9 +99,7 @@ async def test_company_validation(client: AsyncClient) -> None:
     empty = await client.post("/api/v1/companies", json={"name": ""}, headers=headers)
     assert empty.status_code == 422
 
-    long_name = await client.post(
-        "/api/v1/companies", json={"name": "я" * 201}, headers=headers
-    )
+    long_name = await client.post("/api/v1/companies", json={"name": "я" * 201}, headers=headers)
     assert long_name.status_code == 422
 
     bad_email = await client.post(
@@ -173,9 +171,7 @@ async def test_company_search_and_sorting(client: AsyncClient) -> None:
     assert searched.json()["total"] == 1
     assert searched.json()["items"][0]["name"] == "Ромашка"
 
-    sorted_asc = await client.get(
-        "/api/v1/companies?sort_by=name&order=asc", headers=headers
-    )
+    sorted_asc = await client.get("/api/v1/companies?sort_by=name&order=asc", headers=headers)
     names = [item["name"] for item in sorted_asc.json()["items"]]
     assert names == ["Василёк", "Ромашка"]
 

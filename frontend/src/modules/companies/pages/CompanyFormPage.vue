@@ -7,6 +7,7 @@ import Textarea from 'primevue/textarea';
 
 import { api, extractApiError } from '@/core/api';
 import type { Company, CompanyPayload } from '@/modules/companies/types';
+import type { CompanyContactLink } from '@/modules/contacts/types';
 
 const route = useRoute();
 const router = useRouter();
@@ -20,6 +21,7 @@ const email = ref('');
 const comment = ref('');
 const error = ref('');
 const loading = ref(false);
+const companyContacts = ref<CompanyContactLink[]>([]);
 // Пока карточка не загружена, отправка пустыми полями затёрла бы данные.
 const initialLoading = ref(isEdit.value);
 
@@ -34,6 +36,10 @@ onMounted(async () => {
       phone.value = data.phone ?? '';
       email.value = data.email ?? '';
       comment.value = data.comment ?? '';
+      const contactsResponse = await api.get<CompanyContactLink[]>(
+         `/contacts/by-company/${companyId.value}`
+      );
+      companyContacts.value = contactsResponse.data;
    } catch (e) {
       error.value = extractApiError(e);
    } finally {
@@ -106,5 +112,23 @@ async function submit() {
             />
          </div>
       </form>
+
+      <section v-if="isEdit" class="company-contacts">
+         <h2 class="company-contacts__title">Контактные лица</h2>
+         <ul class="company-contacts__list">
+            <li v-for="link in companyContacts" :key="link.id" class="company-contacts__item">
+               <RouterLink
+                  class="company-contacts__name"
+                  :to="{ name: 'contact-edit', params: { id: link.contact_id } }"
+               >
+                  {{ link.contact_name }}
+               </RouterLink>
+               <span class="company-contacts__role">{{ link.role ?? 'без роли' }}</span>
+            </li>
+            <li v-if="!companyContacts.length" class="company-contacts__empty">
+               Контактов пока нет — добавьте связь в карточке контакта.
+            </li>
+         </ul>
+      </section>
    </section>
 </template>

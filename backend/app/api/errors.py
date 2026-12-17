@@ -6,6 +6,11 @@ from fastapi.responses import JSONResponse
 
 from app.core.errors import PlatformError
 from app.modules.companies.errors import CompanyNotFoundError
+from app.modules.contacts.errors import (
+    ContactLinkExistsError,
+    ContactLinkNotFoundError,
+    ContactNotFoundError,
+)
 from app.modules.identity_access.errors import (
     EmailAlreadyRegisteredError,
     IdentityError,
@@ -91,6 +96,24 @@ def register_error_handlers(app: FastAPI) -> None:
         request: Request, exc: CompanyNotFoundError
     ) -> JSONResponse:
         return _error_response(status.HTTP_404_NOT_FOUND, exc.code, exc.message)
+
+    @app.exception_handler(ContactNotFoundError)
+    async def contact_not_found_handler(
+        request: Request, exc: ContactNotFoundError
+    ) -> JSONResponse:
+        return _error_response(status.HTTP_404_NOT_FOUND, exc.code, exc.message)
+
+    @app.exception_handler(ContactLinkNotFoundError)
+    async def contact_link_not_found_handler(
+        request: Request, exc: ContactLinkNotFoundError
+    ) -> JSONResponse:
+        return _error_response(status.HTTP_404_NOT_FOUND, exc.code, exc.message)
+
+    @app.exception_handler(ContactLinkExistsError)
+    async def contact_link_exists_handler(
+        request: Request, exc: ContactLinkExistsError
+    ) -> JSONResponse:
+        return _error_response(status.HTTP_409_CONFLICT, exc.code, exc.message)
 
     @app.exception_handler(Exception)
     async def unhandled_error_handler(request: Request, exc: Exception) -> JSONResponse:

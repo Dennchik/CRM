@@ -28,6 +28,10 @@ const collapsed = defineModel<boolean>('collapsed', { default: false });
             <i class="pi pi-building" />
             <span v-show="!collapsed">Компании</span>
          </RouterLink>
+         <RouterLink class="workspace__nav-item" :to="{ name: 'contacts' }">
+            <i class="pi pi-users" />
+            <span v-show="!collapsed">Контакты</span>
+         </RouterLink>
       </nav>
    </aside>
 </template>

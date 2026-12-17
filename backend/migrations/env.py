@@ -9,6 +9,7 @@ from app.core.config import get_settings
 from app.db.base import Base
 from app.modules.audit import models as audit_models  # noqa: F401
 from app.modules.companies import models as companies_models  # noqa: F401
+from app.modules.contacts import models as contacts_models  # noqa: F401
 from app.modules.identity_access import models  # noqa: F401
 
 config = context.config
