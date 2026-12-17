@@ -1,0 +1,27 @@
+<script setup lang="ts">
+const collapsed = defineModel<boolean>('collapsed', { default: false });
+</script>
+
+<template>
+   <aside class="workspace__sidebar">
+      <RouterLink class="workspace__brand" :to="{ name: 'dashboard' }">
+         <button
+            type="button"
+            class="workspace__collapse"
+            :aria-label="collapsed ? 'Развернуть меню' : 'Свернуть меню'"
+            @click="collapsed = !collapsed"
+         >
+            <i class="icon-sidebar-collapse" />
+         </button>
+         <span v-show="!collapsed" class="workspace__brand-name"
+            >Crystal CRM</span
+         >
+      </RouterLink>
+      <nav class="workspace__nav">
+         <RouterLink class="workspace__nav-item" :to="{ name: 'dashboard' }">
+            <i class="pi pi-th-large" />
+            <span v-show="!collapsed">Рабочая панель</span>
+         </RouterLink>
+      </nav>
+   </aside>
+</template>

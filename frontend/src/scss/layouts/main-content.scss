@@ -3,7 +3,7 @@
 .workspace {
    display: grid;
    grid-template-columns: 240px minmax(0, 1fr);
-   min-height: calc(100vh - 76px);
+   min-height: 100vh;
 
    &--collapsed {
       grid-template-columns: 76px minmax(0, 1fr);
@@ -18,30 +18,38 @@
       display: flex;
       flex-direction: column;
       gap: 24px;
+
       padding: 20px 12px;
+
       background: linear-gradient(
-         180deg,
-         $color-auth-panel 0%,
-         $color-auth-panel-dark 100%
+         150deg,
+         $color-auth-panel-dark 30%,
+         $color-auth-panel 100%
       );
    }
 
    &__brand {
       display: flex;
-      align-items: center;
       gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+
       padding: 0 8px;
-      color: $color-surface;
+
       font-weight: 700;
+      color: $color-surface;
    }
 
    &__brand-mark {
       display: grid;
+      place-items: center;
+
       width: 36px;
       height: 36px;
-      place-items: center;
       border-radius: 11px;
+
       color: $color-auth-panel-dark;
+
       background: $color-auth-accent;
    }
 
@@ -59,52 +67,58 @@
 
    &__nav-item {
       display: flex;
-      align-items: center;
       gap: 12px;
+      align-items: center;
+
       padding: 10px 12px;
       border-radius: 10px;
-      color: rgb(255 255 255 / 72%);
+
       font-size: 14px;
       font-weight: 600;
+      color: rgb(255 255 255 / 72%);
 
       i {
          font-size: 16px;
       }
 
       &:hover {
-         background: rgb(255 255 255 / 8%);
          color: $color-surface;
+         background: rgb(255 255 255 / 8%);
       }
 
       &.router-link-active {
-         background: rgb(52 211 153 / 16%);
          color: $color-auth-accent;
+         background: rgb(52 211 153 / 16%);
       }
    }
 
    &__collapse {
-      display: grid;
-      width: 100%;
-      padding: 8px;
-      place-items: center;
-      border: none;
-      border-radius: 10px;
-      background: transparent;
-      color: rgb(255 255 255 / 64%);
       cursor: pointer;
 
+      display: grid;
+      place-items: center;
+
+      width: auto;
+      padding: 8px;
+      border: none;
+      border-radius: 10px;
+
+      color: rgb(255 255 255 / 64%);
+
+      background: transparent;
+
       &:hover {
-         background: rgb(255 255 255 / 8%);
          color: $color-surface;
+         background: rgb(255 255 255 / 8%);
       }
    }
 
    &__content {
       min-width: 0;
-      padding: 32px;
+      padding: 3.2rem;
    }
 
-   @media (max-width: 960px) {
+   @media (width <= 960px) {
       grid-template-columns: 1fr;
 
       &__sidebar {
