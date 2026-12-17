@@ -1,3 +1,4 @@
+// * -------------------------------- Color --------------------------------
 $color-primary: #6254e7;
 $color-background: #f7f8fc;
 $color-surface: #fff;
@@ -14,6 +15,7 @@ $color-hover: rgb(255 255 255 / 8%);
 // * -------------------------------- Container --------------------------------
 
 $max-width-container: 1920px;
+$border-radius: 8px;
 
 // * -------------------------------- Fonts ------------------------------------
 
@@ -30,6 +32,10 @@ $font-color: var(--color-text);
 :root {
    --font-family: manrope, arial, sans-serif;
    --font-family-title: intertight, 'Segoe UI', sans-serif;
+
+   // Светлая схема принудительна: иначе нативные контролы (дата, скроллбары,
+   // автозаполнение) и light-dark() в пресете темнеют при тёмной теме ОС.
+   color-scheme: light;
 
    font-synthesis: none;
    color: $color-text;

@@ -52,8 +52,8 @@ const MyPreset = definePreset(Nora, {
       components: {
          button: {
             root: {
-               paddingX: '1.25rem',
-               paddingY: '1rem',
+               paddingX: '1.6rem',
+               paddingY: '1,4rem',
                borderRadius: '100vh',
             },
             extend: {
@@ -84,7 +84,10 @@ app.use(PrimeVue, {
       preset: MyPreset,
       options: {
          prefix: 'p',
-         darkModeSelector: 'system',
+         // Тёмная тема не включается системной схемой ОС: интерфейс проектировался
+         // светлым, а 'system' красил поля в почти чёрный на тёмной Windows.
+         // Тёмный режим возможен явным классом .crystal-dark на <html>.
+         darkModeSelector: '.crystal-dark',
          cssLayer: false,
          cssVariables: true,
       },

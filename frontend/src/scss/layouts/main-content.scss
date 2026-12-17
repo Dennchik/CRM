@@ -74,7 +74,7 @@
       align-items: center;
 
       padding: 10px 12px;
-      border-radius: 10px;
+      border-radius: $border-radius;
 
       font-size: 14px;
       font-weight: 600;
@@ -115,7 +115,7 @@
       width: auto;
       padding: 6px;
       border: none;
-      border-radius: 8px;
+      border-radius: $border-radius;
 
       color: rgb(255 255 255 / 64%);
 

@@ -14,6 +14,7 @@
 @use './components/deals';
 
 // todo  -------------------------- layouts ------------------------------------
+@use './layouts/bem';
 @use './layouts/main-content';
 @use './layouts/dashboard';
 @use './layouts/header';
