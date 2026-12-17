@@ -36,7 +36,16 @@ uvicorn app.main:app --reload
 - `GET /api/v1/organizations/current` — организация подтверждённого контекста (дополнительно заголовок `X-Tenant-ID`; членство проверяется сервером).
 - `GET /api/v1/audit/logs` — журнал аудита текущей организации: пагинация `limit`/`offset`, сортировка `sort_by`/`order` (белый список `created_at`, `action`), фильтр `action`; требуется право `audit.view`.
 
-Роли и права (RBAC-минимум): `owner`, `admin`, `member` задаются в членстве; наборы прав описаны в `app/modules/identity_access/permissions.py`. Проверка прав централизована зависимостью `require_permission` поверх подтверждённого tenant-контекста; неизвестная роль не имеет прав.
+Компании (этап 3, первый CRM-модуль):
+
+- `GET /api/v1/companies` — список компаний организации: пагинация, сортировка (`name`, `created_at`, `updated_at`), поиск по названию `search`; право `company.view`.
+- `POST /api/v1/companies` — создание компании (201); право `company.manage`.
+- `GET /api/v1/companies/{id}` — карточка компании; право `company.view`.
+- `PATCH /api/v1/companies/{id}` — изменение компании (частичное, только переданные поля); право `company.manage`.
+- `DELETE /api/v1/companies/{id}` — физическое удаление (204); право `company.delete`.
+- Аудит: `company.created`, `company.updated`, `company.deleted` в той же транзакции; чужая организация получает 404 `company_not_found` на карточку/изменение/удаление.
+
+Роли и права (RBAC-минимум): `owner`, `admin`, `member` задаются в членстве; наборы прав описаны в `app/modules/identity_access/permissions.py`. Проверка прав централизована зависимостью `require_permission` поверх подтверждённого tenant-контекста; неизвестная роль не имеет прав. Компании: просмотр и изменение доступны всем ролям, удаление — только `owner` и `admin`.
 
 Ошибки возвращаются в едином формате `{"error": {"code", "message"}}`.
 

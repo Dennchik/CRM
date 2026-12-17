@@ -18,6 +18,24 @@ const router = createRouter({
                component: () =>
                   import('@/modules/dashboard/pages/DashboardPage.vue'),
             },
+            {
+               path: 'companies',
+               name: 'companies',
+               component: () =>
+                  import('@/modules/companies/pages/CompaniesPage.vue'),
+            },
+            {
+               path: 'companies/new',
+               name: 'company-create',
+               component: () =>
+                  import('@/modules/companies/pages/CompanyFormPage.vue'),
+            },
+            {
+               path: 'companies/:id',
+               name: 'company-edit',
+               component: () =>
+                  import('@/modules/companies/pages/CompanyFormPage.vue'),
+            },
          ],
       },
 

@@ -5,6 +5,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from app.core.errors import PlatformError
+from app.modules.companies.errors import CompanyNotFoundError
 from app.modules.identity_access.errors import (
     EmailAlreadyRegisteredError,
     IdentityError,
@@ -84,6 +85,12 @@ def register_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(PlatformError)
     async def platform_error_handler(request: Request, exc: PlatformError) -> JSONResponse:
         return _error_response(status.HTTP_422_UNPROCESSABLE_CONTENT, exc.code, exc.message)
+
+    @app.exception_handler(CompanyNotFoundError)
+    async def company_not_found_handler(
+        request: Request, exc: CompanyNotFoundError
+    ) -> JSONResponse:
+        return _error_response(status.HTTP_404_NOT_FOUND, exc.code, exc.message)
 
     @app.exception_handler(Exception)
     async def unhandled_error_handler(request: Request, exc: Exception) -> JSONResponse:

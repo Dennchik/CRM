@@ -61,7 +61,10 @@ async def client() -> AsyncIterator[AsyncClient]:
 
     async with get_engine().begin() as connection:
         await connection.execute(
-            text("TRUNCATE organizations, users, memberships, audit_log, auth_sessions CASCADE")
+            text(
+                "TRUNCATE organizations, users, memberships, audit_log, auth_sessions, "
+                "companies CASCADE"
+            )
         )
     await dispose_database()
     reset_rate_limits()
