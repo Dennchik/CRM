@@ -6,13 +6,13 @@ from app.core.errors import InvalidSortFieldError
 from app.core.schemas import ListQuery
 
 
-def apply_list_options(
-    statement: Select[Any],
+def apply_list_options[*Ts](
+    statement: Select[*Ts],
     model: Any,
     query: ListQuery,
     allowed_sort: set[str],
     default_sort: str,
-) -> Select[Any]:
+) -> Select[*Ts]:
     """Сортировка по белому списку полей и пагинация списочного запроса."""
     field = query.sort_by or default_sort
     if field not in allowed_sort:

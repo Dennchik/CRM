@@ -12,6 +12,9 @@ PERMISSION_COMPANY_DELETE = "company.delete"
 PERMISSION_CONTACT_VIEW = "contact.view"
 PERMISSION_CONTACT_MANAGE = "contact.manage"
 PERMISSION_CONTACT_DELETE = "contact.delete"
+PERMISSION_LEAD_VIEW = "lead.view"
+PERMISSION_LEAD_MANAGE = "lead.manage"
+PERMISSION_LEAD_DELETE = "lead.delete"
 
 ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
     ROLE_OWNER: frozenset(
@@ -26,6 +29,9 @@ ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             PERMISSION_CONTACT_VIEW,
             PERMISSION_CONTACT_MANAGE,
             PERMISSION_CONTACT_DELETE,
+            PERMISSION_LEAD_VIEW,
+            PERMISSION_LEAD_MANAGE,
+            PERMISSION_LEAD_DELETE,
         }
     ),
     ROLE_ADMIN: frozenset(
@@ -39,6 +45,9 @@ ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             PERMISSION_CONTACT_VIEW,
             PERMISSION_CONTACT_MANAGE,
             PERMISSION_CONTACT_DELETE,
+            PERMISSION_LEAD_VIEW,
+            PERMISSION_LEAD_MANAGE,
+            PERMISSION_LEAD_DELETE,
         }
     ),
     ROLE_MEMBER: frozenset(
@@ -48,6 +57,8 @@ ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             PERMISSION_COMPANY_MANAGE,
             PERMISSION_CONTACT_VIEW,
             PERMISSION_CONTACT_MANAGE,
+            PERMISSION_LEAD_VIEW,
+            PERMISSION_LEAD_MANAGE,
         }
     ),
 }

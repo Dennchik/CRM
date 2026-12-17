@@ -54,6 +54,21 @@ const router = createRouter({
                component: () =>
                   import('@/modules/contacts/pages/ContactFormPage.vue'),
             },
+            {
+               path: 'leads',
+               name: 'leads',
+               component: () => import('@/modules/leads/pages/LeadsPage.vue'),
+            },
+            {
+               path: 'leads/new',
+               name: 'lead-create',
+               component: () => import('@/modules/leads/pages/LeadFormPage.vue'),
+            },
+            {
+               path: 'leads/:id',
+               name: 'lead-edit',
+               component: () => import('@/modules/leads/pages/LeadFormPage.vue'),
+            },
          ],
       },
 

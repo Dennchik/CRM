@@ -20,6 +20,7 @@ from app.modules.identity_access.errors import (
     OrganizationSlugTakenError,
     TenantAccessDeniedError,
 )
+from app.modules.leads.errors import LeadNotFoundError
 
 logger = logging.getLogger(__name__)
 
@@ -114,6 +115,10 @@ def register_error_handlers(app: FastAPI) -> None:
         request: Request, exc: ContactLinkExistsError
     ) -> JSONResponse:
         return _error_response(status.HTTP_409_CONFLICT, exc.code, exc.message)
+
+    @app.exception_handler(LeadNotFoundError)
+    async def lead_not_found_handler(request: Request, exc: LeadNotFoundError) -> JSONResponse:
+        return _error_response(status.HTTP_404_NOT_FOUND, exc.code, exc.message)
 
     @app.exception_handler(Exception)
     async def unhandled_error_handler(request: Request, exc: Exception) -> JSONResponse:

@@ -1,0 +1,162 @@
+@use '../core/variables' as *;
+
+.leads {
+   &__header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+
+      margin-bottom: 20px;
+   }
+
+   &__title {
+      margin: 0;
+
+      font-size: 28px;
+      letter-spacing: -0.02em;
+   }
+
+   &__filters {
+      display: flex;
+      gap: 12px;
+
+      max-width: 640px;
+      margin-bottom: 20px;
+   }
+
+   &__error {
+      margin: 0 0 12px;
+
+      color: #b42318;
+   }
+
+   &__table {
+      width: 100%;
+      border-collapse: collapse;
+
+      background: $color-surface;
+
+      th,
+      td {
+         padding: 12px 14px;
+         border-bottom: 1px solid $color-border;
+
+         text-align: left;
+
+         font-size: 14px;
+      }
+
+      th {
+         color: $color-muted;
+
+         font-size: 12px;
+         font-weight: 700;
+         letter-spacing: 0.06em;
+         text-transform: uppercase;
+      }
+   }
+
+   &__link {
+      color: $color-primary;
+      font-weight: 600;
+   }
+
+   &__status {
+      display: inline-block;
+
+      padding: 4px 10px;
+      border-radius: 100vh;
+
+      font-size: 12px;
+      font-weight: 600;
+
+      &--new {
+         color: #1d4ed8;
+         background: rgb(29 78 216 / 10%);
+      }
+
+      &--in_progress {
+         color: #b45309;
+         background: rgb(180 83 9 / 10%);
+      }
+
+      &--qualified {
+         color: #047857;
+         background: rgb(4 120 87 / 10%);
+      }
+
+      &--converted {
+         color: #6d28d9;
+         background: rgb(109 40 217 / 10%);
+      }
+
+      &--rejected {
+         color: #b42318;
+         background: rgb(180 35 24 / 10%);
+      }
+   }
+
+   &__actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+   }
+
+   &__confirm {
+      color: #b42318;
+      font-size: 13px;
+   }
+
+   &__pagination {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+
+      margin-top: 16px;
+
+      color: $color-muted;
+      font-size: 14px;
+   }
+}
+
+.lead-form {
+   max-width: 560px;
+
+   &__title {
+      margin: 0 0 20px;
+
+      font-size: 28px;
+      letter-spacing: -0.02em;
+   }
+
+   &__form {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+   }
+
+   &__field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+   }
+
+   &__label {
+      color: $color-muted;
+      font-size: 13px;
+      font-weight: 600;
+   }
+
+   &__error {
+      margin: 0;
+
+      color: #b42318;
+   }
+
+   &__actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+   }
+}

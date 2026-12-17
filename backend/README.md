@@ -54,6 +54,13 @@ uvicorn app.main:app --reload
 - `GET /api/v1/contacts/by-company/{company_id}` — контактные лица компании (для карточки компании).
 - Аудит: `contact.created`, `contact.updated`, `contact.deleted`, `contact.link_added`, `contact.link_removed`.
 
+Лиды (этап 3, пункт 3):
+
+- `GET /api/v1/leads` — список лидов: пагинация, сортировка (`title`, `status`, `created_at`, `updated_at`), поиск `search`, фильтр `status`; право `lead.view`.
+- `POST /api/v1/leads` — создание (201); `GET /api/v1/leads/{id}` — карточка; `PATCH` — изменение; `DELETE` — удаление (204). Права: `lead.view`, `lead.manage`, `lead.delete` (удаление — owner/admin).
+- Статусы лида: `new`, `in_progress`, `qualified`, `converted`, `rejected` (CHECK-ограничение в БД и Literal в схемах); связи `company_id`/`contact_id` опциональны, ссылаются только на сущности своей организации (иначе 404), при удалении компании/контакта связь обнуляется (SET NULL).
+- Аудит: `lead.created`, `lead.updated`, `lead.deleted`.
+
 Роли и права (RBAC-минимум): `owner`, `admin`, `member` задаются в членстве; наборы прав описаны в `app/modules/identity_access/permissions.py`. Проверка прав централизована зависимостью `require_permission` поверх подтверждённого tenant-контекста; неизвестная роль не имеет прав. Компании: просмотр и изменение доступны всем ролям, удаление — только `owner` и `admin`.
 
 Ошибки возвращаются в едином формате `{"error": {"code", "message"}}`.
