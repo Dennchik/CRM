@@ -20,8 +20,8 @@ Crystal CRM создаётся с нуля в этой папке как сам�
 
 Основные документы:
 
-- `.documentation/architecture.html` — принятая архитектура платформы.
-- `.documentation/strategy.html` — стратегия продукта и восемь целевых продуктовых направлений.
+- `documentation/architecture.html` — принятая архитектура платформы.
+- `documentation/strategy.html` — стратегия продукта и восемь целевых продуктовых направлений.
 - `Instructions/Instructions.md` — дополнительные технические требования.
 - `README.md` — вводная документация и структура проекта.
 

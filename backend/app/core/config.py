@@ -25,6 +25,21 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
     sql_echo: bool = False
 
+    def ensure_runtime_config(self) -> None:
+        """Проверка обязательных настроек при запуске приложения (lifespan)."""
+        missing = [
+            env_name
+            for env_name, value in (
+                ("CRYSTAL_DATABASE_URL", self.database_url),
+                ("CRYSTAL_SECRET_KEY", self.secret_key),
+            )
+            if not value
+        ]
+        if missing:
+            raise RuntimeError(
+                "Не заданы обязательные настройки окружения: " + ", ".join(missing) + "."
+            )
+
 
 @lru_cache
 def get_settings() -> Settings:
