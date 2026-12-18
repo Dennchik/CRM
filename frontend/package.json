@@ -13,7 +13,7 @@
       "preview": "concurrently -k -n api,preview -c blue.bold,green.bold \"npm run dev:api\" \"vite preview\""
    },
    "dependencies": {
-      "@primeuix/themes": "^2.0.0",
+      "@primeuix/themes": "^3.1.1",
       "axios": "^1.21.1",
       "dayjs": "^1.11.23",
       "pinia": "^3.0.0",
