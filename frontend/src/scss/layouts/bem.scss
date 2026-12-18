@@ -7,10 +7,9 @@
    align-items: center;
    justify-content: center;
 
-   height: 3.4rem;
-   padding: 0 1.6rem;
+   padding: 0 2rem;
    border: 1px solid var(--border-color);
-   border-radius: var(--border-radius-16);
+   border-radius: $border-radius;
 
    font-family: $font-family-default;
    font-size: inherit;
@@ -27,7 +26,7 @@
    }
 
    span {
-      padding: 0.6rem 0;
+      padding: 1rem 0;
       font-weight: var(--font-weight-bold);
       color: var(--color-button-text);
       white-space: nowrap;
@@ -41,26 +40,32 @@
       align-self: flex-end;
    }
 
-   // .button--secondary
-   &--secondary {
-      background-color: var(--alarm);
-   }
-
    // .button--primary
    &--primary {
-      background-color: var(--color-button);
+      border-radius: $border-radius;
 
-      span {
-         color: var(--color-button-text);
-      }
+      font-size: 1.6rem;
+
+      background: rgb(232 228 240);
+      box-shadow:
+         3px 3px 5px 0 rgb(57 83 197 / 80%),
+         -2px -2px 5px 0 rgb(149 170 251),
+         inset 2px 2px 5px -2px rgb(176 170 192 / 40%);
+
+      transition: background 0.25s ease;
 
       .icon {
          color: var(--color-white);
       }
 
       &:hover {
-         background-color: rgb(134 218 155 / 71%);
+         background-color: rgb(237 237 237 / 71%);
       }
+   }
+
+   // .button--secondary
+   &--secondary {
+      background-color: var(--alarm);
    }
 
    // .button--confirm
@@ -68,10 +73,6 @@
       span {
          color: var(--color-accent);
       }
-   }
-
-   &:hover {
-      background-color: var(--color-hover);
    }
 }
 
@@ -185,14 +186,6 @@ table {
    th {
       font-weight: 600;
       white-space: nowrap;
-   }
-}
-
-.material-form {
-   input {
-      &:focus {
-         box-shadow: none;
-      }
    }
 }
 

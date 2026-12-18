@@ -1,7 +1,7 @@
 // * -------------------------------- Color --------------------------------
-$color-primary: #6254e7;
+$color-primary: #b3abff;
 $color-background: #f7f8fc;
-$color-surface: #fff;
+$color-surface: rgb(255 255 255);
 $color-text: #061332;
 $color-muted: #73798b;
 $color-border: rgb(132 175 255 / 36%);
@@ -16,6 +16,12 @@ $color-hover: rgb(255 255 255 / 8%);
 
 $max-width-container: 1920px;
 $border-radius: 8px;
+
+// * Custom
+$shadow-custom:
+   6px 6px 12px 0px rgb(176 170 192 / 80%),
+   -6px -6px 12px 0px rgb(255 255 255 / 100%),
+   inset 2px 2px 5px -2px rgb(176 170 192 / 40%);
 
 // * -------------------------------- Fonts ------------------------------------
 
@@ -32,15 +38,15 @@ $font-color: var(--color-text);
 :root {
    --font-family: manrope, arial, sans-serif;
    --font-family-title: intertight, 'Segoe UI', sans-serif;
-
-   // Светлая схема принудительна: иначе нативные контролы (дата, скроллбары,
-   // автозаполнение) и light-dark() в пресете темнеют при тёмной теме ОС.
-   color-scheme: light;
-
+   --font-size-norma: 16px;
+   --font-size-middle: 24px;
    font-synthesis: none;
    color: $color-text;
    text-rendering: optimizelegibility;
 
+   // Светлая схема принудительна: иначе нативные контролы (дата, скроллбары,
+   // автозаполнение) и light-dark() в пресете темнеют при тёмной теме ОС.
+   color-scheme: light;
    background: $color-background;
 
    -webkit-font-smoothing: antialiased;
