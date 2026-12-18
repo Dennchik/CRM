@@ -43,7 +43,7 @@
    &__error {
       margin: 0 0 12px;
 
-      color: #b42318;
+      color: $color-danger;
    }
 
    &__filters {
@@ -87,28 +87,28 @@
       font-weight: 600;
 
       &--call {
-         color: #1d4ed8;
-         background: rgb(29 78 216 / 10%);
+         color: $color-info;
+         background: $color-info-soft;
       }
 
       &--email {
-         color: #6d28d9;
-         background: rgb(109 40 217 / 10%);
+         color: $color-violet;
+         background: $color-violet-soft;
       }
 
       &--meeting {
-         color: #047857;
-         background: rgb(4 120 87 / 10%);
+         color: $color-success;
+         background: $color-success-soft;
       }
 
       &--note {
-         color: #b45309;
-         background: rgb(180 83 9 / 10%);
+         color: $color-warning;
+         background: $color-warning-soft;
       }
 
       &--other {
-         color: $color-muted;
-         background: rgb(115 121 139 / 12%);
+         color: $color-neutral;
+         background: $color-neutral-soft;
       }
    }
 

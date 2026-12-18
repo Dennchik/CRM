@@ -1,5 +1,7 @@
+@use 'variables' as *;
+
 @mixin focus-ring {
-   outline: 3px solid rgb(98 84 231 / 24%);
+   outline: 3px solid $color-focus-ring;
    outline-offset: 2px;
 }
 
@@ -7,9 +9,6 @@
    box-shadow: $shadow-custom;
 }
 /* stylelint-disable at-rule-descriptor-value-no-unknown */
-
-// @use 'variables' as *;
-// @use 'variables-icon' as *;
 
 // @mixin font-face($font_name, $file_name, $weight, $style) {
 //    @font-face {

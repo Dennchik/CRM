@@ -8,27 +8,27 @@
    justify-content: center;
 
    padding: 0 2rem;
-   border: 1px solid var(--border-color);
+   border: 1px solid $color-border-strong;
    border-radius: $border-radius;
 
    font-family: $font-family-default;
    font-size: inherit;
-   color: inherit;
+   color: $color-text;
 
-   transition: background-color 0.3s ease-in-out;
+   background: $color-surface;
+   transition:
+      background-color 0.2s ease-in-out,
+      border-color 0.2s ease-in-out,
+      color 0.2s ease-in-out;
 
    .icon {
-      color: var(--color-white);
-   }
-
-   .icon-angle-down {
-      color: var(--color-white);
+      color: inherit;
    }
 
    span {
       padding: 1rem 0;
-      font-weight: var(--font-weight-bold);
-      color: var(--color-button-text);
+      font-weight: 600;
+      color: inherit;
       white-space: nowrap;
 
       @include screen-425 {
@@ -36,42 +36,64 @@
       }
    }
 
+   &:hover {
+      background: $color-surface-subtle;
+      border-color: $color-border-strong;
+   }
+
    &--danger {
       align-self: flex-end;
+
+      border-color: $color-danger-soft;
+      color: $color-danger;
    }
 
    // .button--primary
    &--primary {
+      border-color: $color-primary;
       border-radius: $border-radius;
+      color: $color-on-primary;
 
       font-size: 1.6rem;
 
-      background: rgb(232 228 240);
-      box-shadow:
-         3px 3px 5px 0 rgb(57 83 197 / 80%),
-         -2px -2px 5px 0 rgb(149 170 251),
-         inset 2px 2px 5px -2px rgb(176 170 192 / 40%);
+      background: $color-primary;
+      box-shadow: 0 1px 2px rgb(11 23 56 / 12%);
 
-      transition: background 0.25s ease;
+      transition:
+         background-color 0.2s ease,
+         border-color 0.2s ease;
 
       .icon {
-         color: var(--color-white);
+         color: inherit;
       }
 
       &:hover {
-         background-color: rgb(237 237 237 / 71%);
+         border-color: $color-primary-hover;
+         background-color: $color-primary-hover;
+      }
+
+      &:active {
+         border-color: $color-primary-active;
+         background-color: $color-primary-active;
       }
    }
 
    // .button--secondary
    &--secondary {
-      background-color: var(--alarm);
+      border-color: $color-border;
+      color: $color-text-secondary;
+
+      background-color: $color-surface-subtle;
+
+      &:hover {
+         background-color: $color-primary-soft;
+      }
    }
 
    // .button--confirm
    &--confirm {
       span {
-         color: var(--color-accent);
+         color: $color-success;
       }
    }
 }
@@ -84,16 +106,32 @@ textarea {
    height: 4.2rem;
    min-height: 120px;
    padding: 0 12px;
-   border: 1px solid var(--border-color);
-   border-radius: var(--border-radius-8);
+   border: 1px solid $color-border-strong;
+   border-radius: $border-radius;
 
    font: inherit;
+   color: $color-text;
 
+   background: $color-surface;
    outline: none;
 
    transition:
       border-color 0.2s ease,
       box-shadow 0.2s ease;
+
+   &::placeholder {
+      color: $color-muted;
+      opacity: 1;
+   }
+
+   &:hover {
+      border-color: $color-border-hover;
+   }
+
+   &:focus {
+      border-color: $color-primary;
+      box-shadow: 0 0 0 3px $color-focus-ring;
+   }
 }
 
 table {
@@ -101,26 +139,24 @@ table {
    border-collapse: collapse;
 
    width: 100%;
-   border-radius: 8px;
+   border-radius: $border-radius;
 
-   font-size: var(--font-size-middle);
-
-   background: var(--color-white);
+   background: $color-surface;
 
    thead {
       height: 4.5rem;
-      background: var(--color-black);
+      background: $color-surface-subtle;
 
       th {
          overflow: hidden;
-         color: var(--color-white);
+         color: $color-muted;
 
          &:first-child {
-            border-top-left-radius: var(--border-radius-8);
+            border-top-left-radius: $border-radius;
          }
 
          &:last-child {
-            border-top-right-radius: var(--border-radius-8);
+            border-top-right-radius: $border-radius;
          }
       }
    }
@@ -133,23 +169,23 @@ table {
       tr:first-child {
          th {
             overflow: hidden;
-            border-top-left-radius: var(--border-radius-8);
+            border-top-left-radius: $border-radius;
          }
 
          td {
-            border-top-right-radius: var(--border-radius-8);
+            border-top-right-radius: $border-radius;
          }
       }
 
       tr:last-child {
          th {
             overflow: hidden;
-            border-bottom-left-radius: var(--border-radius-8);
+            border-bottom-left-radius: $border-radius;
          }
 
          td {
             border-bottom: 0;
-            border-bottom-right-radius: var(--border-radius-8);
+            border-bottom-right-radius: $border-radius;
          }
       }
    }
@@ -161,14 +197,16 @@ table {
          width: 100%; /* Занимает ровно 100% ширины td */
          min-width: 0; /* Сбрасывает дефолтную минимальную ширину браузера */
          max-width: 100%; /* Не дает выходить за границы */
-         border: 1px solid var(--border-color);
+         border: 1px solid $color-border-strong;
+         color: $color-text;
+         background: $color-surface;
       }
    }
 
    th,
    td {
       padding: 1rem 1.6rem;
-      border-bottom: 1px solid var(--border-color);
+      border-bottom: 1px solid $color-border;
       text-align: left;
       vertical-align: middle;
 
@@ -177,14 +215,11 @@ table {
          gap: 0.5rem;
          align-items: center;
       }
-
-      &:not(:last-child) {
-         border-right: 1px solid var(--border-color);
-      }
    }
 
    th {
       font-weight: 600;
+      color: $color-muted;
       white-space: nowrap;
    }
 }

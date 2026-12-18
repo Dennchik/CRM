@@ -12,7 +12,7 @@
    &__title {
       margin: 14px 0;
       font-size: clamp(28px, 3vw, 40px);
-      color: $color-surface;
+      color: $color-text;
       letter-spacing: -0.03em;
    }
 
@@ -22,7 +22,7 @@
 
       font-size: 16px;
       line-height: 1.7;
-      color: $color-surface;
+      color: $color-text-secondary;
    }
 
    &__cards {
@@ -42,6 +42,7 @@
       border-radius: 14px;
 
       background: $color-surface;
+      box-shadow: 0 1px 2px rgb(11 23 56 / 5%);
    }
 
    &__card-label {
@@ -53,5 +54,6 @@
    &__card-value {
       font-size: 18px;
       font-weight: 700;
+      color: $color-text;
    }
 }

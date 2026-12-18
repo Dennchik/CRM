@@ -14,9 +14,9 @@ html {
    //	scrollbar-width: thin;
    &::-webkit-scrollbar-thumb {
       cursor: pointer;
-      border: 1px solid var(--border-color);
+      border: 1px solid transparent;
       border-radius: 2px;
-      background-color: var(--color-black);
+      background-color: $color-border-strong;
    }
 
    font: {
@@ -39,7 +39,7 @@ body {
    line-height: 1;
    color: $font-color;
 
-   background: var(--background);
+   background: transparent;
 
    &.no-scroll {
       overflow: hidden;
@@ -119,10 +119,12 @@ select {
    font-size: inherit;
    color: inherit;
 
-   accent-color: var(--color-button);
+   accent-color: $color-primary;
 
    &::placeholder {
       font-size: var(--font-size-middle);
+      color: $color-muted;
+      opacity: 1;
    }
 }
 
@@ -144,7 +146,7 @@ button:focus,
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
-   outline: 0.1rem solid var(--color-focus);
+   outline: 0.1rem solid $color-focus;
    outline-offset: 0.1rem;
 }
 
@@ -202,8 +204,8 @@ h4 {
 
 //  * Изменить стиль выделения текста
 ::selection {
-   color: var(--color-text);
-   background-color: var(--color-selected);
+   color: $color-text;
+   background-color: $color-selection;
 }
 
 // * Изменить стиль полосы прокрутки (scrollbar)
@@ -224,11 +226,11 @@ h4 {
 
 ::-webkit-scrollbar-thumb {
    cursor: pointer;
-   border: 1 solid var(--border-color);
+   border: 1px solid transparent;
    border-radius: 2px;
-   background-color: var(--webkit-scrollbar-thumb);
+   background-color: $color-border-strong;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-   background-color: var(--color-hover);
+   background-color: $color-muted;
 }

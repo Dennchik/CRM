@@ -26,7 +26,7 @@
       height: 36px;
       border-radius: 11px;
 
-      color: #fff;
+      color: $color-on-primary;
 
       background: $color-primary;
    }
@@ -48,7 +48,7 @@
 
    &__user {
       font-size: 14px;
-      color: $color-muted;
+      color: $color-text-secondary;
    }
 
    &__role {

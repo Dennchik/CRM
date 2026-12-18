@@ -28,7 +28,7 @@
    &__error {
       margin: 0 0 12px;
 
-      color: #b42318;
+      color: $color-danger;
    }
 
    &__table {
@@ -72,28 +72,28 @@
       font-weight: 600;
 
       &--new {
-         color: #1d4ed8;
-         background: rgb(29 78 216 / 10%);
+         color: $color-info;
+         background: $color-info-soft;
       }
 
       &--in_progress {
-         color: #b45309;
-         background: rgb(180 83 9 / 10%);
+         color: $color-warning;
+         background: $color-warning-soft;
       }
 
       &--qualified {
-         color: #047857;
-         background: rgb(4 120 87 / 10%);
+         color: $color-success;
+         background: $color-success-soft;
       }
 
       &--converted {
-         color: #6d28d9;
-         background: rgb(109 40 217 / 10%);
+         color: $color-violet;
+         background: $color-violet-soft;
       }
 
       &--rejected {
-         color: #b42318;
-         background: rgb(180 35 24 / 10%);
+         color: $color-danger;
+         background: $color-danger-soft;
       }
    }
 
@@ -104,7 +104,7 @@
    }
 
    &__confirm {
-      color: #b42318;
+      color: $color-danger;
       font-size: 13px;
    }
 
@@ -151,7 +151,7 @@
    &__error {
       margin: 0;
 
-      color: #b42318;
+      color: $color-danger;
    }
 
    &__actions {

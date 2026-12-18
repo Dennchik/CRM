@@ -22,13 +22,14 @@
 
       min-width: 0;
       padding: 0 16px 20px;
+      border-right: 1px solid $color-sidebar-border;
 
-      color: $color-icon;
+      color: $color-on-dark-muted;
 
       background: linear-gradient(
-         150deg,
-         $color-auth-panel-dark 30%,
-         $color-auth-panel 100%
+         160deg,
+         $color-sidebar-start 20%,
+         $color-sidebar-end 100%
       );
    }
 
@@ -39,7 +40,7 @@
       align-items: center;
 
       padding: 20px 0;
-      border-bottom: 1px solid $color-border;
+      border-bottom: 1px solid $color-sidebar-border;
    }
 
    // .workspace__brand
@@ -49,13 +50,13 @@
       align-items: center;
 
       font-weight: 700;
-      color: $color-surface;
+      color: $color-on-dark;
    }
 
    // .workspace__brand-name
    &__brand-name {
       font-size: 16px;
-      color: $color-icon;
+      color: $color-on-dark;
       white-space: nowrap;
    }
 
@@ -78,7 +79,7 @@
 
       font-size: 14px;
       font-weight: 600;
-      color: rgb(255 255 255 / 72%);
+      color: $color-on-dark-muted;
 
       span {
          overflow: hidden;
@@ -92,16 +93,25 @@
 
       i {
          font-size: 16px;
+         color: $color-icon;
       }
 
       &:hover {
-         color: $color-surface;
-         background: $color-hover;
+         color: $color-on-dark;
+         background: $color-sidebar-hover;
+
+         i {
+            color: $color-on-dark;
+         }
       }
 
       &.router-link-active {
-         color: $color-auth-accent;
-         background: rgb(52 115 211 / 16%);
+         color: $color-on-dark;
+         background: $color-sidebar-active;
+
+         i {
+            color: $color-on-dark;
+         }
       }
    }
 
@@ -114,12 +124,12 @@
 
       width: auto;
       padding: 6px;
-      border: none;
+      border: 1px solid transparent;
       border-radius: $border-radius;
 
-      color: rgb(255 255 255 / 64%);
+      color: $color-on-dark-muted;
 
-      background: rgb(52 115 211 / 16%);
+      background: rgb(255 255 255 / 10%);
 
       .icon {
          font-size: 22px;
@@ -127,8 +137,12 @@
       }
 
       &:hover {
-         color: $color-surface;
-         background: rgb(255 255 255 / 8%);
+         color: $color-on-dark;
+         background: rgb(255 255 255 / 16%);
+
+         .icon {
+            color: $color-on-dark;
+         }
       }
    }
 

@@ -28,7 +28,7 @@
    &__error {
       margin: 0 0 12px;
 
-      color: #b42318;
+      color: $color-danger;
    }
 
    &__table {
@@ -72,18 +72,18 @@
       font-weight: 600;
 
       &--open {
-         color: #1d4ed8;
-         background: rgb(29 78 216 / 10%);
+         color: $color-info;
+         background: $color-info-soft;
       }
 
       &--won {
-         color: #047857;
-         background: rgb(4 120 87 / 10%);
+         color: $color-success;
+         background: $color-success-soft;
       }
 
       &--lost {
-         color: #b42318;
-         background: rgb(180 35 24 / 10%);
+         color: $color-danger;
+         background: $color-danger-soft;
       }
    }
 
@@ -94,7 +94,7 @@
    }
 
    &__confirm {
-      color: #b42318;
+      color: $color-danger;
       font-size: 13px;
    }
 
@@ -150,7 +150,7 @@
    &__error {
       margin: 0;
 
-      color: #b42318;
+      color: $color-danger;
    }
 
    &__hint {
@@ -182,18 +182,18 @@
       font-weight: 600;
 
       &--open {
-         color: #1d4ed8;
-         background: rgb(29 78 216 / 10%);
+         color: $color-info;
+         background: $color-info-soft;
       }
 
       &--won {
-         color: #047857;
-         background: rgb(4 120 87 / 10%);
+         color: $color-success;
+         background: $color-success-soft;
       }
 
       &--lost {
-         color: #b42318;
-         background: rgb(180 35 24 / 10%);
+         color: $color-danger;
+         background: $color-danger-soft;
       }
    }
 
@@ -251,13 +251,13 @@
       font-weight: 600;
 
       &--participant {
-         color: #1d4ed8;
-         background: rgb(29 78 216 / 10%);
+         color: $color-info;
+         background: $color-info-soft;
       }
 
       &--observer {
-         color: #b45309;
-         background: rgb(180 83 9 / 10%);
+         color: $color-warning;
+         background: $color-warning-soft;
       }
    }
 
@@ -321,14 +321,14 @@
       margin-top: 5px;
       border-radius: 50%;
 
-      background: #1d4ed8;
+      background: $color-info;
 
       &--won {
-         background: #047857;
+         background: $color-success;
       }
 
       &--lost {
-         background: #b42318;
+         background: $color-danger;
       }
    }
 
@@ -349,13 +349,13 @@
       font-weight: 600;
 
       &--won {
-         color: #047857;
-         background: rgb(4 120 87 / 10%);
+         color: $color-success;
+         background: $color-success-soft;
       }
 
       &--lost {
-         color: #b42318;
-         background: rgb(180 35 24 / 10%);
+         color: $color-danger;
+         background: $color-danger-soft;
       }
    }
 
@@ -384,7 +384,7 @@
    &__error {
       margin: 0 0 12px;
 
-      color: #b42318;
+      color: $color-danger;
    }
 
    &__create {
@@ -451,8 +451,8 @@
       height: 26px;
       border-radius: 50%;
 
-      background: rgb(13 68 51 / 8%);
-      color: #0d4433;
+      background: $color-primary-soft;
+      color: $color-text-secondary;
 
       font-size: 12px;
       font-weight: 700;

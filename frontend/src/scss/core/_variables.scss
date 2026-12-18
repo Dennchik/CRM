@@ -1,52 +1,102 @@
 // * -------------------------------- Color --------------------------------
-$color-primary: #b3abff;
-$color-background: #f7f8fc;
-$color-surface: rgb(255 255 255);
-$color-text: #061332;
-$color-muted: #73798b;
-$color-border: rgb(132 175 255 / 36%);
-$color-auth-panel: #5371e9;
-$color-auth-panel-dark: #061332;
-$color-auth-accent: #84afff;
-$color-auth-input: #edf6f0;
-$color-icon: rgb(132 175 255);
-$color-hover: rgb(255 255 255 / 8%);
+// Основная палитра Crystal CRM: холодная светлая основа и глубокий синий акцент.
+
+// Бренд и действия
+$color-primary: #3554d6;
+$color-primary-hover: #2a45b8;
+$color-primary-active: #233a98;
+$color-primary-soft: #e9efff;
+$color-on-primary: #ffffff;
+
+// Светлая тема
+$color-background: #f2f5fb;
+$color-surface: #ffffff;
+$color-surface-subtle: #f7f9fd;
+$color-text: #0b1738;
+$color-text-secondary: #3c4a68;
+$color-muted: #5c6985;
+$color-border: #dbe3f2;
+$color-border-strong: #c3cfe6;
+$color-border-hover: #93a9d8;
+$color-focus: $color-primary;
+$color-focus-ring: rgb(53 84 214 / 24%);
+$color-selection: #cfe0ff;
+$color-hover: #e8eefb;
+
+// Тёмные брендовые поверхности (сайдбар и панель входа)
+$color-navy-950: #081433;
+$color-navy-900: #0d1d47;
+$color-navy-800: #13286a;
+$color-on-dark: #ffffff;
+$color-on-dark-muted: #c4d2f0;
+$color-on-dark-subtle: #9fb2d9;
+$color-sidebar-start: $color-navy-950;
+$color-sidebar-end: $color-navy-800;
+$color-sidebar-active: rgb(126 166 255 / 22%);
+$color-sidebar-hover: rgb(255 255 255 / 8%);
+$color-sidebar-border: rgb(255 255 255 / 12%);
+$color-icon: #8fb0ef;
+
+// Семантические статусы
+$color-info: #1d4ed8;
+$color-info-soft: #e8efff;
+$color-success: #0b6e56;
+$color-success-soft: #e4f5ef;
+$color-warning: #9a5308;
+$color-warning-soft: #fdf1e1;
+$color-violet: #6236b8;
+$color-violet-soft: #efeafc;
+$color-danger: #b42318;
+$color-danger-soft: #fdecea;
+$color-neutral: #55627d;
+$color-neutral-soft: #eef2f8;
+
+// Страница входа
+$color-auth-panel-dark: $color-navy-950;
+$color-auth-panel: #1c3a94;
+$color-auth-accent: #9ec2ff;
+$color-auth-input: #f4f7ff;
+$color-auth-focus-ring: rgb(158 194 255 / 28%);
+$color-auth-welcome: #eaf1ff;
+$color-auth-welcome-glow: #d3e1ff;
+$color-auth-welcome-light: #f8faff;
 
 // * -------------------------------- Container --------------------------------
-
 $max-width-container: 1920px;
 $border-radius: 8px;
 
 // * Custom
 $shadow-custom:
-   6px 6px 12px 0px rgb(176 170 192 / 80%),
-   -6px -6px 12px 0px rgb(255 255 255 / 100%),
-   inset 2px 2px 5px -2px rgb(176 170 192 / 40%);
+   0 1px 2px rgb(11 23 56 / 6%),
+   0 8px 24px rgb(11 23 56 / 8%);
 
 // * -------------------------------- Fonts ------------------------------------
-
 $font-path: '/fonts';
 
 $font-family-default: 'Manrope', sans-serif;
 $font-family-title: 'InterTight', sans-serif;
 
 $font-weight-default: 400;
-$font-color: var(--color-text);
-$font-weight-default: 400;
-$font-color: var(--color-text);
+$font-color: $color-text;
+$font-color-secondary: $color-text-secondary;
 
 :root {
    --font-family: manrope, arial, sans-serif;
    --font-family-title: intertight, 'Segoe UI', sans-serif;
-   --font-size-norma: 16px;
+   --font-size-normal: 16px;
    --font-size-middle: 24px;
+   --color-text: #{$color-text};
+   --color-text-secondary: #{$color-text-secondary};
+   --color-muted: #{$color-muted};
+   --color-focus: #{$color-focus};
+   --color-selected: #{$color-selection};
    font-synthesis: none;
-   color: $color-text;
    text-rendering: optimizelegibility;
 
    // Светлая схема принудительна: иначе нативные контролы (дата, скроллбары,
-   // автозаполнение) и light-dark() в пресете темнеют при тёмной теме ОС.
+   // автозаполнение) темнеют при тёмной теме ОС.
    color-scheme: light;
+   color: $color-text;
    background: $color-background;
 
    -webkit-font-smoothing: antialiased;
