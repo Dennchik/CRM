@@ -77,6 +77,13 @@ uvicorn app.main:app --reload
 - Переходы пишутся автоматически: создание сделки (запись без исходного этапа) и фактическая смена этапа при `PATCH` (переименование или перенос на тот же этап записи не создаёт).
 - Таблица `deal_transitions` хранит снимки названий этапов (`from_stage_name`/`to_stage_name`), итоговый статус (`to_status`) и автора (`actor_id` + снимок `actor_name`): история остаётся читаемой после переименования/удаления этапа или пользователя; при удалении сделки каскадно удаляются её переходы.
 
+Ответственные, участники и наблюдатели (этап 3, пункт 6):
+
+- `Deal.owner_id` — ответственный сделки: один активный сотрудник организации (иначе 404 `member_not_found`), снимается при удалении пользователя (SET NULL); в ответах присутствует `owner_name`.
+- `GET /api/v1/deals/{id}/participants` — список участников сделки с именами пользователей; `POST /api/v1/deals/{id}/participants` — добавление (`user_id`, `role` = `participant`/`observer`, CHECK в БД); `DELETE /api/v1/deals/{id}/participants/{participant_id}` — исключение (204). Права: чтение `deal.view`, изменение `deal.manage`. Повтор — 409 `participant_exists` (уникальность `tenant_id+deal_id+user_id`), не сотрудник организации — 404 `member_not_found`, несуществующая связь — 404 `participant_not_found`.
+- `GET /api/v1/organizations/members` — активные сотрудники текущей организации (`user_id`, `full_name`, `role_code`); право `organization.view`.
+- При удалении сделки участники удаляются каскадно; операции фиксируются в аудите (`deal.participant_added`, `deal.participant_removed`).
+
 Роли и права (RBAC-минимум): `owner`, `admin`, `member` задаются в членстве; наборы прав описаны в `app/modules/identity_access/permissions.py`. Проверка прав централизована зависимостью `require_permission` поверх подтверждённого tenant-контекста; неизвестная роль не имеет прав. Компании: просмотр и изменение доступны всем ролям, удаление — только `owner` и `admin`.
 
 Ошибки возвращаются в едином формате `{"error": {"code", "message"}}`.

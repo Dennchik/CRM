@@ -12,7 +12,10 @@ from app.modules.contacts.errors import (
     ContactNotFoundError,
 )
 from app.modules.deals.errors import (
+    DealMemberNotFoundError,
     DealNotFoundError,
+    ParticipantExistsError,
+    ParticipantNotFoundError,
     PipelineHasDealsError,
     PipelineNotFoundError,
     StageHasDealsError,
@@ -148,6 +151,24 @@ def register_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(PipelineHasDealsError)
     async def pipeline_has_deals_handler(
         request: Request, exc: PipelineHasDealsError
+    ) -> JSONResponse:
+        return _error_response(status.HTTP_409_CONFLICT, exc.code, exc.message)
+
+    @app.exception_handler(DealMemberNotFoundError)
+    async def deal_member_not_found_handler(
+        request: Request, exc: DealMemberNotFoundError
+    ) -> JSONResponse:
+        return _error_response(status.HTTP_404_NOT_FOUND, exc.code, exc.message)
+
+    @app.exception_handler(ParticipantNotFoundError)
+    async def participant_not_found_handler(
+        request: Request, exc: ParticipantNotFoundError
+    ) -> JSONResponse:
+        return _error_response(status.HTTP_404_NOT_FOUND, exc.code, exc.message)
+
+    @app.exception_handler(ParticipantExistsError)
+    async def participant_exists_handler(
+        request: Request, exc: ParticipantExistsError
     ) -> JSONResponse:
         return _error_response(status.HTTP_409_CONFLICT, exc.code, exc.message)
 

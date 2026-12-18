@@ -43,3 +43,9 @@ class OrganizationResponse(BaseModel):
     id: UUID
     name: str
     slug: str
+
+
+class OrganizationMemberResponse(BaseModel):
+    user_id: UUID
+    full_name: str | None
+    role_code: str

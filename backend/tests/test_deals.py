@@ -7,7 +7,7 @@ from sqlalchemy import func, select
 from app.core.database import get_session_factory
 from app.core.security import create_access_token, hash_password
 from app.modules.audit.models import AuditLog
-from app.modules.deals.models import DealTransition
+from app.modules.deals.models import DealParticipant, DealTransition
 from app.modules.identity_access.models import Membership, User
 from app.modules.identity_access.service import authenticate
 from tests.test_auth import REGISTER_PAYLOAD
@@ -523,3 +523,167 @@ async def test_transition_history_isolation(client: AsyncClient) -> None:
     allowed = await client.get(f"/api/v1/deals/{deal_id}/history", headers=member_headers)
     assert allowed.status_code == 200
     assert allowed.json()["total"] == 1
+
+
+async def _member_ids(client: AsyncClient, headers: dict[str, str]) -> dict[str, str]:
+    response = await client.get("/api/v1/organizations/members", headers=headers)
+    assert response.status_code == 200
+    return {item["full_name"]: item["user_id"] for item in response.json()}
+
+
+async def test_deal_owner_and_members_directory(client: AsyncClient) -> None:
+    token, tenant_id = await _owner(client)
+    headers = _headers(token, tenant_id)
+    pipeline = await _default_pipeline(client, headers)
+
+    members = await _member_ids(client, headers)
+    owner_id = members["Владелец Организации"]
+
+    created = await client.post(
+        "/api/v1/deals",
+        json={
+            "title": "Контракт",
+            "stage_id": _stage(pipeline, "Новый")["id"],
+            "owner_id": owner_id,
+        },
+        headers=headers,
+    )
+    assert created.status_code == 201
+    deal = created.json()
+    assert deal["owner_id"] == owner_id
+    assert deal["owner_name"] == "Владелец Организации"
+    deal_id = deal["id"]
+
+    listed = await client.get("/api/v1/deals", headers=headers)
+    assert listed.json()["items"][0]["owner_name"] == "Владелец Организации"
+
+    cleared = await client.patch(
+        f"/api/v1/deals/{deal_id}", json={"owner_id": None}, headers=headers
+    )
+    assert cleared.status_code == 200
+    assert cleared.json()["owner_name"] is None
+
+    foreign = await client.patch(
+        f"/api/v1/deals/{deal_id}", json={"owner_id": str(uuid.uuid4())}, headers=headers
+    )
+    assert foreign.status_code == 404
+    assert foreign.json()["error"]["code"] == "member_not_found"
+
+
+async def test_deal_participants(client: AsyncClient) -> None:
+    token, tenant_id = await _owner(client)
+    headers = _headers(token, tenant_id)
+    pipeline = await _default_pipeline(client, headers)
+    created = await client.post(
+        "/api/v1/deals",
+        json={"title": "Проект", "stage_id": _stage(pipeline, "Новый")["id"]},
+        headers=headers,
+    )
+    deal_id = created.json()["id"]
+
+    await _member_token(tenant_id, "worker@example.com", "member")
+    members = await _member_ids(client, headers)
+    worker_id = members["Участник"]
+
+    added = await client.post(
+        f"/api/v1/deals/{deal_id}/participants",
+        json={"user_id": worker_id, "role": "observer"},
+        headers=headers,
+    )
+    assert added.status_code == 201
+    participant = added.json()
+    assert participant["role"] == "observer"
+    assert participant["user_name"] == "Участник"
+
+    listing = await client.get(f"/api/v1/deals/{deal_id}/participants", headers=headers)
+    assert listing.status_code == 200
+    assert len(listing.json()) == 1
+
+    duplicate = await client.post(
+        f"/api/v1/deals/{deal_id}/participants",
+        json={"user_id": worker_id, "role": "participant"},
+        headers=headers,
+    )
+    assert duplicate.status_code == 409
+    assert duplicate.json()["error"]["code"] == "participant_exists"
+
+    stranger = await client.post(
+        f"/api/v1/deals/{deal_id}/participants",
+        json={"user_id": str(uuid.uuid4())},
+        headers=headers,
+    )
+    assert stranger.status_code == 404
+    assert stranger.json()["error"]["code"] == "member_not_found"
+
+    removed = await client.delete(
+        f"/api/v1/deals/{deal_id}/participants/{participant['id']}", headers=headers
+    )
+    assert removed.status_code == 204
+    again = await client.delete(
+        f"/api/v1/deals/{deal_id}/participants/{participant['id']}", headers=headers
+    )
+    assert again.status_code == 404
+    assert again.json()["error"]["code"] == "participant_not_found"
+
+    # Удаление сделки каскадно снимает участников.
+    await client.post(
+        f"/api/v1/deals/{deal_id}/participants", json={"user_id": worker_id}, headers=headers
+    )
+    assert (await client.delete(f"/api/v1/deals/{deal_id}", headers=headers)).status_code == 204
+    async with get_session_factory()() as session:
+        leftovers = await session.scalar(select(func.count()).select_from(DealParticipant))
+    assert leftovers == 0
+
+    async with get_session_factory()() as session:
+        actions = list(
+            await session.scalars(
+                select(AuditLog.action)
+                .where(AuditLog.tenant_id == uuid.UUID(tenant_id))
+                .order_by(AuditLog.created_at)
+            )
+        )
+    assert "deal.participant_added" in actions
+    assert "deal.participant_removed" in actions
+
+
+async def test_participants_tenant_isolation(client: AsyncClient) -> None:
+    token, tenant_id = await _owner(client)
+    headers = _headers(token, tenant_id)
+    pipeline = await _default_pipeline(client, headers)
+    created = await client.post(
+        "/api/v1/deals",
+        json={"title": "Секрет", "stage_id": _stage(pipeline, "Новый")["id"]},
+        headers=headers,
+    )
+    deal_id = created.json()["id"]
+
+    other = await client.post(
+        "/api/v1/auth/register",
+        json={
+            **REGISTER_PAYLOAD,
+            "organization_slug": "other-org",
+            "email": "other@example.com",
+        },
+    )
+    token_b = other.json()["access_token"]
+    me_b = await client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {token_b}"})
+    headers_b = _headers(token_b, me_b.json()["memberships"][0]["tenant_id"])
+    members_b = await client.get("/api/v1/organizations/members", headers=headers_b)
+    other_user_id = members_b.json()[0]["user_id"]
+
+    assert (
+        await client.get(f"/api/v1/deals/{deal_id}/participants", headers=headers_b)
+    ).status_code == 404
+
+    # Пользователь организации B не состоит в организации A → member_not_found.
+    foreign_owner = await client.post(
+        "/api/v1/deals",
+        json={
+            "title": "Тест",
+            "stage_id": _stage(pipeline, "Новый")["id"],
+            "owner_id": other_user_id,
+        },
+        headers=headers,
+    )
+    assert foreign_owner.status_code == 404
+    assert foreign_owner.json()["error"]["code"] == "member_not_found"

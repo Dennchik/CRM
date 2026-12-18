@@ -62,6 +62,7 @@ class DealCreate(BaseModel):
     contact_id: UUID | None = None
     lead_id: UUID | None = None
     comment: str | None = Field(default=None, max_length=2000)
+    owner_id: UUID | None = None
 
 
 class DealUpdate(BaseModel):
@@ -73,6 +74,7 @@ class DealUpdate(BaseModel):
     contact_id: UUID | None = None
     lead_id: UUID | None = None
     comment: str | None = Field(default=None, max_length=2000)
+    owner_id: UUID | None = None
 
 
 class DealResponse(BaseModel):
@@ -95,8 +97,29 @@ class DealResponse(BaseModel):
     lead_id: UUID | None
     lead_title: str | None = None
     comment: str | None
+    owner_id: UUID | None
+    owner_name: str | None = None
     created_at: datetime
     updated_at: datetime
+
+
+ParticipantRole = Literal["participant", "observer"]
+
+
+class DealParticipantCreate(BaseModel):
+    user_id: UUID
+    role: ParticipantRole = "participant"
+
+
+class DealParticipantResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    deal_id: UUID
+    user_id: UUID
+    role: str
+    user_name: str | None = None
+    created_at: datetime
 
 
 class DealTransitionResponse(BaseModel):

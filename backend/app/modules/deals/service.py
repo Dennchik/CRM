@@ -12,15 +12,23 @@ from app.modules.companies.models import Company
 from app.modules.contacts import service as contacts_service
 from app.modules.contacts.models import Contact
 from app.modules.deals.errors import (
+    DealMemberNotFoundError,
     DealNotFoundError,
+    ParticipantExistsError,
+    ParticipantNotFoundError,
     PipelineHasDealsError,
     PipelineNotFoundError,
     StageHasDealsError,
     StageNotFoundError,
 )
-from app.modules.deals.models import Deal, DealTransition, Pipeline, PipelineStage
-from app.modules.deals.schemas import DealCreate, DealUpdate, PipelineCreate, PipelineStageUpdate
-from app.modules.identity_access.models import User
+from app.modules.deals.models import Deal, DealParticipant, DealTransition, Pipeline, PipelineStage
+from app.modules.deals.schemas import (
+    DealCreate,
+    DealUpdate,
+    PipelineCreate,
+    PipelineStageUpdate,
+)
+from app.modules.identity_access.models import Membership, User
 from app.modules.leads import service as leads_service
 from app.modules.leads.models import Lead
 
@@ -34,7 +42,7 @@ DEFAULT_STAGES: tuple[tuple[str, str | None], ...] = (
     ("Проиграна", "lost"),
 )
 
-DealRow = tuple[Deal, str, UUID, str, str | None, str | None, str | None]
+DealRow = tuple[Deal, str, UUID, str, str | None, str | None, str | None, str | None]
 
 
 def _status_for_outcome(outcome: str | None) -> str:
@@ -308,7 +316,7 @@ async def _validate_links(
 
 def _row_statement(
     deal_id: UUID | None, tenant_id: UUID
-) -> Select[Deal, str, UUID, str, str, str, str]:
+) -> Select[Deal, str, UUID, str, str, str, str, str]:
     statement = (
         select(
             Deal,
@@ -318,12 +326,14 @@ def _row_statement(
             Company.name,
             Contact.full_name,
             Lead.title,
+            User.full_name,
         )
         .join(PipelineStage, PipelineStage.id == Deal.stage_id)
         .join(Pipeline, Pipeline.id == PipelineStage.pipeline_id)
         .outerjoin(Company, Company.id == Deal.company_id)
         .outerjoin(Contact, Contact.id == Deal.contact_id)
         .outerjoin(Lead, Lead.id == Deal.lead_id)
+        .outerjoin(User, User.id == Deal.owner_id)
         .where(Deal.tenant_id == tenant_id)
     )
     if deal_id is not None:
@@ -331,11 +341,28 @@ def _row_statement(
     return statement
 
 
+async def _validate_member(session: AsyncSession, tenant_id: UUID, user_id: UUID) -> None:
+    member = await session.scalar(
+        select(Membership.user_id)
+        .join(User, User.id == Membership.user_id)
+        .where(
+            Membership.tenant_id == tenant_id,
+            Membership.user_id == user_id,
+            Membership.is_active.is_(True),
+            User.is_active.is_(True),
+        )
+    )
+    if member is None:
+        raise DealMemberNotFoundError()
+
+
 async def create_deal(session: AsyncSession, context: TenantContext, data: DealCreate) -> DealRow:
     stage = await _get_stage(session, context.tenant_id, data.stage_id)
     await _validate_links(
         session, context.tenant_id, data.company_id, data.contact_id, data.lead_id
     )
+    if data.owner_id is not None:
+        await _validate_member(session, context.tenant_id, data.owner_id)
     deal = Deal(
         tenant_id=context.tenant_id,
         status=_status_for_outcome(stage.outcome),
@@ -360,7 +387,7 @@ async def get_deal(session: AsyncSession, tenant_id: UUID, deal_id: UUID) -> Dea
     row = (await session.execute(_row_statement(deal_id, tenant_id))).first()
     if row is None:
         raise DealNotFoundError()
-    return row[0], row[1], row[2], row[3], row[4], row[5], row[6]
+    return row[0], row[1], row[2], row[3], row[4], row[5], row[6], row[7]
 
 
 async def list_deals(
@@ -390,13 +417,15 @@ async def list_deals(
     )
     rows = (await session.execute(statement)).all()
     total = await session.scalar(select(func.count()).select_from(Deal).where(*conditions))
-    return [(row[0], row[1], row[2], row[3], row[4], row[5], row[6]) for row in rows], total or 0
+    return [
+        (row[0], row[1], row[2], row[3], row[4], row[5], row[6], row[7]) for row in rows
+    ], total or 0
 
 
 async def update_deal(
     session: AsyncSession, context: TenantContext, deal_id: UUID, data: DealUpdate
 ) -> DealRow:
-    deal, old_stage_name, _, _, _, _, _ = await get_deal(session, context.tenant_id, deal_id)
+    deal, old_stage_name, _, _, _, _, _, _ = await get_deal(session, context.tenant_id, deal_id)
     changes = data.model_dump(exclude_unset=True)
     old_stage_id = deal.stage_id
     moved_to_stage: PipelineStage | None = None
@@ -413,6 +442,8 @@ async def update_deal(
         changes.get("contact_id"),
         changes.get("lead_id"),
     )
+    if changes.get("owner_id") is not None:
+        await _validate_member(session, context.tenant_id, changes["owner_id"])
     for field, value in changes.items():
         setattr(deal, field, value)
     if moved_to_stage is not None:
@@ -439,7 +470,7 @@ async def update_deal(
 
 
 async def delete_deal(session: AsyncSession, context: TenantContext, deal_id: UUID) -> None:
-    deal, _, _, _, _, _, _ = await get_deal(session, context.tenant_id, deal_id)
+    deal, _, _, _, _, _, _, _ = await get_deal(session, context.tenant_id, deal_id)
     await audit_service.record(
         session,
         "deal.deleted",
@@ -472,3 +503,80 @@ async def list_transitions(
         select(func.count()).select_from(DealTransition).where(*conditions)
     )
     return rows, total or 0
+
+
+async def list_participants(
+    session: AsyncSession, tenant_id: UUID, deal_id: UUID
+) -> list[tuple[DealParticipant, str | None]]:
+    deal_exists = await session.scalar(
+        select(Deal.id).where(Deal.id == deal_id, Deal.tenant_id == tenant_id)
+    )
+    if deal_exists is None:
+        raise DealNotFoundError()
+    rows = (
+        await session.execute(
+            select(DealParticipant, User.full_name)
+            .outerjoin(User, User.id == DealParticipant.user_id)
+            .where(DealParticipant.deal_id == deal_id, DealParticipant.tenant_id == tenant_id)
+            .order_by(DealParticipant.created_at, DealParticipant.id)
+        )
+    ).all()
+    return [(row[0], row[1]) for row in rows]
+
+
+async def add_participant(
+    session: AsyncSession, context: TenantContext, deal_id: UUID, user_id: UUID, role: str
+) -> tuple[DealParticipant, str | None]:
+    deal_exists = await session.scalar(
+        select(Deal.id).where(Deal.id == deal_id, Deal.tenant_id == context.tenant_id)
+    )
+    if deal_exists is None:
+        raise DealNotFoundError()
+    await _validate_member(session, context.tenant_id, user_id)
+    existing = await session.scalar(
+        select(DealParticipant.id).where(
+            DealParticipant.deal_id == deal_id,
+            DealParticipant.user_id == user_id,
+            DealParticipant.tenant_id == context.tenant_id,
+        )
+    )
+    if existing is not None:
+        raise ParticipantExistsError()
+    participant = DealParticipant(
+        tenant_id=context.tenant_id, deal_id=deal_id, user_id=user_id, role=role
+    )
+    session.add(participant)
+    await audit_service.record(
+        session,
+        "deal.participant_added",
+        actor_id=context.user_id,
+        tenant_id=context.tenant_id,
+        details={"deal_id": str(deal_id), "user_id": str(user_id), "role": role},
+    )
+    await session.commit()
+    await session.refresh(participant)
+    user_name = await session.scalar(select(User.full_name).where(User.id == user_id))
+    return participant, user_name
+
+
+async def remove_participant(
+    session: AsyncSession, context: TenantContext, deal_id: UUID, participant_id: UUID
+) -> None:
+    participant = await session.scalar(
+        select(DealParticipant).where(
+            DealParticipant.id == participant_id,
+            DealParticipant.deal_id == deal_id,
+            DealParticipant.tenant_id == context.tenant_id,
+        )
+    )
+    if participant is None:
+        raise ParticipantNotFoundError()
+    await audit_service.record(
+        session,
+        "deal.participant_removed",
+        actor_id=context.user_id,
+        tenant_id=context.tenant_id,
+        details={"deal_id": str(deal_id), "participant_id": str(participant.id)},
+    )
+    await session.delete(participant)
+    await session.commit()

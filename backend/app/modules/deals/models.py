@@ -11,6 +11,7 @@ from sqlalchemy import (
     Numeric,
     String,
     Text,
+    UniqueConstraint,
     Uuid,
 )
 from sqlalchemy.orm import Mapped, mapped_column
@@ -74,6 +75,34 @@ class Deal(TenantEntityMixin, Base):
         Uuid(as_uuid=True), ForeignKey("leads.id", ondelete="SET NULL"), nullable=True
     )
     comment: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Ответственный — один из активных сотрудников организации (проверяется в сервисе).
+    owner_id: Mapped[UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+
+
+class DealParticipant(TenantEntityMixin, Base):
+    """Участник или наблюдатель сделки; ответственный хранится в Deal.owner_id."""
+
+    __tablename__ = "deal_participants"
+    __table_args__ = (
+        CheckConstraint(
+            "role IN ('participant', 'observer')",
+            name="ck_deal_participants_role",
+        ),
+        UniqueConstraint(
+            "tenant_id", "deal_id", "user_id", name="uq_deal_participants_tenant_deal_user"
+        ),
+        Index("ix_deal_participants_tenant_id_deal", "tenant_id", "deal_id"),
+    )
+
+    deal_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("deals.id", ondelete="CASCADE"), nullable=False
+    )
+    user_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    role: Mapped[str] = mapped_column(String(20), nullable=False, default="participant")
 
 
 class DealTransition(TenantEntityMixin, Base):

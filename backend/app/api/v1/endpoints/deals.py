@@ -9,8 +9,11 @@ from app.core.database import get_db_session
 from app.core.schemas import ListQuery, ListResponse
 from app.core.tenant import TenantContext
 from app.modules.deals import service as deals_service
+from app.modules.deals.models import DealParticipant
 from app.modules.deals.schemas import (
     DealCreate,
+    DealParticipantCreate,
+    DealParticipantResponse,
     DealResponse,
     DealStatus,
     DealTransitionResponse,
@@ -26,7 +29,16 @@ router = APIRouter(prefix="/deals", tags=["Deals"])
 
 
 def _deal_response(row: deals_service.DealRow) -> DealResponse:
-    deal, stage_name, pipeline_id, pipeline_name, company_name, contact_name, lead_title = row
+    (
+        deal,
+        stage_name,
+        pipeline_id,
+        pipeline_name,
+        company_name,
+        contact_name,
+        lead_title,
+        owner_name,
+    ) = row
     response = DealResponse.model_validate(deal)
     response.stage_name = stage_name
     response.pipeline_id = pipeline_id
@@ -34,6 +46,7 @@ def _deal_response(row: deals_service.DealRow) -> DealResponse:
     response.company_name = company_name
     response.contact_name = contact_name
     response.lead_title = lead_title
+    response.owner_name = owner_name
     return response
 
 
@@ -107,6 +120,57 @@ async def list_deal_history(
         limit=page.limit,
         offset=page.offset,
     )
+
+
+def _participant_response(row: tuple[DealParticipant, str | None]) -> DealParticipantResponse:
+    participant, user_name = row
+    response = DealParticipantResponse.model_validate(participant)
+    response.user_name = user_name
+    return response
+
+
+@router.get(
+    "/{deal_id}/participants",
+    response_model=list[DealParticipantResponse],
+    summary="Участники и наблюдатели сделки",
+)
+async def list_deal_participants(
+    deal_id: UUID,
+    context: Annotated[TenantContext, Depends(require_permission(PERMISSION_DEAL_VIEW))],
+    session: Annotated[AsyncSession, Depends(get_db_session)],
+) -> list[DealParticipantResponse]:
+    rows = await deals_service.list_participants(session, context.tenant_id, deal_id)
+    return [_participant_response(row) for row in rows]
+
+
+@router.post(
+    "/{deal_id}/participants",
+    response_model=DealParticipantResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Добавление участника или наблюдателя",
+)
+async def add_deal_participant(
+    deal_id: UUID,
+    data: DealParticipantCreate,
+    context: Annotated[TenantContext, Depends(require_permission(PERMISSION_DEAL_MANAGE))],
+    session: Annotated[AsyncSession, Depends(get_db_session)],
+) -> DealParticipantResponse:
+    row = await deals_service.add_participant(session, context, deal_id, data.user_id, data.role)
+    return _participant_response(row)
+
+
+@router.delete(
+    "/{deal_id}/participants/{participant_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Исключение участника из сделки",
+)
+async def remove_deal_participant(
+    deal_id: UUID,
+    participant_id: UUID,
+    context: Annotated[TenantContext, Depends(require_permission(PERMISSION_DEAL_MANAGE))],
+    session: Annotated[AsyncSession, Depends(get_db_session)],
+) -> None:
+    await deals_service.remove_participant(session, context, deal_id, participant_id)
 
 
 @router.patch(

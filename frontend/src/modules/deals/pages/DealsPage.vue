@@ -128,6 +128,7 @@ async function remove(deal: Deal) {
                <th>Статус</th>
                <th>Сумма</th>
                <th>Компания</th>
+               <th>Ответственный</th>
                <th>Действия</th>
             </tr>
          </thead>
@@ -150,6 +151,7 @@ async function remove(deal: Deal) {
                </td>
                <td>{{ formatDealAmount(deal.amount) }}</td>
                <td>{{ deal.company_name ?? '—' }}</td>
+               <td>{{ deal.owner_name ?? '—' }}</td>
                <td>
                   <div class="deals__actions">
                      <Button
@@ -165,7 +167,7 @@ async function remove(deal: Deal) {
                </td>
             </tr>
             <tr v-if="!items.length && !loading">
-               <td colspan="7">Сделок пока нет.</td>
+               <td colspan="8">Сделок пока нет.</td>
             </tr>
          </tbody>
       </table>

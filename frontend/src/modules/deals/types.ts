@@ -62,6 +62,8 @@ export interface Deal {
    lead_id: string | null;
    lead_title: string | null;
    comment: string | null;
+   owner_id: string | null;
+   owner_name: string | null;
    created_at: string;
    updated_at: string;
 }
@@ -102,6 +104,33 @@ export interface DealPayload {
    contact_id: string | null;
    lead_id: string | null;
    comment: string | null;
+   owner_id: string | null;
+}
+
+export type ParticipantRole = 'participant' | 'observer';
+
+export const PARTICIPANT_ROLE_LABELS: Record<ParticipantRole, string> = {
+   participant: 'Участник',
+   observer: 'Наблюдатель',
+};
+
+export const PARTICIPANT_ROLE_OPTIONS = (
+   Object.entries(PARTICIPANT_ROLE_LABELS) as [ParticipantRole, string][]
+).map(([value, label]) => ({ value, label }));
+
+export interface DealParticipant {
+   id: string;
+   deal_id: string;
+   user_id: string;
+   role: ParticipantRole;
+   user_name: string | null;
+   created_at: string;
+}
+
+export interface OrganizationMember {
+   user_id: string;
+   full_name: string | null;
+   role_code: string;
 }
 
 export function formatDealAmount(amount: string | number | null): string {

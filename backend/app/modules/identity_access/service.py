@@ -23,7 +23,11 @@ from app.modules.identity_access.errors import (
 )
 from app.modules.identity_access.models import AuthSession, Membership, Organization, User
 from app.modules.identity_access.permissions import ROLE_OWNER
-from app.modules.identity_access.schemas import MembershipResponse, RegisterRequest
+from app.modules.identity_access.schemas import (
+    MembershipResponse,
+    OrganizationMemberResponse,
+    RegisterRequest,
+)
 
 # Проверка пароля против фиктивного хеша выравнивает время ответа
 # при отсутствии пользователя и защищает от перебора email.
@@ -133,6 +137,25 @@ async def list_memberships(session: AsyncSession, user_id: UUID) -> list[Members
             organization_name=organization_name,
         )
         for membership, organization_name in rows.all()
+    ]
+
+
+async def list_organization_members(
+    session: AsyncSession, tenant_id: UUID
+) -> list[OrganizationMemberResponse]:
+    rows = await session.execute(
+        select(User.id, User.full_name, Membership.role_code)
+        .join(Membership, Membership.user_id == User.id)
+        .where(
+            Membership.tenant_id == tenant_id,
+            Membership.is_active.is_(True),
+            User.is_active.is_(True),
+        )
+        .order_by(User.full_name, User.id)
+    )
+    return [
+        OrganizationMemberResponse(user_id=user_id, full_name=full_name, role_code=role_code)
+        for user_id, full_name, role_code in rows.all()
     ]
 
 

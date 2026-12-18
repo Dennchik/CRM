@@ -21,3 +21,18 @@ class StageHasDealsError(Exception):
 class PipelineHasDealsError(Exception):
     code = "pipeline_has_deals"
     message = "В воронке есть сделки — удаление запрещено."
+
+
+class DealMemberNotFoundError(Exception):
+    code = "member_not_found"
+    message = "Пользователь не является сотрудником организации."
+
+
+class ParticipantNotFoundError(Exception):
+    code = "participant_not_found"
+    message = "Участник сделки не найден."
+
+
+class ParticipantExistsError(Exception):
+    code = "participant_exists"
+    message = "Пользователь уже участвует в сделке."
