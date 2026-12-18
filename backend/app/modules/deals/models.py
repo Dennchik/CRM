@@ -74,3 +74,37 @@ class Deal(TenantEntityMixin, Base):
         Uuid(as_uuid=True), ForeignKey("leads.id", ondelete="SET NULL"), nullable=True
     )
     comment: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+
+class DealTransition(TenantEntityMixin, Base):
+    """История переходов сделки между этапами.
+
+    Названия этапов и автора сохраняются снимками: история остаётся читаемой
+    после переименования или удаления этапа/пользователя.
+    """
+
+    __tablename__ = "deal_transitions"
+    __table_args__ = (
+        CheckConstraint(
+            "to_status IN ('open', 'won', 'lost')",
+            name="ck_deal_transitions_to_status",
+        ),
+        Index("ix_deal_transitions_tenant_id_deal", "tenant_id", "deal_id"),
+    )
+
+    deal_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("deals.id", ondelete="CASCADE"), nullable=False
+    )
+    from_stage_id: Mapped[UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("pipeline_stages.id", ondelete="SET NULL"), nullable=True
+    )
+    to_stage_id: Mapped[UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("pipeline_stages.id", ondelete="SET NULL"), nullable=True
+    )
+    from_stage_name: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    to_stage_name: Mapped[str] = mapped_column(String(100), nullable=False)
+    to_status: Mapped[str] = mapped_column(String(10), nullable=False)
+    actor_id: Mapped[UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    actor_name: Mapped[str | None] = mapped_column(String(200), nullable=True)

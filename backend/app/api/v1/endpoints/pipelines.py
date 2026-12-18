@@ -27,9 +27,7 @@ from app.modules.identity_access.permissions import (
 router = APIRouter(prefix="/pipelines", tags=["Pipelines"])
 
 
-def _pipeline_response(
-    pipeline: Pipeline, stages: list[PipelineStage]
-) -> PipelineResponse:
+def _pipeline_response(pipeline: Pipeline, stages: list[PipelineStage]) -> PipelineResponse:
     response = PipelineResponse.model_validate(pipeline)
     response.stages = [PipelineStageResponse.model_validate(stage) for stage in stages]
     return response

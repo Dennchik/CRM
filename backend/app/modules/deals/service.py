@@ -18,8 +18,9 @@ from app.modules.deals.errors import (
     StageHasDealsError,
     StageNotFoundError,
 )
-from app.modules.deals.models import Deal, Pipeline, PipelineStage
+from app.modules.deals.models import Deal, DealTransition, Pipeline, PipelineStage
 from app.modules.deals.schemas import DealCreate, DealUpdate, PipelineCreate, PipelineStageUpdate
+from app.modules.identity_access.models import User
 from app.modules.leads import service as leads_service
 from app.modules.leads.models import Lead
 
@@ -38,6 +39,31 @@ DealRow = tuple[Deal, str, UUID, str, str | None, str | None, str | None]
 
 def _status_for_outcome(outcome: str | None) -> str:
     return outcome if outcome in ("won", "lost") else "open"
+
+
+async def _record_transition(
+    session: AsyncSession,
+    context: TenantContext,
+    deal_id: UUID,
+    from_stage_id: UUID | None,
+    from_stage_name: str | None,
+    to_stage: PipelineStage,
+    to_status: str,
+) -> None:
+    actor_name = await session.scalar(select(User.full_name).where(User.id == context.user_id))
+    session.add(
+        DealTransition(
+            tenant_id=context.tenant_id,
+            deal_id=deal_id,
+            from_stage_id=from_stage_id,
+            to_stage_id=to_stage.id,
+            from_stage_name=from_stage_name,
+            to_stage_name=to_stage.name,
+            to_status=to_status,
+            actor_id=context.user_id,
+            actor_name=actor_name,
+        )
+    )
 
 
 async def seed_default_pipeline(session: AsyncSession, tenant_id: UUID) -> None:
@@ -316,6 +342,9 @@ async def create_deal(session: AsyncSession, context: TenantContext, data: DealC
         **data.model_dump(),
     )
     session.add(deal)
+    # deal.id присваивается на INSERT: без flush снимок перехода получил бы deal_id=NULL.
+    await session.flush()
+    await _record_transition(session, context, deal.id, None, None, stage, deal.status)
     await audit_service.record(
         session,
         "deal.created",
@@ -367,12 +396,16 @@ async def list_deals(
 async def update_deal(
     session: AsyncSession, context: TenantContext, deal_id: UUID, data: DealUpdate
 ) -> DealRow:
-    deal, _, _, _, _, _, _ = await get_deal(session, context.tenant_id, deal_id)
+    deal, old_stage_name, _, _, _, _, _ = await get_deal(session, context.tenant_id, deal_id)
     changes = data.model_dump(exclude_unset=True)
+    old_stage_id = deal.stage_id
+    moved_to_stage: PipelineStage | None = None
     if "stage_id" in changes:
         stage = await _get_stage(session, context.tenant_id, changes["stage_id"])
         # Смена этапа пересчитывает статус: won/lost-этап закрывает сделку.
         deal.status = _status_for_outcome(stage.outcome)
+        if changes["stage_id"] != old_stage_id:
+            moved_to_stage = stage
     await _validate_links(
         session,
         context.tenant_id,
@@ -382,6 +415,16 @@ async def update_deal(
     )
     for field, value in changes.items():
         setattr(deal, field, value)
+    if moved_to_stage is not None:
+        await _record_transition(
+            session,
+            context,
+            deal.id,
+            old_stage_id,
+            old_stage_name,
+            moved_to_stage,
+            deal.status,
+        )
     await audit_service.record(
         session,
         "deal.updated",
@@ -406,3 +449,26 @@ async def delete_deal(session: AsyncSession, context: TenantContext, deal_id: UU
     )
     await session.delete(deal)
     await session.commit()
+
+
+async def list_transitions(
+    session: AsyncSession, tenant_id: UUID, deal_id: UUID, query: ListQuery
+) -> tuple[list[DealTransition], int]:
+    deal_exists = await session.scalar(
+        select(Deal.id).where(Deal.id == deal_id, Deal.tenant_id == tenant_id)
+    )
+    if deal_exists is None:
+        raise DealNotFoundError()
+    conditions = [DealTransition.deal_id == deal_id, DealTransition.tenant_id == tenant_id]
+    statement = apply_list_options(
+        select(DealTransition).where(*conditions),
+        DealTransition,
+        query,
+        allowed_sort={"created_at"},
+        default_sort="created_at",
+    )
+    rows = list(await session.scalars(statement))
+    total = await session.scalar(
+        select(func.count()).select_from(DealTransition).where(*conditions)
+    )
+    return rows, total or 0

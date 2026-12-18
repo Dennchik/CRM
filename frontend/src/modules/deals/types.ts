@@ -73,6 +73,26 @@ export interface DealList {
    offset: number;
 }
 
+export interface DealTransition {
+   id: string;
+   deal_id: string;
+   from_stage_id: string | null;
+   to_stage_id: string | null;
+   from_stage_name: string | null;
+   to_stage_name: string;
+   to_status: DealStatus;
+   actor_id: string | null;
+   actor_name: string | null;
+   created_at: string;
+}
+
+export interface DealTransitionList {
+   items: DealTransition[];
+   total: number;
+   limit: number;
+   offset: number;
+}
+
 export interface DealPayload {
    title: string;
    stage_id: string;

@@ -10,7 +10,14 @@ import Textarea from 'primevue/textarea';
 import { api, extractApiError } from '@/core/api';
 import type { Company, CompanyList } from '@/modules/companies/types';
 import type { Contact, ContactList } from '@/modules/contacts/types';
-import type { Deal, DealPayload, Pipeline, PipelineList } from '@/modules/deals/types';
+import type {
+   Deal,
+   DealPayload,
+   DealTransition,
+   DealTransitionList,
+   Pipeline,
+   PipelineList,
+} from '@/modules/deals/types';
 import { DEAL_STATUS_LABELS } from '@/modules/deals/types';
 import type { Lead, LeadList } from '@/modules/leads/types';
 
@@ -33,6 +40,7 @@ const pipelines = ref<Pipeline[]>([]);
 const companies = ref<Company[]>([]);
 const contacts = ref<Contact[]>([]);
 const leads = ref<Lead[]>([]);
+const history = ref<DealTransition[]>([]);
 const error = ref('');
 const loading = ref(false);
 // Пока карточка не загружена, отправка пустыми полями затёрла бы данные.
@@ -79,6 +87,11 @@ onMounted(async () => {
          leadId.value = data.lead_id;
          comment.value = data.comment ?? '';
          status.value = data.status;
+         const historyResponse = await api.get<DealTransitionList>(
+            `/deals/${dealId.value}/history`,
+            { params: { limit: 50, order: 'desc' } },
+         );
+         history.value = historyResponse.data.items;
       }
    } catch (e) {
       error.value = extractApiError(e);
@@ -90,6 +103,10 @@ onMounted(async () => {
 function onPipelineChange() {
    // При смене воронки этап из прежней воронки невалиден.
    stageId.value = null;
+}
+
+function formatDateTime(iso: string): string {
+   return new Date(iso).toLocaleString('ru-RU', { dateStyle: 'short', timeStyle: 'short' });
 }
 
 async function submit() {
@@ -234,5 +251,32 @@ async function submit() {
             />
          </div>
       </form>
+      <section v-if="isEdit && history.length" class="deal-history">
+         <h2 class="deal-history__title">История переходов</h2>
+         <ol class="deal-history__list">
+            <li v-for="item in history" :key="item.id" class="deal-history__item">
+               <span class="deal-history__dot" :class="`deal-history__dot--${item.to_status}`" />
+               <div class="deal-history__body">
+                  <p class="deal-history__text">
+                     <template v-if="item.from_stage_name">
+                        «{{ item.from_stage_name }}» → «{{ item.to_stage_name }}»
+                     </template>
+                     <template v-else>Сделка создана на этапе «{{ item.to_stage_name }}»</template>
+                     <span
+                        v-if="item.to_status !== 'open'"
+                        class="deal-history__badge"
+                        :class="`deal-history__badge--${item.to_status}`"
+                     >
+                        {{ DEAL_STATUS_LABELS[item.to_status] }}
+                     </span>
+                  </p>
+                  <p class="deal-history__meta">
+                     {{ formatDateTime(item.created_at) }}
+                     <template v-if="item.actor_name"> · {{ item.actor_name }}</template>
+                  </p>
+               </div>
+            </li>
+         </ol>
+      </section>
    </section>
 </template>

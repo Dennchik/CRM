@@ -13,6 +13,7 @@ from app.modules.deals.schemas import (
     DealCreate,
     DealResponse,
     DealStatus,
+    DealTransitionResponse,
     DealUpdate,
 )
 from app.modules.identity_access.permissions import (
@@ -86,6 +87,26 @@ async def get_deal(
     session: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> DealResponse:
     return _deal_response(await deals_service.get_deal(session, context.tenant_id, deal_id))
+
+
+@router.get(
+    "/{deal_id}/history",
+    response_model=ListResponse[DealTransitionResponse],
+    summary="История переходов сделки между этапами",
+)
+async def list_deal_history(
+    deal_id: UUID,
+    context: Annotated[TenantContext, Depends(require_permission(PERMISSION_DEAL_VIEW))],
+    session: Annotated[AsyncSession, Depends(get_db_session)],
+    page: Annotated[ListQuery, Depends()],
+) -> ListResponse[DealTransitionResponse]:
+    rows, total = await deals_service.list_transitions(session, context.tenant_id, deal_id, page)
+    return ListResponse(
+        items=[DealTransitionResponse.model_validate(row) for row in rows],
+        total=total,
+        limit=page.limit,
+        offset=page.offset,
+    )
 
 
 @router.patch(

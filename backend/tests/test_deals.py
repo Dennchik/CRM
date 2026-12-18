@@ -2,11 +2,12 @@ import uuid
 from decimal import Decimal
 
 from httpx import AsyncClient
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from app.core.database import get_session_factory
 from app.core.security import create_access_token, hash_password
 from app.modules.audit.models import AuditLog
+from app.modules.deals.models import DealTransition
 from app.modules.identity_access.models import Membership, User
 from app.modules.identity_access.service import authenticate
 from tests.test_auth import REGISTER_PAYLOAD
@@ -415,3 +416,110 @@ async def test_deal_filters_and_sorting(client: AsyncClient) -> None:
     bad_sort = await client.get("/api/v1/deals?sort_by=comment", headers=headers)
     assert bad_sort.status_code == 422
     assert bad_sort.json()["error"]["code"] == "invalid_sort"
+
+
+async def test_deal_transition_history(client: AsyncClient) -> None:
+    token, tenant_id = await _owner(client)
+    headers = _headers(token, tenant_id)
+    pipeline = await _default_pipeline(client, headers)
+
+    created = await client.post(
+        "/api/v1/deals",
+        json={"title": "Контракт", "stage_id": _stage(pipeline, "Новый")["id"]},
+        headers=headers,
+    )
+    assert created.status_code == 201
+    deal_id = created.json()["id"]
+
+    history = await client.get(f"/api/v1/deals/{deal_id}/history", headers=headers)
+    assert history.status_code == 200
+    items = history.json()["items"]
+    assert history.json()["total"] == 1
+    assert items[0]["from_stage_name"] is None
+    assert items[0]["to_stage_name"] == "Новый"
+    assert items[0]["to_status"] == "open"
+    assert items[0]["actor_name"] == REGISTER_PAYLOAD["full_name"]
+
+    moved = await client.patch(
+        f"/api/v1/deals/{deal_id}",
+        json={"stage_id": _stage(pipeline, "Выиграна")["id"]},
+        headers=headers,
+    )
+    assert moved.status_code == 200
+
+    # Переименование без смены этапа не создаёт переход.
+    renamed = await client.patch(
+        f"/api/v1/deals/{deal_id}", json={"title": "Контракт-2"}, headers=headers
+    )
+    assert renamed.status_code == 200
+    # Повторный перенос на тот же этап — тоже.
+    same_stage = await client.patch(
+        f"/api/v1/deals/{deal_id}",
+        json={"stage_id": _stage(pipeline, "Выиграна")["id"]},
+        headers=headers,
+    )
+    assert same_stage.status_code == 200
+
+    history = await client.get(f"/api/v1/deals/{deal_id}/history?order=asc", headers=headers)
+    items = history.json()["items"]
+    assert history.json()["total"] == 2
+    assert (items[0]["from_stage_name"], items[0]["to_stage_name"]) == (None, "Новый")
+    assert (items[1]["from_stage_name"], items[1]["to_stage_name"]) == ("Новый", "Выиграна")
+    assert items[1]["to_status"] == "won"
+
+    # Снимки названий: переименование этапа не переписывает историю.
+    await client.patch(
+        f"/api/v1/pipelines/{pipeline['id']}/stages/{_stage(pipeline, 'Выиграна')['id']}",
+        json={"name": "Успех"},
+        headers=headers,
+    )
+    history = await client.get(f"/api/v1/deals/{deal_id}/history", headers=headers)
+    assert history.json()["items"][0]["to_stage_name"] == "Выиграна"
+
+    deleted = await client.delete(f"/api/v1/deals/{deal_id}", headers=headers)
+    assert deleted.status_code == 204
+    assert (
+        await client.get(f"/api/v1/deals/{deal_id}/history", headers=headers)
+    ).status_code == 404
+    async with get_session_factory()() as session:
+        leftovers = await session.scalar(
+            select(func.count())
+            .select_from(DealTransition)
+            .where(DealTransition.deal_id == uuid.UUID(deal_id))
+        )
+    assert leftovers == 0
+
+
+async def test_transition_history_isolation(client: AsyncClient) -> None:
+    token, tenant_id = await _owner(client)
+    headers = _headers(token, tenant_id)
+    pipeline = await _default_pipeline(client, headers)
+    created = await client.post(
+        "/api/v1/deals",
+        json={"title": "Тайна", "stage_id": _stage(pipeline, "Новый")["id"]},
+        headers=headers,
+    )
+    deal_id = created.json()["id"]
+
+    other = await client.post(
+        "/api/v1/auth/register",
+        json={
+            **REGISTER_PAYLOAD,
+            "organization_slug": "other-org",
+            "email": "other@example.com",
+        },
+    )
+    token_b = other.json()["access_token"]
+    me_b = await client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {token_b}"})
+    headers_b = _headers(token_b, me_b.json()["memberships"][0]["tenant_id"])
+
+    denied = await client.get(f"/api/v1/deals/{deal_id}/history", headers=headers_b)
+    assert denied.status_code == 404
+    assert denied.json()["error"]["code"] == "deal_not_found"
+
+    # Участник видит историю (deal.view), но не правит её через API CRUD-эндпоинтов.
+    member = await _member_token(tenant_id, "member-history@example.com", "member")
+    member_headers = _headers(member, tenant_id)
+    allowed = await client.get(f"/api/v1/deals/{deal_id}/history", headers=member_headers)
+    assert allowed.status_code == 200
+    assert allowed.json()["total"] == 1

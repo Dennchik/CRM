@@ -97,3 +97,18 @@ class DealResponse(BaseModel):
     comment: str | None
     created_at: datetime
     updated_at: datetime
+
+
+class DealTransitionResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    deal_id: UUID
+    from_stage_id: UUID | None
+    to_stage_id: UUID | None
+    from_stage_name: str | None
+    to_stage_name: str
+    to_status: str
+    actor_id: UUID | None
+    actor_name: str | None
+    created_at: datetime
