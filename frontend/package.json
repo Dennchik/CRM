@@ -18,7 +18,7 @@
       "dayjs": "^1.11.23",
       "pinia": "^3.0.0",
       "primeicons": "^7.0.0",
-      "primevue": "^4.0.0",
+      "primevue": "^5.0.6",
       "stylelint-config-clean-order": "^10.0.0",
       "stylelint-config-standard": "^40.0.0",
       "stylelint-order": "^8.1.1",
