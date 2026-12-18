@@ -19,6 +19,7 @@ html {
       background-color: $color-border-strong;
    }
 
+   // * 1rem = 10px на всех экранах: масштаб не сжимается на ноутбуках < 1440px.
    font: {
       size: 62.5%;
 
@@ -26,20 +27,19 @@ html {
       style: normal;
       weight: $font-weight-default;
    }
-
-   @include screen-1440 {
-      font-size: 50%;
-   }
 }
 
 body {
    overscroll-behavior: none;
 
-   font: var(--font-size-normal)/var(--font-size-normal) $font-family-default;
-   line-height: 1;
-   color: $font-color;
+   font-family: var(--crystal-font-body, #{$font-family-default});
+   font-size: var(--crystal-font-size-body, 16px);
+   font-weight: $font-weight-default;
+   line-height: var(--crystal-line-body, 1.5);
+   color: var(--crystal-text, #{$color-text});
 
-   background: transparent;
+   // Фон темы: цвет + изображение + параметры позиционирования из core/_theme.scss.
+   background: var(--air-theme-background);
 
    &.no-scroll {
       overflow: hidden;
@@ -122,8 +122,9 @@ select {
    accent-color: $color-primary;
 
    &::placeholder {
-      font-size: var(--font-size-middle);
-      color: $color-muted;
+      // Плейсхолдер наследует размер поля, а не берёт крупный заголовочный кегль.
+      font-size: inherit;
+      color: var(--crystal-text-muted, #{$color-muted});
       opacity: 1;
    }
 }
@@ -180,26 +181,30 @@ h6 {
 }
 
 h1 {
-   font-family: $font-family-title;
-   font-size: var(--clamp-32);
+   font-family: var(--crystal-font-title, #{$font-family-title});
+   font-size: var(--crystal-font-size-h1, 32px);
    font-weight: 600;
+   line-height: var(--crystal-line-heading, 1.2);
 }
 
 h2 {
-   font-family: $font-family-title;
-   font-size: var(--clamp-26);
+   font-family: var(--crystal-font-title, #{$font-family-title});
+   font-size: var(--crystal-font-size-h2, 24px);
    font-weight: 500;
+   line-height: var(--crystal-line-heading, 1.2);
 }
 
 h3 {
-   font-family: $font-family-title;
-   font-size: var(--clamp-20);
+   font-family: var(--crystal-font-title, #{$font-family-title});
+   font-size: var(--crystal-font-size-h3, 20px);
    font-weight: 500;
+   line-height: var(--crystal-line-heading, 1.2);
 }
 
 h4 {
-   font-family: $font-family-title;
+   font-family: var(--crystal-font-title, #{$font-family-title});
    font-weight: 500;
+   line-height: var(--crystal-line-heading, 1.2);
 }
 
 //  * Изменить стиль выделения текста

@@ -41,13 +41,13 @@ async function logout() {
             />
             <span class="header__user">
                {{ authStore.user.full_name }}
-               <span class="app__role">({{ roleLabel }})</span>
+               <span class="header__role">({{ roleLabel }})</span>
             </span>
             <button class="button button--primary" @click="logout">
                <span>Выйти</span>
             </button>
          </template>
-         <span v-else class="app__version"
+         <span v-else class="header__version"
             >Foundation · {{ appStore.version }}</span
          >
       </div>

@@ -1,11 +1,13 @@
 // todo ----------------------------- Core -------------------------------------
 @use './core/fonts';
 @use './core/icon-fonts';
-@use './core/reset';
 @use './core/variables' as *;
+@use './core/theme';
 @use './core/mixins' as *;
+@use './core/reset';
 
 // todo  -------------------------- Components ---------------------------------
+@use './components/primevue';
 @use './components/buttons';
 @use './components/auth-panel';
 @use './components/companies';
@@ -14,7 +16,6 @@
 @use './components/deals';
 @use './components/tasks';
 @use './components/activities';
-@use './components/mesher-bg';
 
 // todo  -------------------------- layouts ------------------------------------
 @use './layouts/bem';

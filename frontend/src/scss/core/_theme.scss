@@ -1,0 +1,126 @@
+@use 'variables' as *;
+
+// * ---------------------------- Тема по умолчанию ----------------------------
+// purple-wave — первая тема Crystal CRM и тема по умолчанию.
+// Все значения объявлены на :root, поэтому следующая тема подключается
+// переопределением тех же переменных, например:
+// :root[data-theme='space'] { --crystal-bg-image: url('...'); ... }
+// Компоненты используют семантические токены --crystal-*, а не конкретные цвета.
+:root {
+   // Идентификатор темы
+   --crystal-theme-name: 'purple-wave';
+
+   // Бренд и действия
+   --crystal-primary: #{$color-primary};
+   --crystal-primary-hover: #{$color-primary-hover};
+   --crystal-primary-active: #{$color-primary-active};
+   --crystal-primary-soft: #{$color-primary-soft};
+   --crystal-on-primary: #{$color-on-primary};
+
+   // Текст
+   --crystal-text: #{$color-text};
+   --crystal-text-secondary: #{$color-text-secondary};
+   --crystal-text-muted: #{$color-muted};
+   --crystal-text-inverse: #{$color-on-dark};
+   --crystal-text-inverse-muted: #{$color-on-dark-muted};
+   --crystal-text-inverse-subtle: #{$color-on-dark-subtle};
+
+   // Поверхности, границы и состояния
+   --crystal-background: #{$color-background};
+   --crystal-surface: #{$color-surface};
+   --crystal-surface-subtle: #{$color-surface-subtle};
+   --crystal-border: #{$color-border};
+   --crystal-border-strong: #{$color-border-strong};
+   --crystal-border-hover: #{$color-border-hover};
+   --crystal-hover: #{$color-hover};
+   --crystal-selection: #{$color-selection};
+   --crystal-focus: #{$color-focus};
+   --crystal-focus-ring: #{$color-focus-ring};
+
+   // Семантические статусы
+   --crystal-info: #{$color-info};
+   --crystal-info-soft: #{$color-info-soft};
+   --crystal-success: #{$color-success};
+   --crystal-success-soft: #{$color-success-soft};
+   --crystal-warning: #{$color-warning};
+   --crystal-warning-soft: #{$color-warning-soft};
+   --crystal-violet: #{$color-violet};
+   --crystal-violet-soft: #{$color-violet-soft};
+   --crystal-danger: #{$color-danger};
+   --crystal-danger-soft: #{$color-danger-soft};
+   --crystal-neutral: #{$color-neutral};
+   --crystal-neutral-soft: #{$color-neutral-soft};
+
+   // Стеклянные панели рабочей области: mesh остаётся виден, текст читаем
+   --crystal-panel: rgb(255 255 255 / 78%);
+   --crystal-panel-header: rgb(255 255 255 / 80%);
+   --crystal-panel-border: rgb(255 255 255 / 58%);
+   --crystal-panel-highlight: rgb(255 255 255 / 55%);
+   --crystal-panel-blur: 22px;
+   --crystal-panel-shadow: 0 24px 60px rgb(8 20 51 / 20%);
+
+   // Сайдбар
+   --crystal-sidebar-start: rgb(8 20 51 / 39%);
+   --crystal-sidebar-end: rgb(19 40 106 / 51%);
+   --crystal-sidebar-border: #{$color-sidebar-border};
+   --crystal-sidebar-active: #{$color-sidebar-active};
+   --crystal-sidebar-hover: #{$color-sidebar-hover};
+   --crystal-sidebar-icon: #{$color-icon};
+
+   // Страница входа
+   --crystal-auth-panel-dark: #{$color-auth-panel-dark};
+   --crystal-auth-panel: #{$color-auth-panel};
+   --crystal-auth-accent: #{$color-auth-accent};
+   --crystal-auth-input: #{$color-auth-input};
+   --crystal-auth-focus-ring: #{$color-auth-focus-ring};
+   --crystal-auth-welcome: #{$color-auth-welcome};
+   --crystal-auth-welcome-glow: #{$color-auth-welcome-glow};
+   --crystal-auth-welcome-light: #{$color-auth-welcome-light};
+
+   // Скругления и тени
+   --crystal-radius: #{$border-radius};
+   --crystal-radius-panel: 24px;
+   --crystal-shadow: #{$shadow-custom};
+
+   // Фон темы
+   --crystal-bg-color: #030f71;
+   --crystal-bg-image: url('../img/themes/purple-wave/mesh-488.webp');
+   --crystal-bg-image-blurred: url('../img/themes/purple-wave/mesh-488.webp');
+   --crystal-bg-size: cover;
+   --crystal-bg-repeat: no-repeat;
+   --crystal-bg-position: 0 0;
+   --crystal-bg-attachment: fixed;
+
+   // Типографика
+   --crystal-font-body: #{$font-family-default};
+   --crystal-font-title: #{$font-family-title};
+   --crystal-font-size-body: 16px;
+   --crystal-font-size-small: 14px;
+   --crystal-font-size-caption: 13px;
+   --crystal-font-size-h1: clamp(28px, 2.2vw, 36px);
+   --crystal-font-size-h2: clamp(22px, 1.6vw, 26px);
+   --crystal-font-size-h3: 20px;
+   --crystal-line-body: 1.5;
+   --crystal-line-heading: 1.2;
+   --crystal-line-tight: 1.35;
+
+   // * Совместимость с air-theme API фона.
+   // * body и служебные слои читают готовую сборку --air-theme-background,
+   // * поэтому фон темы достаточно описать один раз здесь.
+   --air-theme-bg-color: var(--crystal-bg-color);
+   --air-theme-bg-image: var(--crystal-bg-image);
+   --air-theme-bg-image-blurred: var(--crystal-bg-image-blurred);
+   --air-theme-bg-size: var(--crystal-bg-size);
+   --air-theme-bg-repeat: var(--crystal-bg-repeat);
+   --air-theme-bg-position: var(--crystal-bg-position);
+   --air-theme-bg-attachment: var(--crystal-bg-attachment);
+   --air-theme-background: var(--crystal-bg-image)
+      var(--crystal-bg-position) / var(--crystal-bg-size)
+      var(--crystal-bg-repeat) var(--crystal-bg-attachment)
+      var(--crystal-bg-color);
+   --air-theme-background-blurred: var(--crystal-bg-image-blurred)
+      var(--crystal-bg-position) / var(--crystal-bg-size)
+      var(--crystal-bg-repeat) var(--crystal-bg-attachment);
+
+   background-color: var(--crystal-bg-color);
+}

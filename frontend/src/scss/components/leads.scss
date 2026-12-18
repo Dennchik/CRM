@@ -3,63 +3,56 @@
 .leads {
    &__header {
       display: flex;
+      gap: 1.6rem;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
 
-      margin-bottom: 20px;
+      margin-bottom: 2rem;
    }
 
    &__title {
       margin: 0;
-
-      font-size: 28px;
+      font-size: 2.8rem;
       letter-spacing: -0.02em;
    }
 
    &__filters {
       display: flex;
-      gap: 12px;
-
-      max-width: 640px;
-      margin-bottom: 20px;
+      gap: 1.2rem;
+      max-width: 64rem;
+      margin-bottom: 2rem;
    }
 
    &__error {
-      margin: 0 0 12px;
-
+      margin: 0 0 1.2rem;
       color: $color-danger;
    }
 
    &__table {
-      width: 100%;
       border-collapse: collapse;
-
+      width: 100%;
       background: $color-surface;
 
       th,
       td {
          padding: 12px 14px;
          border-bottom: 1px solid $color-border;
-
-         text-align: left;
-
          font-size: 14px;
+         text-align: left;
       }
 
       th {
-         color: $color-muted;
-
-         font-size: 12px;
+         font-size: 1.2rem;
          font-weight: 700;
-         letter-spacing: 0.06em;
+         color: var(--crystal-text-muted);
          text-transform: uppercase;
+         letter-spacing: 0.06em;
       }
    }
 
    &__link {
-      color: $color-primary;
       font-weight: 600;
+      color: $color-primary;
    }
 
    &__status {
@@ -68,7 +61,7 @@
       padding: 4px 10px;
       border-radius: 100vh;
 
-      font-size: 12px;
+      font-size: 1.2rem;
       font-weight: 600;
 
       &--new {
@@ -99,41 +92,40 @@
 
    &__actions {
       display: flex;
+      gap: 1.2rem;
       align-items: center;
-      gap: 8px;
    }
 
    &__confirm {
+      font-size: 1.3rem;
       color: $color-danger;
-      font-size: 13px;
    }
 
    &__pagination {
       display: flex;
+      gap: 1.2rem;
       align-items: center;
-      gap: 12px;
 
-      margin-top: 16px;
+      margin-top: 2rem;
 
+      font-size: 1.4rem;
       color: $color-muted;
-      font-size: 14px;
    }
 }
 
 .lead-form {
-   max-width: 560px;
+   max-width: 56rem;
 
    &__title {
-      margin: 0 0 20px;
-
-      font-size: 28px;
+      margin: 0 0 2rem;
+      font-size: 2.8rem;
       letter-spacing: -0.02em;
    }
 
    &__form {
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 1.6rem;
    }
 
    &__field {
@@ -143,20 +135,20 @@
    }
 
    &__label {
-      color: $color-muted;
-      font-size: 13px;
+      font-size: 1.3rem;
       font-weight: 600;
+      line-height: 1.4;
+      color: $color-muted;
    }
 
    &__error {
       margin: 0;
-
       color: $color-danger;
    }
 
    &__actions {
       display: flex;
+      gap: 1.2rem;
       align-items: center;
-      gap: 12px;
    }
 }

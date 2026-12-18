@@ -5,18 +5,20 @@ const collapsed = defineModel<boolean>('collapsed', { default: false });
 <template>
    <aside class="workspace__sidebar">
       <div class="workspace__sidebar-header">
-         <RouterLink class="workspace__brand" :to="{ name: 'dashboard' }">
-            <button
-               type="button"
-               class="workspace__collapse-btn"
-               :aria-label="collapsed ? 'Развернуть меню' : 'Свернуть меню'"
-               @click="collapsed = !collapsed"
-            >
-               <i class="icon-sidebar-collapse icon" />
-            </button>
-            <span v-show="!collapsed" class="workspace__brand-name"
-               >Crystal CRM</span
-            >
+         <button
+            type="button"
+            class="workspace__collapse-btn"
+            :aria-label="collapsed ? 'Развернуть меню' : 'Свернуть меню'"
+            @click="collapsed = !collapsed"
+         >
+            <i class="icon-sidebar-collapse icon" />
+         </button>
+         <RouterLink
+            v-show="!collapsed"
+            class="workspace__brand"
+            :to="{ name: 'dashboard' }"
+         >
+            <span class="workspace__brand-name">Crystal CRM</span>
          </RouterLink>
       </div>
       <nav class="workspace__nav">

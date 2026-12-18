@@ -6,8 +6,8 @@
    align-items: center;
    justify-content: space-between;
 
-   min-height: 75px;
-   border-bottom: 1px solid $color-border;
+   // Высоту задаёт фиксированная обёртка .main-content__header.
+   height: 100%;
 
    &__brand {
       display: inline-flex;
@@ -24,7 +24,7 @@
 
       width: 36px;
       height: 36px;
-      border-radius: 11px;
+      border-radius: $border-radius;
 
       color: $color-on-primary;
 
@@ -33,7 +33,7 @@
 
    &__version {
       font-size: 13px;
-      color: $color-muted;
+      color: var(--crystal-text-muted);
    }
 
    &__actions {
@@ -48,18 +48,13 @@
 
    &__user {
       font-size: 14px;
-      color: $color-text-secondary;
+      line-height: 1.4;
+      color: var(--crystal-text-secondary);
    }
 
    &__role {
       font-size: 12px;
-   }
-
-   &__main {
-      min-height: calc(100vh - 76px);
-
-      &--full {
-         min-height: 100vh;
-      }
+      line-height: 1.4;
+      color: var(--crystal-text-muted);
    }
 }

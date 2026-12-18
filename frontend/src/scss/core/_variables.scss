@@ -6,11 +6,11 @@ $color-primary: #3554d6;
 $color-primary-hover: #2a45b8;
 $color-primary-active: #233a98;
 $color-primary-soft: #e9efff;
-$color-on-primary: #ffffff;
+$color-on-primary: #fff;
 
 // Светлая тема
 $color-background: #f2f5fb;
-$color-surface: #ffffff;
+$color-surface: #fff;
 $color-surface-subtle: #f7f9fd;
 $color-text: #0b1738;
 $color-text-secondary: #3c4a68;
@@ -27,7 +27,7 @@ $color-hover: #e8eefb;
 $color-navy-950: #081433;
 $color-navy-900: #0d1d47;
 $color-navy-800: #13286a;
-$color-on-dark: #ffffff;
+$color-on-dark: #fff;
 $color-on-dark-muted: #c4d2f0;
 $color-on-dark-subtle: #9fb2d9;
 $color-sidebar-start: $color-navy-950;
@@ -36,6 +36,8 @@ $color-sidebar-active: rgb(126 166 255 / 22%);
 $color-sidebar-hover: rgb(255 255 255 / 8%);
 $color-sidebar-border: rgb(255 255 255 / 12%);
 $color-icon: #8fb0ef;
+
+// Фон рабочей области и тема по умолчанию описаны в core/_theme.scss.
 
 // Семантические статусы
 $color-info: #1d4ed8;
@@ -85,19 +87,21 @@ $font-color-secondary: $color-text-secondary;
    --font-family-title: intertight, 'Segoe UI', sans-serif;
    --font-size-normal: 16px;
    --font-size-middle: 24px;
-   --color-text: #{$color-text};
-   --color-text-secondary: #{$color-text-secondary};
-   --color-muted: #{$color-muted};
-   --color-focus: #{$color-focus};
-   --color-selected: #{$color-selection};
+
+   // Семантические алиасы темы: конкретные значения задаёт core/_theme.scss.
+   --color-text: var(--crystal-text);
+   --color-text-secondary: var(--crystal-text-secondary);
+   --color-muted: var(--crystal-text-muted);
+   --color-focus: var(--crystal-focus);
+   --color-selected: var(--crystal-selection);
+
    font-synthesis: none;
+   color: var(--crystal-text);
    text-rendering: optimizelegibility;
 
    // Светлая схема принудительна: иначе нативные контролы (дата, скроллбары,
    // автозаполнение) темнеют при тёмной теме ОС.
    color-scheme: light;
-   color: $color-text;
-   background: $color-background;
 
    -webkit-font-smoothing: antialiased;
    -moz-osx-font-smoothing: grayscale;

@@ -2,17 +2,22 @@
 
 .dashboard {
    &__eyebrow {
-      font-size: 1.6rem;
+      display: inline-block;
+
+      font-size: 1.2rem;
       font-weight: 700;
-      color: $color-primary;
+      line-height: 1.2;
+      color: var(--crystal-primary);
       text-transform: uppercase;
-      letter-spacing: 0.08em;
+      letter-spacing: 0.12em;
    }
 
    &__title {
-      margin: 14px 0;
+      margin: 12px 0 14px;
+
       font-size: clamp(28px, 3vw, 40px);
-      color: $color-text;
+      line-height: 1.15;
+      color: var(--crystal-text);
       letter-spacing: -0.03em;
    }
 
@@ -21,8 +26,8 @@
       margin: 0 0 28px;
 
       font-size: 16px;
-      line-height: 1.7;
-      color: $color-text-secondary;
+      line-height: 1.65;
+      color: var(--crystal-text-secondary);
    }
 
    &__cards {
@@ -48,12 +53,14 @@
    &__card-label {
       font-size: 13px;
       font-weight: 600;
-      color: $color-muted;
+      line-height: 1.4;
+      color: var(--crystal-text-muted);
    }
 
    &__card-value {
       font-size: 18px;
       font-weight: 700;
-      color: $color-text;
+      line-height: 1.35;
+      color: var(--crystal-text);
    }
 }

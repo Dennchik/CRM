@@ -1,0 +1,21 @@
+@use '../core/variables' as *;
+
+// * PrimeVue задаёт формам, кнопкам и спискам font-size: 1rem, а в проекте
+// * 1rem = 10px (html 62.5%). Без переопределения текст в компонентах PrimeVue
+// * мельче остального интерфейса. body в селекторе поднимает специфичность
+// * выше стилей PrimeVue, подключаемых во время выполнения.
+
+body {
+   .p-inputtext,
+   .p-textarea,
+   .p-select-label,
+   .p-select-option,
+   .p-button {
+      font-size: var(--crystal-font-size-small, 14px);
+   }
+
+   // Кнопка в flex-строке фильтров не должна сжиматься меньше своей подписи.
+   .p-button {
+      flex-shrink: 0;
+   }
+}
