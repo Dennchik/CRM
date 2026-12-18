@@ -18,6 +18,15 @@ PERMISSION_LEAD_DELETE = "lead.delete"
 PERMISSION_DEAL_VIEW = "deal.view"
 PERMISSION_DEAL_MANAGE = "deal.manage"
 PERMISSION_DEAL_DELETE = "deal.delete"
+PERMISSION_TASK_VIEW = "task.view"
+PERMISSION_TASK_MANAGE = "task.manage"
+PERMISSION_TASK_DELETE = "task.delete"
+PERMISSION_ACTIVITY_VIEW = "activity.view"
+PERMISSION_ACTIVITY_MANAGE = "activity.manage"
+PERMISSION_ACTIVITY_DELETE = "activity.delete"
+PERMISSION_COMMENT_VIEW = "comment.view"
+PERMISSION_COMMENT_MANAGE = "comment.manage"
+PERMISSION_COMMENT_DELETE = "comment.delete"
 
 ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
     ROLE_OWNER: frozenset(
@@ -38,6 +47,15 @@ ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             PERMISSION_DEAL_VIEW,
             PERMISSION_DEAL_MANAGE,
             PERMISSION_DEAL_DELETE,
+            PERMISSION_TASK_VIEW,
+            PERMISSION_TASK_MANAGE,
+            PERMISSION_TASK_DELETE,
+            PERMISSION_ACTIVITY_VIEW,
+            PERMISSION_ACTIVITY_MANAGE,
+            PERMISSION_ACTIVITY_DELETE,
+            PERMISSION_COMMENT_VIEW,
+            PERMISSION_COMMENT_MANAGE,
+            PERMISSION_COMMENT_DELETE,
         }
     ),
     ROLE_ADMIN: frozenset(
@@ -57,6 +75,15 @@ ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             PERMISSION_DEAL_VIEW,
             PERMISSION_DEAL_MANAGE,
             PERMISSION_DEAL_DELETE,
+            PERMISSION_TASK_VIEW,
+            PERMISSION_TASK_MANAGE,
+            PERMISSION_TASK_DELETE,
+            PERMISSION_ACTIVITY_VIEW,
+            PERMISSION_ACTIVITY_MANAGE,
+            PERMISSION_ACTIVITY_DELETE,
+            PERMISSION_COMMENT_VIEW,
+            PERMISSION_COMMENT_MANAGE,
+            PERMISSION_COMMENT_DELETE,
         }
     ),
     ROLE_MEMBER: frozenset(
@@ -70,6 +97,12 @@ ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             PERMISSION_LEAD_MANAGE,
             PERMISSION_DEAL_VIEW,
             PERMISSION_DEAL_MANAGE,
+            PERMISSION_TASK_VIEW,
+            PERMISSION_TASK_MANAGE,
+            PERMISSION_ACTIVITY_VIEW,
+            PERMISSION_ACTIVITY_MANAGE,
+            PERMISSION_COMMENT_VIEW,
+            PERMISSION_COMMENT_MANAGE,
         }
     ),
 }

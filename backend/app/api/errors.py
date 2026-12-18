@@ -5,6 +5,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from app.core.errors import PlatformError
+from app.modules.activities.errors import ActivityNotFoundError, CommentNotFoundError
 from app.modules.companies.errors import CompanyNotFoundError
 from app.modules.contacts.errors import (
     ContactLinkExistsError,
@@ -12,7 +13,6 @@ from app.modules.contacts.errors import (
     ContactNotFoundError,
 )
 from app.modules.deals.errors import (
-    DealMemberNotFoundError,
     DealNotFoundError,
     ParticipantExistsError,
     ParticipantNotFoundError,
@@ -27,10 +27,12 @@ from app.modules.identity_access.errors import (
     InactiveUserError,
     InvalidCredentialsError,
     InvalidRefreshTokenError,
+    MemberNotFoundError,
     OrganizationSlugTakenError,
     TenantAccessDeniedError,
 )
 from app.modules.leads.errors import LeadNotFoundError
+from app.modules.tasks.errors import TaskNotFoundError
 
 logger = logging.getLogger(__name__)
 
@@ -154,10 +156,8 @@ def register_error_handlers(app: FastAPI) -> None:
     ) -> JSONResponse:
         return _error_response(status.HTTP_409_CONFLICT, exc.code, exc.message)
 
-    @app.exception_handler(DealMemberNotFoundError)
-    async def deal_member_not_found_handler(
-        request: Request, exc: DealMemberNotFoundError
-    ) -> JSONResponse:
+    @app.exception_handler(MemberNotFoundError)
+    async def member_not_found_handler(request: Request, exc: MemberNotFoundError) -> JSONResponse:
         return _error_response(status.HTTP_404_NOT_FOUND, exc.code, exc.message)
 
     @app.exception_handler(ParticipantNotFoundError)
@@ -171,6 +171,22 @@ def register_error_handlers(app: FastAPI) -> None:
         request: Request, exc: ParticipantExistsError
     ) -> JSONResponse:
         return _error_response(status.HTTP_409_CONFLICT, exc.code, exc.message)
+
+    @app.exception_handler(TaskNotFoundError)
+    async def task_not_found_handler(request: Request, exc: TaskNotFoundError) -> JSONResponse:
+        return _error_response(status.HTTP_404_NOT_FOUND, exc.code, exc.message)
+
+    @app.exception_handler(ActivityNotFoundError)
+    async def activity_not_found_handler(
+        request: Request, exc: ActivityNotFoundError
+    ) -> JSONResponse:
+        return _error_response(status.HTTP_404_NOT_FOUND, exc.code, exc.message)
+
+    @app.exception_handler(CommentNotFoundError)
+    async def comment_not_found_handler(
+        request: Request, exc: CommentNotFoundError
+    ) -> JSONResponse:
+        return _error_response(status.HTTP_404_NOT_FOUND, exc.code, exc.message)
 
     @app.exception_handler(Exception)
     async def unhandled_error_handler(request: Request, exc: Exception) -> JSONResponse:

@@ -23,11 +23,6 @@ class PipelineHasDealsError(Exception):
     message = "В воронке есть сделки — удаление запрещено."
 
 
-class DealMemberNotFoundError(Exception):
-    code = "member_not_found"
-    message = "Пользователь не является сотрудником организации."
-
-
 class ParticipantNotFoundError(Exception):
     code = "participant_not_found"
     message = "Участник сделки не найден."

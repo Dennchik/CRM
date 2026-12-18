@@ -19,6 +19,7 @@ from app.modules.identity_access.errors import (
     InactiveUserError,
     InvalidCredentialsError,
     InvalidRefreshTokenError,
+    MemberNotFoundError,
     OrganizationSlugTakenError,
 )
 from app.modules.identity_access.models import AuthSession, Membership, Organization, User
@@ -157,6 +158,21 @@ async def list_organization_members(
         OrganizationMemberResponse(user_id=user_id, full_name=full_name, role_code=role_code)
         for user_id, full_name, role_code in rows.all()
     ]
+
+
+async def ensure_active_member(session: AsyncSession, tenant_id: UUID, user_id: UUID) -> None:
+    member = await session.scalar(
+        select(Membership.user_id)
+        .join(User, User.id == Membership.user_id)
+        .where(
+            Membership.tenant_id == tenant_id,
+            Membership.user_id == user_id,
+            Membership.is_active.is_(True),
+            User.is_active.is_(True),
+        )
+    )
+    if member is None:
+        raise MemberNotFoundError()
 
 
 async def create_session(session: AsyncSession, user: User) -> str:

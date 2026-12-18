@@ -8,6 +8,7 @@ import Select from 'primevue/select';
 import Textarea from 'primevue/textarea';
 
 import { api, extractApiError } from '@/core/api';
+import type { Comment, CommentList } from '@/modules/activities/types';
 import type { Company, CompanyList } from '@/modules/companies/types';
 import type { Contact, ContactList } from '@/modules/contacts/types';
 import type {
@@ -51,6 +52,9 @@ const leads = ref<Lead[]>([]);
 const history = ref<DealTransition[]>([]);
 const members = ref<OrganizationMember[]>([]);
 const participants = ref<DealParticipant[]>([]);
+const comments = ref<Comment[]>([]);
+const newCommentBody = ref('');
+const commentSaving = ref(false);
 const newParticipantUserId = ref<string | null>(null);
 const newParticipantRole = ref<ParticipantRole>('participant');
 const participantSaving = ref(false);
@@ -103,14 +107,18 @@ onMounted(async () => {
          comment.value = data.comment ?? '';
          ownerId.value = data.owner_id;
          status.value = data.status;
-         const [historyResponse, participantsResponse] = await Promise.all([
+         const [historyResponse, participantsResponse, commentsResponse] = await Promise.all([
             api.get<DealTransitionList>(`/deals/${dealId.value}/history`, {
                params: { limit: 50, order: 'desc' },
             }),
             api.get<DealParticipant[]>(`/deals/${dealId.value}/participants`),
+            api.get<CommentList>('/comments', {
+               params: { deal_id: dealId.value, limit: 100, sort_by: 'created_at', order: 'desc' },
+            }),
          ]);
          history.value = historyResponse.data.items;
          participants.value = participantsResponse.data;
+         comments.value = commentsResponse.data.items;
       }
    } catch (e) {
       error.value = extractApiError(e);
@@ -157,6 +165,37 @@ async function removeParticipant(participantId: string) {
       error.value = extractApiError(e);
    } finally {
       participantSaving.value = false;
+   }
+}
+
+async function addComment() {
+   if (!dealId.value) return;
+   const body = newCommentBody.value.trim();
+   if (!body) return;
+   commentSaving.value = true;
+   try {
+      await api.post('/comments', { body, deal_id: dealId.value });
+      const { data } = await api.get<CommentList>('/comments', {
+         params: { deal_id: dealId.value, limit: 100, sort_by: 'created_at', order: 'desc' },
+      });
+      comments.value = data.items;
+      newCommentBody.value = '';
+   } catch (e) {
+      error.value = extractApiError(e);
+   } finally {
+      commentSaving.value = false;
+   }
+}
+
+async function removeComment(commentId: string) {
+   commentSaving.value = true;
+   try {
+      await api.delete(`/comments/${commentId}`);
+      comments.value = comments.value.filter((c) => c.id !== commentId);
+   } catch (e) {
+      error.value = extractApiError(e);
+   } finally {
+      commentSaving.value = false;
    }
 }
 
@@ -364,6 +403,36 @@ async function submit() {
                :disabled="!newParticipantUserId || participantSaving"
                :loading="participantSaving"
                @click="addParticipant"
+            />
+         </div>
+      </section>
+      <section v-if="isEdit" class="deal-comments">
+         <h2 class="deal-comments__title">Обсуждение</h2>
+         <ul v-if="comments.length" class="deal-comments__list">
+            <li v-for="comment in comments" :key="comment.id" class="deal-comments__item">
+               <p class="deal-comments__body">{{ comment.body }}</p>
+               <p class="deal-comments__meta">
+                  {{ formatDateTime(comment.created_at) }}
+                  <template v-if="comment.author_name"> · {{ comment.author_name }}</template>
+                  <Button
+                     label="Удалить"
+                     severity="danger"
+                     text
+                     class="deal-comments__delete"
+                     :disabled="commentSaving"
+                     @click="removeComment(comment.id)"
+                  />
+               </p>
+            </li>
+         </ul>
+         <p v-else class="deal-comments__empty">Комментариев пока нет.</p>
+         <div class="deal-comments__add">
+            <Textarea v-model="newCommentBody" rows="2" placeholder="Новый комментарий…" fluid />
+            <Button
+               label="Отправить"
+               :disabled="!newCommentBody.trim() || commentSaving"
+               :loading="commentSaving"
+               @click="addComment"
             />
          </div>
       </section>

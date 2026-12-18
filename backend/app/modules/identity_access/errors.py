@@ -33,3 +33,10 @@ class TenantAccessDeniedError(IdentityError):
 class InvalidRefreshTokenError(IdentityError):
     code = "invalid_refresh"
     message = "Сессия недействительна или истекла. Войдите снова."
+
+
+class MemberNotFoundError(Exception):
+    """Пользователь не является активным сотрудником организации (404)."""
+
+    code = "member_not_found"
+    message = "Пользователь не является сотрудником организации."

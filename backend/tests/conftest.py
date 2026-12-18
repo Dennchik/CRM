@@ -64,7 +64,8 @@ async def client() -> AsyncIterator[AsyncClient]:
             text(
                 "TRUNCATE organizations, users, memberships, audit_log, auth_sessions, "
                 "companies, contacts, contact_company_links, leads, deals, "
-                "deal_transitions, deal_participants, pipeline_stages, pipelines CASCADE"
+                "deal_transitions, deal_participants, tasks, activities, comments, "
+                "pipeline_stages, pipelines CASCADE"
             )
         )
     await dispose_database()

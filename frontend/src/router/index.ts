@@ -89,6 +89,26 @@ const router = createRouter({
                name: 'pipelines',
                component: () => import('@/modules/deals/pages/PipelinesPage.vue'),
             },
+            {
+               path: 'tasks',
+               name: 'tasks',
+               component: () => import('@/modules/tasks/pages/TasksPage.vue'),
+            },
+            {
+               path: 'tasks/new',
+               name: 'task-create',
+               component: () => import('@/modules/tasks/pages/TaskFormPage.vue'),
+            },
+            {
+               path: 'tasks/:id',
+               name: 'task-edit',
+               component: () => import('@/modules/tasks/pages/TaskFormPage.vue'),
+            },
+            {
+               path: 'activities',
+               name: 'activities',
+               component: () => import('@/modules/activities/pages/ActivitiesPage.vue'),
+            },
          ],
       },
 

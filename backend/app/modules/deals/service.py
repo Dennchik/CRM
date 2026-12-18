@@ -12,7 +12,6 @@ from app.modules.companies.models import Company
 from app.modules.contacts import service as contacts_service
 from app.modules.contacts.models import Contact
 from app.modules.deals.errors import (
-    DealMemberNotFoundError,
     DealNotFoundError,
     ParticipantExistsError,
     ParticipantNotFoundError,
@@ -28,7 +27,8 @@ from app.modules.deals.schemas import (
     PipelineCreate,
     PipelineStageUpdate,
 )
-from app.modules.identity_access.models import Membership, User
+from app.modules.identity_access import service as identity_service
+from app.modules.identity_access.models import User
 from app.modules.leads import service as leads_service
 from app.modules.leads.models import Lead
 
@@ -342,18 +342,7 @@ def _row_statement(
 
 
 async def _validate_member(session: AsyncSession, tenant_id: UUID, user_id: UUID) -> None:
-    member = await session.scalar(
-        select(Membership.user_id)
-        .join(User, User.id == Membership.user_id)
-        .where(
-            Membership.tenant_id == tenant_id,
-            Membership.user_id == user_id,
-            Membership.is_active.is_(True),
-            User.is_active.is_(True),
-        )
-    )
-    if member is None:
-        raise DealMemberNotFoundError()
+    await identity_service.ensure_active_member(session, tenant_id, user_id)
 
 
 async def create_deal(session: AsyncSession, context: TenantContext, data: DealCreate) -> DealRow:

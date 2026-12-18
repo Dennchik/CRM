@@ -11,13 +11,7 @@ const collapsed = ref(false);
          <SidebarLayout v-model:collapsed="collapsed" />
 
          <main class="main-content">
-            <!-- HTML -->
-            <div class="mesher-bg">
-               <span class="mesh-blob b1"></span>
-               <span class="mesh-blob b2"></span>
-               <span class="mesh-blob b3"></span>
-               <span class="mesh-blob b4"></span>
-            </div>
+            <div class="mesher-bg"></div>
 
             <header class="main-content__header container">
                <HeaderLayout />

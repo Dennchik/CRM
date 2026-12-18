@@ -84,6 +84,21 @@ uvicorn app.main:app --reload
 - `GET /api/v1/organizations/members` — активные сотрудники текущей организации (`user_id`, `full_name`, `role_code`); право `organization.view`.
 - При удалении сделки участники удаляются каскадно; операции фиксируются в аудите (`deal.participant_added`, `deal.participant_removed`).
 
+Задачи и активности (этап 3, пункт 7):
+
+- `GET /api/v1/tasks` — список задач: пагинация, сортировка (`title`, `status`, `priority`, `due_date`, `created_at`, `updated_at`), поиск `search`, фильтры `status`, `priority`, `deal_id`; право `task.view`. `POST` — создание (201), `GET /{id}`, `PATCH`, `DELETE` (204); права `task.view`/`task.manage`/`task.delete` (удаление — owner/admin).
+- Статусы задачи: `open`, `in_progress`, `done`, `canceled`; приоритеты: `low`, `normal`, `high` (CHECK в БД и Literal в схемах). Поле `completed_at` проставляется автоматически при переходе в `done` и снимается при возврате из `done`.
+- Связи `owner_id` (исполнитель — активный сотрудник, иначе 404 `member_not_found`), `deal_id`, `company_id`, `contact_id`, `lead_id` опциональны, только своей организации (иначе 404), при удалении обнуляются (SET NULL). В ответах — имена `owner_name`, `deal_title`, `company_name`, `contact_name`, `lead_title`.
+- `GET /api/v1/activities` — лента взаимодействий (сортировка `happened_at`/`kind`/`created_at`, фильтры `kind`, `deal_id`, `company_id`); `POST /api/v1/activities` — регистрация (`kind` = `call`/`email`/`meeting`/`note`/`other`, `description`, опциональные связи, `happened_at` по умолчанию — текущий момент); `DELETE /api/v1/activities/{id}` — удаление (право `activity.delete`, owner/admin). Автор сохраняется снимком `author_name`.
+- Аудит: `task.created`, `task.updated`, `task.deleted`, `activity.created`, `activity.deleted`.
+
+История взаимодействий и комментарии (этап 3, пункт 8, объём MVP):
+
+- `GET /api/v1/comments` — комментарии сущности; обязателен ровно один фильтр `deal_id`/`company_id`/`contact_id`/`lead_id` (иначе 422 `comment_scope_required`); сортировка `created_at`. `POST /api/v1/comments` — добавление (`body` 1–4000 + ровно одна цель, иначе 422); `DELETE /api/v1/comments/{id}` — удаление (204, право `comment.delete` — owner/admin).
+- Комментарием может быть только одна сущность (CHECK `ck_comments_single_target` в БД и валидатор в схеме); цель проверяется на принадлежность организации (404), при удалении сущности комментарии каскадно удаляются (CASCADE). Автор — снимок `author_name` (SET NULL при удалении пользователя).
+- История взаимодействий в карточке сделки строится из ленты активностей (`/activities?deal_id=`), истории переходов этапов (`/deals/{id}/history`) и комментариев (`/comments?deal_id=`); единая смешанная лента — кандидат этапа 4 («центр событий»).
+- Аудит: `comment.created`, `comment.deleted`.
+
 Роли и права (RBAC-минимум): `owner`, `admin`, `member` задаются в членстве; наборы прав описаны в `app/modules/identity_access/permissions.py`. Проверка прав централизована зависимостью `require_permission` поверх подтверждённого tenant-контекста; неизвестная роль не имеет прав. Компании: просмотр и изменение доступны всем ролям, удаление — только `owner` и `admin`.
 
 Ошибки возвращаются в едином формате `{"error": {"code", "message"}}`.
