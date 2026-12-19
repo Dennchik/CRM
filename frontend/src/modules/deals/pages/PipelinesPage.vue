@@ -5,7 +5,11 @@ import InputText from 'primevue/inputtext';
 import Select from 'primevue/select';
 
 import { api, extractApiError } from '@/core/api';
-import type { Pipeline, PipelineList, StageOutcome } from '@/modules/deals/types';
+import type {
+   Pipeline,
+   PipelineList,
+   StageOutcome,
+} from '@/modules/deals/types';
 import { STAGE_OUTCOME_OPTIONS } from '@/modules/deals/types';
 
 const pipelines = ref<Pipeline[]>([]);
@@ -71,7 +75,9 @@ function createPipeline() {
 
 function renamePipeline(pipeline: Pipeline) {
    void run(() =>
-      api.patch(`/pipelines/${pipeline.id}`, { name: pipelineNames[pipeline.id] || pipeline.name }),
+      api.patch(`/pipelines/${pipeline.id}`, {
+         name: pipelineNames[pipeline.id] || pipeline.name,
+      })
    );
 }
 
@@ -102,7 +108,7 @@ function saveStage(pipeline: Pipeline, stageId: string) {
       api.patch(`/pipelines/${pipeline.id}/stages/${stageId}`, {
          name: stageNames[stageId] || 'Без названия',
          outcome: stageOutcomes[stageId] ?? null,
-      }),
+      })
    );
 }
 
@@ -124,20 +130,39 @@ function removeStage(pipeline: Pipeline, stageId: string) {
       </header>
       <p v-if="error" class="pipelines__error">{{ error }}</p>
       <form class="pipelines__create" @submit.prevent="createPipeline">
-         <InputText v-model="newPipelineName" placeholder="Название новой воронки" fluid />
+         <InputText
+            v-model="newPipelineName"
+            placeholder="Название новой воронки"
+            fluid
+         />
          <Button type="submit" label="Создать воронку" :loading="saving" />
       </form>
       <p class="pipelines__hint">
-         Новая воронка создаётся со стандартными этапами; этапы можно переименовать, удалить или
-         добавить свои. Этапам можно назначить исход «Выиграна» или «Проиграна» — перенос сделки на
-         такой этап закрывает её.
+         Новая воронка создаётся со стандартными этапами; этапы можно
+         переименовать, удалить или добавить свои. Этапам можно назначить исход
+         «Выиграна» или «Проиграна» — перенос сделки на такой этап закрывает её.
       </p>
-      <article v-for="pipeline in pipelines" :key="pipeline.id" class="pipelines__card">
+      <article
+         v-for="pipeline in pipelines"
+         :key="pipeline.id"
+         class="pipelines__card"
+      >
          <div class="pipelines__card-header">
-            <InputText v-model="pipelineNames[pipeline.id]" class="pipelines__name" />
-            <Button label="Сохранить" severity="secondary" text :disabled="saving" @click="renamePipeline(pipeline)" />
+            <InputText
+               v-model="pipelineNames[pipeline.id]"
+               class="pipelines__name"
+            />
             <Button
-               :label="confirmPipelineId === pipeline.id ? 'Подтвердить' : 'Удалить'"
+               label="Сохранить"
+               severity="secondary"
+               text
+               :disabled="saving"
+               @click="renamePipeline(pipeline)"
+            />
+            <Button
+               :label="
+                  confirmPipelineId === pipeline.id ? 'Подтвердить' : 'Удалить'
+               "
                severity="danger"
                text
                :disabled="saving"
@@ -145,7 +170,11 @@ function removeStage(pipeline: Pipeline, stageId: string) {
             />
          </div>
          <ul class="pipelines__stages">
-            <li v-for="stage in pipeline.stages" :key="stage.id" class="pipelines__stage">
+            <li
+               v-for="stage in pipeline.stages"
+               :key="stage.id"
+               class="pipelines__stage"
+            >
                <span class="pipelines__position">{{ stage.position }}</span>
                <InputText v-model="stageNames[stage.id]" fluid />
                <Select
@@ -163,7 +192,11 @@ function removeStage(pipeline: Pipeline, stageId: string) {
                   @click="saveStage(pipeline, stage.id)"
                />
                <Button
-                  :label="confirmStageKey === `${pipeline.id}:${stage.id}` ? 'Точно?' : 'Удалить'"
+                  :label="
+                     confirmStageKey === `${pipeline.id}:${stage.id}`
+                        ? 'Точно?'
+                        : 'Удалить'
+                  "
                   severity="danger"
                   text
                   :disabled="saving"
@@ -184,7 +217,12 @@ function removeStage(pipeline: Pipeline, stageId: string) {
                option-value="value"
                class="pipelines__outcome"
             />
-            <Button label="Добавить этап" severity="secondary" :disabled="saving" @click="addStage(pipeline)" />
+            <Button
+               label="Добавить этап"
+               severity="secondary"
+               :disabled="saving"
+               @click="addStage(pipeline)"
+            />
          </div>
       </article>
    </section>

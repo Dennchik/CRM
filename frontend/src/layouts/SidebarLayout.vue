@@ -24,7 +24,7 @@ const collapsed = defineModel<boolean>('collapsed', { default: false });
       <nav class="workspace__nav">
          <RouterLink class="workspace__nav-item" :to="{ name: 'dashboard' }">
             <i class="pi pi-th-large" />
-            <span v-show="!collapsed">Рабочая панель</span>
+            <span v-show="!collapsed">Рабочий стол</span>
          </RouterLink>
          <RouterLink class="workspace__nav-item" :to="{ name: 'companies' }">
             <i class="pi pi-building" />

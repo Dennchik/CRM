@@ -94,6 +94,8 @@ $font-color-secondary: $color-text-secondary;
    --color-muted: var(--crystal-text-muted);
    --color-focus: var(--crystal-focus);
    --color-selected: var(--crystal-selection);
+   --workspace-sidebar-width: 195px;
+   --workspace-header-height: 69px;
 
    font-synthesis: none;
    color: var(--crystal-text);

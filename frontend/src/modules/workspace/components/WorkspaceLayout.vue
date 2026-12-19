@@ -8,17 +8,19 @@ const collapsed = ref(false);
 
 <template>
    <div class="app">
-      <div class="workspace" :class="{ 'workspace--collapsed': collapsed }">
-         <SidebarLayout v-model:collapsed="collapsed" />
+      <main class="main-content" :class="{ 'workspace--collapsed': collapsed }">
+         <div class="main-content__content">
+            <SidebarLayout v-model:collapsed="collapsed" />
 
-         <main class="main-content">
-            <div class="main-content__header">
-               <HeaderLayout />
+            <div class="workspace">
+               <div class="workspace__header">
+                  <HeaderLayout />
+               </div>
+               <div class="workspace__content">
+                  <RouterView />
+               </div>
             </div>
-            <section class="workspace__content">
-               <RouterView />
-            </section>
-         </main>
-      </div>
+         </div>
+      </main>
    </div>
 </template>

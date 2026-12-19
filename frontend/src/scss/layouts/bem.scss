@@ -16,6 +16,7 @@
    color: $color-text;
 
    background: $color-surface;
+
    transition:
       background-color 0.2s ease-in-out,
       border-color 0.2s ease-in-out,
@@ -26,7 +27,7 @@
    }
 
    span {
-      padding: 1rem 0;
+      padding: 0.5rem 0;
       font-weight: 600;
       color: inherit;
       white-space: nowrap;
@@ -37,13 +38,12 @@
    }
 
    &:hover {
-      background: $color-surface-subtle;
       border-color: $color-border-strong;
+      background: $color-surface-subtle;
    }
 
    &--danger {
       align-self: flex-end;
-
       border-color: $color-danger-soft;
       color: $color-danger;
    }
@@ -52,9 +52,9 @@
    &--primary {
       border-color: $color-primary;
       border-radius: $border-radius;
-      color: $color-on-primary;
 
       font-size: 1.6rem;
+      color: $color-on-primary;
 
       background: $color-primary;
       box-shadow: 0 1px 2px rgb(11 23 56 / 12%);
@@ -82,7 +82,6 @@
    &--secondary {
       border-color: $color-border;
       color: $color-text-secondary;
-
       background-color: $color-surface-subtle;
 
       &:hover {
@@ -198,7 +197,9 @@ table {
          min-width: 0; /* Сбрасывает дефолтную минимальную ширину браузера */
          max-width: 100%; /* Не дает выходить за границы */
          border: 1px solid $color-border-strong;
+
          color: $color-text;
+
          background: $color-surface;
       }
    }
