@@ -7,6 +7,52 @@
       display: grid;
       grid-template-columns: auto minmax(0, 1fr) auto;
    }
+
+}
+
+.workspace__table-scroll {
+   overflow-x: auto;
+   max-width: 100%;
+
+   table {
+      min-width: 640px;
+   }
+}
+
+.companies__search,
+.contacts__search,
+.leads__filters,
+.deals__filters,
+.tasks__filters,
+.activities__filters {
+   flex-wrap: wrap;
+
+   > input,
+   > .p-select {
+      flex: 1 1 160px;
+      min-width: 0;
+   }
+}
+
+.companies__header,
+.contacts__header,
+.leads__header,
+.deals__header,
+.tasks__header {
+   flex-wrap: wrap;
+}
+
+.companies__pagination,
+.contacts__pagination,
+.leads__pagination,
+.deals__pagination,
+.tasks__pagination,
+.activities__pagination {
+   flex-wrap: wrap;
+
+   > span {
+      white-space: nowrap;
+   }
 }
 
 .workspace {
@@ -147,7 +193,7 @@
          }
       }
 
-      &.router-link-active {
+      &--active {
          color: $color-on-dark;
          background: $color-sidebar-active;
 
@@ -190,8 +236,6 @@
 
    // .workspace__content — матовая панель: текст читаем на любом участке mesh-фона.
    &__content {
-      overflow-x: auto;
-
       min-width: 0;
       margin: 2.4rem;
       padding: 2.8rem;
@@ -206,5 +250,35 @@
          margin: 1.6rem;
          padding: 2rem;
       }
+   }
+
+   @include screen-960 {
+      &__sidebar {
+         width: 100%;
+         height: 100vh;
+         padding: 1.6rem 0.8rem;
+      }
+
+      &__sidebar-header,
+      &__nav-item span {
+         display: none;
+      }
+
+      &__nav-item {
+         justify-content: center;
+      }
+   }
+
+   @include screen-490 {
+      &__content {
+         margin: 0.8rem;
+         padding: 1.2rem;
+      }
+   }
+}
+
+@include screen-960 {
+   .main-content__content {
+      grid-template-columns: 6.4rem minmax(0, 1fr);
    }
 }

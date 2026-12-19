@@ -40,16 +40,32 @@
       display: flex;
       gap: 16px;
       align-items: center;
+
+      width: 100%;
+      min-width: 0;
+
+      @include screen-620 {
+         gap: 8px;
+      }
    }
 
    &__org-select {
       min-width: 220px;
+
+      @include screen-620 {
+         flex: 1;
+         min-width: 0;
+      }
    }
 
    &__user {
       font-size: 14px;
       line-height: 1.4;
       color: var(--crystal-text-secondary);
+
+      @include screen-620 {
+         display: none;
+      }
    }
 
    &__role {

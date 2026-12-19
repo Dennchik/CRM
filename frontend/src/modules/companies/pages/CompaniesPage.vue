@@ -80,52 +80,54 @@ async function remove(company: Company) {
          <Button label="Создать компанию" @click="router.push({ name: 'company-create' })" />
       </header>
       <form class="companies__search" @submit.prevent="applySearch">
-         <InputText v-model="search" placeholder="Поиск по названию" fluid />
+         <InputText v-model="search" aria-label="Поиск компаний по названию" placeholder="Поиск по названию" fluid />
          <Button type="submit" label="Найти" severity="secondary" />
       </form>
       <p v-if="error" class="companies__error">{{ error }}</p>
-      <table class="companies__table">
-         <thead>
-            <tr>
-               <th>Название</th>
-               <th>Телефон</th>
-               <th>Email</th>
-               <th>Обновлена</th>
-               <th>Действия</th>
-            </tr>
-         </thead>
-         <tbody>
-            <tr v-for="company in items" :key="company.id">
-               <td>
-                  <RouterLink
-                     class="companies__link"
-                     :to="{ name: 'company-edit', params: { id: company.id } }"
-                  >
-                     {{ company.name }}
-                  </RouterLink>
-               </td>
-               <td>{{ company.phone ?? '—' }}</td>
-               <td>{{ company.email ?? '—' }}</td>
-               <td>{{ new Date(company.updated_at).toLocaleDateString('ru-RU') }}</td>
-               <td>
-                  <div class="companies__actions">
-                     <Button
-                        :label="confirmId === company.id ? 'Подтвердить' : 'Удалить'"
-                        severity="danger"
-                        text
-                        @click="remove(company)"
-                     />
-                     <span v-if="confirmId === company.id" class="companies__confirm">
-                        Точно удалить?
-                     </span>
-                  </div>
-               </td>
-            </tr>
-            <tr v-if="!items.length && !loading">
-               <td colspan="5">Компаний пока нет.</td>
-            </tr>
-         </tbody>
-      </table>
+      <div class="workspace__table-scroll" role="region" aria-label="Таблица компаний, прокрутка по горизонтали" tabindex="0">
+         <table class="companies__table">
+            <thead>
+               <tr>
+                  <th>Название</th>
+                  <th>Телефон</th>
+                  <th>Email</th>
+                  <th>Обновлена</th>
+                  <th>Действия</th>
+               </tr>
+            </thead>
+            <tbody>
+               <tr v-for="company in items" :key="company.id">
+                  <td>
+                     <RouterLink
+                        class="companies__link"
+                        :to="{ name: 'company-edit', params: { id: company.id } }"
+                     >
+                        {{ company.name }}
+                     </RouterLink>
+                  </td>
+                  <td>{{ company.phone ?? '—' }}</td>
+                  <td>{{ company.email ?? '—' }}</td>
+                  <td>{{ new Date(company.updated_at).toLocaleDateString('ru-RU') }}</td>
+                  <td>
+                     <div class="companies__actions">
+                        <Button
+                           :label="confirmId === company.id ? 'Подтвердить' : 'Удалить'"
+                           severity="danger"
+                           text
+                           @click="remove(company)"
+                        />
+                        <span v-if="confirmId === company.id" class="companies__confirm">
+                           Точно удалить?
+                        </span>
+                     </div>
+                  </td>
+               </tr>
+               <tr v-if="!items.length && !loading">
+                  <td colspan="5">Компаний пока нет.</td>
+               </tr>
+            </tbody>
+         </table>
+      </div>
       <footer class="companies__pagination">
          <Button label="Назад" severity="secondary" text :disabled="offset === 0" @click="prev" />
          <span>{{ total ? offset + 1 : 0 }}–{{ Math.min(offset + limit, total) }} из {{ total }}</span>

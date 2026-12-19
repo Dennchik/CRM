@@ -1,5 +1,14 @@
 <script setup lang="ts">
+import { useRoute } from 'vue-router';
+
 const collapsed = defineModel<boolean>('collapsed', { default: false });
+const route = useRoute();
+
+function isCurrentSection(path: string) {
+   return path === '/'
+      ? route.path === '/'
+      : route.path === path || route.path.startsWith(`${path}/`);
+}
 </script>
 
 <template>
@@ -22,35 +31,89 @@ const collapsed = defineModel<boolean>('collapsed', { default: false });
          </RouterLink>
       </div>
       <nav class="workspace__nav">
-         <RouterLink class="workspace__nav-item" :to="{ name: 'dashboard' }">
+         <RouterLink
+            class="workspace__nav-item"
+            :class="{ 'workspace__nav-item--active': isCurrentSection('/') }"
+            :to="{ name: 'dashboard' }"
+            aria-label="Рабочий стол"
+         >
             <i class="pi pi-th-large" />
             <span v-show="!collapsed">Рабочий стол</span>
          </RouterLink>
-         <RouterLink class="workspace__nav-item" :to="{ name: 'companies' }">
+         <RouterLink
+            class="workspace__nav-item"
+            :class="{
+               'workspace__nav-item--active': isCurrentSection('/companies'),
+            }"
+            :to="{ name: 'companies' }"
+            aria-label="Компании"
+         >
             <i class="pi pi-building" />
             <span v-show="!collapsed">Компании</span>
          </RouterLink>
-         <RouterLink class="workspace__nav-item" :to="{ name: 'contacts' }">
+         <RouterLink
+            class="workspace__nav-item"
+            :class="{
+               'workspace__nav-item--active': isCurrentSection('/contacts'),
+            }"
+            :to="{ name: 'contacts' }"
+            aria-label="Контакты"
+         >
             <i class="pi pi-users" />
             <span v-show="!collapsed">Контакты</span>
          </RouterLink>
-         <RouterLink class="workspace__nav-item" :to="{ name: 'leads' }">
+         <RouterLink
+            class="workspace__nav-item"
+            :class="{
+               'workspace__nav-item--active': isCurrentSection('/leads'),
+            }"
+            :to="{ name: 'leads' }"
+            aria-label="Лиды"
+         >
             <i class="pi pi-inbox" />
             <span v-show="!collapsed">Лиды</span>
          </RouterLink>
-         <RouterLink class="workspace__nav-item" :to="{ name: 'deals' }">
+         <RouterLink
+            class="workspace__nav-item"
+            :class="{
+               'workspace__nav-item--active': isCurrentSection('/deals'),
+            }"
+            :to="{ name: 'deals' }"
+            aria-label="Сделки"
+         >
             <i class="pi pi-shopping-cart" />
             <span v-show="!collapsed">Сделки</span>
          </RouterLink>
-         <RouterLink class="workspace__nav-item" :to="{ name: 'pipelines' }">
+         <RouterLink
+            class="workspace__nav-item"
+            :class="{
+               'workspace__nav-item--active': isCurrentSection('/pipelines'),
+            }"
+            :to="{ name: 'pipelines' }"
+            aria-label="Воронки"
+         >
             <i class="pi pi-sitemap" />
             <span v-show="!collapsed">Воронки</span>
          </RouterLink>
-         <RouterLink class="workspace__nav-item" :to="{ name: 'tasks' }">
+         <RouterLink
+            class="workspace__nav-item"
+            :class="{
+               'workspace__nav-item--active': isCurrentSection('/tasks'),
+            }"
+            :to="{ name: 'tasks' }"
+            aria-label="Задачи"
+         >
             <i class="pi pi-check-square" />
             <span v-show="!collapsed">Задачи</span>
          </RouterLink>
-         <RouterLink class="workspace__nav-item" :to="{ name: 'activities' }">
+         <RouterLink
+            class="workspace__nav-item"
+            :class="{
+               'workspace__nav-item--active': isCurrentSection('/activities'),
+            }"
+            :to="{ name: 'activities' }"
+            aria-label="Активности"
+         >
             <i class="pi pi-history" />
             <span v-show="!collapsed">Активности</span>
          </RouterLink>

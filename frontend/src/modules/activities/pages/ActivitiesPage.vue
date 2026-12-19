@@ -168,6 +168,7 @@ function formatDateTime(iso: string): string {
       <form class="activities__filters" @submit.prevent="applyFilters">
          <Select
             v-model="kindFilter"
+            aria-label="Фильтр активностей по типу"
             :options="ACTIVITY_KIND_OPTIONS"
             option-label="label"
             option-value="value"
@@ -178,6 +179,7 @@ function formatDateTime(iso: string): string {
          />
          <Select
             v-model="dealFilter"
+            aria-label="Фильтр активностей по сделке"
             :options="deals"
             option-label="title"
             option-value="id"

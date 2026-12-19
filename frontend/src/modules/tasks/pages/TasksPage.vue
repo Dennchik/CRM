@@ -96,9 +96,10 @@ async function remove(task: Task) {
          <Button label="Создать задачу" @click="router.push({ name: 'task-create' })" />
       </header>
       <form class="tasks__filters" @submit.prevent="applyFilters">
-         <InputText v-model="search" placeholder="Поиск по названию" fluid />
+         <InputText v-model="search" aria-label="Поиск задач по названию" placeholder="Поиск по названию" fluid />
          <Select
             v-model="statusFilter"
+            aria-label="Фильтр задач по статусу"
             :options="TASK_STATUS_OPTIONS"
             option-label="label"
             option-value="value"
@@ -109,6 +110,7 @@ async function remove(task: Task) {
          />
          <Select
             v-model="priorityFilter"
+            aria-label="Фильтр задач по приоритету"
             :options="TASK_PRIORITY_OPTIONS"
             option-label="label"
             option-value="value"
@@ -120,60 +122,62 @@ async function remove(task: Task) {
          <Button type="submit" label="Найти" severity="secondary" />
       </form>
       <p v-if="error" class="tasks__error">{{ error }}</p>
-      <table class="tasks__table">
-         <thead>
-            <tr>
-               <th>Название</th>
-               <th>Статус</th>
-               <th>Приоритет</th>
-               <th>Срок</th>
-               <th>Исполнитель</th>
-               <th>Сделка</th>
-               <th>Действия</th>
-            </tr>
-         </thead>
-         <tbody>
-            <tr v-for="task in items" :key="task.id">
-               <td>
-                  <RouterLink
-                     class="tasks__link"
-                     :to="{ name: 'task-edit', params: { id: task.id } }"
-                  >
-                     {{ task.title }}
-                  </RouterLink>
-               </td>
-               <td>
-                  <span class="tasks__status" :class="`tasks__status--${task.status}`">
-                     {{ TASK_STATUS_LABELS[task.status] }}
-                  </span>
-               </td>
-               <td>
-                  <span class="tasks__priority" :class="`tasks__priority--${task.priority}`">
-                     {{ TASK_PRIORITY_LABELS[task.priority] }}
-                  </span>
-               </td>
-               <td>{{ task.due_date ?? '—' }}</td>
-               <td>{{ task.owner_name ?? '—' }}</td>
-               <td>{{ task.deal_title ?? '—' }}</td>
-               <td>
-                  <div class="tasks__actions">
-                     <Button
-                        :label="confirmId === task.id ? 'Подтвердить' : 'Удалить'"
-                        severity="danger"
-                        text
-                        @click="remove(task)"
-                     />
-                     <span v-if="confirmId === task.id" class="tasks__confirm">
-                        Точно удалить?
+      <div class="workspace__table-scroll" role="region" aria-label="Таблица задач, прокрутка по горизонтали" tabindex="0">
+         <table class="tasks__table">
+            <thead>
+               <tr>
+                  <th>Название</th>
+                  <th>Статус</th>
+                  <th>Приоритет</th>
+                  <th>Срок</th>
+                  <th>Исполнитель</th>
+                  <th>Сделка</th>
+                  <th>Действия</th>
+               </tr>
+            </thead>
+            <tbody>
+               <tr v-for="task in items" :key="task.id">
+                  <td>
+                     <RouterLink
+                        class="tasks__link"
+                        :to="{ name: 'task-edit', params: { id: task.id } }"
+                     >
+                        {{ task.title }}
+                     </RouterLink>
+                  </td>
+                  <td>
+                     <span class="tasks__status" :class="`tasks__status--${task.status}`">
+                        {{ TASK_STATUS_LABELS[task.status] }}
                      </span>
-                  </div>
-               </td>
-            </tr>
-            <tr v-if="!items.length && !loading">
-               <td colspan="7">Задач пока нет.</td>
-            </tr>
-         </tbody>
-      </table>
+                  </td>
+                  <td>
+                     <span class="tasks__priority" :class="`tasks__priority--${task.priority}`">
+                        {{ TASK_PRIORITY_LABELS[task.priority] }}
+                     </span>
+                  </td>
+                  <td>{{ task.due_date ?? '—' }}</td>
+                  <td>{{ task.owner_name ?? '—' }}</td>
+                  <td>{{ task.deal_title ?? '—' }}</td>
+                  <td>
+                     <div class="tasks__actions">
+                        <Button
+                           :label="confirmId === task.id ? 'Подтвердить' : 'Удалить'"
+                           severity="danger"
+                           text
+                           @click="remove(task)"
+                        />
+                        <span v-if="confirmId === task.id" class="tasks__confirm">
+                           Точно удалить?
+                        </span>
+                     </div>
+                  </td>
+               </tr>
+               <tr v-if="!items.length && !loading">
+                  <td colspan="7">Задач пока нет.</td>
+               </tr>
+            </tbody>
+         </table>
+      </div>
       <footer class="tasks__pagination">
          <Button label="Назад" severity="secondary" text :disabled="offset === 0" @click="prev" />
          <span>

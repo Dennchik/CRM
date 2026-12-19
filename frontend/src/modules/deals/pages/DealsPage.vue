@@ -95,9 +95,10 @@ async function remove(deal: Deal) {
          <Button label="Создать сделку" @click="router.push({ name: 'deal-create' })" />
       </header>
       <form class="deals__filters" @submit.prevent="applyFilters">
-         <InputText v-model="search" placeholder="Поиск по названию" fluid />
+         <InputText v-model="search" aria-label="Поиск сделок по названию" placeholder="Поиск по названию" fluid />
          <Select
             v-model="pipelineFilter"
+            aria-label="Фильтр сделок по воронке"
             :options="pipelines"
             option-label="name"
             option-value="id"
@@ -108,6 +109,7 @@ async function remove(deal: Deal) {
          />
          <Select
             v-model="statusFilter"
+            aria-label="Фильтр сделок по статусу"
             :options="DEAL_STATUS_OPTIONS"
             option-label="label"
             option-value="value"
@@ -119,58 +121,60 @@ async function remove(deal: Deal) {
          <Button type="submit" label="Найти" severity="secondary" />
       </form>
       <p v-if="error" class="deals__error">{{ error }}</p>
-      <table class="deals__table">
-         <thead>
-            <tr>
-               <th>Название</th>
-               <th>Этап</th>
-               <th>Воронка</th>
-               <th>Статус</th>
-               <th>Сумма</th>
-               <th>Компания</th>
-               <th>Ответственный</th>
-               <th>Действия</th>
-            </tr>
-         </thead>
-         <tbody>
-            <tr v-for="deal in items" :key="deal.id">
-               <td>
-                  <RouterLink
-                     class="deals__link"
-                     :to="{ name: 'deal-edit', params: { id: deal.id } }"
-                  >
-                     {{ deal.title }}
-                  </RouterLink>
-               </td>
-               <td>{{ deal.stage_name ?? '—' }}</td>
-               <td>{{ deal.pipeline_name ?? '—' }}</td>
-               <td>
-                  <span class="deals__status" :class="`deals__status--${deal.status}`">
-                     {{ DEAL_STATUS_LABELS[deal.status] }}
-                  </span>
-               </td>
-               <td>{{ formatDealAmount(deal.amount) }}</td>
-               <td>{{ deal.company_name ?? '—' }}</td>
-               <td>{{ deal.owner_name ?? '—' }}</td>
-               <td>
-                  <div class="deals__actions">
-                     <Button
-                        :label="confirmId === deal.id ? 'Подтвердить' : 'Удалить'"
-                        severity="danger"
-                        text
-                        @click="remove(deal)"
-                     />
-                     <span v-if="confirmId === deal.id" class="deals__confirm">
-                        Точно удалить?
+      <div class="workspace__table-scroll" role="region" aria-label="Таблица сделок, прокрутка по горизонтали" tabindex="0">
+         <table class="deals__table">
+            <thead>
+               <tr>
+                  <th>Название</th>
+                  <th>Этап</th>
+                  <th>Воронка</th>
+                  <th>Статус</th>
+                  <th>Сумма</th>
+                  <th>Компания</th>
+                  <th>Ответственный</th>
+                  <th>Действия</th>
+               </tr>
+            </thead>
+            <tbody>
+               <tr v-for="deal in items" :key="deal.id">
+                  <td>
+                     <RouterLink
+                        class="deals__link"
+                        :to="{ name: 'deal-edit', params: { id: deal.id } }"
+                     >
+                        {{ deal.title }}
+                     </RouterLink>
+                  </td>
+                  <td>{{ deal.stage_name ?? '—' }}</td>
+                  <td>{{ deal.pipeline_name ?? '—' }}</td>
+                  <td>
+                     <span class="deals__status" :class="`deals__status--${deal.status}`">
+                        {{ DEAL_STATUS_LABELS[deal.status] }}
                      </span>
-                  </div>
-               </td>
-            </tr>
-            <tr v-if="!items.length && !loading">
-               <td colspan="8">Сделок пока нет.</td>
-            </tr>
-         </tbody>
-      </table>
+                  </td>
+                  <td>{{ formatDealAmount(deal.amount) }}</td>
+                  <td>{{ deal.company_name ?? '—' }}</td>
+                  <td>{{ deal.owner_name ?? '—' }}</td>
+                  <td>
+                     <div class="deals__actions">
+                        <Button
+                           :label="confirmId === deal.id ? 'Подтвердить' : 'Удалить'"
+                           severity="danger"
+                           text
+                           @click="remove(deal)"
+                        />
+                        <span v-if="confirmId === deal.id" class="deals__confirm">
+                           Точно удалить?
+                        </span>
+                     </div>
+                  </td>
+               </tr>
+               <tr v-if="!items.length && !loading">
+                  <td colspan="8">Сделок пока нет.</td>
+               </tr>
+            </tbody>
+         </table>
+      </div>
       <footer class="deals__pagination">
          <Button label="Назад" severity="secondary" text :disabled="offset === 0" @click="prev" />
          <span>

@@ -84,9 +84,10 @@ async function remove(lead: Lead) {
          <Button label="Создать лид" @click="router.push({ name: 'lead-create' })" />
       </header>
       <form class="leads__filters" @submit.prevent="applyFilters">
-         <InputText v-model="search" placeholder="Поиск по названию" fluid />
+         <InputText v-model="search" aria-label="Поиск лидов по названию" placeholder="Поиск по названию" fluid />
          <Select
             v-model="statusFilter"
+            aria-label="Фильтр лидов по статусу"
             :options="LEAD_STATUS_OPTIONS"
             option-label="label"
             option-value="value"
@@ -98,54 +99,56 @@ async function remove(lead: Lead) {
          <Button type="submit" label="Найти" severity="secondary" />
       </form>
       <p v-if="error" class="leads__error">{{ error }}</p>
-      <table class="leads__table">
-         <thead>
-            <tr>
-               <th>Название</th>
-               <th>Статус</th>
-               <th>Компания</th>
-               <th>Контакт</th>
-               <th>Источник</th>
-               <th>Действия</th>
-            </tr>
-         </thead>
-         <tbody>
-            <tr v-for="lead in items" :key="lead.id">
-               <td>
-                  <RouterLink
-                     class="leads__link"
-                     :to="{ name: 'lead-edit', params: { id: lead.id } }"
-                  >
-                     {{ lead.title }}
-                  </RouterLink>
-               </td>
-               <td>
-                  <span class="leads__status" :class="`leads__status--${lead.status}`">
-                     {{ LEAD_STATUS_LABELS[lead.status] }}
-                  </span>
-               </td>
-               <td>{{ lead.company_name ?? '—' }}</td>
-               <td>{{ lead.contact_name ?? '—' }}</td>
-               <td>{{ lead.source ?? '—' }}</td>
-               <td>
-                  <div class="leads__actions">
-                     <Button
-                        :label="confirmId === lead.id ? 'Подтвердить' : 'Удалить'"
-                        severity="danger"
-                        text
-                        @click="remove(lead)"
-                     />
-                     <span v-if="confirmId === lead.id" class="leads__confirm">
-                        Точно удалить?
+      <div class="workspace__table-scroll" role="region" aria-label="Таблица лидов, прокрутка по горизонтали" tabindex="0">
+         <table class="leads__table">
+            <thead>
+               <tr>
+                  <th>Название</th>
+                  <th>Статус</th>
+                  <th>Компания</th>
+                  <th>Контакт</th>
+                  <th>Источник</th>
+                  <th>Действия</th>
+               </tr>
+            </thead>
+            <tbody>
+               <tr v-for="lead in items" :key="lead.id">
+                  <td>
+                     <RouterLink
+                        class="leads__link"
+                        :to="{ name: 'lead-edit', params: { id: lead.id } }"
+                     >
+                        {{ lead.title }}
+                     </RouterLink>
+                  </td>
+                  <td>
+                     <span class="leads__status" :class="`leads__status--${lead.status}`">
+                        {{ LEAD_STATUS_LABELS[lead.status] }}
                      </span>
-                  </div>
-               </td>
-            </tr>
-            <tr v-if="!items.length && !loading">
-               <td colspan="6">Лидов пока нет.</td>
-            </tr>
-         </tbody>
-      </table>
+                  </td>
+                  <td>{{ lead.company_name ?? '—' }}</td>
+                  <td>{{ lead.contact_name ?? '—' }}</td>
+                  <td>{{ lead.source ?? '—' }}</td>
+                  <td>
+                     <div class="leads__actions">
+                        <Button
+                           :label="confirmId === lead.id ? 'Подтвердить' : 'Удалить'"
+                           severity="danger"
+                           text
+                           @click="remove(lead)"
+                        />
+                        <span v-if="confirmId === lead.id" class="leads__confirm">
+                           Точно удалить?
+                        </span>
+                     </div>
+                  </td>
+               </tr>
+               <tr v-if="!items.length && !loading">
+                  <td colspan="6">Лидов пока нет.</td>
+               </tr>
+            </tbody>
+         </table>
+      </div>
       <footer class="leads__pagination">
          <Button label="Назад" severity="secondary" text :disabled="offset === 0" @click="prev" />
          <span>{{ total ? offset + 1 : 0 }}–{{ Math.min(offset + limit, total) }} из {{ total }}</span>
