@@ -19,6 +19,32 @@
    }
 }
 
+.workspace__empty {
+   display: flex;
+   flex-wrap: wrap;
+   gap: 0.8rem 1.2rem;
+   align-items: center;
+}
+
+.workspace__empty-action {
+   cursor: pointer;
+
+   padding: 0;
+   border: 0;
+
+   font: inherit;
+   font-weight: 600;
+   color: $color-primary;
+   text-decoration: underline;
+
+   background: transparent;
+
+   &:focus-visible {
+      outline: 3px solid $color-primary;
+      outline-offset: 2px;
+   }
+}
+
 .companies__search,
 .contacts__search,
 .leads__filters,

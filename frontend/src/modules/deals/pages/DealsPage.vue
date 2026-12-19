@@ -24,10 +24,12 @@ const pipelineFilter = ref<string | null>(null);
 const pipelines = ref<Pipeline[]>([]);
 const error = ref('');
 const loading = ref(false);
+const hasAppliedFilters = ref(false);
 const confirmId = ref<string | null>(null);
 
 async function load() {
    loading.value = true;
+   const filtered = Boolean(search.value || statusFilter.value || pipelineFilter.value);
    error.value = '';
    try {
       const [dealsResponse, pipelinesResponse] = await Promise.all([
@@ -45,6 +47,7 @@ async function load() {
          api.get<PipelineList>('/pipelines', { params: { limit: 200, sort_by: 'name', order: 'asc' } }),
       ]);
       items.value = dealsResponse.data.items;
+      hasAppliedFilters.value = filtered;
       total.value = dealsResponse.data.total;
       pipelines.value = pipelinesResponse.data.items;
    } catch (e) {
@@ -55,6 +58,13 @@ async function load() {
 }
 
 onMounted(load);
+
+function resetFilters() {
+   search.value = "";
+   statusFilter.value = null;
+   pipelineFilter.value = null;
+   applyFilters();
+}
 
 function applyFilters() {
    offset.value = 0;
@@ -169,8 +179,19 @@ async function remove(deal: Deal) {
                      </div>
                   </td>
                </tr>
-               <tr v-if="!items.length && !loading">
-                  <td colspan="8">Сделок пока нет.</td>
+               <tr v-if="!items.length && !loading && !error">
+                  <td colspan="8">
+                     <div class="workspace__empty" role="status">
+                        <template v-if="hasAppliedFilters">
+                           <span>Сделки не найдены. Измените условия или сбросьте фильтры.</span>
+                           <button type="button" class="workspace__empty-action" @click="resetFilters">Сбросить фильтры</button>
+                        </template>
+                        <template v-else>
+                           <span>Сделок пока нет.</span>
+                           <RouterLink class="workspace__empty-action" :to="{ name: 'deal-create' }">Создать сделку</RouterLink>
+                        </template>
+                     </div>
+                  </td>
                </tr>
             </tbody>
          </table>

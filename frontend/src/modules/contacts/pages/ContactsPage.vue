@@ -15,10 +15,12 @@ const offset = ref(0);
 const search = ref('');
 const error = ref('');
 const loading = ref(false);
+const hasAppliedFilters = ref(false);
 const confirmId = ref<string | null>(null);
 
 async function load() {
    loading.value = true;
+   const filtered = Boolean(search.value);
    error.value = '';
    try {
       const { data } = await api.get<ContactList>('/contacts', {
@@ -31,6 +33,7 @@ async function load() {
          },
       });
       items.value = data.items;
+      hasAppliedFilters.value = filtered;
       total.value = data.total;
    } catch (e) {
       error.value = extractApiError(e);
@@ -40,6 +43,11 @@ async function load() {
 }
 
 onMounted(load);
+
+function resetFilters() {
+   search.value = "";
+   applySearch();
+}
 
 function applySearch() {
    offset.value = 0;
@@ -124,8 +132,19 @@ async function remove(contact: Contact) {
                      </div>
                   </td>
                </tr>
-               <tr v-if="!items.length && !loading">
-                  <td colspan="6">Контактов пока нет.</td>
+               <tr v-if="!items.length && !loading && !error">
+                  <td colspan="6">
+                     <div class="workspace__empty" role="status">
+                        <template v-if="hasAppliedFilters">
+                           <span>Контакты не найдены. Измените условия или сбросьте фильтры.</span>
+                           <button type="button" class="workspace__empty-action" @click="resetFilters">Сбросить фильтры</button>
+                        </template>
+                        <template v-else>
+                           <span>Контактов пока нет.</span>
+                           <RouterLink class="workspace__empty-action" :to="{ name: 'contact-create' }">Создать контакт</RouterLink>
+                        </template>
+                     </div>
+                  </td>
                </tr>
             </tbody>
          </table>

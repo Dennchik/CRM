@@ -26,11 +26,13 @@ const newDescription = ref('');
 const newDealId = ref<string | null>(null);
 const error = ref('');
 const loading = ref(false);
+const hasAppliedFilters = ref(false);
 const saving = ref(false);
 const confirmId = ref<string | null>(null);
 
 async function load() {
    loading.value = true;
+   const filtered = Boolean(kindFilter.value || dealFilter.value);
    error.value = '';
    try {
       const [activitiesResponse, dealsResponse] = await Promise.all([
@@ -49,6 +51,7 @@ async function load() {
          }),
       ]);
       items.value = activitiesResponse.data.items;
+      hasAppliedFilters.value = filtered;
       total.value = activitiesResponse.data.total;
       deals.value = dealsResponse.data.items;
    } catch (e) {
@@ -59,6 +62,12 @@ async function load() {
 }
 
 onMounted(load);
+
+function resetFilters() {
+   kindFilter.value = null;
+   dealFilter.value = null;
+   applyFilters();
+}
 
 function applyFilters() {
    offset.value = 0;
@@ -211,8 +220,12 @@ function formatDateTime(iso: string): string {
                />
             </div>
          </li>
-         <li v-if="!items.length && !loading" class="activities__empty">
-            Активностей пока нет.
+         <li v-if="!items.length && !loading && !error" class="activities__empty workspace__empty" role="status">
+            <template v-if="hasAppliedFilters">
+               <span>Активности не найдены. Измените условия или сбросьте фильтры.</span>
+               <button type="button" class="workspace__empty-action" @click="resetFilters">Сбросить фильтры</button>
+            </template>
+            <span v-else>Активностей пока нет. Зафиксируйте первое взаимодействие в форме выше.</span>
          </li>
       </ul>
       <footer class="activities__pagination">

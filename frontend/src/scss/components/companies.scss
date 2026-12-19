@@ -101,6 +101,12 @@
       gap: 16px;
    }
 
+   &__hint {
+      margin: 0;
+      font-size: 13px;
+      color: $color-muted;
+   }
+
    &__field {
       display: flex;
       flex-direction: column;

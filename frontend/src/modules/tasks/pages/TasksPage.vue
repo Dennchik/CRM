@@ -29,10 +29,12 @@ const statusFilter = ref<TaskStatus | null>(null);
 const priorityFilter = ref<TaskPriority | null>(null);
 const error = ref('');
 const loading = ref(false);
+const hasAppliedFilters = ref(false);
 const confirmId = ref<string | null>(null);
 
 async function load() {
    loading.value = true;
+   const filtered = Boolean(search.value || statusFilter.value || priorityFilter.value);
    error.value = '';
    try {
       const { data } = await api.get<TaskList>('/tasks', {
@@ -47,6 +49,7 @@ async function load() {
          },
       });
       items.value = data.items;
+      hasAppliedFilters.value = filtered;
       total.value = data.total;
    } catch (e) {
       error.value = extractApiError(e);
@@ -56,6 +59,13 @@ async function load() {
 }
 
 onMounted(load);
+
+function resetFilters() {
+   search.value = "";
+   statusFilter.value = null;
+   priorityFilter.value = null;
+   applyFilters();
+}
 
 function applyFilters() {
    offset.value = 0;
@@ -172,8 +182,19 @@ async function remove(task: Task) {
                      </div>
                   </td>
                </tr>
-               <tr v-if="!items.length && !loading">
-                  <td colspan="7">Задач пока нет.</td>
+               <tr v-if="!items.length && !loading && !error">
+                  <td colspan="7">
+                     <div class="workspace__empty" role="status">
+                        <template v-if="hasAppliedFilters">
+                           <span>Задачи не найдены. Измените условия или сбросьте фильтры.</span>
+                           <button type="button" class="workspace__empty-action" @click="resetFilters">Сбросить фильтры</button>
+                        </template>
+                        <template v-else>
+                           <span>Задач пока нет.</span>
+                           <RouterLink class="workspace__empty-action" :to="{ name: 'task-create' }">Создать задачу</RouterLink>
+                        </template>
+                     </div>
+                  </td>
                </tr>
             </tbody>
          </table>

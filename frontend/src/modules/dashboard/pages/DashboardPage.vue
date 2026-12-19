@@ -19,20 +19,25 @@ const roleLabel = computed(
          Здравствуйте, {{ authStore.user?.full_name }}. Вы работаете в
          организации «{{ organization?.organization_name ?? '—' }}» в роли «{{
             roleLabel
-         }}». Модули CRM — компании, контакты, сделки и задачи — появятся на
-         следующих этапах.
+         }}». Перейдите к разделу, с которым хотите работать.
       </p>
-      <div class="dashboard__cards">
-         <div class="dashboard__card">
-            <span class="dashboard__card-label">Организация</span>
-            <span class="dashboard__card-value">{{
-               organization?.organization_name ?? '—'
-            }}</span>
-         </div>
-         <div class="dashboard__card">
-            <span class="dashboard__card-label">Ваша роль</span>
-            <span class="dashboard__card-value">{{ roleLabel }}</span>
-         </div>
-      </div>
+      <nav class="dashboard__cards" aria-label="Разделы CRM">
+         <RouterLink class="dashboard__card" :to="{ name: 'companies' }">
+            <span class="dashboard__card-value">Компании</span>
+            <span class="dashboard__card-label">Работа с организациями</span>
+         </RouterLink>
+         <RouterLink class="dashboard__card" :to="{ name: 'contacts' }">
+            <span class="dashboard__card-value">Контакты</span>
+            <span class="dashboard__card-label">Люди и их связи с компаниями</span>
+         </RouterLink>
+         <RouterLink class="dashboard__card" :to="{ name: 'deals' }">
+            <span class="dashboard__card-value">Сделки</span>
+            <span class="dashboard__card-label">Работа с продажами</span>
+         </RouterLink>
+         <RouterLink class="dashboard__card" :to="{ name: 'tasks' }">
+            <span class="dashboard__card-value">Задачи</span>
+            <span class="dashboard__card-label">Дела и сроки</span>
+         </RouterLink>
+      </nav>
    </section>
 </template>

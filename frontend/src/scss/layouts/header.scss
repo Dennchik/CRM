@@ -61,7 +61,7 @@
    &__user {
       font-size: 14px;
       line-height: 1.4;
-      color: var(--crystal-text-secondary);
+      color: var(--crystal-text-inverse);
 
       @include screen-620 {
          display: none;
@@ -71,6 +71,6 @@
    &__role {
       font-size: 12px;
       line-height: 1.4;
-      color: var(--crystal-text-muted);
+      color: var(--crystal-text-inverse-muted);
    }
 }
