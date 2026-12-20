@@ -65,6 +65,45 @@ async def test_default_pipeline_created_on_register(client: AsyncClient) -> None
     assert _stage(pipeline, "Новый")["outcome"] is None
 
 
+async def test_pipeline_search_is_paginated_and_tenant_scoped(client: AsyncClient) -> None:
+    token, tenant_id = await _owner(client)
+    headers = _headers(token, tenant_id)
+    for name in ("Сервис север", "Сервис юг"):
+        response = await client.post("/api/v1/pipelines", json={"name": name}, headers=headers)
+        assert response.status_code == 201
+
+    other = await client.post(
+        "/api/v1/auth/register",
+        json={**REGISTER_PAYLOAD, "organization_slug": "other-org", "email": "other@example.com"},
+    )
+    other_token = other.json()["access_token"]
+    other_me = await client.get(
+        "/api/v1/auth/me", headers={"Authorization": f"Bearer {other_token}"}
+    )
+    other_headers = _headers(other_token, other_me.json()["memberships"][0]["tenant_id"])
+    created = await client.post(
+        "/api/v1/pipelines", json={"name": "Сервис чужой"}, headers=other_headers
+    )
+    assert created.status_code == 201
+
+    response = await client.get(
+        "/api/v1/pipelines", params={"search": "сЕрВиС", "limit": 1, "offset": 0}, headers=headers
+    )
+    assert response.status_code == 200
+    assert response.json()["total"] == 2
+    assert len(response.json()["items"]) == 1
+    next_page = await client.get(
+        "/api/v1/pipelines", params={"search": "сервис", "limit": 1, "offset": 1}, headers=headers
+    )
+    assert next_page.status_code == 200
+    assert next_page.json()["total"] == 2
+    assert next_page.json()["items"][0]["id"] != response.json()["items"][0]["id"]
+    no_access = await client.get(
+        "/api/v1/pipelines", params={"search": "чужой"}, headers=headers
+    )
+    assert no_access.json()["total"] == 0
+
+
 async def test_pipeline_and_stage_crud_and_audit(client: AsyncClient) -> None:
     token, tenant_id = await _owner(client)
     headers = _headers(token, tenant_id)

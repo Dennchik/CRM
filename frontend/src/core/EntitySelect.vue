@@ -1,0 +1,102 @@
+<script setup lang="ts">
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import Select from 'primevue/select';
+import Button from 'primevue/button';
+import { api, extractApiError } from '@/core/api';
+
+const props = defineProps<{
+   modelValue: string | null;
+   endpoint: string;
+   labelField: string;
+   sortBy: string;
+   ariaLabel: string;
+   placeholder: string;
+   showClear?: boolean;
+}>();
+const emit = defineEmits<{ 'update:modelValue': [value: string | null] }>();
+type Entity = { id: string; [key: string]: unknown };
+const items = ref<Entity[]>([]);
+const selected = ref<Entity | null>(null);
+const search = ref('');
+const total = ref(0);
+const loading = ref(false);
+const error = ref('');
+const selectedError = ref('');
+const loaded = ref(false);
+let sequence = 0;
+let timer: ReturnType<typeof setTimeout> | undefined;
+const options = computed(() => selected.value && !items.value.some((item) => item.id === selected.value?.id)
+   ? [selected.value, ...items.value] : items.value);
+
+async function load(append = false) {
+   const request = ++sequence;
+   loading.value = true;
+   error.value = '';
+   try {
+      const { data } = await api.get<{ items: Entity[]; total: number }>(props.endpoint, {
+         params: { limit: 50, offset: append ? items.value.length : 0, search: search.value || undefined, sort_by: props.sortBy, order: 'asc' },
+      });
+      if (request !== sequence) return;
+      items.value = append ? [...items.value, ...data.items] : data.items;
+      total.value = data.total;
+      loaded.value = true;
+   } catch (e) {
+      if (request === sequence) error.value = extractApiError(e);
+   } finally {
+      if (request === sequence) loading.value = false;
+   }
+}
+
+function filter(event: { value: string }) {
+   search.value = event.value;
+   clearTimeout(timer);
+   sequence++;
+   loading.value = true;
+   timer = setTimeout(() => { void load(); }, 250);
+}
+
+function close() {
+   clearTimeout(timer);
+   sequence++;
+   search.value = '';
+   items.value = [];
+   total.value = 0;
+   loading.value = false;
+   loaded.value = false;
+}
+
+async function loadSelected(id: string | null) {
+   selectedError.value = '';
+   if (!id) { selected.value = null; return; }
+   const found = items.value.find((item) => item.id === id);
+   if (found) { selected.value = found; return; }
+   try {
+      const { data } = await api.get<Entity>(`${props.endpoint}/${encodeURIComponent(id)}`);
+      if (props.modelValue === id) selected.value = data;
+   } catch (e) {
+      if (props.modelValue === id) selectedError.value = extractApiError(e);
+   }
+}
+watch(() => props.modelValue, loadSelected, { immediate: true });
+onBeforeUnmount(() => { clearTimeout(timer); sequence++; });
+</script>
+
+<template>
+   <Select
+      :model-value="modelValue" :aria-label="ariaLabel" :options="options"
+      :option-label="labelField" option-value="id"
+      :placeholder="selectedError ? 'Не удалось загрузить выбранную запись' : modelValue && selected?.id !== modelValue ? 'Загрузка выбранной записи…' : placeholder"
+      :show-clear="showClear" :loading="loading" filter fluid
+      reset-filter-on-hide
+      :pt="{ pcFilter: { root: { 'aria-label': `Поиск: ${ariaLabel}` } } }"
+      filter-placeholder="Поиск…" empty-filter-message="Ничего не найдено"
+      empty-message="Нет доступных записей" @show="!loaded && load()"
+      @hide="close" @filter="filter" @update:model-value="emit('update:modelValue', $event)"
+   >
+      <template #footer>
+         <div v-if="selectedError" role="alert">{{ selectedError }} <Button type="button" label="Повторить загрузку выбранной записи" @click="loadSelected(modelValue)" /></div>
+         <div v-else-if="error" role="alert">{{ error }} <Button type="button" label="Повторить" @click="load()" /></div>
+         <Button v-else-if="items.length < total" type="button" label="Загрузить ещё" :loading="loading" @click="load(true)" />
+      </template>
+   </Select>
+</template>

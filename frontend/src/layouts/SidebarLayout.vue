@@ -20,7 +20,7 @@ function isCurrentSection(path: string) {
             :aria-label="collapsed ? 'Развернуть меню' : 'Свернуть меню'"
             @click="collapsed = !collapsed"
          >
-            <i class="icon-sidebar-collapse icon" />
+            <i class="icon-sidebar-collapse icon" aria-hidden="true" />
          </button>
          <RouterLink
             v-show="!collapsed"
@@ -37,7 +37,7 @@ function isCurrentSection(path: string) {
             :to="{ name: 'dashboard' }"
             aria-label="Рабочий стол"
          >
-            <i class="pi pi-th-large" />
+            <i class="pi pi-th-large" aria-hidden="true" />
             <span v-show="!collapsed">Рабочий стол</span>
          </RouterLink>
          <RouterLink
@@ -48,7 +48,7 @@ function isCurrentSection(path: string) {
             :to="{ name: 'companies' }"
             aria-label="Компании"
          >
-            <i class="pi pi-building" />
+            <i class="pi pi-building" aria-hidden="true" />
             <span v-show="!collapsed">Компании</span>
          </RouterLink>
          <RouterLink
@@ -59,7 +59,7 @@ function isCurrentSection(path: string) {
             :to="{ name: 'contacts' }"
             aria-label="Контакты"
          >
-            <i class="pi pi-users" />
+            <i class="pi pi-users" aria-hidden="true" />
             <span v-show="!collapsed">Контакты</span>
          </RouterLink>
          <RouterLink
@@ -70,7 +70,7 @@ function isCurrentSection(path: string) {
             :to="{ name: 'leads' }"
             aria-label="Лиды"
          >
-            <i class="pi pi-inbox" />
+            <i class="pi pi-inbox" aria-hidden="true" />
             <span v-show="!collapsed">Лиды</span>
          </RouterLink>
          <RouterLink
@@ -81,7 +81,7 @@ function isCurrentSection(path: string) {
             :to="{ name: 'deals' }"
             aria-label="Сделки"
          >
-            <i class="pi pi-shopping-cart" />
+            <i class="pi pi-shopping-cart" aria-hidden="true" />
             <span v-show="!collapsed">Сделки</span>
          </RouterLink>
          <RouterLink
@@ -92,7 +92,7 @@ function isCurrentSection(path: string) {
             :to="{ name: 'pipelines' }"
             aria-label="Воронки"
          >
-            <i class="pi pi-sitemap" />
+            <i class="pi pi-sitemap" aria-hidden="true" />
             <span v-show="!collapsed">Воронки</span>
          </RouterLink>
          <RouterLink
@@ -103,7 +103,7 @@ function isCurrentSection(path: string) {
             :to="{ name: 'tasks' }"
             aria-label="Задачи"
          >
-            <i class="pi pi-check-square" />
+            <i class="pi pi-check-square" aria-hidden="true" />
             <span v-show="!collapsed">Задачи</span>
          </RouterLink>
          <RouterLink
@@ -114,7 +114,7 @@ function isCurrentSection(path: string) {
             :to="{ name: 'activities' }"
             aria-label="Активности"
          >
-            <i class="pi pi-history" />
+            <i class="pi pi-history" aria-hidden="true" />
             <span v-show="!collapsed">Активности</span>
          </RouterLink>
       </nav>

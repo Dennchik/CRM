@@ -1,7 +1,7 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.deps import require_permission
@@ -42,8 +42,11 @@ async def list_pipelines(
     context: Annotated[TenantContext, Depends(require_permission(PERMISSION_DEAL_VIEW))],
     session: Annotated[AsyncSession, Depends(get_db_session)],
     page: Annotated[ListQuery, Depends()],
+    search: Annotated[str | None, Query(max_length=200)] = None,
 ) -> ListResponse[PipelineResponse]:
-    pipelines, grouped, total = await deals_service.list_pipelines(session, context.tenant_id, page)
+    pipelines, grouped, total = await deals_service.list_pipelines(
+        session, context.tenant_id, page, search
+    )
     return ListResponse(
         items=[
             _pipeline_response(pipeline, grouped.get(pipeline.id, [])) for pipeline in pipelines

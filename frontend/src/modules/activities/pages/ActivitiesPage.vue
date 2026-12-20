@@ -1,10 +1,13 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
+import { ref } from 'vue';
 import Button from 'primevue/button';
 import Select from 'primevue/select';
 import Textarea from 'primevue/textarea';
 
 import { api, extractApiError } from '@/core/api';
+import { useListQuery } from '@/core/useListQuery';
+import EntitySelect from '@/core/EntitySelect.vue';
+import { useUnsavedChanges } from '@/core/useUnsavedChanges';
 import type {
    Activity,
    ActivityKind,
@@ -12,13 +15,11 @@ import type {
    ActivityPayload,
 } from '@/modules/activities/types';
 import { ACTIVITY_KIND_LABELS, ACTIVITY_KIND_OPTIONS } from '@/modules/activities/types';
-import type { Deal, DealList } from '@/modules/deals/types';
 
 const items = ref<Activity[]>([]);
 const total = ref(0);
 const limit = 20;
 const offset = ref(0);
-const deals = ref<Deal[]>([]);
 const kindFilter = ref<ActivityKind | null>(null);
 const dealFilter = ref<string | null>(null);
 const newKind = ref<ActivityKind>('call');
@@ -28,15 +29,16 @@ const error = ref('');
 const loading = ref(false);
 const hasAppliedFilters = ref(false);
 const saving = ref(false);
-const confirmId = ref<string | null>(null);
+useUnsavedChanges(() => Boolean(newDescription.value.trim() || newDealId.value || newKind.value !== 'call') || saving.value);
 
+let loadSequence = 0;
 async function load() {
+   const request = ++loadSequence;
    loading.value = true;
    const filtered = Boolean(kindFilter.value || dealFilter.value);
    error.value = '';
    try {
-      const [activitiesResponse, dealsResponse] = await Promise.all([
-         api.get<ActivityList>('/activities', {
+      const activitiesResponse = await api.get<ActivityList>('/activities', {
             params: {
                limit,
                offset: offset.value,
@@ -45,23 +47,19 @@ async function load() {
                sort_by: 'happened_at',
                order: 'desc',
             },
-         }),
-         api.get<DealList>('/deals', {
-            params: { limit: 200, sort_by: 'created_at', order: 'desc' },
-         }),
-      ]);
+         });
+      if (request !== loadSequence) return;
       items.value = activitiesResponse.data.items;
       hasAppliedFilters.value = filtered;
       total.value = activitiesResponse.data.total;
-      deals.value = dealsResponse.data.items;
    } catch (e) {
-      error.value = extractApiError(e);
+      if (request === loadSequence) error.value = extractApiError(e);
    } finally {
-      loading.value = false;
+      if (request === loadSequence) loading.value = false;
    }
 }
 
-onMounted(load);
+const { sync } = useListQuery(offset, limit, () => ({ kind: kindFilter.value, deal: dealFilter.value }), (query) => { kindFilter.value = (query.kind as ActivityKind) || null; dealFilter.value = (query.deal as string) || null; }, load);
 
 function resetFilters() {
    kindFilter.value = null;
@@ -71,22 +69,24 @@ function resetFilters() {
 
 function applyFilters() {
    offset.value = 0;
-   load();
+   sync();
 }
 
 function prev() {
    offset.value = Math.max(0, offset.value - limit);
-   load();
+   sync();
 }
 
 function next() {
    if (offset.value + limit < total.value) {
       offset.value += limit;
-      load();
+      sync();
    }
 }
 
 async function addActivity() {
+   const submittedDescription = newDescription.value;
+   const submittedDealId = newDealId.value;
    const description = newDescription.value.trim();
    if (!description) {
       error.value = 'Опишите взаимодействие.';
@@ -104,8 +104,8 @@ async function addActivity() {
    };
    try {
       await api.post('/activities', payload);
-      newDescription.value = '';
-      newDealId.value = null;
+      if (newDescription.value === submittedDescription) newDescription.value = '';
+      if (newDealId.value === submittedDealId) newDealId.value = null;
       await load();
    } catch (e) {
       error.value = extractApiError(e);
@@ -115,11 +115,7 @@ async function addActivity() {
 }
 
 async function remove(activity: Activity) {
-   if (confirmId.value !== activity.id) {
-      confirmId.value = activity.id;
-      return;
-   }
-   confirmId.value = null;
+   if (!window.confirm(`Удалить активность «${activity.description}»?`)) return;
    try {
       await api.delete(`/activities/${activity.id}`);
       await load();
@@ -150,30 +146,25 @@ function formatDateTime(iso: string): string {
       </header>
       <form class="activities__create" @submit.prevent="addActivity">
          <Select
-            v-model="newKind"
+            v-model="newKind" aria-label="Тип активности"
             :options="ACTIVITY_KIND_OPTIONS"
             option-label="label"
             option-value="value"
             class="activities__kind"
          />
          <Textarea
-            v-model="newDescription"
+            v-model="newDescription" aria-label="Описание активности"
             placeholder="Что произошло: звонок, встреча, письмо…"
             rows="2"
             fluid
          />
-         <Select
-            v-model="newDealId"
-            :options="deals"
-            option-label="title"
-            option-value="id"
-            placeholder="Сделка (необязательно)"
-            show-clear
-            class="activities__deal"
-         />
+         <EntitySelect v-model="newDealId" endpoint="/deals" label-field="title" sort-by="created_at" aria-label="Связанная сделка" placeholder="Сделка (необязательно)" show-clear class="activities__deal" />
          <Button type="submit" label="Зафиксировать" :loading="saving" />
       </form>
-      <p v-if="error" class="activities__error">{{ error }}</p>
+      <p v-if="error" role="alert" class="activities__error">{{ error }}</p>
+      <Button v-if="error" type="button" label="Повторить загрузку" @click="load" />
+      <p v-if="loading" role="status">Загрузка… <span v-if="items.length">Пока показаны предыдущие результаты.</span></p>
+      <p v-else-if="error && items.length">Показаны предыдущие результаты.</p>
       <form class="activities__filters" @submit.prevent="applyFilters">
          <Select
             v-model="kindFilter"
@@ -186,17 +177,7 @@ function formatDateTime(iso: string): string {
             fluid
             @update:model-value="applyFilters"
          />
-         <Select
-            v-model="dealFilter"
-            aria-label="Фильтр активностей по сделке"
-            :options="deals"
-            option-label="title"
-            option-value="id"
-            placeholder="Все сделки"
-            show-clear
-            fluid
-            @update:model-value="applyFilters"
-         />
+         <EntitySelect v-model="dealFilter" endpoint="/deals" label-field="title" sort-by="created_at" aria-label="Фильтр активностей по сделке" placeholder="Все сделки" show-clear @update:model-value="applyFilters" />
          <Button type="submit" label="Применить" severity="secondary" />
       </form>
       <ul class="activities__feed">
@@ -213,7 +194,8 @@ function formatDateTime(iso: string): string {
             </div>
             <div class="activities__actions">
                <Button
-                  :label="confirmId === activity.id ? 'Подтвердить' : 'Удалить'"
+                  label="Удалить"
+                           :aria-label="`Удалить активность ${activity.description}`"
                   severity="danger"
                   text
                   @click="remove(activity)"
@@ -229,7 +211,7 @@ function formatDateTime(iso: string): string {
          </li>
       </ul>
       <footer class="activities__pagination">
-         <Button label="Назад" severity="secondary" text :disabled="offset === 0" @click="prev" />
+         <Button label="Назад" severity="secondary" text :disabled="loading || offset === 0" @click="prev" />
          <span>
             {{ total ? offset + 1 : 0 }}–{{ Math.min(offset + limit, total) }} из {{ total }}
          </span>
@@ -237,7 +219,7 @@ function formatDateTime(iso: string): string {
             label="Вперёд"
             severity="secondary"
             text
-            :disabled="offset + limit >= total"
+            :disabled="loading || offset + limit >= total"
             @click="next"
          />
       </footer>

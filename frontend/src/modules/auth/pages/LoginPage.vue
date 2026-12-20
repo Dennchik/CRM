@@ -71,7 +71,8 @@ async function submit() {
                   required
                />
             </span>
-            <Button
+         </label>
+         <Button
                icon="pi pi-refresh"
                iconPos="bottom"
                type="submit"
@@ -79,8 +80,7 @@ async function submit() {
                label="Войти"
                severity="contrast"
                :loading="loading"
-            />
-         </label>
+         />
       </form>
       <p class="auth__footer">
          Нет организации?

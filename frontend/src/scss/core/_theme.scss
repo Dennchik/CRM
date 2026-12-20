@@ -79,7 +79,7 @@
 
    // Скругления и тени
    --crystal-radius: #{$border-radius};
-   --crystal-radius-panel: 8px;
+   --crystal-radius-panel: #{$border-radius};
    --crystal-shadow: #{$shadow-custom};
 
    // Фон темы

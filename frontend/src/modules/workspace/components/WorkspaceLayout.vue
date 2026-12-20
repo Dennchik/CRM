@@ -8,6 +8,7 @@ const collapsed = ref(false);
 
 <template>
    <div class="app">
+      <a class="workspace__skip-link" href="#workspace-content">Перейти к содержимому</a>
       <main class="main-content" :class="{ 'workspace--collapsed': collapsed }">
          <div class="main-content__content">
             <SidebarLayout v-model:collapsed="collapsed" />
@@ -16,8 +17,10 @@ const collapsed = ref(false);
                <div class="workspace__header">
                   <HeaderLayout />
                </div>
-               <div class="workspace__content">
-                  <RouterView />
+               <div id="workspace-content" class="workspace__content" tabindex="-1">
+                  <RouterView v-slot="{ Component, route }">
+                     <component :is="Component" :key="route.path" />
+                  </RouterView>
                </div>
             </div>
          </div>

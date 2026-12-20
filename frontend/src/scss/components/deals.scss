@@ -66,7 +66,7 @@
       display: inline-block;
 
       padding: 4px 10px;
-      border-radius: 100vh;
+      border-radius: $border-radius;
 
       font-size: 12px;
       font-weight: 600;
@@ -177,7 +177,7 @@
       display: inline-block;
 
       padding: 2px 8px;
-      border-radius: 100vh;
+      border-radius: $border-radius;
 
       font-size: 12px;
       font-weight: 600;
@@ -246,7 +246,7 @@
 
    &__role {
       padding: 2px 8px;
-      border-radius: 100vh;
+      border-radius: $border-radius;
 
       font-size: 12px;
       font-weight: 600;
@@ -344,7 +344,7 @@
 
       margin-left: 6px;
       padding: 2px 8px;
-      border-radius: 100vh;
+      border-radius: $border-radius;
 
       font-size: 12px;
       font-weight: 600;
@@ -408,7 +408,7 @@
       margin-bottom: 24px;
       padding: 18px 20px;
       border: 1px solid $color-border;
-      border-radius: 12px;
+      border-radius: $border-radius;
 
       background: $color-surface;
    }
@@ -468,5 +468,35 @@
       display: flex;
       align-items: center;
       gap: 8px;
+   }
+
+   @media (width < 700px) {
+      &__create,
+      &__card-header,
+      &__stage,
+      &__add-stage {
+         flex-wrap: wrap;
+      }
+
+      &__create > input,
+      &__card-header > input,
+      &__stage > input,
+      &__add-stage > input {
+         flex: 1 1 160px;
+         min-width: 0;
+      }
+
+      &__outcome {
+         flex: 1 1 120px;
+         min-width: 0;
+      }
+
+      &__position {
+         flex: 0 0 26px;
+      }
+
+      &__card {
+         padding: 12px;
+      }
    }
 }

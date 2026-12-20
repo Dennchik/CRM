@@ -1,0 +1,58 @@
+@use '../core/variables' as *;
+
+// Единый цвет действий; недоступные элементы сохраняют отдельное состояние.
+body {
+   button,
+   button.p-button.p-button,
+   button.button.button,
+   button.workspace__collapse-btn.workspace__collapse-btn,
+   button.password-field__toggle.password-field__toggle,
+   button.workspace__empty-action.workspace__empty-action {
+      border-color: $color-violet;
+      border-radius: $border-radius;
+      color: $color-on-primary;
+      background: $color-violet;
+
+      &:not(:disabled):hover {
+         border-color: #4e2a93;
+         color: $color-on-primary;
+         background: #4e2a93;
+      }
+
+      &:not(:disabled):active {
+         border-color: #3e2176;
+         color: $color-on-primary;
+         background: #3e2176;
+      }
+
+      &:focus-visible {
+         outline: 3px solid #bba3ed;
+         outline-offset: 2px;
+      }
+
+      &:disabled {
+         cursor: not-allowed;
+         opacity: 0.55;
+      }
+   }
+
+   button.workspace__collapse-btn .icon,
+   button.password-field__toggle .icon {
+      color: inherit;
+   }
+
+   button.workspace__empty-action.workspace__empty-action {
+      padding: 6px 10px;
+      text-decoration: none;
+   }
+
+   input:not([type='checkbox'], [type='radio']),
+   textarea,
+   select,
+   .p-select,
+   .p-select-overlay,
+   .p-inputtext,
+   .p-textarea {
+      border-radius: $border-radius;
+   }
+}

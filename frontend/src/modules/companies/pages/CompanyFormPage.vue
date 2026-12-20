@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onUnmounted, reactive, ref } from 'vue';
-import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router';
+import { computed, nextTick, onMounted, reactive, ref } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import Button from 'primevue/button';
 import InputText from 'primevue/inputtext';
 import Textarea from 'primevue/textarea';
 
 import { api, extractApiError } from '@/core/api';
+import { useUnsavedChanges } from '@/core/useUnsavedChanges';
 import type { Company, CompanyPayload } from '@/modules/companies/types';
 import type { CompanyContactLink } from '@/modules/contacts/types';
 
@@ -35,12 +36,16 @@ const currentValues = computed(() =>
 );
 const savedValues = ref(currentValues.value);
 const isDirty = computed(() => currentValues.value !== savedValues.value);
+useUnsavedChanges(() => !initialLoading.value && !loadError.value && isDirty.value);
 // Пока карточка не загружена, отправка пустыми полями затёрла бы данные.
 const initialLoading = ref(isEdit.value);
+const loadError = ref('');
 
-onMounted(async () => {
-   window.addEventListener('beforeunload', warnBeforeUnload);
+async function loadCard() {
+   initialLoading.value = true;
+   loadError.value = '';
    if (!companyId.value) {
+      initialLoading.value = false;
       return;
    }
    try {
@@ -50,35 +55,22 @@ onMounted(async () => {
       phone.value = data.phone ?? '';
       email.value = data.email ?? '';
       comment.value = data.comment ?? '';
-      savedValues.value = currentValues.value;
       const contactsResponse = await api.get<CompanyContactLink[]>(
          `/contacts/by-company/${companyId.value}`
       );
       companyContacts.value = contactsResponse.data;
+      savedValues.value = currentValues.value;
    } catch (e) {
-      error.value = extractApiError(e);
+      loadError.value = extractApiError(e);
    } finally {
       initialLoading.value = false;
    }
-});
-
-onUnmounted(() => window.removeEventListener('beforeunload', warnBeforeUnload));
-
-function warnBeforeUnload(event: BeforeUnloadEvent) {
-   if (isDirty.value) {
-      event.preventDefault();
-      event.returnValue = '';
-   }
 }
 
-onBeforeRouteLeave(() => {
-   if (isDirty.value) {
-      return window.confirm('Изменения не сохранены. Покинуть страницу?');
-   }
-   return true;
-});
+onMounted(loadCard);
 
 async function submit() {
+   if (initialLoading.value || loadError.value) return;
    error.value = '';
    fieldErrors.name = name.value.trim() ? '' : 'Укажите название компании.';
    const emailInput = form.value?.querySelector<HTMLInputElement>(
@@ -126,7 +118,13 @@ async function submit() {
       <h1 class="company-form__title">
          {{ isEdit ? 'Карточка компании' : 'Новая компания' }}
       </h1>
+      <p v-if="initialLoading" role="status">Загрузка карточки…</p>
+      <div v-else-if="loadError" role="alert">
+         <p>{{ loadError }}</p>
+         <Button type="button" label="Повторить загрузку" @click="loadCard" />
+      </div>
       <form
+         v-else
          ref="form"
          class="company-form__form"
          novalidate
@@ -235,7 +233,7 @@ async function submit() {
          </div>
       </form>
 
-      <section v-if="isEdit" class="company-contacts">
+      <section v-if="isEdit && !initialLoading && !loadError" class="company-contacts">
          <h2 class="company-contacts__title">Контактные лица</h2>
          <ul class="company-contacts__list">
             <li

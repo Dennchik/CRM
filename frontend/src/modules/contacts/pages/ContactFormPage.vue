@@ -7,7 +7,8 @@ import Select from 'primevue/select';
 import Textarea from 'primevue/textarea';
 
 import { api, extractApiError } from '@/core/api';
-import type { Company, CompanyList } from '@/modules/companies/types';
+import EntitySelect from '@/core/EntitySelect.vue';
+import { useUnsavedChanges } from '@/core/useUnsavedChanges';
 import type { Contact, ContactCompanyLink, ContactPayload } from '@/modules/contacts/types';
 
 const route = useRoute();
@@ -21,13 +22,16 @@ const phone = ref('');
 const email = ref('');
 const comment = ref('');
 const links = ref<ContactCompanyLink[]>([]);
-const companies = ref<Company[]>([]);
 const linkCompanyId = ref<string | null>(null);
 const linkRole = ref('');
 const error = ref('');
 const loading = ref(false);
 // Пока карточка не загружена, отправка пустыми полями затёрла бы данные.
 const initialLoading = ref(isEdit.value);
+const loadError = ref('');
+const currentValues = computed(() => JSON.stringify([fullName.value, position.value, phone.value, email.value, comment.value]));
+const savedValues = ref(currentValues.value);
+useUnsavedChanges(() => !initialLoading.value && !loadError.value && (currentValues.value !== savedValues.value || Boolean(linkCompanyId.value || linkRole.value.trim())));
 
 async function loadLinks() {
    if (!contactId.value) {
@@ -37,8 +41,11 @@ async function loadLinks() {
    links.value = data.companies;
 }
 
-onMounted(async () => {
+async function loadCard() {
+   initialLoading.value = true;
+   loadError.value = '';
    if (!contactId.value) {
+      initialLoading.value = false;
       return;
    }
    try {
@@ -49,20 +56,21 @@ onMounted(async () => {
       email.value = data.email ?? '';
       comment.value = data.comment ?? '';
       links.value = data.companies;
-      const companiesResponse = await api.get<CompanyList>('/companies', {
-         params: { limit: 200, sort_by: 'name', order: 'asc' },
-      });
-      companies.value = companiesResponse.data.items;
+      savedValues.value = currentValues.value;
    } catch (e) {
-      error.value = extractApiError(e);
+      loadError.value = extractApiError(e);
    } finally {
       initialLoading.value = false;
    }
-});
+}
+
+onMounted(loadCard);
 
 async function submit() {
+   if (initialLoading.value || loadError.value) return;
    error.value = '';
    loading.value = true;
+   const submittedValues = currentValues.value;
    const payload: ContactPayload = {
       full_name: fullName.value,
       position: position.value || null,
@@ -76,7 +84,8 @@ async function submit() {
       } else {
          await api.post('/contacts', payload);
       }
-      router.push({ name: 'contacts' });
+      savedValues.value = submittedValues;
+      await router.push({ name: 'contacts' });
    } catch (e) {
       error.value = extractApiError(e);
    } finally {
@@ -88,14 +97,18 @@ async function addLink() {
    if (!contactId.value || !linkCompanyId.value) {
       return;
    }
+   const submittedCompanyId = linkCompanyId.value;
+   const submittedRole = linkRole.value;
    error.value = '';
    try {
       await api.post(`/contacts/${contactId.value}/companies`, {
-         company_id: linkCompanyId.value,
-         role: linkRole.value || null,
+         company_id: submittedCompanyId,
+         role: submittedRole || null,
       });
-      linkCompanyId.value = null;
-      linkRole.value = '';
+      if (linkCompanyId.value === submittedCompanyId && linkRole.value === submittedRole) {
+         linkCompanyId.value = null;
+         linkRole.value = '';
+      }
       await loadLinks();
    } catch (e) {
       error.value = extractApiError(e);
@@ -106,6 +119,7 @@ async function removeLink(link: ContactCompanyLink) {
    if (!contactId.value) {
       return;
    }
+   if (!window.confirm(`Отвязать компанию «${link.company_name}» от контакта?`)) return;
    error.value = '';
    try {
       await api.delete(`/contacts/${contactId.value}/companies/${link.id}`);
@@ -119,10 +133,15 @@ async function removeLink(link: ContactCompanyLink) {
 <template>
    <section class="contact-form">
       <h1 class="contact-form__title">{{ isEdit ? 'Карточка контакта' : 'Новый контакт' }}</h1>
-      <form class="contact-form__form" @submit.prevent="submit">
-         <p v-if="error" class="contact-form__error">{{ error }}</p>
+      <p v-if="initialLoading" role="status">Загрузка карточки…</p>
+      <div v-else-if="loadError" role="alert">
+         <p>{{ loadError }}</p>
+         <Button type="button" label="Повторить загрузку" @click="loadCard" />
+      </div>
+      <form v-else class="contact-form__form" @submit.prevent="submit">
+         <p v-if="error" role="alert" class="contact-form__error">{{ error }}</p>
          <label class="contact-form__field">
-            <span class="contact-form__label">Имя</span>
+            <span class="contact-form__label">Имя *</span>
             <InputText v-model="fullName" required fluid />
          </label>
          <label class="contact-form__field">
@@ -131,7 +150,7 @@ async function removeLink(link: ContactCompanyLink) {
          </label>
          <label class="contact-form__field">
             <span class="contact-form__label">Телефон</span>
-            <InputText v-model="phone" fluid />
+            <InputText v-model="phone" type="tel" autocomplete="tel" fluid />
          </label>
          <label class="contact-form__field">
             <span class="contact-form__label">Email</span>
@@ -157,7 +176,7 @@ async function removeLink(link: ContactCompanyLink) {
          </div>
       </form>
 
-      <section v-if="isEdit" class="contact-links">
+      <section v-if="isEdit && !initialLoading && !loadError" class="contact-links">
          <h2 class="contact-links__title">Компании контакта</h2>
          <ul class="contact-links__list">
             <li v-for="link in links" :key="link.id" class="contact-links__item">
@@ -170,6 +189,7 @@ async function removeLink(link: ContactCompanyLink) {
                <span class="contact-links__role">{{ link.role ?? 'без роли' }}</span>
                <Button
                   label="Отвязать"
+                  :aria-label="`Отвязать компанию ${link.company_name} от контакта`"
                   severity="danger"
                   text
                   @click="removeLink(link)"
@@ -178,17 +198,10 @@ async function removeLink(link: ContactCompanyLink) {
             <li v-if="!links.length" class="contact-links__empty">Связей пока нет.</li>
          </ul>
          <form class="contact-links__add" @submit.prevent="addLink">
-            <Select
-               v-model="linkCompanyId"
-               :options="companies"
-               option-label="name"
-               option-value="id"
-               placeholder="Компания"
-               fluid
-            />
+            <EntitySelect v-model="linkCompanyId" endpoint="/companies" label-field="name" sort-by="name" aria-label="Компания для связи" placeholder="Компания" />
             <InputText
                id="contact-link-role"
-               v-model="linkRole"
+               v-model="linkRole" aria-label="Роль контакта в компании"
                placeholder="Роль, например: директор"
                fluid
             />

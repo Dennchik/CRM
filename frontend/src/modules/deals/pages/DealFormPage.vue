@@ -8,9 +8,9 @@ import Select from 'primevue/select';
 import Textarea from 'primevue/textarea';
 
 import { api, extractApiError } from '@/core/api';
+import EntitySelect from '@/core/EntitySelect.vue';
+import { useUnsavedChanges } from '@/core/useUnsavedChanges';
 import type { Comment, CommentList } from '@/modules/activities/types';
-import type { Company, CompanyList } from '@/modules/companies/types';
-import type { Contact, ContactList } from '@/modules/contacts/types';
 import type {
    Deal,
    DealParticipant,
@@ -27,7 +27,6 @@ import {
    PARTICIPANT_ROLE_LABELS,
    PARTICIPANT_ROLE_OPTIONS,
 } from '@/modules/deals/types';
-import type { Lead, LeadList } from '@/modules/leads/types';
 
 const route = useRoute();
 const router = useRouter();
@@ -46,9 +45,6 @@ const comment = ref('');
 const ownerId = ref<string | null>(null);
 const status = ref<string>('open');
 const pipelines = ref<Pipeline[]>([]);
-const companies = ref<Company[]>([]);
-const contacts = ref<Contact[]>([]);
-const leads = ref<Lead[]>([]);
 const history = ref<DealTransition[]>([]);
 const members = ref<OrganizationMember[]>([]);
 const participants = ref<DealParticipant[]>([]);
@@ -61,35 +57,29 @@ const participantSaving = ref(false);
 const error = ref('');
 const loading = ref(false);
 // Пока карточка не загружена, отправка пустыми полями затёрла бы данные.
-const initialLoading = ref(isEdit.value);
+const initialLoading = ref(true);
+const loadError = ref('');
+const currentValues = computed(() => JSON.stringify([title.value, pipelineId.value, stageId.value, amount.value, expectedCloseDate.value, companyId.value, contactId.value, leadId.value, comment.value, ownerId.value]));
+const savedValues = ref(currentValues.value);
+useUnsavedChanges(() => !initialLoading.value && !loadError.value && (currentValues.value !== savedValues.value || Boolean(newCommentBody.value.trim() || newParticipantUserId.value) || newParticipantRole.value !== 'participant'));
 
 const selectedPipeline = computed(
    () => pipelines.value.find((pipeline) => pipeline.id === pipelineId.value) ?? null,
 );
 const stageOptions = computed(() => selectedPipeline.value?.stages ?? []);
 
-onMounted(async () => {
+async function loadCard() {
+   initialLoading.value = true;
+   loadError.value = '';
    try {
-      const [pipelinesResponse, companiesResponse, contactsResponse, leadsResponse, membersResponse] =
+      const [pipelinesResponse, membersResponse] =
          await Promise.all([
             api.get<PipelineList>('/pipelines', {
-               params: { limit: 200, sort_by: 'created_at', order: 'asc' },
-            }),
-            api.get<CompanyList>('/companies', {
-               params: { limit: 200, sort_by: 'name', order: 'asc' },
-            }),
-            api.get<ContactList>('/contacts', {
-               params: { limit: 200, sort_by: 'full_name', order: 'asc' },
-            }),
-            api.get<LeadList>('/leads', {
                params: { limit: 200, sort_by: 'created_at', order: 'asc' },
             }),
             api.get<OrganizationMember[]>('/organizations/members'),
          ]);
       pipelines.value = pipelinesResponse.data.items;
-      companies.value = companiesResponse.data.items;
-      contacts.value = contactsResponse.data.items;
-      leads.value = leadsResponse.data.items;
       members.value = membersResponse.data;
       if (pipelines.value.length && !pipelineId.value) {
          pipelineId.value = pipelines.value[0].id;
@@ -98,6 +88,10 @@ onMounted(async () => {
          const { data } = await api.get<Deal>(`/deals/${dealId.value}`);
          title.value = data.title;
          pipelineId.value = data.pipeline_id;
+         if (!pipelines.value.some((pipeline) => pipeline.id === data.pipeline_id)) {
+            const response = await api.get<Pipeline>(`/pipelines/${data.pipeline_id}`);
+            pipelines.value.push(response.data);
+         }
          stageId.value = data.stage_id;
          amount.value = data.amount === null ? null : Number(data.amount);
          expectedCloseDate.value = data.expected_close_date ?? '';
@@ -120,16 +114,25 @@ onMounted(async () => {
          participants.value = participantsResponse.data;
          comments.value = commentsResponse.data.items;
       }
+      savedValues.value = currentValues.value;
    } catch (e) {
-      error.value = extractApiError(e);
+      loadError.value = extractApiError(e);
    } finally {
       initialLoading.value = false;
    }
-});
+}
 
-function onPipelineChange() {
+onMounted(loadCard);
+
+async function onPipelineChange() {
    // При смене воронки этап из прежней воронки невалиден.
    stageId.value = null;
+   if (pipelineId.value && !pipelines.value.some((pipeline) => pipeline.id === pipelineId.value)) {
+      try {
+         const { data } = await api.get<Pipeline>(`/pipelines/${pipelineId.value}`);
+         pipelines.value.push(data);
+      } catch (e) { error.value = extractApiError(e); }
+   }
 }
 
 function formatDateTime(iso: string): string {
@@ -138,16 +141,20 @@ function formatDateTime(iso: string): string {
 
 async function addParticipant() {
    if (!dealId.value || !newParticipantUserId.value) return;
+   const submittedUserId = newParticipantUserId.value;
+   const submittedRole = newParticipantRole.value;
    participantSaving.value = true;
    try {
       await api.post(`/deals/${dealId.value}/participants`, {
-         user_id: newParticipantUserId.value,
-         role: newParticipantRole.value,
+         user_id: submittedUserId,
+         role: submittedRole,
       });
       const { data } = await api.get<DealParticipant[]>(`/deals/${dealId.value}/participants`);
       participants.value = data;
-      newParticipantUserId.value = null;
-      newParticipantRole.value = 'participant';
+      if (newParticipantUserId.value === submittedUserId && newParticipantRole.value === submittedRole) {
+         newParticipantUserId.value = null;
+         newParticipantRole.value = 'participant';
+      }
    } catch (e) {
       error.value = extractApiError(e);
    } finally {
@@ -157,6 +164,8 @@ async function addParticipant() {
 
 async function removeParticipant(participantId: string) {
    if (!dealId.value) return;
+   const participant = participants.value.find((item) => item.id === participantId);
+   if (!window.confirm(`Исключить ${participant?.user_name ?? 'сотрудника'} из команды сделки?`)) return;
    participantSaving.value = true;
    try {
       await api.delete(`/deals/${dealId.value}/participants/${participantId}`);
@@ -170,7 +179,8 @@ async function removeParticipant(participantId: string) {
 
 async function addComment() {
    if (!dealId.value) return;
-   const body = newCommentBody.value.trim();
+   const submittedBody = newCommentBody.value;
+   const body = submittedBody.trim();
    if (!body) return;
    commentSaving.value = true;
    try {
@@ -179,7 +189,7 @@ async function addComment() {
          params: { deal_id: dealId.value, limit: 100, sort_by: 'created_at', order: 'desc' },
       });
       comments.value = data.items;
-      newCommentBody.value = '';
+      if (newCommentBody.value === submittedBody) newCommentBody.value = '';
    } catch (e) {
       error.value = extractApiError(e);
    } finally {
@@ -188,6 +198,7 @@ async function addComment() {
 }
 
 async function removeComment(commentId: string) {
+   if (!window.confirm('Удалить комментарий?')) return;
    commentSaving.value = true;
    try {
       await api.delete(`/comments/${commentId}`);
@@ -200,12 +211,14 @@ async function removeComment(commentId: string) {
 }
 
 async function submit() {
+   if (initialLoading.value || loadError.value) return;
    error.value = '';
    if (!stageId.value) {
       error.value = 'Выберите этап воронки.';
       return;
    }
    loading.value = true;
+   const submittedValues = currentValues.value;
    const payload: DealPayload = {
       title: title.value,
       stage_id: stageId.value,
@@ -223,7 +236,8 @@ async function submit() {
       } else {
          await api.post('/deals', payload);
       }
-      router.push({ name: 'deals' });
+      savedValues.value = submittedValues;
+      await router.push({ name: 'deals' });
    } catch (e) {
       error.value = extractApiError(e);
    } finally {
@@ -235,32 +249,29 @@ async function submit() {
 <template>
    <section class="deal-form">
       <h1 class="deal-form__title">{{ isEdit ? 'Карточка сделки' : 'Новая сделка' }}</h1>
-      <p v-if="!initialLoading && !pipelines.length" class="deal-form__hint">
+      <p v-if="!initialLoading && !loadError && !pipelines.length" class="deal-form__hint">
          Нет ни одной воронки. Сначала создайте воронку на странице
          <RouterLink class="deal-form__link" :to="{ name: 'pipelines' }">«Воронки продаж»</RouterLink>.
       </p>
-      <form class="deal-form__form" @submit.prevent="submit">
-         <p v-if="error" class="deal-form__error">{{ error }}</p>
+      <p v-if="initialLoading" role="status">Загрузка карточки…</p>
+      <div v-else-if="loadError" role="alert">
+         <p>{{ loadError }}</p>
+         <Button type="button" label="Повторить загрузку" @click="loadCard" />
+      </div>
+      <form v-else class="deal-form__form" @submit.prevent="submit">
+         <p v-if="error" role="alert" class="deal-form__error">{{ error }}</p>
          <label class="deal-form__field">
-            <span class="deal-form__label">Название</span>
+            <span class="deal-form__label">Название *</span>
             <InputText v-model="title" required fluid />
          </label>
          <label class="deal-form__field">
             <span class="deal-form__label">Воронка</span>
-            <Select
-               v-model="pipelineId"
-               :options="pipelines"
-               option-label="name"
-               option-value="id"
-               placeholder="Выберите воронку"
-               fluid
-               @update:model-value="onPipelineChange"
-            />
+            <EntitySelect v-model="pipelineId" endpoint="/pipelines" label-field="name" sort-by="created_at" aria-label="Воронка сделки" placeholder="Выберите воронку" @update:model-value="onPipelineChange" />
          </label>
          <label class="deal-form__field">
-            <span class="deal-form__label">Этап</span>
+            <span class="deal-form__label">Этап *</span>
             <Select
-               v-model="stageId"
+               v-model="stageId" aria-label="Этап сделки" aria-required="true"
                :options="stageOptions"
                option-label="name"
                option-value="id"
@@ -288,39 +299,15 @@ async function submit() {
          </div>
          <label class="deal-form__field">
             <span class="deal-form__label">Компания</span>
-            <Select
-               v-model="companyId"
-               :options="companies"
-               option-label="name"
-               option-value="id"
-               placeholder="Не выбрана"
-               show-clear
-               fluid
-            />
+            <EntitySelect v-model="companyId" endpoint="/companies" label-field="name" sort-by="name" aria-label="Компания сделки" placeholder="Не выбрана" show-clear />
          </label>
          <label class="deal-form__field">
             <span class="deal-form__label">Контакт</span>
-            <Select
-               v-model="contactId"
-               :options="contacts"
-               option-label="full_name"
-               option-value="id"
-               placeholder="Не выбран"
-               show-clear
-               fluid
-            />
+            <EntitySelect v-model="contactId" endpoint="/contacts" label-field="full_name" sort-by="full_name" aria-label="Контакт сделки" placeholder="Не выбран" show-clear />
          </label>
          <label class="deal-form__field">
             <span class="deal-form__label">Лид</span>
-            <Select
-               v-model="leadId"
-               :options="leads"
-               option-label="title"
-               option-value="id"
-               placeholder="Не выбран"
-               show-clear
-               fluid
-            />
+            <EntitySelect v-model="leadId" endpoint="/leads" label-field="title" sort-by="created_at" aria-label="Лид сделки" placeholder="Не выбран" show-clear />
          </label>
          <label class="deal-form__field">
             <span class="deal-form__label">Комментарий</span>
@@ -329,7 +316,7 @@ async function submit() {
          <label class="deal-form__field">
             <span class="deal-form__label">Ответственный</span>
             <Select
-               v-model="ownerId"
+               v-model="ownerId" aria-label="Ответственный за сделку"
                :options="members"
                option-label="full_name"
                option-value="user_id"
@@ -354,7 +341,7 @@ async function submit() {
             />
          </div>
       </form>
-      <section v-if="isEdit" class="deal-participants">
+      <section v-if="isEdit && !initialLoading && !loadError" class="deal-participants">
          <h2 class="deal-participants__title">Команда сделки</h2>
          <ul v-if="participants.length" class="deal-participants__list">
             <li
@@ -373,6 +360,7 @@ async function submit() {
                </span>
                <Button
                   label="Исключить"
+                  :aria-label="`Исключить ${participant.user_name ?? 'сотрудника'} из команды сделки`"
                   severity="danger"
                   text
                   :disabled="participantSaving"
@@ -383,7 +371,7 @@ async function submit() {
          <p v-else class="deal-participants__empty">Пока нет участников и наблюдателей.</p>
          <div class="deal-participants__add">
             <Select
-               v-model="newParticipantUserId"
+               v-model="newParticipantUserId" aria-label="Сотрудник для команды сделки"
                :options="members"
                option-label="full_name"
                option-value="user_id"
@@ -391,7 +379,7 @@ async function submit() {
                fluid
             />
             <Select
-               v-model="newParticipantRole"
+               v-model="newParticipantRole" aria-label="Роль сотрудника в сделке"
                :options="PARTICIPANT_ROLE_OPTIONS"
                option-label="label"
                option-value="value"
@@ -406,7 +394,7 @@ async function submit() {
             />
          </div>
       </section>
-      <section v-if="isEdit" class="deal-comments">
+      <section v-if="isEdit && !initialLoading && !loadError" class="deal-comments">
          <h2 class="deal-comments__title">Обсуждение</h2>
          <ul v-if="comments.length" class="deal-comments__list">
             <li v-for="comment in comments" :key="comment.id" class="deal-comments__item">
@@ -416,6 +404,7 @@ async function submit() {
                   <template v-if="comment.author_name"> · {{ comment.author_name }}</template>
                   <Button
                      label="Удалить"
+                     :aria-label="`Удалить комментарий ${comment.author_name ?? ''} от ${formatDateTime(comment.created_at)}`"
                      severity="danger"
                      text
                      class="deal-comments__delete"
@@ -427,7 +416,7 @@ async function submit() {
          </ul>
          <p v-else class="deal-comments__empty">Комментариев пока нет.</p>
          <div class="deal-comments__add">
-            <Textarea v-model="newCommentBody" rows="2" placeholder="Новый комментарий…" fluid />
+            <Textarea v-model="newCommentBody" aria-label="Новый комментарий к сделке" rows="2" placeholder="Новый комментарий…" fluid />
             <Button
                label="Отправить"
                :disabled="!newCommentBody.trim() || commentSaving"
@@ -436,7 +425,7 @@ async function submit() {
             />
          </div>
       </section>
-      <section v-if="isEdit && history.length" class="deal-history">
+      <section v-if="isEdit && !initialLoading && !loadError && history.length" class="deal-history">
          <h2 class="deal-history__title">История переходов</h2>
          <ol class="deal-history__list">
             <li v-for="item in history" :key="item.id" class="deal-history__item">

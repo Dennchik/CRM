@@ -7,13 +7,11 @@ import Select from 'primevue/select';
 import Textarea from 'primevue/textarea';
 
 import { api, extractApiError } from '@/core/api';
+import EntitySelect from '@/core/EntitySelect.vue';
+import { useUnsavedChanges } from '@/core/useUnsavedChanges';
 import type { OrganizationMember } from '@/modules/deals/types';
-import type { Deal, DealList } from '@/modules/deals/types';
 import type { Task, TaskPayload, TaskPriority, TaskStatus } from '@/modules/tasks/types';
 import { TASK_PRIORITY_OPTIONS, TASK_STATUS_OPTIONS } from '@/modules/tasks/types';
-import type { Company, CompanyList } from '@/modules/companies/types';
-import type { Contact, ContactList } from '@/modules/contacts/types';
-import type { Lead, LeadList } from '@/modules/leads/types';
 
 const route = useRoute();
 const router = useRouter();
@@ -31,38 +29,21 @@ const companyId = ref<string | null>(null);
 const contactId = ref<string | null>(null);
 const leadId = ref<string | null>(null);
 const members = ref<OrganizationMember[]>([]);
-const deals = ref<Deal[]>([]);
-const companies = ref<Company[]>([]);
-const contacts = ref<Contact[]>([]);
-const leads = ref<Lead[]>([]);
 const error = ref('');
 const loading = ref(false);
 // Пока карточка не загружена, отправка пустыми полями затёрла бы данные.
-const initialLoading = ref(isEdit.value);
+const initialLoading = ref(true);
+const loadError = ref('');
+const currentValues = computed(() => JSON.stringify([title.value, description.value, status.value, priority.value, dueDate.value, ownerId.value, dealId.value, companyId.value, contactId.value, leadId.value]));
+const savedValues = ref(currentValues.value);
+useUnsavedChanges(() => !initialLoading.value && !loadError.value && currentValues.value !== savedValues.value);
 
-onMounted(async () => {
+async function loadCard() {
+   initialLoading.value = true;
+   loadError.value = '';
    try {
-      const [membersResponse, dealsResponse, companiesResponse, contactsResponse, leadsResponse] =
-         await Promise.all([
-            api.get<OrganizationMember[]>('/organizations/members'),
-            api.get<DealList>('/deals', {
-               params: { limit: 200, sort_by: 'created_at', order: 'desc' },
-            }),
-            api.get<CompanyList>('/companies', {
-               params: { limit: 200, sort_by: 'name', order: 'asc' },
-            }),
-            api.get<ContactList>('/contacts', {
-               params: { limit: 200, sort_by: 'full_name', order: 'asc' },
-            }),
-            api.get<LeadList>('/leads', {
-               params: { limit: 200, sort_by: 'created_at', order: 'asc' },
-            }),
-         ]);
+      const membersResponse = await api.get<OrganizationMember[]>('/organizations/members');
       members.value = membersResponse.data;
-      deals.value = dealsResponse.data.items;
-      companies.value = companiesResponse.data.items;
-      contacts.value = contactsResponse.data.items;
-      leads.value = leadsResponse.data.items;
       if (taskId.value) {
          const { data } = await api.get<Task>(`/tasks/${taskId.value}`);
          title.value = data.title;
@@ -76,16 +57,21 @@ onMounted(async () => {
          contactId.value = data.contact_id;
          leadId.value = data.lead_id;
       }
+      savedValues.value = currentValues.value;
    } catch (e) {
-      error.value = extractApiError(e);
+      loadError.value = extractApiError(e);
    } finally {
       initialLoading.value = false;
    }
-});
+}
+
+onMounted(loadCard);
 
 async function submit() {
+   if (initialLoading.value || loadError.value) return;
    error.value = '';
    loading.value = true;
+   const submittedValues = currentValues.value;
    const payload: TaskPayload = {
       title: title.value,
       description: description.value || null,
@@ -104,7 +90,8 @@ async function submit() {
       } else {
          await api.post('/tasks', payload);
       }
-      router.push({ name: 'tasks' });
+      savedValues.value = submittedValues;
+      await router.push({ name: 'tasks' });
    } catch (e) {
       error.value = extractApiError(e);
    } finally {
@@ -116,10 +103,15 @@ async function submit() {
 <template>
    <section class="task-form">
       <h1 class="task-form__title">{{ isEdit ? 'Карточка задачи' : 'Новая задача' }}</h1>
-      <form class="task-form__form" @submit.prevent="submit">
-         <p v-if="error" class="task-form__error">{{ error }}</p>
+      <p v-if="initialLoading" role="status">Загрузка карточки…</p>
+      <div v-else-if="loadError" role="alert">
+         <p>{{ loadError }}</p>
+         <Button type="button" label="Повторить загрузку" @click="loadCard" />
+      </div>
+      <form v-else class="task-form__form" @submit.prevent="submit">
+         <p v-if="error" role="alert" class="task-form__error">{{ error }}</p>
          <label class="task-form__field">
-            <span class="task-form__label">Название</span>
+            <span class="task-form__label">Название *</span>
             <InputText v-model="title" required fluid />
          </label>
          <label class="task-form__field">
@@ -130,7 +122,7 @@ async function submit() {
             <label class="task-form__field">
                <span class="task-form__label">Статус</span>
                <Select
-                  v-model="status"
+                  v-model="status" aria-label="Статус задачи"
                   :options="TASK_STATUS_OPTIONS"
                   option-label="label"
                   option-value="value"
@@ -140,7 +132,7 @@ async function submit() {
             <label class="task-form__field">
                <span class="task-form__label">Приоритет</span>
                <Select
-                  v-model="priority"
+                  v-model="priority" aria-label="Приоритет задачи"
                   :options="TASK_PRIORITY_OPTIONS"
                   option-label="label"
                   option-value="value"
@@ -156,7 +148,7 @@ async function submit() {
             <label class="task-form__field">
                <span class="task-form__label">Исполнитель</span>
                <Select
-                  v-model="ownerId"
+                  v-model="ownerId" aria-label="Исполнитель задачи"
                   :options="members"
                   option-label="full_name"
                   option-value="user_id"
@@ -168,51 +160,19 @@ async function submit() {
          </div>
          <label class="task-form__field">
             <span class="task-form__label">Сделка</span>
-            <Select
-               v-model="dealId"
-               :options="deals"
-               option-label="title"
-               option-value="id"
-               placeholder="Не выбрана"
-               show-clear
-               fluid
-            />
+            <EntitySelect v-model="dealId" endpoint="/deals" label-field="title" sort-by="created_at" aria-label="Связанная сделка" placeholder="Не выбрана" show-clear />
          </label>
          <label class="task-form__field">
             <span class="task-form__label">Компания</span>
-            <Select
-               v-model="companyId"
-               :options="companies"
-               option-label="name"
-               option-value="id"
-               placeholder="Не выбрана"
-               show-clear
-               fluid
-            />
+            <EntitySelect v-model="companyId" endpoint="/companies" label-field="name" sort-by="name" aria-label="Связанная компания" placeholder="Не выбрана" show-clear />
          </label>
          <label class="task-form__field">
             <span class="task-form__label">Контакт</span>
-            <Select
-               v-model="contactId"
-               :options="contacts"
-               option-label="full_name"
-               option-value="id"
-               placeholder="Не выбран"
-               show-clear
-               fluid
-            />
+            <EntitySelect v-model="contactId" endpoint="/contacts" label-field="full_name" sort-by="full_name" aria-label="Связанный контакт" placeholder="Не выбран" show-clear />
          </label>
          <label class="task-form__field">
             <span class="task-form__label">Лид</span>
-            <Select
-               v-model="leadId"
-               :options="leads"
-               option-label="title"
-               option-value="id"
-               placeholder="Не выбран"
-               show-clear
-               fluid
-            />
+            <EntitySelect v-model="leadId" endpoint="/leads" label-field="title" sort-by="created_at" aria-label="Связанный лид" placeholder="Не выбран" show-clear />
          </label>
          <div class="task-form__actions">
             <Button

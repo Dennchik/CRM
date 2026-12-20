@@ -1,12 +1,14 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
+import { ref } from 'vue';
 import { useRouter } from 'vue-router';
 import Button from 'primevue/button';
 import InputText from 'primevue/inputtext';
 import Select from 'primevue/select';
 
 import { api, extractApiError } from '@/core/api';
-import type { Deal, DealList, DealStatus, Pipeline, PipelineList } from '@/modules/deals/types';
+import EntitySelect from '@/core/EntitySelect.vue';
+import { useListQuery } from '@/core/useListQuery';
+import type { Deal, DealList, DealStatus } from '@/modules/deals/types';
 import {
    DEAL_STATUS_LABELS,
    DEAL_STATUS_OPTIONS,
@@ -21,19 +23,18 @@ const offset = ref(0);
 const search = ref('');
 const statusFilter = ref<DealStatus | null>(null);
 const pipelineFilter = ref<string | null>(null);
-const pipelines = ref<Pipeline[]>([]);
 const error = ref('');
 const loading = ref(false);
 const hasAppliedFilters = ref(false);
-const confirmId = ref<string | null>(null);
 
+let loadSequence = 0;
 async function load() {
+   const request = ++loadSequence;
    loading.value = true;
    const filtered = Boolean(search.value || statusFilter.value || pipelineFilter.value);
    error.value = '';
    try {
-      const [dealsResponse, pipelinesResponse] = await Promise.all([
-         api.get<DealList>('/deals', {
+      const dealsResponse = await api.get<DealList>('/deals', {
             params: {
                limit,
                offset: offset.value,
@@ -43,21 +44,19 @@ async function load() {
                sort_by: 'created_at',
                order: 'desc',
             },
-         }),
-         api.get<PipelineList>('/pipelines', { params: { limit: 200, sort_by: 'name', order: 'asc' } }),
-      ]);
+         });
+      if (request !== loadSequence) return;
       items.value = dealsResponse.data.items;
       hasAppliedFilters.value = filtered;
       total.value = dealsResponse.data.total;
-      pipelines.value = pipelinesResponse.data.items;
    } catch (e) {
-      error.value = extractApiError(e);
+      if (request === loadSequence) error.value = extractApiError(e);
    } finally {
-      loading.value = false;
+      if (request === loadSequence) loading.value = false;
    }
 }
 
-onMounted(load);
+const { sync } = useListQuery(offset, limit, () => ({ search: search.value, status: statusFilter.value, pipeline: pipelineFilter.value }), (query) => { search.value = query.search ?? ''; statusFilter.value = (query.status as DealStatus) || null; pipelineFilter.value = (query.pipeline as string) || null; }, load);
 
 function resetFilters() {
    search.value = "";
@@ -68,27 +67,23 @@ function resetFilters() {
 
 function applyFilters() {
    offset.value = 0;
-   load();
+   sync();
 }
 
 function prev() {
    offset.value = Math.max(0, offset.value - limit);
-   load();
+   sync();
 }
 
 function next() {
    if (offset.value + limit < total.value) {
       offset.value += limit;
-      load();
+      sync();
    }
 }
 
 async function remove(deal: Deal) {
-   if (confirmId.value !== deal.id) {
-      confirmId.value = deal.id;
-      return;
-   }
-   confirmId.value = null;
+   if (!window.confirm(`Удалить сделку «${deal.title}»?`)) return;
    try {
       await api.delete(`/deals/${deal.id}`);
       await load();
@@ -106,17 +101,7 @@ async function remove(deal: Deal) {
       </header>
       <form class="deals__filters" @submit.prevent="applyFilters">
          <InputText v-model="search" aria-label="Поиск сделок по названию" placeholder="Поиск по названию" fluid />
-         <Select
-            v-model="pipelineFilter"
-            aria-label="Фильтр сделок по воронке"
-            :options="pipelines"
-            option-label="name"
-            option-value="id"
-            placeholder="Все воронки"
-            show-clear
-            fluid
-            @update:model-value="applyFilters"
-         />
+         <EntitySelect v-model="pipelineFilter" endpoint="/pipelines" label-field="name" sort-by="name" aria-label="Фильтр сделок по воронке" placeholder="Все воронки" show-clear @update:model-value="applyFilters" />
          <Select
             v-model="statusFilter"
             aria-label="Фильтр сделок по статусу"
@@ -130,7 +115,10 @@ async function remove(deal: Deal) {
          />
          <Button type="submit" label="Найти" severity="secondary" />
       </form>
-      <p v-if="error" class="deals__error">{{ error }}</p>
+      <p v-if="error" role="alert" class="deals__error">{{ error }}</p>
+      <Button v-if="error" type="button" label="Повторить загрузку" @click="load" />
+      <p v-if="loading" role="status">Загрузка… <span v-if="items.length">Пока показаны предыдущие результаты.</span></p>
+      <p v-else-if="error && items.length">Показаны предыдущие результаты.</p>
       <div class="workspace__table-scroll" role="region" aria-label="Таблица сделок, прокрутка по горизонтали" tabindex="0">
          <table class="deals__table">
             <thead>
@@ -168,14 +156,12 @@ async function remove(deal: Deal) {
                   <td>
                      <div class="deals__actions">
                         <Button
-                           :label="confirmId === deal.id ? 'Подтвердить' : 'Удалить'"
+                           label="Удалить"
+                           :aria-label="`Удалить сделку ${deal.title}`"
                            severity="danger"
                            text
                            @click="remove(deal)"
                         />
-                        <span v-if="confirmId === deal.id" class="deals__confirm">
-                           Точно удалить?
-                        </span>
                      </div>
                   </td>
                </tr>
@@ -197,7 +183,7 @@ async function remove(deal: Deal) {
          </table>
       </div>
       <footer class="deals__pagination">
-         <Button label="Назад" severity="secondary" text :disabled="offset === 0" @click="prev" />
+         <Button label="Назад" severity="secondary" text :disabled="loading || offset === 0" @click="prev" />
          <span>
             {{ total ? offset + 1 : 0 }}–{{ Math.min(offset + limit, total) }} из {{ total }}
          </span>
@@ -205,7 +191,7 @@ async function remove(deal: Deal) {
             label="Вперёд"
             severity="secondary"
             text
-            :disabled="offset + limit >= total"
+            :disabled="loading || offset + limit >= total"
             @click="next"
          />
       </footer>

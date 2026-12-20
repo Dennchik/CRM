@@ -19,6 +19,23 @@
    }
 }
 
+.workspace__skip-link {
+   position: fixed;
+   z-index: 100;
+   top: 8px;
+   left: 8px;
+   transform: translateY(-200%);
+   padding: 8px 12px;
+   border-radius: $border-radius;
+   color: $color-on-primary;
+   background: $color-violet;
+
+   &:focus-visible {
+      transform: translateY(0);
+      outline: 3px solid $color-on-primary;
+   }
+}
+
 .workspace__empty {
    display: flex;
    flex-wrap: wrap;

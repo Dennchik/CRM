@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import Select from 'primevue/select';
 
@@ -10,16 +10,29 @@ import { ROLE_LABELS } from '@/modules/auth/types';
 const appStore = useAppStore();
 const authStore = useAuthStore();
 const router = useRouter();
+const organizationSelectKey = ref(0);
 
 const roleLabel = computed(
    () => ROLE_LABELS[authStore.currentMembership?.role_code ?? ''] ?? 'Участник'
 );
 
-function onTenantChange(tenantId: string) {
+async function leaveCurrentPage() {
+   if (router.currentRoute.value.name === 'dashboard') return true;
+   const failure = await router.push({ name: 'dashboard' });
+   return !failure;
+}
+
+async function onTenantChange(tenantId: string) {
+   if (tenantId === authStore.tenantId) return;
+   if (!(await leaveCurrentPage())) {
+      organizationSelectKey.value += 1;
+      return;
+   }
    authStore.setTenant(tenantId);
 }
 
 async function logout() {
+   if (!(await leaveCurrentPage())) return;
    await authStore.logout();
    router.push({ name: 'login' });
 }
@@ -31,7 +44,9 @@ async function logout() {
          <template v-if="authStore.user">
             <Select
                v-if="authStore.memberships.length > 0"
+               :key="organizationSelectKey"
                class="header__org-select"
+               aria-label="Текущая организация"
                :model-value="authStore.tenantId"
                :options="authStore.memberships"
                option-label="organization_name"

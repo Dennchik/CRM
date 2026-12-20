@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
+import { ref } from 'vue';
 import { useRouter } from 'vue-router';
 import Button from 'primevue/button';
 import InputText from 'primevue/inputtext';
 import Select from 'primevue/select';
 
 import { api, extractApiError } from '@/core/api';
+import { useListQuery } from '@/core/useListQuery';
 import type { Lead, LeadList, LeadStatus } from '@/modules/leads/types';
 import { LEAD_STATUS_LABELS, LEAD_STATUS_OPTIONS } from '@/modules/leads/types';
 
@@ -19,9 +20,10 @@ const statusFilter = ref<LeadStatus | null>(null);
 const error = ref('');
 const loading = ref(false);
 const hasAppliedFilters = ref(false);
-const confirmId = ref<string | null>(null);
 
+let loadSequence = 0;
 async function load() {
+   const request = ++loadSequence;
    loading.value = true;
    const filtered = Boolean(search.value || statusFilter.value);
    error.value = '';
@@ -36,17 +38,18 @@ async function load() {
             order: 'desc',
          },
       });
+      if (request !== loadSequence) return;
       items.value = data.items;
       hasAppliedFilters.value = filtered;
       total.value = data.total;
    } catch (e) {
-      error.value = extractApiError(e);
+      if (request === loadSequence) error.value = extractApiError(e);
    } finally {
-      loading.value = false;
+      if (request === loadSequence) loading.value = false;
    }
 }
 
-onMounted(load);
+const { sync } = useListQuery(offset, limit, () => ({ search: search.value, status: statusFilter.value }), (query) => { search.value = query.search ?? ''; statusFilter.value = (query.status as LeadStatus) || null; }, load);
 
 function resetFilters() {
    search.value = "";
@@ -56,27 +59,23 @@ function resetFilters() {
 
 function applyFilters() {
    offset.value = 0;
-   load();
+   sync();
 }
 
 function prev() {
    offset.value = Math.max(0, offset.value - limit);
-   load();
+   sync();
 }
 
 function next() {
    if (offset.value + limit < total.value) {
       offset.value += limit;
-      load();
+      sync();
    }
 }
 
 async function remove(lead: Lead) {
-   if (confirmId.value !== lead.id) {
-      confirmId.value = lead.id;
-      return;
-   }
-   confirmId.value = null;
+   if (!window.confirm(`Удалить лид «${lead.title}»?`)) return;
    try {
       await api.delete(`/leads/${lead.id}`);
       await load();
@@ -107,7 +106,10 @@ async function remove(lead: Lead) {
          />
          <Button type="submit" label="Найти" severity="secondary" />
       </form>
-      <p v-if="error" class="leads__error">{{ error }}</p>
+      <p v-if="error" role="alert" class="leads__error">{{ error }}</p>
+      <Button v-if="error" type="button" label="Повторить загрузку" @click="load" />
+      <p v-if="loading" role="status">Загрузка… <span v-if="items.length">Пока показаны предыдущие результаты.</span></p>
+      <p v-else-if="error && items.length">Показаны предыдущие результаты.</p>
       <div class="workspace__table-scroll" role="region" aria-label="Таблица лидов, прокрутка по горизонтали" tabindex="0">
          <table class="leads__table">
             <thead>
@@ -141,14 +143,12 @@ async function remove(lead: Lead) {
                   <td>
                      <div class="leads__actions">
                         <Button
-                           :label="confirmId === lead.id ? 'Подтвердить' : 'Удалить'"
+                           label="Удалить"
+                           :aria-label="`Удалить лид ${lead.title}`"
                            severity="danger"
                            text
                            @click="remove(lead)"
                         />
-                        <span v-if="confirmId === lead.id" class="leads__confirm">
-                           Точно удалить?
-                        </span>
                      </div>
                   </td>
                </tr>
@@ -170,13 +170,13 @@ async function remove(lead: Lead) {
          </table>
       </div>
       <footer class="leads__pagination">
-         <Button label="Назад" severity="secondary" text :disabled="offset === 0" @click="prev" />
+         <Button label="Назад" severity="secondary" text :disabled="loading || offset === 0" @click="prev" />
          <span>{{ total ? offset + 1 : 0 }}–{{ Math.min(offset + limit, total) }} из {{ total }}</span>
          <Button
             label="Вперёд"
             severity="secondary"
             text
-            :disabled="offset + limit >= total"
+            :disabled="loading || offset + limit >= total"
             @click="next"
          />
       </footer>

@@ -160,7 +160,7 @@
 
       padding: 10px 14px;
       border: 1px solid $color-border;
-      border-radius: 10px;
+      border-radius: $border-radius;
 
       background: $color-surface;
    }

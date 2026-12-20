@@ -144,10 +144,13 @@ async def _get_pipeline(
 
 
 async def list_pipelines(
-    session: AsyncSession, tenant_id: UUID, query: ListQuery
+    session: AsyncSession, tenant_id: UUID, query: ListQuery, search: str | None = None
 ) -> tuple[list[Pipeline], dict[UUID, list[PipelineStage]], int]:
+    conditions = [Pipeline.tenant_id == tenant_id]
+    if search:
+        conditions.append(Pipeline.name.ilike(f"%{search}%"))
     statement = apply_list_options(
-        select(Pipeline).where(Pipeline.tenant_id == tenant_id),
+        select(Pipeline).where(*conditions),
         Pipeline,
         query,
         allowed_sort={"name", "created_at", "updated_at"},
@@ -164,7 +167,7 @@ async def list_pipelines(
         for stage in stage_rows:
             grouped[stage.pipeline_id].append(stage)
     total = await session.scalar(
-        select(func.count()).select_from(Pipeline).where(Pipeline.tenant_id == tenant_id)
+        select(func.count()).select_from(Pipeline).where(*conditions)
     )
     return pipelines, grouped, total or 0
 

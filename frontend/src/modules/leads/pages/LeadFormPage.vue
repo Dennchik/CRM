@@ -7,8 +7,8 @@ import Select from 'primevue/select';
 import Textarea from 'primevue/textarea';
 
 import { api, extractApiError } from '@/core/api';
-import type { Company, CompanyList } from '@/modules/companies/types';
-import type { Contact, ContactList } from '@/modules/contacts/types';
+import EntitySelect from '@/core/EntitySelect.vue';
+import { useUnsavedChanges } from '@/core/useUnsavedChanges';
 import type { Lead, LeadPayload, LeadStatus } from '@/modules/leads/types';
 import { LEAD_STATUS_OPTIONS } from '@/modules/leads/types';
 
@@ -23,23 +23,19 @@ const companyId = ref<string | null>(null);
 const contactId = ref<string | null>(null);
 const source = ref('');
 const comment = ref('');
-const companies = ref<Company[]>([]);
-const contacts = ref<Contact[]>([]);
 const error = ref('');
 const loading = ref(false);
 // Пока карточка не загружена, отправка пустыми полями затёрла бы данные.
-const initialLoading = ref(isEdit.value);
+const initialLoading = ref(true);
+const loadError = ref('');
+const currentValues = computed(() => JSON.stringify([title.value, status.value, companyId.value, contactId.value, source.value, comment.value]));
+const savedValues = ref(currentValues.value);
+useUnsavedChanges(() => !initialLoading.value && !loadError.value && currentValues.value !== savedValues.value);
 
-onMounted(async () => {
+async function loadCard() {
+   initialLoading.value = true;
+   loadError.value = '';
    try {
-      const [companiesResponse, contactsResponse] = await Promise.all([
-         api.get<CompanyList>('/companies', { params: { limit: 200, sort_by: 'name', order: 'asc' } }),
-         api.get<ContactList>('/contacts', {
-            params: { limit: 200, sort_by: 'full_name', order: 'asc' },
-         }),
-      ]);
-      companies.value = companiesResponse.data.items;
-      contacts.value = contactsResponse.data.items;
       if (leadId.value) {
          const { data } = await api.get<Lead>(`/leads/${leadId.value}`);
          title.value = data.title;
@@ -49,16 +45,21 @@ onMounted(async () => {
          source.value = data.source ?? '';
          comment.value = data.comment ?? '';
       }
+      savedValues.value = currentValues.value;
    } catch (e) {
-      error.value = extractApiError(e);
+      loadError.value = extractApiError(e);
    } finally {
       initialLoading.value = false;
    }
-});
+}
+
+onMounted(loadCard);
 
 async function submit() {
+   if (initialLoading.value || loadError.value) return;
    error.value = '';
    loading.value = true;
+   const submittedValues = currentValues.value;
    const payload: LeadPayload = {
       title: title.value,
       status: status.value,
@@ -73,7 +74,8 @@ async function submit() {
       } else {
          await api.post('/leads', payload);
       }
-      router.push({ name: 'leads' });
+      savedValues.value = submittedValues;
+      await router.push({ name: 'leads' });
    } catch (e) {
       error.value = extractApiError(e);
    } finally {
@@ -85,16 +87,21 @@ async function submit() {
 <template>
    <section class="lead-form">
       <h1 class="lead-form__title">{{ isEdit ? 'Карточка лида' : 'Новый лид' }}</h1>
-      <form class="lead-form__form" @submit.prevent="submit">
-         <p v-if="error" class="lead-form__error">{{ error }}</p>
+      <p v-if="initialLoading" role="status">Загрузка карточки…</p>
+      <div v-else-if="loadError" role="alert">
+         <p>{{ loadError }}</p>
+         <Button type="button" label="Повторить загрузку" @click="loadCard" />
+      </div>
+      <form v-else class="lead-form__form" @submit.prevent="submit">
+         <p v-if="error" role="alert" class="lead-form__error">{{ error }}</p>
          <label class="lead-form__field">
-            <span class="lead-form__label">Название</span>
+            <span class="lead-form__label">Название *</span>
             <InputText v-model="title" required fluid />
          </label>
          <label class="lead-form__field">
             <span class="lead-form__label">Статус</span>
             <Select
-               v-model="status"
+               v-model="status" aria-label="Статус лида"
                :options="LEAD_STATUS_OPTIONS"
                option-label="label"
                option-value="value"
@@ -103,27 +110,11 @@ async function submit() {
          </label>
          <label class="lead-form__field">
             <span class="lead-form__label">Компания</span>
-            <Select
-               v-model="companyId"
-               :options="companies"
-               option-label="name"
-               option-value="id"
-               placeholder="Не выбрана"
-               show-clear
-               fluid
-            />
+            <EntitySelect v-model="companyId" endpoint="/companies" label-field="name" sort-by="name" aria-label="Компания лида" placeholder="Не выбрана" show-clear />
          </label>
          <label class="lead-form__field">
             <span class="lead-form__label">Контакт</span>
-            <Select
-               v-model="contactId"
-               :options="contacts"
-               option-label="full_name"
-               option-value="id"
-               placeholder="Не выбран"
-               show-clear
-               fluid
-            />
+            <EntitySelect v-model="contactId" endpoint="/contacts" label-field="full_name" sort-by="full_name" aria-label="Контакт лида" placeholder="Не выбран" show-clear />
          </label>
          <label class="lead-form__field">
             <span class="lead-form__label">Источник</span>
