@@ -3,22 +3,18 @@
  *
  * Делегированно обрабатывает все якорные ссылки, включая ссылки,
  * которые создаются динамически после инициализации модуля.
- * Плавная прокрутка учитывает высоту .offset-header.
+ * Плавная прокрутка учитывает высоту верхней панели.
  */
 export default class AnchorScroller {
   constructor(params = {}) {
-    this.headerSelector = params.headerSelector ?? ".offset-header";
-    this.selector = params.selector ?? ".anchor-link";
     this.onCloseSidebar = params.onCloseSidebar ?? null;
     this.onCloseButton = params.onCloseButton ?? null;
-    this.sidebarSelector =
-      params.sidebarSelector ?? ".sidebar, .mobile-menu, [data-sidebar]";
 
     this.init();
   }
 
   getOffset() {
-    const header = document.querySelector(this.headerSelector);
+    const header = document.querySelector("[data-scroll-header]");
 
     if (!header) return 0;
 
@@ -47,7 +43,7 @@ export default class AnchorScroller {
 
   init() {
     document.addEventListener("click", (event) => {
-      const link = event.target.closest(this.selector);
+      const link = event.target instanceof Element ? event.target.closest("[data-anchor-link]") : null;
 
       if (!link) return;
 
@@ -56,7 +52,7 @@ export default class AnchorScroller {
       if (!href || !href.startsWith("#") || href === "#") return;
 
       const targetId = decodeURIComponent(href.slice(1));
-      const target = document.getElementById(targetId);
+      const target = document.querySelector(`[data-anchor="${CSS.escape(targetId)}"]`);
 
       if (!target) return;
 
@@ -72,10 +68,8 @@ export default class AnchorScroller {
   }
 
   closeSidebars() {
-    const sidebar = document.querySelector(this.sidebarSelector);
-    const closeButton = document.querySelector(
-      ".sidebar-close, .burger-button, [data-close-sidebar]",
-    );
+    const sidebar = document.querySelector("[data-sidebar]");
+    const closeButton = document.querySelector("[data-close-sidebar]");
 
     if (this.onCloseSidebar && sidebar) {
       this.onCloseSidebar(sidebar);

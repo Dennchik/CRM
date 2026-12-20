@@ -1,7 +1,7 @@
 /**
  * Поля пароля: маскировка символов и кнопка-переключатель видимости.
  *
- * Модуль дополняет обычный input[type="password"]: находит или создаёт
+ * Модуль дополняет поле с атрибутом data-password-input: находит или создаёт
  * обёртку .password-field и добавляет кнопку с иконкой состояния.
  * Поля PrimeVue Password (.p-password) пропускаются, потому что у них
  * уже есть собственный переключатель.
@@ -15,7 +15,7 @@ const HIDDEN_ICON = 'icon-eye-hidden';
  */
 function applyState(toggle: HTMLButtonElement, input: HTMLInputElement): void {
    const visible = input.type === 'text';
-   const icon = toggle.querySelector<HTMLElement>('.icon');
+   const icon = toggle.querySelector<HTMLElement>('[data-password-icon]');
 
    if (!icon) {
       return;
@@ -32,7 +32,7 @@ function applyState(toggle: HTMLButtonElement, input: HTMLInputElement): void {
  * Возвращает обёртку .password-field, создавая её при необходимости.
  */
 function ensureField(input: HTMLInputElement): HTMLElement {
-   const existing = input.closest<HTMLElement>('.password-field');
+   const existing = input.closest<HTMLElement>('[data-password-container]');
 
    if (existing) {
       return existing;
@@ -41,6 +41,7 @@ function ensureField(input: HTMLInputElement): HTMLElement {
    const field = document.createElement('div');
 
    field.className = 'password-field';
+   field.dataset.passwordContainer = '';
    input.before(field);
    field.append(input);
 
@@ -52,12 +53,12 @@ function ensureField(input: HTMLInputElement): HTMLElement {
  */
 export function enhancePasswordField(input: HTMLInputElement): void {
    // Поле PrimeVue Password уже имеет собственный переключатель.
-   if (input.closest('.p-password')) {
+   if (input.closest('[data-prime-password]')) {
       return;
    }
 
    const field = ensureField(input);
-   const existingToggle = field.querySelector<HTMLButtonElement>('.password-field__toggle');
+   const existingToggle = field.querySelector<HTMLButtonElement>('[data-password-toggle]');
 
    if (existingToggle) {
       applyState(existingToggle, input);
@@ -68,7 +69,8 @@ export function enhancePasswordField(input: HTMLInputElement): void {
 
    toggle.type = 'button';
    toggle.className = 'password-field__toggle';
-   toggle.innerHTML = `<i class="icon ${HIDDEN_ICON}" aria-hidden="true"></i>`;
+   toggle.dataset.passwordToggle = '';
+   toggle.innerHTML = `<i class="icon ${HIDDEN_ICON}" data-password-icon aria-hidden="true"></i>`;
 
    toggle.addEventListener('click', () => {
       input.type = input.type === 'password' ? 'text' : 'password';
@@ -84,5 +86,5 @@ export function enhancePasswordField(input: HTMLInputElement): void {
  * Инициализирует все поля пароля внутри указанного корня.
  */
 export function initPasswordFields(root: ParentNode = document): void {
-   root.querySelectorAll<HTMLInputElement>('input[type="password"]').forEach(enhancePasswordField);
+   root.querySelectorAll<HTMLInputElement>('[data-password-input]').forEach(enhancePasswordField);
 }

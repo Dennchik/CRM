@@ -2,11 +2,11 @@
 
 @font-face {
   font-family: '#{$icomoon-font-family}';
-  src:  url('#{$icomoon-font-path}/#{$icomoon-font-family}.eot?o2p0zr');
-  src:  url('#{$icomoon-font-path}/#{$icomoon-font-family}.eot?o2p0zr#iefix') format('embedded-opentype'),
-    url('#{$icomoon-font-path}/#{$icomoon-font-family}.ttf?o2p0zr') format('truetype'),
-    url('#{$icomoon-font-path}/#{$icomoon-font-family}.woff?o2p0zr') format('woff'),
-    url('#{$icomoon-font-path}/#{$icomoon-font-family}.svg?o2p0zr##{$icomoon-font-family}') format('svg');
+  src:  url('#{$icomoon-font-path}/#{$icomoon-font-family}.eot?sdoltv');
+  src:  url('#{$icomoon-font-path}/#{$icomoon-font-family}.eot?sdoltv#iefix') format('embedded-opentype'),
+    url('#{$icomoon-font-path}/#{$icomoon-font-family}.ttf?sdoltv') format('truetype'),
+    url('#{$icomoon-font-path}/#{$icomoon-font-family}.woff?sdoltv') format('woff'),
+    url('#{$icomoon-font-path}/#{$icomoon-font-family}.svg?sdoltv##{$icomoon-font-family}') format('svg');
   font-weight: normal;
   font-style: normal;
   font-display: block;
@@ -37,6 +37,16 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
+.icon-stop-watch {
+  &:before {
+    content: $icon-stop-watch; 
+  }
+}
+.icon-stop-watch-black {
+  &:before {
+    content: $icon-stop-watch-black; 
+  }
+}
 .icon-document-edit {
   &:before {
     content: $icon-document-edit; 

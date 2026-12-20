@@ -2,15 +2,17 @@ import AnchorScroller from "./modules/AnchorScroller.js";
 
 // Плавная прокрутка с учётом высоты верхней панели.
 new AnchorScroller({
-  headerSelector: ".offset-header",
-  selector: ".anchor-link",
   onCloseSidebar: (sidebar) => sidebar?.classList.remove("open"),
-  onCloseButton: (button) => button?.classList.remove("_open"),
+  onCloseButton: (button) => {
+    button?.classList.remove("_open");
+    button?.setAttribute("aria-expanded", "false");
+    button?.setAttribute("aria-label", "Открыть меню");
+  },
 });
 
 (() => {
-  const sidebar = document.getElementById("sidebar");
-  const toggle = document.getElementById("menuToggle");
+  const sidebar = document.querySelector("[data-sidebar]");
+  const toggle = document.querySelector("[data-menu-toggle]");
 
   if (sidebar && toggle) {
     toggle.addEventListener("click", () => {
@@ -22,7 +24,7 @@ new AnchorScroller({
       );
     });
 
-    sidebar.querySelectorAll(".nav-link").forEach((link) => {
+    sidebar.querySelectorAll("[data-sidebar-link]").forEach((link) => {
       link.addEventListener("click", () => {
         sidebar.classList.remove("open");
         toggle.setAttribute("aria-expanded", "false");
@@ -30,29 +32,31 @@ new AnchorScroller({
     });
   }
 
-  const toc = document.getElementById("articleToc");
-  const sections = document.querySelectorAll(".article-content > section[id]");
+  const toc = document.querySelector("[data-article-toc]");
+  const sections = document.querySelectorAll("[data-article-section]");
 
   if (!toc || !sections.length) return;
 
   sections.forEach((section) => {
-    const heading = section.querySelector("h2");
+    const heading = section.querySelector("[data-article-heading]");
     if (!heading) return;
 
     const link = document.createElement("a");
     link.className = "article-toc-link anchor-link";
-    link.href = `#${section.id}`;
+    link.dataset.anchorLink = "";
+    link.dataset.tocLink = "";
+    link.href = `#${section.dataset.anchor}`;
     link.textContent = heading.textContent.replace(/^\d+\.\s*/, "").trim();
     toc.append(link);
   });
 
-  const links = [...toc.querySelectorAll("a")];
+  const links = [...toc.querySelectorAll("[data-toc-link]")];
   const observer = new IntersectionObserver(
     (entries) => {
       entries.forEach((entry) => {
         if (!entry.isIntersecting) return;
         links.forEach((link) => {
-          link.classList.toggle("active", link.hash === `#${entry.target.id}`);
+          link.classList.toggle("active", link.hash === `#${entry.target.dataset.anchor}`);
         });
       });
     },

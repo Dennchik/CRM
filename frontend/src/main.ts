@@ -122,4 +122,4 @@ setUnauthorizedHandler(() => {
    });
 });
 
-app.mount('#app');
+app.mount('[data-crm-app]');

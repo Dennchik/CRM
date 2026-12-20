@@ -31,273 +31,338 @@
    letter-spacing: 0;
 }
 
+.icon-stop-watch {
+   &::before {
+      content: $icon-stop-watch;
+   }
+}
+
+.icon-stop-watch-black {
+   &::before {
+      content: $icon-stop-watch-black;
+   }
+}
+
 .icon-document-edit {
-   &:before {
+   &::before {
       content: $icon-document-edit;
    }
 }
+
 .icon-document-zip {
-   &:before {
+   &::before {
       content: $icon-document-zip;
    }
 }
+
 .icon-mail-envelope {
-   &:before {
+   &::before {
       content: $icon-mail-envelope;
    }
 }
+
 .icon-mail-envelope-open {
-   &:before {
+   &::before {
       content: $icon-mail-envelope-open;
    }
 }
+
 .icon-mail-checked {
-   &:before {
+   &::before {
       content: $icon-mail-checked;
    }
 }
+
 .icon-flag {
-   &:before {
+   &::before {
       content: $icon-flag;
    }
 }
+
 .icon-bookmark {
-   &:before {
+   &::before {
       content: $icon-bookmark;
    }
 }
+
 .icon-bookmark-add {
-   &:before {
+   &::before {
       content: $icon-bookmark-add;
    }
 }
+
 .icon-bookmark-remove {
-   &:before {
+   &::before {
       content: $icon-bookmark-remove;
    }
 }
+
 .icon-eye-hidden {
-   &:before {
+   &::before {
       content: $icon-eye-hidden;
    }
 }
+
 .icon-eye {
-   &:before {
+   &::before {
       content: $icon-eye;
    }
 }
+
 .icon-star {
-   &:before {
+   &::before {
       content: $icon-star;
    }
 }
+
 .icon-key {
-   &:before {
+   &::before {
       content: $icon-key;
    }
 }
+
 .icon-trash-can {
-   &:before {
+   &::before {
       content: $icon-trash-can;
    }
 }
+
 .icon-information {
-   &:before {
+   &::before {
       content: $icon-information;
    }
 }
+
 .icon-notebook {
-   &:before {
+   &::before {
       content: $icon-notebook;
    }
 }
+
 .icon-notebook-text {
-   &:before {
+   &::before {
       content: $icon-notebook-text;
    }
 }
+
 .icon-notebook-list {
-   &:before {
+   &::before {
       content: $icon-notebook-list;
    }
 }
+
 .icon-clip {
-   &:before {
+   &::before {
       content: $icon-clip;
    }
 }
+
 .icon-world {
-   &:before {
+   &::before {
       content: $icon-world;
    }
 }
+
 .icon-settings-options {
-   &:before {
+   &::before {
       content: $icon-settings-options;
    }
 }
+
 .icon-vertical-dots {
-   &:before {
+   &::before {
       content: $icon-vertical-dots;
    }
 }
+
 .icon-angle-up {
-   &:before {
+   &::before {
       content: $icon-angle-up;
    }
 }
+
 .icon-angle-down {
-   &:before {
+   &::before {
       content: $icon-angle-down;
    }
 }
+
 .icon-angle-left {
-   &:before {
+   &::before {
       content: $icon-angle-left;
    }
 }
+
 .icon-angle-right {
-   &:before {
+   &::before {
       content: $icon-angle-right;
    }
 }
+
 .icon-rub {
-   &:before {
+   &::before {
       content: $icon-rub;
    }
 }
+
 .icon-calculator {
-   &:before {
+   &::before {
       content: $icon-calculator;
    }
 }
+
 .icon-folder-open {
-   &:before {
+   &::before {
       content: $icon-folder-open;
    }
 }
+
 .icon-folder-closed {
-   &:before {
+   &::before {
       content: $icon-folder-closed;
    }
 }
+
 .icon-print {
-   &:before {
+   &::before {
       content: $icon-print;
    }
 }
+
 .icon-close {
-   &:before {
+   &::before {
       content: $icon-close;
    }
 }
+
 .icon-sidebar-collapse {
-   &:before {
+   &::before {
       content: $icon-sidebar-collapse;
    }
 }
+
 .icon-sidebar-expand {
-   &:before {
+   &::before {
       content: $icon-sidebar-expand;
    }
 }
+
 .icon-management {
-   &:before {
+   &::before {
       content: $icon-management;
    }
 }
+
 .icon-phone {
-   &:before {
+   &::before {
       content: $icon-phone;
    }
 }
+
 .icon-check {
-   &:before {
+   &::before {
       content: $icon-check;
    }
 }
+
 .icon-minus {
-   &:before {
+   &::before {
       content: $icon-minus;
    }
 }
+
 .icon-plus {
-   &:before {
+   &::before {
       content: $icon-plus;
    }
 }
+
 .icon-search {
-   &:before {
+   &::before {
       content: $icon-search;
    }
 }
+
 .icon-angles-left-solid {
-   &:before {
+   &::before {
       content: $icon-angles-left-solid;
    }
 }
+
 .icon-angles-right-solid {
-   &:before {
+   &::before {
       content: $icon-angles-right-solid;
    }
 }
+
 .icon-angles-up-solid {
-   &:before {
+   &::before {
       content: $icon-angles-up-solid;
    }
 }
+
 .icon-angles-down-solid {
-   &:before {
+   &::before {
       content: $icon-angles-down-solid;
    }
 }
+
 .icon-delete {
-   &:before {
+   &::before {
       content: $icon-delete;
    }
 }
+
 .icon-edit {
-   &:before {
+   &::before {
       content: $icon-edit;
    }
 }
+
 .icon-user-plus {
-   &:before {
+   &::before {
       content: $icon-user-plus;
    }
 }
+
 .icon-user-minus {
-   &:before {
+   &::before {
       content: $icon-user-minus;
    }
 }
+
 .icon-user-check {
-   &:before {
+   &::before {
       content: $icon-user-check;
    }
 }
+
 .icon-appstore {
-   &:before {
+   &::before {
       content: $icon-appstore;
    }
 }
+
 .icon-arrow-down {
-   &:before {
+   &::before {
       content: $icon-arrow-down;
    }
 }
+
 .icon-arrow-left {
-   &:before {
+   &::before {
       content: $icon-arrow-left;
    }
 }
+
 .icon-arrow-right {
-   &:before {
+   &::before {
       content: $icon-arrow-right;
    }
 }
+
 .icon-arrow-up {
-   &:before {
+   &::before {
       content: $icon-arrow-up;
    }
 }

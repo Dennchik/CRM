@@ -23,7 +23,6 @@ const comment = ref('');
 const error = ref('');
 const loading = ref(false);
 const companyContacts = ref<CompanyContactLink[]>([]);
-const form = ref<HTMLFormElement | null>(null);
 const fieldErrors = reactive({ name: '', email: '' });
 const currentValues = computed(() =>
    JSON.stringify([
@@ -73,17 +72,18 @@ async function submit() {
    if (initialLoading.value || loadError.value) return;
    error.value = '';
    fieldErrors.name = name.value.trim() ? '' : 'Укажите название компании.';
-   const emailInput = form.value?.querySelector<HTMLInputElement>(
-      'input[name="email"]'
+   const form = document.querySelector<HTMLFormElement>('[data-company-form]');
+   const emailInput = form?.querySelector<HTMLInputElement>(
+      '[data-company-field="email"]'
    );
    fieldErrors.email = emailInput?.validity.typeMismatch
       ? 'Укажите корректный email.'
       : '';
    if (fieldErrors.name || fieldErrors.email) {
       await nextTick();
-      form.value
+      form
          ?.querySelector<HTMLInputElement>(
-            fieldErrors.name ? 'input[name="name"]' : 'input[name="email"]'
+            fieldErrors.name ? '[data-company-field="name"]' : '[data-company-field="email"]'
          )
          ?.focus();
       return;
@@ -125,7 +125,7 @@ async function submit() {
       </div>
       <form
          v-else
-         ref="form"
+         data-company-form
          class="company-form__form"
          novalidate
          @submit.prevent="submit"
@@ -140,6 +140,7 @@ async function submit() {
             <span class="company-form__label">Название *</span>
             <InputText
                v-model="name"
+               data-company-field="name"
                name="name"
                required
                maxlength="200"
@@ -187,6 +188,7 @@ async function submit() {
             <span class="company-form__label">Email</span>
             <InputText
                v-model="email"
+               data-company-field="email"
                name="email"
                type="email"
                autocomplete="email"

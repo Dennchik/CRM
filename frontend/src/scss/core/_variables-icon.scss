@@ -4,6 +4,8 @@
 $icomoon-font-family: 'icon-set' !default;
 $icomoon-font-path: '/fonts' !default;
 
+$icon-stop-watch: string.unquote('"\\e90a"');
+$icon-stop-watch-black: string.unquote('"\\e90e"');
 $icon-document-edit: string.unquote('"\\e904"');
 $icon-document-zip: string.unquote('"\\e907"');
 $icon-mail-envelope: string.unquote('"\\e901"');

@@ -15,24 +15,24 @@
   </head>
   <body>
     <div class="layout">
-      <aside class="sidebar" id="sidebar">
+      <aside class="sidebar" id="sidebar" data-sidebar>
         <a class="brand" href="index.html">
           <img class="brand-icon" src="assets/logo.svg" alt="" />
           <span><b>Crystal</b><small>CRM-платформа</small></span>
         </a>
         <div class="caption">ДОКУМЕНТАЦИЯ</div>
         <nav aria-label="Основная навигация">
-          <a class="nav-link" href="architecture.html">Архитектура платформы</a>
-          <a class="nav-link active" href="strategy.html">Стратегия продукта</a>
+          <a class="nav-link" data-sidebar-link href="architecture.html">Архитектура платформы</a>
+          <a class="nav-link active" data-sidebar-link href="strategy.html">Стратегия продукта</a>
         </nav>
         <div class="sidebar-footer"><i></i> Продуктовая стратегия · v0.1</div>
       </aside>
 
       <main class="main">
-        <header class="topbar offset-header">
+        <header class="topbar offset-header" data-scroll-header>
           <button
             class="menu-toggle"
-            id="menuToggle"
+            id="menuToggle" data-menu-toggle data-close-sidebar
             aria-label="Открыть меню"
             aria-expanded="false"
           >

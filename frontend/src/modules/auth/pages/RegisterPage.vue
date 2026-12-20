@@ -27,11 +27,11 @@ function validate(): string | undefined {
    fieldErrors.organizationName = organizationName.value.trim() ? '' : 'Введите название организации.';
    fieldErrors.organizationSlug = SLUG_PATTERN.test(organizationSlug.value) ? '' : 'Введите от 3 до 80 строчных латинских букв, цифр или дефисов; первый символ — буква или цифра.';
    fieldErrors.fullName = fullName.value.trim() ? '' : 'Введите ваше имя.';
-   const emailInput = document.querySelector<HTMLInputElement>('#register-email');
+   const emailInput = document.querySelector<HTMLInputElement>('[data-register-field="email"]');
    fieldErrors.email = email.value.trim() && emailInput?.validity.valid ? '' : 'Введите корректный email.';
    fieldErrors.password = password.value.length >= 8 ? '' : 'Пароль должен содержать не менее 8 символов.';
    const first = Object.entries(fieldErrors).find(([, message]) => message)?.[0];
-   return ({ organizationName: 'register-organization-name', organizationSlug: 'register-organization-slug', fullName: 'register-full-name', email: 'register-email', password: 'register-password' } as Record<string, string>)[first ?? ''];
+   return first;
 }
 
 async function submit() {
@@ -39,7 +39,7 @@ async function submit() {
    const firstInvalid = validate();
    if (firstInvalid) {
       await nextTick();
-      document.getElementById(firstInvalid)?.focus();
+      document.querySelector<HTMLInputElement>(`[data-register-field="${firstInvalid}"]`)?.focus();
       return;
    }
 
@@ -71,6 +71,7 @@ async function submit() {
             <span class="auth__label">Название организации</span>
             <InputText
                id="register-organization-name"
+               data-register-field="organizationName"
                name="organization-name"
                v-model="organizationName"
                autocomplete="organization"
@@ -83,6 +84,7 @@ async function submit() {
             <span class="auth__label">Slug организации</span>
             <InputText
                id="register-organization-slug"
+               data-register-field="organizationSlug"
                name="organization-slug"
                v-model="organizationSlug"
                placeholder="naprimer: acme"
@@ -96,6 +98,7 @@ async function submit() {
             <span class="auth__label">Ваше имя</span>
             <InputText
                id="register-full-name"
+               data-register-field="fullName"
                name="full-name"
                v-model="fullName"
                autocomplete="name"
@@ -108,6 +111,7 @@ async function submit() {
             <span class="auth__label">Email</span>
             <InputText
                id="register-email"
+               data-register-field="email"
                name="email"
                v-model="email"
                type="email"
@@ -120,6 +124,7 @@ async function submit() {
          <label class="auth__field">
             <span class="auth__label">Пароль</span>
             <Password
+               data-prime-password
                v-model="password"
                :feedback="false"
                toggle-mask
@@ -128,6 +133,7 @@ async function submit() {
                   pcInputText: {
                      root: {
                         id: 'register-password',
+                        'data-register-field': 'password',
                         name: 'password',
                         autocomplete: 'new-password',
                         required: true,

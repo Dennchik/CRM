@@ -15,26 +15,26 @@
   </head>
   <body>
     <div class="layout">
-      <aside class="sidebar" id="sidebar">
+      <aside class="sidebar" id="sidebar" data-sidebar>
         <a class="brand" href="index.html">
           <img class="brand-icon" src="assets/logo.svg" alt="" />
           <span><b>Crystal CRM</b><small>CRM-платформа</small></span>
         </a>
         <div class="caption">ДОКУМЕНТАЦИЯ</div>
         <nav aria-label="Основная навигация">
-          <a class="nav-link active" href="architecture.html"
+          <a class="nav-link active" data-sidebar-link href="architecture.html"
             >Архитектура платформы</a
           >
-          <a class="nav-link" href="strategy.html">Стратегия продукта</a>
+          <a class="nav-link" data-sidebar-link href="strategy.html">Стратегия продукта</a>
         </nav>
         <div class="sidebar-footer"><i></i> Архитектурная концепция · v0.1</div>
       </aside>
 
       <main class="main">
-        <header class="topbar offset-header">
+        <header class="topbar offset-header" data-scroll-header>
           <button
             class="menu-toggle"
-            id="menuToggle"
+            id="menuToggle" data-menu-toggle data-close-sidebar
             aria-label="Открыть меню"
             aria-expanded="false"
           >
@@ -50,7 +50,7 @@
               <div class="eyebrow">
                 АРХИТЕКТУРА ПРОДУКТА · ОСНОВНОЙ ДОКУМЕНТ
               </div>
-              <h1 id="overview">Архитектура CRM-платформы</h1>
+              <h1 id="overview" data-anchor="overview">Архитектура CRM-платформы</h1>
               <p class="lead">
                 Документ фиксирует принципы построения CRM, границы
                 ответственности компонентов и требования, которыми необходимо
@@ -66,8 +66,8 @@
                 >
               </div>
 
-              <section id="principles">
-                <h2>1. Базовые архитектурные принципы</h2>
+              <section id="principles" data-anchor="principles" data-article-section>
+                <h2 data-article-heading>1. Базовые архитектурные принципы</h2>
                 <p>
                   Все новые компоненты и изменения должны соответствовать этим
                   принципам. Если решение нарушает один из них, причина и
@@ -141,8 +141,8 @@
                 </div>
               </section>
 
-              <section id="style">
-                <h2>2. Архитектурный стиль</h2>
+              <section id="style" data-anchor="style" data-article-section>
+                <h2 data-article-heading>2. Архитектурный стиль</h2>
                 <h3>Модульный монолит (Modular Monolith)</h3>
                 <p>
                   Система реализуется как единое backend-приложение с внутренним
@@ -181,8 +181,8 @@
                 </div>
               </section>
 
-              <section id="layers">
-                <h2>3. Слои приложения</h2>
+              <section id="layers" data-anchor="layers" data-article-section>
+                <h2 data-article-heading>3. Слои приложения</h2>
                 <div class="layers">
                   <div class="layer l1">
                     <b>Frontend — Vue 3</b
@@ -227,8 +227,8 @@
                 </p>
               </section>
 
-              <section id="modules">
-                <h2>4. Карта функциональных модулей</h2>
+              <section id="modules" data-anchor="modules" data-article-section>
+                <h2 data-article-heading>4. Карта функциональных модулей</h2>
                 <p>
                   Целевая карта модулей определяет границы ответственности, но
                   не требует реализовать все подсистемы одновременно.
@@ -328,8 +328,8 @@
                 </p>
               </section>
 
-              <section id="entities">
-                <h2>5. Универсальная система сущностей</h2>
+              <section id="entities" data-anchor="entities" data-article-section>
+                <h2 data-article-heading>5. Универсальная система сущностей</h2>
                 <p>
                   Платформа поддерживает стандартные CRM-сущности и типы,
                   создаваемые администраторами организации. Универсальность не
@@ -370,8 +370,8 @@
                 </div>
               </section>
 
-              <section id="operations">
-                <h2>6. Единый жизненный цикл операций</h2>
+              <section id="operations" data-anchor="operations" data-article-section>
+                <h2 data-article-heading>6. Единый жизненный цикл операций</h2>
                 <p>
                   Создание, изменение, удаление, восстановление, смена стадии и
                   связывание записей проходят через единые прикладные операции.
@@ -393,8 +393,8 @@
                 </p>
               </section>
 
-              <section id="automation">
-                <h2>7. События и автоматизация</h2>
+              <section id="automation" data-anchor="automation" data-article-section>
+                <h2 data-article-heading>7. События и автоматизация</h2>
                 <p>
                   Событийная модель связывает модули, автоматизации и интеграции
                   без жёстких прямых зависимостей.
@@ -429,8 +429,8 @@
                 </div>
               </section>
 
-              <section id="security">
-                <h2>8. Безопасность и модель доступа</h2>
+              <section id="security" data-anchor="security" data-article-section>
+                <h2 data-article-heading>8. Безопасность и модель доступа</h2>
                 <p>Используется комбинированная модель авторизации:</p>
                 <ul>
                   <li><b>RBAC:</b> роли и наборы полномочий.</li>
@@ -457,8 +457,8 @@
                 </ul>
               </section>
 
-              <section id="tenancy">
-                <h2>9. Мультитенантность</h2>
+              <section id="tenancy" data-anchor="tenancy" data-article-section>
+                <h2 data-article-heading>9. Мультитенантность</h2>
                 <p>
                   Архитектура проектируется с учётом нескольких независимых
                   организаций с первого дня, даже если ранние развёртывания
@@ -503,8 +503,8 @@
                 </p>
               </section>
 
-              <section id="api">
-                <h2>10. API и интеграции</h2>
+              <section id="api" data-anchor="api" data-article-section>
+                <h2 data-article-heading>10. API и интеграции</h2>
                 <ul>
                   <li>
                     API-first: публичные операции платформы доступны через
@@ -529,8 +529,8 @@
                 </ul>
               </section>
 
-              <section id="reliability">
-                <h2>11. Надёжность и производительность</h2>
+              <section id="reliability" data-anchor="reliability" data-article-section>
+                <h2 data-article-heading>11. Надёжность и производительность</h2>
                 <ul>
                   <li>
                     Серверная пагинация, фильтрация и сортировка для больших
@@ -563,8 +563,8 @@
                 </ul>
               </section>
 
-              <section id="experience">
-                <h2>12. Пользовательский опыт</h2>
+              <section id="experience" data-anchor="experience" data-article-section>
+                <h2 data-article-heading>12. Пользовательский опыт</h2>
                 <ul>
                   <li>
                     Настраиваемые рабочие пространства, панели, таблицы, фильтры
@@ -589,8 +589,8 @@
                 </ul>
               </section>
 
-              <section id="extensions">
-                <h2>13. Расширяемость и интеллектуальные функции</h2>
+              <section id="extensions" data-anchor="extensions" data-article-section>
+                <h2 data-article-heading>13. Расширяемость и интеллектуальные функции</h2>
                 <h3>Расширения</h3>
                 <p>
                   Платформа имеет контролируемые точки расширения: публичные
@@ -613,8 +613,8 @@
                 </p>
               </section>
 
-              <section id="quality">
-                <h2>14. Качество и тестирование</h2>
+              <section id="quality" data-anchor="quality" data-article-section>
+                <h2 data-article-heading>14. Качество и тестирование</h2>
                 <ul>
                   <li>Unit-тесты доменной логики и правил доступа.</li>
                   <li>
@@ -636,8 +636,8 @@
                 </ul>
               </section>
 
-              <section id="roadmap">
-                <h2>15. Последовательность разработки</h2>
+              <section id="roadmap" data-anchor="roadmap" data-article-section>
+                <h2 data-article-heading>15. Последовательность разработки</h2>
                 <ol class="roadmap">
                   <li>
                     <b>Архитектурное проектирование</b
@@ -688,8 +688,8 @@
                 </p>
               </section>
 
-              <section id="decisions">
-                <h2>16. Статус архитектурных решений</h2>
+              <section id="decisions" data-anchor="decisions" data-article-section>
+                <h2 data-article-heading>16. Статус архитектурных решений</h2>
                 <div class="decisions">
                   <div>
                     <b class="accepted">Принято</b
@@ -770,7 +770,7 @@
 
             <aside class="article-toc" aria-label="Содержание раздела">
               <div class="article-toc-title">В разделе:</div>
-              <nav id="articleToc"></nav>
+              <nav id="articleToc" data-article-toc></nav>
             </aside>
           </div>
         </article>
@@ -779,7 +779,7 @@
   </body>
 </html>
 article-toc-title">В разделе:</div>
-              <nav id="articleToc"></nav>
+              <nav id="articleToc" data-article-toc></nav>
             </aside>
           </div>
         </article>

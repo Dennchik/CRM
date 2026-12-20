@@ -7,7 +7,6 @@
       display: grid;
       grid-template-columns: auto minmax(0, 1fr) auto;
    }
-
 }
 
 .workspace__table-scroll {
@@ -25,9 +24,12 @@
    top: 8px;
    left: 8px;
    transform: translateY(-200%);
+
    padding: 8px 12px;
    border-radius: $border-radius;
+
    color: $color-on-primary;
+
    background: $color-violet;
 
    &:focus-visible {
@@ -122,7 +124,7 @@
       left: var(--workspace-sidebar-width);
 
       height: var(--workspace-header-height);
-      padding: 0 2.4rem;
+      padding: 0 2rem;
       border-bottom: 1px solid $color-sidebar-border;
 
       background: linear-gradient(
@@ -277,11 +279,15 @@
       }
    }
 
+   // .workspace__body
+   &__body {
+      padding: 2rem;
+   }
+
    // .workspace__content — матовая панель: текст читаем на любом участке mesh-фона.
    &__content {
       min-width: 0;
-      margin: 2.4rem;
-      padding: 2.8rem;
+      padding: 2rem;
       border: 1px solid var(--crystal-panel-border);
       border-radius: var(--crystal-radius-panel);
 
@@ -322,6 +328,70 @@
 
 @include screen-960 {
    .main-content__content {
+      grid-template-columns: 6.4rem minmax(0, 1fr) 6.4rem;
+   }
+}
+
+.quick-access {
+   position: sticky;
+   top: 0;
+   align-self: start;
+   overflow-y: auto;
+   display: flex;
+   flex-direction: column;
+   align-items: center;
+   width: 6.4rem;
+   height: 100dvh;
+   padding: 1.6rem 0.8rem;
+   border-left: 1px solid $color-sidebar-border;
+   background: linear-gradient(
+      160deg,
+      var(--crystal-sidebar-start) 20%,
+      var(--crystal-sidebar-end) 100%
+   );
+
+   &__group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.8rem;
+   }
+
+   &__separator {
+      width: 2.4rem;
+      height: 1px;
+      margin: 1.2rem 0;
+      background: $color-sidebar-border;
+   }
+}
+
+body button.quick-access__item.quick-access__item {
+   cursor: default;
+   display: grid;
+   place-items: center;
+   width: 4rem;
+   height: 4rem;
+   padding: 0;
+   border: 0;
+   border-radius: $border-radius;
+   color: $color-on-dark-muted;
+   background: rgb(255 255 255 / 10%);
+
+   i {
+      font-size: 1.8rem;
+   }
+
+   &:focus-visible {
+      outline: 2px solid $color-on-dark;
+      outline-offset: 2px;
+   }
+}
+
+@include screen-620 {
+   .main-content__content {
       grid-template-columns: 6.4rem minmax(0, 1fr);
+   }
+
+   .quick-access {
+      display: none;
    }
 }

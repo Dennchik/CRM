@@ -61,11 +61,12 @@ async function submit() {
          </label>
          <label class="auth__field">
             <span class="auth__label">Пароль</span>
-            <span class="auth__input password-field">
+            <span class="auth__input password-field" data-password-container>
                <input
                   id="password"
                   name="password"
                   type="password"
+                  data-password-input
                   autocomplete="current-password"
                   v-model="password"
                   required
