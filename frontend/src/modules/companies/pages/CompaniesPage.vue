@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { useRouter } from 'vue-router';
-import Button from 'primevue/button';
 import InputText from 'primevue/inputtext';
 
 import { api, extractApiError } from '@/core/api';
@@ -45,10 +44,18 @@ async function load() {
    }
 }
 
-const { sync } = useListQuery(offset, limit, () => ({ search: search.value }), (query) => { search.value = query.search ?? ''; }, load);
+const { sync } = useListQuery(
+   offset,
+   limit,
+   () => ({ search: search.value }),
+   (query) => {
+      search.value = query.search ?? '';
+   },
+   load
+);
 
 function resetFilters() {
-   search.value = "";
+   search.value = '';
    applySearch();
 }
 
@@ -84,17 +91,45 @@ async function remove(company: Company) {
    <section class="companies">
       <header class="companies__header">
          <h1 class="companies__title">Компании</h1>
-         <Button label="Создать компанию" @click="router.push({ name: 'company-create' })" />
+         <button
+            class="button button--primary"
+            type="button"
+            @click="router.push({ name: 'company-create' })"
+         >
+            <span>Создать компанию</span>
+         </button>
       </header>
       <form class="companies__search" @submit.prevent="applySearch">
-         <InputText v-model="search" aria-label="Поиск компаний по названию" placeholder="Поиск по названию" fluid />
-         <Button type="submit" label="Найти" severity="secondary" />
+         <InputText
+            v-model="search"
+            aria-label="Поиск компаний по названию"
+            placeholder="Поиск по названию"
+            fluid
+         />
+         <button class="button button--primary" type="submit">
+            <span>Найти</span>
+         </button>
       </form>
       <p v-if="error" role="alert" class="companies__error">{{ error }}</p>
-      <Button v-if="error" type="button" label="Повторить загрузку" @click="load" />
-      <p v-if="loading" role="status">Загрузка… <span v-if="items.length">Пока показаны предыдущие результаты.</span></p>
+      <button
+         class="button button--primary"
+         v-if="error"
+         type="button"
+         @click="load"
+      >
+         <span>Повторить загрузку</span>
+      </button>
+      <p v-if="loading" role="status">
+         Загрузка…
+         <span v-if="items.length">Пока показаны предыдущие результаты.</span>
+      </p>
       <p v-else-if="error && items.length">Показаны предыдущие результаты.</p>
-      <div class="workspace__table-scroll" role="region" aria-label="Таблица компаний, прокрутка по горизонтали" tabindex="0">
+      <div
+         class="workspace__table-scroll"
+         role="region"
+         aria-label="Таблица компаний, прокрутка по горизонтали"
+         tabindex="0"
+      >
          <table class="companies__table">
             <thead>
                <tr>
@@ -110,23 +145,31 @@ async function remove(company: Company) {
                   <td>
                      <RouterLink
                         class="companies__link"
-                        :to="{ name: 'company-edit', params: { id: company.id } }"
+                        :to="{
+                           name: 'company-edit',
+                           params: { id: company.id },
+                        }"
                      >
                         {{ company.name }}
                      </RouterLink>
                   </td>
                   <td>{{ company.phone ?? '—' }}</td>
                   <td>{{ company.email ?? '—' }}</td>
-                  <td>{{ new Date(company.updated_at).toLocaleDateString('ru-RU') }}</td>
+                  <td>
+                     {{
+                        new Date(company.updated_at).toLocaleDateString('ru-RU')
+                     }}
+                  </td>
                   <td>
                      <div class="companies__actions">
-                        <Button
-                           label="Удалить"
+                        <button
+                           class="button button--primary"
+                           type="button"
                            :aria-label="`Удалить компанию ${company.name}`"
-                           severity="danger"
-                           text
                            @click="remove(company)"
-                        />
+                        >
+                           <span>Удалить</span>
+                        </button>
                      </div>
                   </td>
                </tr>
@@ -134,12 +177,25 @@ async function remove(company: Company) {
                   <td colspan="5">
                      <div class="workspace__empty" role="status">
                         <template v-if="hasAppliedFilters">
-                           <span>Компании не найдены. Измените условия или сбросьте фильтры.</span>
-                           <button type="button" class="workspace__empty-action" @click="resetFilters">Сбросить фильтры</button>
+                           <span
+                              >Компании не найдены. Измените условия или
+                              сбросьте фильтры.</span
+                           >
+                           <button
+                              type="button"
+                              class="button button--primary"
+                              @click="resetFilters"
+                           >
+                              <span>Сбросить фильтры</span>
+                           </button>
                         </template>
                         <template v-else>
                            <span>Компаний пока нет.</span>
-                           <RouterLink class="workspace__empty-action" :to="{ name: 'company-create' }">Создать компанию</RouterLink>
+                           <RouterLink
+                              class="workspace__empty-action"
+                              :to="{ name: 'company-create' }"
+                              >Создать компанию</RouterLink
+                           >
                         </template>
                      </div>
                   </td>
@@ -148,15 +204,28 @@ async function remove(company: Company) {
          </table>
       </div>
       <footer class="companies__pagination">
-         <Button label="Назад" severity="secondary" text :disabled="loading || offset === 0" @click="prev" />
-         <span>{{ total ? offset + 1 : 0 }}–{{ Math.min(offset + limit, total) }} из {{ total }}</span>
-         <Button
-            label="Вперёд"
-            severity="secondary"
-            text
+         <button
+            class="button button--primary"
+            type="button"
+            :disabled="loading || offset === 0"
+            @click="prev"
+         >
+            <span>Назад</span>
+         </button>
+         <span
+            >{{ total ? offset + 1 : 0 }}–{{
+               Math.min(offset + limit, total)
+            }}
+            из {{ total }}</span
+         >
+         <button
+            class="button button--primary"
+            type="button"
             :disabled="loading || offset + limit >= total"
             @click="next"
-         />
+         >
+            <span>Вперёд</span>
+         </button>
       </footer>
    </section>
 </template>

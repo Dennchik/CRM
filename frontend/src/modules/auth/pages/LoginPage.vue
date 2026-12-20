@@ -2,7 +2,6 @@
 import { onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 
-import Button from 'primevue/button';
 
 import Message from 'primevue/message';
 
@@ -73,15 +72,7 @@ async function submit() {
                />
             </span>
          </label>
-         <Button
-               icon="pi pi-refresh"
-               iconPos="bottom"
-               type="submit"
-               class="auth__submit"
-               label="Войти"
-               severity="contrast"
-               :loading="loading"
-         />
+         <button class="button button--primary auth__submit" type="submit" :disabled="(loading)" :aria-busy="loading"><span>Войти</span> <i v-if="loading" class="pi pi-spin pi-spinner" aria-hidden="true"></i> <i v-else class="pi pi-refresh" aria-hidden="true"></i></button>
       </form>
       <p class="auth__footer">
          Нет организации?

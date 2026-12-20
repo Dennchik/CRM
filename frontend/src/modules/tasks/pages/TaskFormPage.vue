@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import Button from 'primevue/button';
 import InputText from 'primevue/inputtext';
 import Select from 'primevue/select';
 import Textarea from 'primevue/textarea';
@@ -106,7 +105,7 @@ async function submit() {
       <p v-if="initialLoading" role="status">Загрузка карточки…</p>
       <div v-else-if="loadError" role="alert">
          <p>{{ loadError }}</p>
-         <Button type="button" label="Повторить загрузку" @click="loadCard" />
+         <button class="button button--primary" type="button" @click="loadCard"><span>Повторить загрузку</span></button>
       </div>
       <form v-else class="task-form__form" @submit.prevent="submit">
          <p v-if="error" role="alert" class="task-form__error">{{ error }}</p>
@@ -175,18 +174,8 @@ async function submit() {
             <EntitySelect v-model="leadId" endpoint="/leads" label-field="title" sort-by="created_at" aria-label="Связанный лид" placeholder="Не выбран" show-clear />
          </label>
          <div class="task-form__actions">
-            <Button
-               type="submit"
-               :label="isEdit ? 'Сохранить' : 'Создать'"
-               :loading="loading || initialLoading"
-            />
-            <Button
-               type="button"
-               label="Отмена"
-               severity="secondary"
-               text
-               @click="router.push({ name: 'tasks' })"
-            />
+            <button class="button button--primary" type="submit" :disabled="(loading || initialLoading)" :aria-busy="loading || initialLoading"><span>{{ isEdit ? 'Сохранить' : 'Создать' }}</span> <i v-if="loading || initialLoading" class="pi pi-spin pi-spinner" aria-hidden="true"></i></button>
+            <button class="button button--primary" type="button" @click="router.push({ name: 'tasks' })"><span>Отмена</span></button>
          </div>
       </form>
    </section>

@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import Button from 'primevue/button';
 import InputText from 'primevue/inputtext';
 import Select from 'primevue/select';
 import Textarea from 'primevue/textarea';
@@ -136,7 +135,7 @@ async function removeLink(link: ContactCompanyLink) {
       <p v-if="initialLoading" role="status">Загрузка карточки…</p>
       <div v-else-if="loadError" role="alert">
          <p>{{ loadError }}</p>
-         <Button type="button" label="Повторить загрузку" @click="loadCard" />
+         <button class="button button--primary" type="button" @click="loadCard"><span>Повторить загрузку</span></button>
       </div>
       <form v-else class="contact-form__form" @submit.prevent="submit">
          <p v-if="error" role="alert" class="contact-form__error">{{ error }}</p>
@@ -161,18 +160,8 @@ async function removeLink(link: ContactCompanyLink) {
             <Textarea v-model="comment" rows="4" fluid />
          </label>
          <div class="contact-form__actions">
-            <Button
-               type="submit"
-               :label="isEdit ? 'Сохранить' : 'Создать'"
-               :loading="loading || initialLoading"
-            />
-            <Button
-               type="button"
-               label="Отмена"
-               severity="secondary"
-               text
-               @click="router.push({ name: 'contacts' })"
-            />
+            <button class="button button--primary" type="submit" :disabled="(loading || initialLoading)" :aria-busy="loading || initialLoading"><span>{{ isEdit ? 'Сохранить' : 'Создать' }}</span> <i v-if="loading || initialLoading" class="pi pi-spin pi-spinner" aria-hidden="true"></i></button>
+            <button class="button button--primary" type="button" @click="router.push({ name: 'contacts' })"><span>Отмена</span></button>
          </div>
       </form>
 
@@ -187,13 +176,7 @@ async function removeLink(link: ContactCompanyLink) {
                   {{ link.company_name }}
                </RouterLink>
                <span class="contact-links__role">{{ link.role ?? 'без роли' }}</span>
-               <Button
-                  label="Отвязать"
-                  :aria-label="`Отвязать компанию ${link.company_name} от контакта`"
-                  severity="danger"
-                  text
-                  @click="removeLink(link)"
-               />
+               <button class="button button--primary" type="button" :aria-label="`Отвязать компанию ${link.company_name} от контакта`" @click="removeLink(link)"><span>Отвязать</span></button>
             </li>
             <li v-if="!links.length" class="contact-links__empty">Связей пока нет.</li>
          </ul>
@@ -205,7 +188,7 @@ async function removeLink(link: ContactCompanyLink) {
                placeholder="Роль, например: директор"
                fluid
             />
-            <Button type="submit" label="Добавить связь" :disabled="!linkCompanyId" />
+            <button class="button button--primary" type="submit" :disabled="!linkCompanyId"><span>Добавить связь</span></button>
          </form>
       </section>
    </section>

@@ -147,12 +147,7 @@ async function submit() {
             <span id="register-password-hint" class="auth__field-hint">Не менее 8 символов.</span>
             <span v-if="fieldErrors.password" id="register-password-error" class="auth__field-error" role="alert">{{ fieldErrors.password }}</span>
          </label>
-         <Button
-            type="submit"
-            class="auth__submit"
-            label="Создать организацию"
-            :loading="loading"
-         />
+         <button class="button button--primary auth__submit" type="submit" :disabled="(loading)" :aria-busy="loading"><span>Создать организацию</span> <i v-if="loading" class="pi pi-spin pi-spinner" aria-hidden="true"></i></button>
       </form>
       <p class="auth__footer">
          Уже есть аккаунт?

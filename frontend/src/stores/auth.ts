@@ -2,7 +2,7 @@ import { acceptHMRUpdate, defineStore } from 'pinia';
 
 import { api, clearSessionHint, refreshSession, setAccessToken } from '@/core/api';
 import { AUTH_TENANT_KEY } from '@/core/constants';
-import type { LoginPayload, MeResponse, RegisterPayload } from '@/modules/auth/types';
+import type { LoginPayload, MeResponse, ProfileUpdate, RegisterPayload } from '@/modules/auth/types';
 
 let restorePromise: Promise<boolean> | null = null;
 
@@ -12,6 +12,7 @@ export const useAuthStore = defineStore('auth', {
       token: null as string | null,
       tenantId: localStorage.getItem(AUTH_TENANT_KEY) as string | null,
       user: null as MeResponse | null,
+      presence: 'unknown' as 'online' | 'unknown',
    }),
    getters: {
       isAuthenticated: (state) => Boolean(state.token),
@@ -57,6 +58,12 @@ export const useAuthStore = defineStore('auth', {
             this.setTenant(active[0]?.tenant_id ?? null);
          }
       },
+      async updateProfile(payload: ProfileUpdate, tenantId: string) {
+         const { data } = await api.patch<MeResponse>('/auth/profile', payload, {
+            headers: { 'X-Tenant-ID': tenantId },
+         });
+         this.user = data;
+      },
       async restoreSession(): Promise<boolean> {
          if (this.isAuthenticated) {
             return true;
@@ -101,6 +108,7 @@ export const useAuthStore = defineStore('auth', {
       clearSession() {
          this.token = null;
          this.user = null;
+         this.presence = 'unknown';
          setAccessToken(null);
          clearSessionHint();
          this.setTenant(null);

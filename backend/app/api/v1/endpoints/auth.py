@@ -3,24 +3,31 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.v1.deps import get_current_user
+from app.api.v1.deps import get_current_user, get_verified_tenant_context
 from app.core.config import get_settings
 from app.core.database import get_db_session
 from app.core.rate_limit import rate_limit
 from app.core.security import create_access_token
+from app.core.tenant import TenantContext
 from app.modules.identity_access.models import User
 from app.modules.identity_access.schemas import (
     LoginRequest,
     MeResponse,
+    PresenceResponse,
+    ProfileUpdate,
     RegisterRequest,
     TokenResponse,
 )
 from app.modules.identity_access.service import (
     authenticate,
+    get_active_membership,
+    is_online,
     list_memberships,
     register_organization,
     revoke_session,
     rotate_session,
+    update_presence,
+    update_profile,
 )
 
 router = APIRouter(prefix="/auth", tags=["Auth"])
@@ -168,5 +175,38 @@ async def me(
         id=user.id,
         email=user.email,
         full_name=user.full_name,
+        first_name=user.first_name,
+        last_name=user.last_name,
+        middle_name=user.middle_name,
+        gender=user.gender,
+        notification_language=user.notification_language,
         memberships=memberships,
     )
+
+
+@router.patch("/profile", response_model=MeResponse, summary="Изменить свой профиль")
+async def edit_profile(
+    data: ProfileUpdate,
+    user: Annotated[User, Depends(get_current_user)],
+    context: Annotated[TenantContext, Depends(get_verified_tenant_context)],
+    session: Annotated[AsyncSession, Depends(get_db_session)],
+) -> MeResponse:
+    membership = await get_active_membership(session, user.id, context.tenant_id)
+    if membership is None:
+        raise HTTPException(status_code=403, detail="Нет доступа к организации.")
+    await update_profile(session, user, membership, data)
+    return await me(user, session)
+
+
+@router.get("/presence", response_model=PresenceResponse, summary="Статус текущего пользователя")
+async def presence(user: Annotated[User, Depends(get_current_user)]) -> PresenceResponse:
+    return PresenceResponse(online=is_online(user.last_seen_at))
+
+
+@router.post("/presence", response_model=PresenceResponse, summary="Обновить присутствие")
+async def heartbeat(
+    user: Annotated[User, Depends(get_current_user)],
+    session: Annotated[AsyncSession, Depends(get_db_session)],
+) -> PresenceResponse:
+    await update_presence(session, user.id)
+    return PresenceResponse(online=True)

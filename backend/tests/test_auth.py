@@ -1,4 +1,11 @@
+from datetime import UTC, datetime, timedelta
+from uuid import UUID
+
 from httpx import AsyncClient
+
+from app.core.database import get_session_factory
+from app.modules.identity_access.models import Membership
+from app.modules.identity_access.service import PRESENCE_TIMEOUT, is_online
 
 REGISTER_PAYLOAD = {
     "organization_name": "Тестовая организация",
@@ -7,6 +14,87 @@ REGISTER_PAYLOAD = {
     "password": "strong-password-123",
     "full_name": "Владелец Организации",
 }
+
+
+async def test_profile_edit_requires_auth_and_separates_organization_data(
+    client: AsyncClient,
+) -> None:
+    payload = {
+        "first_name": "  Анна  ",
+        "last_name": "Иванова",
+        "middle_name": "Петровна",
+        "job_title": "Директор",
+        "department": "Продажи",
+        "gender": "Женский",
+        "notification_language": "Русский",
+    }
+    assert (await client.patch("/api/v1/auth/profile", json=payload)).status_code == 401
+    registered = await client.post("/api/v1/auth/register", json=REGISTER_PAYLOAD)
+    headers = {"Authorization": f"Bearer {registered.json()['access_token']}"}
+    me = (await client.get("/api/v1/auth/me", headers=headers)).json()
+    tenant_a = me["memberships"][0]["tenant_id"]
+    other = await client.post(
+        "/api/v1/auth/register",
+        json={**REGISTER_PAYLOAD, "email": "other@example.com", "organization_slug": "other-org"},
+    )
+    other_headers = {"Authorization": f"Bearer {other.json()['access_token']}"}
+    tenant_b = (await client.get("/api/v1/auth/me", headers=other_headers)).json()["memberships"][
+        0
+    ]["tenant_id"]
+    assert (
+        await client.patch(
+            "/api/v1/auth/profile", json=payload, headers={**headers, "X-Tenant-ID": tenant_b}
+        )
+    ).status_code == 403
+    async with get_session_factory()() as session:
+        session.add(
+            Membership(user_id=UUID(me["id"]), tenant_id=UUID(tenant_b), role_code="member")
+        )
+        await session.commit()
+    edited = await client.patch(
+        "/api/v1/auth/profile", json=payload, headers={**headers, "X-Tenant-ID": tenant_a}
+    )
+    assert edited.status_code == 200
+    result = edited.json()
+    assert result["full_name"] == "Анна Иванова Петровна"
+    assert result["email"] == REGISTER_PAYLOAD["email"]
+    memberships = {item["tenant_id"]: item for item in result["memberships"]}
+    assert memberships[tenant_a]["job_title"] == "Директор"
+    assert memberships[tenant_b]["job_title"] is None
+    invalid = await client.patch(
+        "/api/v1/auth/profile",
+        json={**payload, "first_name": "  "},
+        headers={**headers, "X-Tenant-ID": tenant_a},
+    )
+    assert invalid.status_code == 422
+    assert (await client.get("/api/v1/auth/me", headers=headers)).json()[
+        "full_name"
+    ] == "Анна Иванова Петровна"
+
+
+def test_presence_expires_after_timeout() -> None:
+    now = datetime.now(UTC)
+    assert not is_online(None, now)
+    assert is_online(now - PRESENCE_TIMEOUT + timedelta(seconds=1), now)
+    assert not is_online(now - PRESENCE_TIMEOUT, now)
+
+
+async def test_presence_requires_authentication_and_records_heartbeat(client: AsyncClient) -> None:
+    assert (await client.post("/api/v1/auth/presence")).status_code == 401
+    assert (await client.get("/api/v1/auth/presence")).status_code == 401
+    registered = await client.post("/api/v1/auth/register", json=REGISTER_PAYLOAD)
+    headers = {"Authorization": f"Bearer {registered.json()['access_token']}"}
+    assert (await client.get("/api/v1/auth/presence", headers=headers)).json() == {"online": False}
+    assert (await client.post("/api/v1/auth/presence", headers=headers)).json() == {"online": True}
+    assert (await client.get("/api/v1/auth/presence", headers=headers)).json() == {"online": True}
+    other = await client.post(
+        "/api/v1/auth/register",
+        json={**REGISTER_PAYLOAD, "email": "other@example.com", "organization_slug": "other-org"},
+    )
+    other_headers = {"Authorization": f"Bearer {other.json()['access_token']}"}
+    assert (await client.get("/api/v1/auth/presence", headers=other_headers)).json() == {
+        "online": False
+    }
 
 
 async def test_register_creates_owner_and_returns_token(client: AsyncClient) -> None:

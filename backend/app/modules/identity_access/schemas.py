@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, model_validator
 
 
 class RegisterRequest(BaseModel):
@@ -28,13 +28,49 @@ class MembershipResponse(BaseModel):
     role_code: str
     is_active: bool
     organization_name: str
+    job_title: str | None = None
+    department: str | None = None
 
 
 class MeResponse(BaseModel):
     id: UUID
     email: EmailStr
     full_name: str
+    first_name: str | None = None
+    last_name: str | None = None
+    middle_name: str | None = None
+    gender: str | None = None
+    notification_language: str | None = None
     memberships: list[MembershipResponse]
+
+
+class ProfileUpdate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+
+    first_name: str = Field(min_length=1, max_length=160)
+    last_name: str = Field(default="", max_length=80)
+    middle_name: str = Field(default="", max_length=80)
+    job_title: str = Field(default="", max_length=160)
+    department: str = Field(default="", max_length=160)
+    gender: str = Field(default="", max_length=40)
+    notification_language: str = Field(default="", max_length=80)
+
+    @model_validator(mode="after")
+    def validate_full_name(self) -> "ProfileUpdate":
+        if (
+            len(
+                " ".join(
+                    part for part in (self.first_name, self.last_name, self.middle_name) if part
+                )
+            )
+            > 160
+        ):
+            raise ValueError("Общая длина имени не должна превышать 160 символов.")
+        return self
+
+
+class PresenceResponse(BaseModel):
+    online: bool
 
 
 class OrganizationResponse(BaseModel):

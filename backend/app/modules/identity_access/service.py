@@ -1,7 +1,7 @@
 from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -27,12 +27,25 @@ from app.modules.identity_access.permissions import ROLE_OWNER
 from app.modules.identity_access.schemas import (
     MembershipResponse,
     OrganizationMemberResponse,
+    ProfileUpdate,
     RegisterRequest,
 )
 
 # Проверка пароля против фиктивного хеша выравнивает время ответа
 # при отсутствии пользователя и защищает от перебора email.
 _DUMMY_PASSWORD_HASH = hash_password("crystal-dummy-password")
+
+# Несколько вкладок обновляют одну метку; отсутствие сигналов означает выход из сети.
+PRESENCE_TIMEOUT = timedelta(minutes=5)
+
+
+def is_online(last_seen_at: datetime | None, now: datetime | None = None) -> bool:
+    return last_seen_at is not None and last_seen_at > (now or datetime.now(UTC)) - PRESENCE_TIMEOUT
+
+
+async def update_presence(session: AsyncSession, user_id: UUID) -> None:
+    await session.execute(update(User).where(User.id == user_id).values(last_seen_at=func.now()))
+    await session.commit()
 
 
 async def register_organization(session: AsyncSession, data: RegisterRequest) -> tuple[User, str]:
@@ -136,9 +149,27 @@ async def list_memberships(session: AsyncSession, user_id: UUID) -> list[Members
             role_code=membership.role_code,
             is_active=membership.is_active,
             organization_name=organization_name,
+            job_title=membership.job_title,
+            department=membership.department,
         )
         for membership, organization_name in rows.all()
     ]
+
+
+async def update_profile(
+    session: AsyncSession, user: User, membership: Membership, data: ProfileUpdate
+) -> None:
+    user.first_name = data.first_name
+    user.last_name = data.last_name or None
+    user.middle_name = data.middle_name or None
+    user.full_name = " ".join(
+        part for part in (data.first_name, data.last_name, data.middle_name) if part
+    )
+    user.gender = data.gender or None
+    user.notification_language = data.notification_language or None
+    membership.job_title = data.job_title or None
+    membership.department = data.department or None
+    await session.commit()
 
 
 async def list_organization_members(

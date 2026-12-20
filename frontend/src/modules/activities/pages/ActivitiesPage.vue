@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { ref } from 'vue';
-import Button from 'primevue/button';
 import Select from 'primevue/select';
 import Textarea from 'primevue/textarea';
 
@@ -159,10 +158,10 @@ function formatDateTime(iso: string): string {
             fluid
          />
          <EntitySelect v-model="newDealId" endpoint="/deals" label-field="title" sort-by="created_at" aria-label="Связанная сделка" placeholder="Сделка (необязательно)" show-clear class="activities__deal" />
-         <Button type="submit" label="Зафиксировать" :loading="saving" />
+         <button class="button button--primary" type="submit" :disabled="(saving)" :aria-busy="saving"><span>Зафиксировать</span> <i v-if="saving" class="pi pi-spin pi-spinner" aria-hidden="true"></i></button>
       </form>
       <p v-if="error" role="alert" class="activities__error">{{ error }}</p>
-      <Button v-if="error" type="button" label="Повторить загрузку" @click="load" />
+      <button class="button button--primary" v-if="error" type="button" @click="load"><span>Повторить загрузку</span></button>
       <p v-if="loading" role="status">Загрузка… <span v-if="items.length">Пока показаны предыдущие результаты.</span></p>
       <p v-else-if="error && items.length">Показаны предыдущие результаты.</p>
       <form class="activities__filters" @submit.prevent="applyFilters">
@@ -178,7 +177,7 @@ function formatDateTime(iso: string): string {
             @update:model-value="applyFilters"
          />
          <EntitySelect v-model="dealFilter" endpoint="/deals" label-field="title" sort-by="created_at" aria-label="Фильтр активностей по сделке" placeholder="Все сделки" show-clear @update:model-value="applyFilters" />
-         <Button type="submit" label="Применить" severity="secondary" />
+         <button class="button button--primary" type="submit"><span>Применить</span></button>
       </form>
       <ul class="activities__feed">
          <li v-for="activity in items" :key="activity.id" class="activities__item">
@@ -193,35 +192,23 @@ function formatDateTime(iso: string): string {
                </p>
             </div>
             <div class="activities__actions">
-               <Button
-                  label="Удалить"
-                           :aria-label="`Удалить активность ${activity.description}`"
-                  severity="danger"
-                  text
-                  @click="remove(activity)"
-               />
+               <button class="button button--primary" type="button" :aria-label="`Удалить активность ${activity.description}`" @click="remove(activity)"><span>Удалить</span></button>
             </div>
          </li>
          <li v-if="!items.length && !loading && !error" class="activities__empty workspace__empty" role="status">
             <template v-if="hasAppliedFilters">
                <span>Активности не найдены. Измените условия или сбросьте фильтры.</span>
-               <button type="button" class="workspace__empty-action" @click="resetFilters">Сбросить фильтры</button>
+               <button type="button" class="button button--primary workspace__empty-action" @click="resetFilters"><span>Сбросить фильтры</span></button>
             </template>
             <span v-else>Активностей пока нет. Зафиксируйте первое взаимодействие в форме выше.</span>
          </li>
       </ul>
       <footer class="activities__pagination">
-         <Button label="Назад" severity="secondary" text :disabled="loading || offset === 0" @click="prev" />
+         <button class="button button--primary" type="button" :disabled="loading || offset === 0" @click="prev"><span>Назад</span></button>
          <span>
             {{ total ? offset + 1 : 0 }}–{{ Math.min(offset + limit, total) }} из {{ total }}
          </span>
-         <Button
-            label="Вперёд"
-            severity="secondary"
-            text
-            :disabled="loading || offset + limit >= total"
-            @click="next"
-         />
+         <button class="button button--primary" type="button" :disabled="loading || offset + limit >= total" @click="next"><span>Вперёд</span></button>
       </footer>
    </section>
 </template>

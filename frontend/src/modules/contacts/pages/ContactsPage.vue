@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { useRouter } from 'vue-router';
-import Button from 'primevue/button';
 import InputText from 'primevue/inputtext';
 
 import { api, extractApiError } from '@/core/api';
@@ -84,14 +83,14 @@ async function remove(contact: Contact) {
    <section class="contacts">
       <header class="contacts__header">
          <h1 class="contacts__title">Контакты</h1>
-         <Button label="Создать контакт" @click="router.push({ name: 'contact-create' })" />
+         <button class="button button--primary" type="button" @click="router.push({ name: 'contact-create' })"><span>Создать контакт</span></button>
       </header>
       <form class="contacts__search" @submit.prevent="applySearch">
          <InputText v-model="search" aria-label="Поиск контактов по имени" placeholder="Поиск по имени" fluid />
-         <Button type="submit" label="Найти" severity="secondary" />
+         <button class="button button--primary" type="submit"><span>Найти</span></button>
       </form>
       <p v-if="error" role="alert" class="contacts__error">{{ error }}</p>
-      <Button v-if="error" type="button" label="Повторить загрузку" @click="load" />
+      <button class="button button--primary" v-if="error" type="button" @click="load"><span>Повторить загрузку</span></button>
       <p v-if="loading" role="status">Загрузка… <span v-if="items.length">Пока показаны предыдущие результаты.</span></p>
       <p v-else-if="error && items.length">Показаны предыдущие результаты.</p>
       <div class="workspace__table-scroll" role="region" aria-label="Таблица контактов, прокрутка по горизонтали" tabindex="0">
@@ -122,13 +121,7 @@ async function remove(contact: Contact) {
                   <td>{{ contact.companies.map((link) => link.company_name).join(', ') || '—' }}</td>
                   <td>
                      <div class="contacts__actions">
-                        <Button
-                           label="Удалить"
-                           :aria-label="`Удалить контакт ${contact.full_name}`"
-                           severity="danger"
-                           text
-                           @click="remove(contact)"
-                        />
+                        <button class="button button--primary" type="button" :aria-label="`Удалить контакт ${contact.full_name}`" @click="remove(contact)"><span>Удалить</span></button>
                      </div>
                   </td>
                </tr>
@@ -137,7 +130,7 @@ async function remove(contact: Contact) {
                      <div class="workspace__empty" role="status">
                         <template v-if="hasAppliedFilters">
                            <span>Контакты не найдены. Измените условия или сбросьте фильтры.</span>
-                           <button type="button" class="workspace__empty-action" @click="resetFilters">Сбросить фильтры</button>
+                           <button type="button" class="button button--primary workspace__empty-action" @click="resetFilters"><span>Сбросить фильтры</span></button>
                         </template>
                         <template v-else>
                            <span>Контактов пока нет.</span>
@@ -150,15 +143,9 @@ async function remove(contact: Contact) {
          </table>
       </div>
       <footer class="contacts__pagination">
-         <Button label="Назад" severity="secondary" text :disabled="loading || offset === 0" @click="prev" />
+         <button class="button button--primary" type="button" :disabled="loading || offset === 0" @click="prev"><span>Назад</span></button>
          <span>{{ total ? offset + 1 : 0 }}–{{ Math.min(offset + limit, total) }} из {{ total }}</span>
-         <Button
-            label="Вперёд"
-            severity="secondary"
-            text
-            :disabled="loading || offset + limit >= total"
-            @click="next"
-         />
+         <button class="button button--primary" type="button" :disabled="loading || offset + limit >= total" @click="next"><span>Вперёд</span></button>
       </footer>
    </section>
 </template>

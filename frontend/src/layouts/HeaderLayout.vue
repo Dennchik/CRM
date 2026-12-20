@@ -167,7 +167,7 @@ async function logout() {
          <button
             data-header-profile-trigger
             type="button"
-            class="header__profile-trigger"
+            class="button header__profile-trigger"
             :aria-expanded="profileOpen"
             :aria-controls="profileOpen ? 'header-profile-panel' : undefined"
             aria-label="Открыть меню пользователя"
@@ -213,17 +213,29 @@ async function logout() {
                   class="header__menu-section"
                   aria-label="Действия с аккаунтом"
                >
-                  <button type="button" class="header__future-action" disabled>
+                  <button
+                     type="button"
+                     class="button header__future-action"
+                     disabled
+                  >
                      <i class="pi pi-mobile" aria-hidden="true"></i>
                      <span>Войти в аккаунт на телефоне</span>
                      <span class="header__future-label">Скоро</span>
                   </button>
-                  <button type="button" class="header__future-action" disabled>
+                  <button
+                     type="button"
+                     class="button header__future-action"
+                     disabled
+                  >
                      <i class="pi pi-cog" aria-hidden="true"></i>
                      <span>Перейти в настройки аккаунта</span>
                      <span class="header__future-label">Скоро</span>
                   </button>
-                  <button type="button" class="header__future-action header__profile-settings" @click="openProfileSettings">
+                  <button
+                     type="button"
+                     class="button header__future-action header__profile-settings"
+                     @click="openProfileSettings"
+                  >
                      <i class="pi pi-pencil" aria-hidden="true"></i>
                      <span>Настроить профиль</span>
                   </button>
@@ -247,7 +259,7 @@ async function logout() {
                      >
                         <button
                            type="button"
-                           class="header__organization-option"
+                           class="button header__organization-option"
                            :disabled="switchingOrganization"
                            @click="onTenantChange(membership.tenant_id)"
                         >
@@ -265,7 +277,11 @@ async function logout() {
                </section>
 
                <div class="header__panel-footer">
-                  <button type="button" class="header__logout" @click="logout">
+                  <button
+                     type="button"
+                     class="button button--primary header__logout"
+                     @click="logout"
+                  >
                      <i class="pi pi-sign-out" aria-hidden="true"></i>
                      <span>Выйти из аккаунта</span>
                   </button>

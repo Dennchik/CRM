@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue';
-import Button from 'primevue/button';
 import InputText from 'primevue/inputtext';
 import Select from 'primevue/select';
 
@@ -138,7 +137,7 @@ function removeStage(pipeline: Pipeline, stageId: string) {
          <h1 class="pipelines__title">Воронки продаж</h1>
       </header>
       <p v-if="error" role="alert" class="pipelines__error">{{ error }}</p>
-      <Button v-if="error" type="button" label="Повторить загрузку" @click="load" />
+      <button class="button button--primary" v-if="error" type="button" @click="load"><span>Повторить загрузку</span></button>
       <p v-if="loading" role="status">Загрузка воронок… <span v-if="pipelines.length">Пока показаны предыдущие результаты.</span></p>
       <form class="pipelines__create" @submit.prevent="createPipeline">
          <InputText
@@ -148,7 +147,7 @@ function removeStage(pipeline: Pipeline, stageId: string) {
             placeholder="Название новой воронки"
             fluid
          />
-         <Button type="submit" label="Создать воронку" :loading="saving" />
+         <button class="button button--primary" type="submit" :disabled="(saving)" :aria-busy="saving"><span>Создать воронку</span> <i v-if="saving" class="pi pi-spin pi-spinner" aria-hidden="true"></i></button>
       </form>
       <p class="pipelines__hint">
          Новая воронка создаётся со стандартными этапами; этапы можно
@@ -167,22 +166,8 @@ function removeStage(pipeline: Pipeline, stageId: string) {
                :disabled="saving"
                class="pipelines__name"
             />
-            <Button
-               label="Сохранить"
-               :aria-label="`Сохранить воронку ${pipeline.name}`"
-               severity="secondary"
-               text
-               :disabled="saving"
-               @click="renamePipeline(pipeline)"
-            />
-            <Button
-               label="Удалить"
-               :aria-label="`Удалить воронку ${pipeline.name}`"
-               severity="danger"
-               text
-               :disabled="saving"
-               @click="removePipeline(pipeline)"
-            />
+            <button class="button button--primary" type="button" :aria-label="`Сохранить воронку ${pipeline.name}`" :disabled="saving" @click="renamePipeline(pipeline)"><span>Сохранить</span></button>
+            <button class="button button--primary" type="button" :aria-label="`Удалить воронку ${pipeline.name}`" :disabled="saving" @click="removePipeline(pipeline)"><span>Удалить</span></button>
          </div>
          <ul class="pipelines__stages">
             <li
@@ -202,22 +187,8 @@ function removeStage(pipeline: Pipeline, stageId: string) {
                   placeholder="Обычный"
                   class="pipelines__outcome"
                />
-               <Button
-                  label="Сохранить"
-                  :aria-label="`Сохранить этап ${stage.name} воронки ${pipeline.name}`"
-                  severity="secondary"
-                  text
-                  :disabled="saving"
-                  @click="saveStage(pipeline, stage.id)"
-               />
-               <Button
-                  label="Удалить"
-                  :aria-label="`Удалить этап ${stage.name} воронки ${pipeline.name}`"
-                  severity="danger"
-                  text
-                  :disabled="saving"
-                  @click="removeStage(pipeline, stage.id)"
-               />
+               <button class="button button--primary" type="button" :aria-label="`Сохранить этап ${stage.name} воронки ${pipeline.name}`" :disabled="saving" @click="saveStage(pipeline, stage.id)"><span>Сохранить</span></button>
+               <button class="button button--primary" type="button" :aria-label="`Удалить этап ${stage.name} воронки ${pipeline.name}`" :disabled="saving" @click="removeStage(pipeline, stage.id)"><span>Удалить</span></button>
             </li>
          </ul>
          <div class="pipelines__add-stage">
@@ -238,13 +209,7 @@ function removeStage(pipeline: Pipeline, stageId: string) {
                placeholder="Обычный"
                class="pipelines__outcome"
             />
-            <Button
-               label="Добавить этап"
-               :aria-label="`Добавить этап в воронку ${pipeline.name}`"
-               severity="secondary"
-               :disabled="saving"
-               @click="addStage(pipeline)"
-            />
+            <button class="button button--primary" type="button" :aria-label="`Добавить этап в воронку ${pipeline.name}`" :disabled="saving" @click="addStage(pipeline)"><span>Добавить этап</span></button>
          </div>
       </article>
    </section>

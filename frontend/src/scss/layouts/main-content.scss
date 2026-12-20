@@ -60,17 +60,8 @@
 
    // .workspace__empty-action
    &__empty-action {
-      cursor: pointer;
-
-      padding: 0;
-      border: 0;
-
-      font: inherit;
       font-weight: 600;
       color: $color-primary;
-      text-decoration: underline;
-
-      background: transparent;
 
       // .workspace__empty-action:focus-visible
       &:focus-visible {
@@ -351,15 +342,18 @@
 .quick-access {
    position: sticky;
    top: 0;
-   align-self: start;
+
    overflow-y: auto;
    display: flex;
    flex-direction: column;
    align-items: center;
+   align-self: start;
+
    width: 6.4rem;
    height: 100dvh;
    padding: 1.6rem 0.8rem;
    border-left: 1px solid $color-sidebar-border;
+
    background: linear-gradient(
       160deg,
       var(--crystal-sidebar-start) 20%,
@@ -388,14 +382,18 @@
 
 body button.quick-access__item.quick-access__item {
    cursor: default;
+
    display: grid;
    place-items: center;
+
    width: 4rem;
    height: 4rem;
    padding: 0;
    border: 0;
    border-radius: $border-radius;
+
    color: $color-on-dark-muted;
+
    background: rgb(255 255 255 / 10%);
 
    i {

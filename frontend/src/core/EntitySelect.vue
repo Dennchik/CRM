@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import Select from 'primevue/select';
-import Button from 'primevue/button';
 import { api, extractApiError } from '@/core/api';
 
 const props = defineProps<{
@@ -94,9 +93,9 @@ onBeforeUnmount(() => { clearTimeout(timer); sequence++; });
       @hide="close" @filter="filter" @update:model-value="emit('update:modelValue', $event)"
    >
       <template #footer>
-         <div v-if="selectedError" role="alert">{{ selectedError }} <Button type="button" label="Повторить загрузку выбранной записи" @click="loadSelected(modelValue)" /></div>
-         <div v-else-if="error" role="alert">{{ error }} <Button type="button" label="Повторить" @click="load()" /></div>
-         <Button v-else-if="items.length < total" type="button" label="Загрузить ещё" :loading="loading" @click="load(true)" />
+         <div v-if="selectedError" role="alert">{{ selectedError }} <button class="button button--primary" type="button" @click="loadSelected(modelValue)"><span>Повторить загрузку выбранной записи</span></button></div>
+         <div v-else-if="error" role="alert">{{ error }} <button class="button button--primary" type="button" @click="load()"><span>Повторить</span></button></div>
+         <button class="button button--primary" v-else-if="items.length < total" type="button" @click="load(true)" :disabled="(loading)" :aria-busy="loading"><span>Загрузить ещё</span> <i v-if="loading" class="pi pi-spin pi-spinner" aria-hidden="true"></i></button>
       </template>
    </Select>
 </template>

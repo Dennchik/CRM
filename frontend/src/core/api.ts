@@ -52,7 +52,7 @@ api.interceptors.request.use((config) => {
    }
 
    const tenantId = localStorage.getItem(AUTH_TENANT_KEY);
-   if (tenantId) {
+   if (tenantId && !config.headers.has('X-Tenant-ID')) {
       config.headers['X-Tenant-ID'] = tenantId;
    }
 

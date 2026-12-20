@@ -3,7 +3,6 @@ import { createPinia } from 'pinia';
 import PrimeVue from 'primevue/config';
 import Nora from '@primeuix/themes/nora';
 import { definePreset } from '@primeuix/themes';
-import Button from 'primevue/button';
 import 'primeicons/primeicons.css';
 
 import App from './App.vue';
@@ -113,7 +112,6 @@ app.use(PrimeVue, {
    },
 });
 
-app.component('Button', Button);
 
 const authStore = useAuthStore(pinia);
 setUnauthorizedHandler(() => {

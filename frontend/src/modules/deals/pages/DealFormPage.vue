@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import Button from 'primevue/button';
 import InputNumber from 'primevue/inputnumber';
 import InputText from 'primevue/inputtext';
 import Select from 'primevue/select';
@@ -256,7 +255,7 @@ async function submit() {
       <p v-if="initialLoading" role="status">Загрузка карточки…</p>
       <div v-else-if="loadError" role="alert">
          <p>{{ loadError }}</p>
-         <Button type="button" label="Повторить загрузку" @click="loadCard" />
+         <button class="button button--primary" type="button" @click="loadCard"><span>Повторить загрузку</span></button>
       </div>
       <form v-else class="deal-form__form" @submit.prevent="submit">
          <p v-if="error" role="alert" class="deal-form__error">{{ error }}</p>
@@ -326,19 +325,8 @@ async function submit() {
             />
          </label>
          <div class="deal-form__actions">
-            <Button
-               type="submit"
-               :label="isEdit ? 'Сохранить' : 'Создать'"
-               :loading="loading || initialLoading"
-               :disabled="!pipelines.length"
-            />
-            <Button
-               type="button"
-               label="Отмена"
-               severity="secondary"
-               text
-               @click="router.push({ name: 'deals' })"
-            />
+            <button class="button button--primary" type="submit" :disabled="(!pipelines.length) || (loading || initialLoading)" :aria-busy="loading || initialLoading"><span>{{ isEdit ? 'Сохранить' : 'Создать' }}</span> <i v-if="loading || initialLoading" class="pi pi-spin pi-spinner" aria-hidden="true"></i></button>
+            <button class="button button--primary" type="button" @click="router.push({ name: 'deals' })"><span>Отмена</span></button>
          </div>
       </form>
       <section v-if="isEdit && !initialLoading && !loadError" class="deal-participants">
@@ -358,14 +346,7 @@ async function submit() {
                >
                   {{ PARTICIPANT_ROLE_LABELS[participant.role] }}
                </span>
-               <Button
-                  label="Исключить"
-                  :aria-label="`Исключить ${participant.user_name ?? 'сотрудника'} из команды сделки`"
-                  severity="danger"
-                  text
-                  :disabled="participantSaving"
-                  @click="removeParticipant(participant.id)"
-               />
+               <button class="button button--primary" type="button" :aria-label="`Исключить ${participant.user_name ?? 'сотрудника'} из команды сделки`" :disabled="participantSaving" @click="removeParticipant(participant.id)"><span>Исключить</span></button>
             </li>
          </ul>
          <p v-else class="deal-participants__empty">Пока нет участников и наблюдателей.</p>
@@ -385,13 +366,7 @@ async function submit() {
                option-value="value"
                class="deal-participants__role-select"
             />
-            <Button
-               label="Добавить"
-               severity="secondary"
-               :disabled="!newParticipantUserId || participantSaving"
-               :loading="participantSaving"
-               @click="addParticipant"
-            />
+            <button class="button button--primary" type="button" @click="addParticipant" :disabled="(!newParticipantUserId || participantSaving) || (participantSaving)" :aria-busy="participantSaving"><span>Добавить</span> <i v-if="participantSaving" class="pi pi-spin pi-spinner" aria-hidden="true"></i></button>
          </div>
       </section>
       <section v-if="isEdit && !initialLoading && !loadError" class="deal-comments">
@@ -402,27 +377,14 @@ async function submit() {
                <p class="deal-comments__meta">
                   {{ formatDateTime(comment.created_at) }}
                   <template v-if="comment.author_name"> · {{ comment.author_name }}</template>
-                  <Button
-                     label="Удалить"
-                     :aria-label="`Удалить комментарий ${comment.author_name ?? ''} от ${formatDateTime(comment.created_at)}`"
-                     severity="danger"
-                     text
-                     class="deal-comments__delete"
-                     :disabled="commentSaving"
-                     @click="removeComment(comment.id)"
-                  />
+                  <button class="button button--primary deal-comments__delete" type="button" :aria-label="`Удалить комментарий ${comment.author_name ?? ''} от ${formatDateTime(comment.created_at)}`" :disabled="commentSaving" @click="removeComment(comment.id)"><span>Удалить</span></button>
                </p>
             </li>
          </ul>
          <p v-else class="deal-comments__empty">Комментариев пока нет.</p>
          <div class="deal-comments__add">
             <Textarea v-model="newCommentBody" aria-label="Новый комментарий к сделке" rows="2" placeholder="Новый комментарий…" fluid />
-            <Button
-               label="Отправить"
-               :disabled="!newCommentBody.trim() || commentSaving"
-               :loading="commentSaving"
-               @click="addComment"
-            />
+            <button class="button button--primary" type="button" @click="addComment" :disabled="(!newCommentBody.trim() || commentSaving) || (commentSaving)" :aria-busy="commentSaving"><span>Отправить</span> <i v-if="commentSaving" class="pi pi-spin pi-spinner" aria-hidden="true"></i></button>
          </div>
       </section>
       <section v-if="isEdit && !initialLoading && !loadError && history.length" class="deal-history">

@@ -1,6 +1,8 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';
-import { ROLE_LABELS } from '@/modules/auth/types';
+import { computed, nextTick, onMounted, onUnmounted, reactive, ref } from 'vue';
+import { extractApiError } from '@/core/api';
+import { useUnsavedChanges } from '@/core/useUnsavedChanges';
+import { ROLE_LABELS, type ProfileUpdate } from '@/modules/auth/types';
 import { useAuthStore } from '@/stores/auth';
 import '../../../scss/components/profile-settings.scss';
 
@@ -18,22 +20,109 @@ const profileTabs = [
    'Время',
    'Отчёты',
 ];
+const editing = ref(false);
+const saving = ref(false);
+const profileError = ref('');
+const editingTenant = ref<string | null>(null);
+const draft = reactive<ProfileUpdate>({
+   first_name: '', last_name: '', middle_name: '', job_title: '', department: '',
+   gender: '', notification_language: '',
+});
+const savedDraft = ref('');
+const isDirty = computed(() => editing.value && JSON.stringify(draft) !== savedDraft.value);
+useUnsavedChanges(() => isDirty.value || saving.value);
+
+function beginEdit() {
+   const user = authStore.user;
+   if (!user) return;
+   Object.assign(draft, {
+      first_name: user.first_name ?? user.full_name,
+      last_name: user.last_name ?? '',
+      middle_name: user.middle_name ?? '',
+      job_title: authStore.currentMembership?.job_title ?? '',
+      department: authStore.currentMembership?.department ?? '',
+      gender: user.gender ?? '',
+      notification_language: user.notification_language ?? '',
+   });
+   editingTenant.value = authStore.tenantId;
+   savedDraft.value = JSON.stringify(draft);
+   profileError.value = '';
+   editing.value = true;
+   void nextTick(() => document.querySelector<HTMLInputElement>('[data-profile-first-name]')?.focus());
+}
+
+function canDiscard() {
+   return !saving.value && (!isDirty.value || window.confirm('Изменения не сохранены. Отменить редактирование?'));
+}
+
+function cancelEdit() {
+   if (!canDiscard()) return;
+   editing.value = false;
+   profileError.value = '';
+   void nextTick(() => document.querySelector<HTMLButtonElement>('[data-profile-edit]')?.focus());
+}
+
+function requestClose() {
+   if (!canDiscard()) return;
+   emit('close');
+}
+
+async function saveProfile() {
+   if (saving.value) return;
+   if (!editingTenant.value || editingTenant.value !== authStore.tenantId) {
+      profileError.value = 'Вернитесь в организацию, в которой начали редактирование.';
+      return;
+   }
+   const values = Object.fromEntries(Object.entries(draft).map(([key, value]) => [key, value.trim()])) as unknown as ProfileUpdate;
+   if (!values.first_name) {
+      profileError.value = 'Укажите имя.';
+      return;
+   }
+   if ([values.first_name, values.last_name, values.middle_name].filter(Boolean).join(' ').length > 160) {
+      profileError.value = 'Общая длина имени не должна превышать 160 символов.';
+      return;
+   }
+   saving.value = true;
+   profileError.value = '';
+   try {
+      await authStore.updateProfile(values, editingTenant.value);
+      editing.value = false;
+   } catch (error) {
+      profileError.value = extractApiError(error);
+   } finally {
+      saving.value = false;
+   }
+}
 const visibleTabCount = ref(0);
 const moreOpen = ref(false);
 const visibleTabs = computed(() => profileTabs.slice(0, visibleTabCount.value));
-const overflowTabs = computed(() => [...profileTabs.slice(visibleTabCount.value), 'Проекты']);
+const overflowTabs = computed(() => [
+   ...profileTabs.slice(visibleTabCount.value),
+   'Проекты',
+]);
 let navObserver: ResizeObserver | undefined;
 
 function updateProfileTabs() {
    const nav = document.querySelector<HTMLElement>('[data-profile-nav]');
-   const measure = document.querySelector<HTMLElement>('[data-profile-measure]');
+   const measure = document.querySelector<HTMLElement>(
+      '[data-profile-measure]'
+   );
    if (!nav || !measure) return;
-   const current = measure.querySelector<HTMLElement>('[data-profile-measure-current]');
-   const more = measure.querySelector<HTMLElement>('[data-profile-measure-more]');
-   const items = measure.querySelectorAll<HTMLElement>('[data-profile-measure-item]');
+   const current = measure.querySelector<HTMLElement>(
+      '[data-profile-measure-current]'
+   );
+   const more = measure.querySelector<HTMLElement>(
+      '[data-profile-measure-more]'
+   );
+   const items = measure.querySelectorAll<HTMLElement>(
+      '[data-profile-measure-item]'
+   );
    if (!current || !more) return;
    const gap = Number.parseFloat(getComputedStyle(measure).columnGap) || 0;
-   let used = current.getBoundingClientRect().width + more.getBoundingClientRect().width + gap;
+   let used =
+      current.getBoundingClientRect().width +
+      more.getBoundingClientRect().width +
+      gap;
    let count = 0;
    for (const item of items) {
       const next = item.getBoundingClientRect().width + gap;
@@ -46,12 +135,20 @@ function updateProfileTabs() {
 
 function closeMore(restoreFocus = false) {
    moreOpen.value = false;
-   if (restoreFocus) document.querySelector<HTMLButtonElement>('[data-profile-more-trigger]')?.focus();
+   if (restoreFocus)
+      document
+         .querySelector<HTMLButtonElement>('[data-profile-more-trigger]')
+         ?.focus();
 }
 
 function onProfilePointer(event: PointerEvent) {
    const area = document.querySelector<HTMLElement>('[data-profile-more]');
-   if (moreOpen.value && event.target instanceof Node && !area?.contains(event.target)) closeMore();
+   if (
+      moreOpen.value &&
+      event.target instanceof Node &&
+      !area?.contains(event.target)
+   )
+      closeMore();
 }
 const awards = [
    'pi-thumbs-up',
@@ -101,23 +198,23 @@ onUnmounted(() => {
       class="profile-settings"
       role="region"
       aria-labelledby="profile-settings-title"
-      @keydown.esc.stop="emit('close')"
-      @click.self="emit('close')"
+      @keydown.esc.stop="requestClose"
+      @click.self="requestClose"
    >
       <div class="profile-settings__surface">
          <div class="profile-settings__tools">
             <button
                ref="closeButton"
                type="button"
-               class="profile-settings__tool"
+               class="button profile-settings__tool"
                aria-label="Закрыть профиль"
-               @click="emit('close')"
+               @click="requestClose"
             >
                <i class="pi pi-times" aria-hidden="true"></i>
             </button>
             <button
                type="button"
-               class="profile-settings__tool"
+               class="button profile-settings__tool"
                aria-label="Ссылка на профиль — скоро"
                aria-disabled="true"
                title="Скоро"
@@ -126,7 +223,7 @@ onUnmounted(() => {
             </button>
             <button
                type="button"
-               class="profile-settings__tool"
+               class="button profile-settings__tool"
                aria-label="Скачать — скоро"
                aria-disabled="true"
                title="Скоро"
@@ -135,7 +232,7 @@ onUnmounted(() => {
             </button>
             <button
                type="button"
-               class="profile-settings__tool"
+               class="button profile-settings__tool"
                aria-label="Открыть отдельно — скоро"
                aria-disabled="true"
                title="Скоро"
@@ -151,40 +248,95 @@ onUnmounted(() => {
                   </h1>
                </div>
                <div class="profile-settings__header-actions">
-                  <button type="button" aria-disabled="true" title="Скоро">
-                     Расширения
+                  <button class="button" type="button" aria-disabled="true" title="Скоро">
+                     <span>Расширения</span>
                   </button>
-                  <button type="button" aria-disabled="true" title="Скоро">
-                     Безопасность
+                  <button class="button" type="button" aria-disabled="true" title="Скоро">
+                     <span>Безопасность</span>
                   </button>
                </div>
             </header>
-            <nav data-profile-nav class="profile-settings__tabs" aria-label="Разделы профиля">
+            <nav
+               data-profile-nav
+               class="profile-settings__tabs"
+               aria-label="Разделы профиля"
+            >
                <span class="profile-settings__tab-current" aria-current="page"
                   >Профиль</span
                >
-               <button
+               <button class="button"
                   v-for="item in visibleTabs"
                   :key="item"
                   type="button"
                   aria-disabled="true"
                   :title="`${item} — скоро`"
                >
-                  {{ item }}
+                  <span>{{ item }}</span>
                </button>
-               <div data-profile-more class="profile-settings__more" @keydown.esc.stop="closeMore(true)">
-                  <button data-profile-more-trigger type="button" class="profile-settings__more-trigger" :aria-expanded="moreOpen" :aria-controls="moreOpen ? 'profile-more-menu' : undefined" @click="moreOpen = !moreOpen">Ещё <i class="pi pi-angle-down" aria-hidden="true"></i></button>
-                  <div v-if="moreOpen" id="profile-more-menu" class="profile-settings__more-menu">
-                     <button v-for="item in overflowTabs" :key="item" type="button" aria-disabled="true" :title="`${item} — скоро`">{{ item }}</button>
+               <div
+                  data-profile-more
+                  class="profile-settings__more"
+                  @keydown.esc.stop="closeMore(true)"
+               >
+                  <button
+                     data-profile-more-trigger
+                     type="button"
+                     class="button profile-settings__more-trigger"
+                     :aria-expanded="moreOpen"
+                     :aria-controls="moreOpen ? 'profile-more-menu' : undefined"
+                     @click="moreOpen = !moreOpen"
+                  >
+                     <span>Ещё</span> <i class="pi pi-angle-down" aria-hidden="true"></i>
+                  </button>
+                  <div
+                     v-if="moreOpen"
+                     id="profile-more-menu"
+                     class="profile-settings__more-menu"
+                  >
+                     <button class="button"
+                        v-for="item in overflowTabs"
+                        :key="item"
+                        type="button"
+                        aria-disabled="true"
+                        :title="`${item} — скоро`"
+                     >
+                        <span>{{ item }}</span>
+                     </button>
                      <p class="profile-settings__more-label">Управление</p>
-                     <button type="button" aria-disabled="true" title="Скоро">Настроить меню</button>
-                     <button type="button" aria-disabled="true" title="Скоро">Вернуть меню по умолчанию</button>
+                     <button class="button" type="button" aria-disabled="true" title="Скоро">
+                        <span>Настроить меню</span>
+                     </button>
+                     <button class="button" type="button" aria-disabled="true" title="Скоро">
+                        <span>Вернуть меню по умолчанию</span>
+                     </button>
                   </div>
                </div>
-               <div data-profile-measure class="profile-settings__measure" aria-hidden="true" inert>
-                  <span data-profile-measure-current class="profile-settings__tab-current">Профиль</span>
-                  <button v-for="item in profileTabs" :key="item" data-profile-measure-item type="button">{{ item }}</button>
-                  <button data-profile-measure-more type="button" class="profile-settings__more-trigger">Ещё <i class="pi pi-angle-down" aria-hidden="true"></i></button>
+               <div
+                  data-profile-measure
+                  class="profile-settings__measure"
+                  aria-hidden="true"
+                  inert
+               >
+                  <span
+                     data-profile-measure-current
+                     class="profile-settings__tab-current"
+                     >Профиль</span
+                  >
+                  <button class="button"
+                     v-for="item in profileTabs"
+                     :key="item"
+                     data-profile-measure-item
+                     type="button"
+                  >
+                     <span>{{ item }}</span>
+                  </button>
+                  <button
+                     data-profile-measure-more
+                     type="button"
+                     class="button profile-settings__more-trigger"
+                  >
+                     <span>Ещё</span> <i class="pi pi-angle-down" aria-hidden="true"></i>
+                  </button>
                </div>
             </nav>
 
@@ -192,9 +344,13 @@ onUnmounted(() => {
                <div class="profile-settings__sidebar">
                   <div class="profile-settings__identity">
                      <div class="profile-settings__identity-meta">
-                        <span>{{ roleLabel }}</span><span
-                           >Статус недоступен</span
-                        >
+                        <span>{{ roleLabel }}</span>
+                        <span>{{
+                           authStore.presence === 'online'
+                              ? 'В сети'
+                              : 'Статус недоступен'
+                        }}</span>
+                        <span class="profile-settings__identity-dot"></span>
                      </div>
                      <span
                         class="profile-settings__avatar"
@@ -208,19 +364,19 @@ onUnmounted(() => {
                      class="profile-settings__card profile-settings__devices"
                      aria-label="Приложения"
                   >
-                     <button type="button" aria-disabled="true" title="Скоро">
-                        <i class="pi pi-mobile" aria-hidden="true"></i> Для
-                        телефона
+                     <button class="button" type="button" aria-disabled="true" title="Скоро">
+                        <i class="pi pi-mobile" aria-hidden="true"></i> <span>Для
+                        телефона</span>
                      </button>
-                     <button type="button" aria-disabled="true" title="Скоро">
-                        <i class="pi pi-desktop" aria-hidden="true"></i> Для
-                        компьютера
+                     <button class="button" type="button" aria-disabled="true" title="Скоро">
+                        <i class="pi pi-desktop" aria-hidden="true"></i> <span>Для
+                        компьютера</span>
                      </button>
                   </section>
                   <section class="profile-settings__card">
                      <h2>Благодарности</h2>
                      <div class="profile-settings__awards">
-                        <button
+                        <button class="button"
                            v-for="(icon, index) in awards"
                            :key="icon"
                            type="button"
@@ -238,18 +394,59 @@ onUnmounted(() => {
                   <section class="profile-settings__card">
                      <div class="profile-settings__card-heading">
                         <h2>Контактная информация</h2>
-                        <button
+                        <button class="button profile-settings__edit"
+                           v-if="!editing"
+                           data-profile-edit
                            type="button"
-                           aria-disabled="true"
-                           title="Скоро"
+                           @click="beginEdit"
                         >
-                           Изменить
+                           <span>Изменить</span>
                         </button>
                      </div>
-                     <dl>
+                     <form v-if="editing" class="profile-settings__form" @submit.prevent="saveProfile">
+                        <p v-if="profileError" class="profile-settings__error" role="alert">{{ profileError }}</p>
+                        <label class="profile-settings__field">
+                           <span>Имя *</span>
+                           <input data-profile-first-name v-model="draft.first_name" type="text" autocomplete="given-name" maxlength="160" required :disabled="saving" />
+                        </label>
+                        <label class="profile-settings__field">
+                           <span>Фамилия</span>
+                           <input v-model="draft.last_name" type="text" autocomplete="family-name" maxlength="80" :disabled="saving" />
+                        </label>
+                        <label class="profile-settings__field">
+                           <span>Отчество</span>
+                           <input v-model="draft.middle_name" type="text" autocomplete="additional-name" maxlength="80" :disabled="saving" />
+                        </label>
+                        <label class="profile-settings__field">
+                           <span>Должность</span>
+                           <input v-model="draft.job_title" type="text" autocomplete="organization-title" maxlength="160" :disabled="saving" />
+                        </label>
+                        <label class="profile-settings__field">
+                           <span>Отдел</span>
+                           <input v-model="draft.department" type="text" maxlength="160" :disabled="saving" />
+                        </label>
+                        <label class="profile-settings__field">
+                           <span>Пол</span>
+                           <select v-model="draft.gender" :disabled="saving">
+                              <option value="">Не указан</option>
+                              <option v-if="draft.gender && !['Мужской', 'Женский'].includes(draft.gender)" :value="draft.gender" disabled>{{ draft.gender }} (ранее сохранено)</option>
+                              <option value="Мужской">Мужской</option>
+                              <option value="Женский">Женский</option>
+                           </select>
+                        </label>
+                        <label class="profile-settings__field">
+                           <span>Язык уведомлений</span>
+                           <input v-model="draft.notification_language" type="text" maxlength="80" :disabled="saving" />
+                        </label>
+                        <div class="profile-settings__form-actions">
+                           <button class="button button--primary" type="submit" :disabled="saving" :aria-busy="saving"><span>{{ saving ? 'Сохранение…' : 'Сохранить' }}</span></button>
+                           <button class="button button--primary" type="button" :disabled="saving" @click="cancelEdit"><span>Отмена</span></button>
+                        </div>
+                     </form>
+                     <dl v-else>
                         <div>
                            <dt>Имя</dt>
-                           <dd>{{ authStore.user.full_name }}</dd>
+                           <dd>{{ authStore.user.first_name ?? authStore.user.full_name }}</dd>
                         </div>
                         <div>
                            <dt>Электронная почта</dt>
@@ -257,27 +454,27 @@ onUnmounted(() => {
                         </div>
                         <div>
                            <dt>Фамилия</dt>
-                           <dd>Пока недоступно</dd>
+                           <dd>{{ authStore.user.last_name || 'Не указана' }}</dd>
                         </div>
                         <div>
                            <dt>Должность</dt>
-                           <dd>Пока недоступно</dd>
+                           <dd>{{ authStore.currentMembership?.job_title || 'Не указана' }}</dd>
                         </div>
                         <div>
                            <dt>Отдел</dt>
-                           <dd>Пока недоступно</dd>
+                           <dd>{{ authStore.currentMembership?.department || 'Не указан' }}</dd>
                         </div>
                         <div>
                            <dt>Отчество</dt>
-                           <dd>Пока недоступно</dd>
+                           <dd>{{ authStore.user.middle_name || 'Не указано' }}</dd>
                         </div>
                         <div>
                            <dt>Пол</dt>
-                           <dd>Пока недоступно</dd>
+                           <dd>{{ authStore.user.gender || 'Не указан' }}</dd>
                         </div>
                         <div>
                            <dt>Язык уведомлений</dt>
-                           <dd>Пока недоступно</dd>
+                           <dd>{{ authStore.user.notification_language || 'Не указан' }}</dd>
                         </div>
                      </dl>
                   </section>

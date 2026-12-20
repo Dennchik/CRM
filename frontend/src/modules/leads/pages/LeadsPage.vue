@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { useRouter } from 'vue-router';
-import Button from 'primevue/button';
 import InputText from 'primevue/inputtext';
 import Select from 'primevue/select';
 
@@ -89,7 +88,7 @@ async function remove(lead: Lead) {
    <section class="leads">
       <header class="leads__header">
          <h1 class="leads__title">Лиды</h1>
-         <Button label="Создать лид" @click="router.push({ name: 'lead-create' })" />
+         <button class="button button--primary" type="button" @click="router.push({ name: 'lead-create' })"><span>Создать лид</span></button>
       </header>
       <form class="leads__filters" @submit.prevent="applyFilters">
          <InputText v-model="search" aria-label="Поиск лидов по названию" placeholder="Поиск по названию" fluid />
@@ -104,10 +103,10 @@ async function remove(lead: Lead) {
             fluid
             @update:model-value="applyFilters"
          />
-         <Button type="submit" label="Найти" severity="secondary" />
+         <button class="button button--primary" type="submit"><span>Найти</span></button>
       </form>
       <p v-if="error" role="alert" class="leads__error">{{ error }}</p>
-      <Button v-if="error" type="button" label="Повторить загрузку" @click="load" />
+      <button class="button button--primary" v-if="error" type="button" @click="load"><span>Повторить загрузку</span></button>
       <p v-if="loading" role="status">Загрузка… <span v-if="items.length">Пока показаны предыдущие результаты.</span></p>
       <p v-else-if="error && items.length">Показаны предыдущие результаты.</p>
       <div class="workspace__table-scroll" role="region" aria-label="Таблица лидов, прокрутка по горизонтали" tabindex="0">
@@ -142,13 +141,7 @@ async function remove(lead: Lead) {
                   <td>{{ lead.source ?? '—' }}</td>
                   <td>
                      <div class="leads__actions">
-                        <Button
-                           label="Удалить"
-                           :aria-label="`Удалить лид ${lead.title}`"
-                           severity="danger"
-                           text
-                           @click="remove(lead)"
-                        />
+                        <button class="button button--primary" type="button" :aria-label="`Удалить лид ${lead.title}`" @click="remove(lead)"><span>Удалить</span></button>
                      </div>
                   </td>
                </tr>
@@ -157,7 +150,7 @@ async function remove(lead: Lead) {
                      <div class="workspace__empty" role="status">
                         <template v-if="hasAppliedFilters">
                            <span>Лиды не найдены. Измените условия или сбросьте фильтры.</span>
-                           <button type="button" class="workspace__empty-action" @click="resetFilters">Сбросить фильтры</button>
+                           <button type="button" class="button button--primary workspace__empty-action" @click="resetFilters"><span>Сбросить фильтры</span></button>
                         </template>
                         <template v-else>
                            <span>Лидов пока нет.</span>
@@ -170,15 +163,9 @@ async function remove(lead: Lead) {
          </table>
       </div>
       <footer class="leads__pagination">
-         <Button label="Назад" severity="secondary" text :disabled="loading || offset === 0" @click="prev" />
+         <button class="button button--primary" type="button" :disabled="loading || offset === 0" @click="prev"><span>Назад</span></button>
          <span>{{ total ? offset + 1 : 0 }}–{{ Math.min(offset + limit, total) }} из {{ total }}</span>
-         <Button
-            label="Вперёд"
-            severity="secondary"
-            text
-            :disabled="loading || offset + limit >= total"
-            @click="next"
-         />
+         <button class="button button--primary" type="button" :disabled="loading || offset + limit >= total" @click="next"><span>Вперёд</span></button>
       </footer>
    </section>
 </template>

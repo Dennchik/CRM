@@ -9,6 +9,8 @@ export interface Membership {
    role_code: string;
    is_active: boolean;
    organization_name: string;
+   job_title: string | null;
+   department: string | null;
 }
 
 export function otherOrganizations(memberships: readonly Membership[], currentTenantId: string | null): Membership[] {
@@ -21,7 +23,22 @@ export interface MeResponse {
    id: string;
    email: string;
    full_name: string;
+   first_name: string | null;
+   last_name: string | null;
+   middle_name: string | null;
+   gender: string | null;
+   notification_language: string | null;
    memberships: Membership[];
+}
+
+export interface ProfileUpdate {
+   first_name: string;
+   last_name: string;
+   middle_name: string;
+   job_title: string;
+   department: string;
+   gender: string;
+   notification_language: string;
 }
 
 export interface LoginPayload {

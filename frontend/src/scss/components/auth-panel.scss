@@ -246,44 +246,9 @@
 
    // .auth__submit
    &__submit {
-      flex-direction: row-reverse !important;
-      gap: 1.6rem !important;
-      align-items: center !important;
-
-      .p-button-icon-bottom {
-         font-size: 1.6rem !important;
-      }
-
-      // .auth__submit.p-button
-      &.p-button {
-         justify-content: center;
-
-         width: 100%;
-         min-height: 3.5rem;
-         border: none;
-         border-radius: $border-radius;
-
-         font-size: 1.6rem;
-         font-weight: 600;
-         color: $color-text;
-
-         background: $color-surface;
-      }
-
-      // .auth__submit.p-button
-      &.p-button {
-         // .auth__submit.p-button:not(:disabled):hover
-         &:not(:disabled):hover {
-            color: $color-text;
-            background: $color-primary-soft;
-         }
-
-         // .auth__submit.p-button:not(:disabled):active
-         &:not(:disabled):active {
-            color: $color-text;
-            background: $color-selection;
-         }
-      }
+      width: 100%;
+      min-height: 3.5rem;
+      font-size: 1.6rem;
    }
 
    // .auth__footer

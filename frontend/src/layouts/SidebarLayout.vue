@@ -16,7 +16,7 @@ function isCurrentSection(path: string) {
       <div class="workspace__sidebar-header">
          <button
             type="button"
-            class="workspace__collapse-btn"
+            class="button workspace__collapse-btn"
             :aria-label="collapsed ? 'Развернуть меню' : 'Свернуть меню'"
             @click="collapsed = !collapsed"
          >
