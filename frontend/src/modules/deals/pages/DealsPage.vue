@@ -100,7 +100,7 @@ async function remove(deal: Deal) {
       </header>
       <form class="deals__filters" @submit.prevent="applyFilters">
          <InputText v-model="search" aria-label="Поиск сделок по названию" placeholder="Поиск по названию" fluid />
-         <EntitySelect v-model="pipelineFilter" endpoint="/pipelines" label-field="name" sort-by="name" aria-label="Фильтр сделок по воронке" placeholder="Все воронки" show-clear @update:model-value="applyFilters" />
+         <EntitySelect v-model="pipelineFilter" endpoint="/pipelines" label-field="name" sort-by="name" accessible-label="Фильтр сделок по воронке" placeholder="Все воронки" show-clear @update:model-value="applyFilters" />
          <Select
             v-model="statusFilter"
             aria-label="Фильтр сделок по статусу"

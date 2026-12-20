@@ -109,11 +109,11 @@ async function submit() {
          </label>
          <label class="lead-form__field">
             <span class="lead-form__label">Компания</span>
-            <EntitySelect v-model="companyId" endpoint="/companies" label-field="name" sort-by="name" aria-label="Компания лида" placeholder="Не выбрана" show-clear />
+            <EntitySelect v-model="companyId" endpoint="/companies" label-field="name" sort-by="name" accessible-label="Компания лида" placeholder="Не выбрана" show-clear />
          </label>
          <label class="lead-form__field">
             <span class="lead-form__label">Контакт</span>
-            <EntitySelect v-model="contactId" endpoint="/contacts" label-field="full_name" sort-by="full_name" aria-label="Контакт лида" placeholder="Не выбран" show-clear />
+            <EntitySelect v-model="contactId" endpoint="/contacts" label-field="full_name" sort-by="full_name" accessible-label="Контакт лида" placeholder="Не выбран" show-clear />
          </label>
          <label class="lead-form__field">
             <span class="lead-form__label">Источник</span>

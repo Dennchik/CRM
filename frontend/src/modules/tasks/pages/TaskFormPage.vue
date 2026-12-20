@@ -159,19 +159,19 @@ async function submit() {
          </div>
          <label class="task-form__field">
             <span class="task-form__label">Сделка</span>
-            <EntitySelect v-model="dealId" endpoint="/deals" label-field="title" sort-by="created_at" aria-label="Связанная сделка" placeholder="Не выбрана" show-clear />
+            <EntitySelect v-model="dealId" endpoint="/deals" label-field="title" sort-by="created_at" accessible-label="Связанная сделка" placeholder="Не выбрана" show-clear />
          </label>
          <label class="task-form__field">
             <span class="task-form__label">Компания</span>
-            <EntitySelect v-model="companyId" endpoint="/companies" label-field="name" sort-by="name" aria-label="Связанная компания" placeholder="Не выбрана" show-clear />
+            <EntitySelect v-model="companyId" endpoint="/companies" label-field="name" sort-by="name" accessible-label="Связанная компания" placeholder="Не выбрана" show-clear />
          </label>
          <label class="task-form__field">
             <span class="task-form__label">Контакт</span>
-            <EntitySelect v-model="contactId" endpoint="/contacts" label-field="full_name" sort-by="full_name" aria-label="Связанный контакт" placeholder="Не выбран" show-clear />
+            <EntitySelect v-model="contactId" endpoint="/contacts" label-field="full_name" sort-by="full_name" accessible-label="Связанный контакт" placeholder="Не выбран" show-clear />
          </label>
          <label class="task-form__field">
             <span class="task-form__label">Лид</span>
-            <EntitySelect v-model="leadId" endpoint="/leads" label-field="title" sort-by="created_at" aria-label="Связанный лид" placeholder="Не выбран" show-clear />
+            <EntitySelect v-model="leadId" endpoint="/leads" label-field="title" sort-by="created_at" accessible-label="Связанный лид" placeholder="Не выбран" show-clear />
          </label>
          <div class="task-form__actions">
             <button class="button button--primary" type="submit" :disabled="(loading || initialLoading)" :aria-busy="loading || initialLoading"><span>{{ isEdit ? 'Сохранить' : 'Создать' }}</span> <i v-if="loading || initialLoading" class="pi pi-spin pi-spinner" aria-hidden="true"></i></button>

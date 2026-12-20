@@ -157,7 +157,7 @@ function formatDateTime(iso: string): string {
             rows="2"
             fluid
          />
-         <EntitySelect v-model="newDealId" endpoint="/deals" label-field="title" sort-by="created_at" aria-label="Связанная сделка" placeholder="Сделка (необязательно)" show-clear class="activities__deal" />
+         <EntitySelect v-model="newDealId" endpoint="/deals" label-field="title" sort-by="created_at" accessible-label="Связанная сделка" placeholder="Сделка (необязательно)" show-clear class="activities__deal" />
          <button class="button button--primary" type="submit" :disabled="(saving)" :aria-busy="saving"><span>Зафиксировать</span> <i v-if="saving" class="pi pi-spin pi-spinner" aria-hidden="true"></i></button>
       </form>
       <p v-if="error" role="alert" class="activities__error">{{ error }}</p>
@@ -176,7 +176,7 @@ function formatDateTime(iso: string): string {
             fluid
             @update:model-value="applyFilters"
          />
-         <EntitySelect v-model="dealFilter" endpoint="/deals" label-field="title" sort-by="created_at" aria-label="Фильтр активностей по сделке" placeholder="Все сделки" show-clear @update:model-value="applyFilters" />
+         <EntitySelect v-model="dealFilter" endpoint="/deals" label-field="title" sort-by="created_at" accessible-label="Фильтр активностей по сделке" placeholder="Все сделки" show-clear @update:model-value="applyFilters" />
          <button class="button button--primary" type="submit"><span>Применить</span></button>
       </form>
       <ul class="activities__feed">

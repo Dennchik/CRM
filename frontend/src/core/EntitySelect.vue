@@ -8,7 +8,7 @@ const props = defineProps<{
    endpoint: string;
    labelField: string;
    sortBy: string;
-   ariaLabel: string;
+   accessibleLabel: string;
    placeholder: string;
    showClear?: boolean;
 }>();
@@ -82,12 +82,12 @@ onBeforeUnmount(() => { clearTimeout(timer); sequence++; });
 
 <template>
    <Select
-      :model-value="modelValue" :aria-label="ariaLabel" :options="options"
+      :model-value="modelValue" :aria-label="accessibleLabel" :options="options"
       :option-label="labelField" option-value="id"
       :placeholder="selectedError ? 'Не удалось загрузить выбранную запись' : modelValue && selected?.id !== modelValue ? 'Загрузка выбранной записи…' : placeholder"
       :show-clear="showClear" :loading="loading" filter fluid
       reset-filter-on-hide
-      :pt="{ pcFilter: { root: { 'aria-label': `Поиск: ${ariaLabel}` } } }"
+      :pt="{ pcFilter: { root: { 'aria-label': `Поиск: ${accessibleLabel}` } } }"
       filter-placeholder="Поиск…" empty-filter-message="Ничего не найдено"
       empty-message="Нет доступных записей" @show="!loaded && load()"
       @hide="close" @filter="filter" @update:model-value="emit('update:modelValue', $event)"

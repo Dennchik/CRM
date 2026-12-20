@@ -1,0 +1,41 @@
+import logging
+
+from fastapi import APIRouter, HTTPException, status
+from sqlalchemy.exc import SQLAlchemyError
+
+from app.core.config import get_settings
+from app.core.database import check_database_connection
+
+logger = logging.getLogger(__name__)
+router = APIRouter(prefix="/health", tags=["Health"])
+
+
+@router.get("/live", summary="Проверка доступности приложения")
+async def liveness() -> dict[str, str]:
+    return {"status": "ok"}
+
+
+@router.get("/ready", summary="Проверка готовности приложения")
+async def readiness() -> dict[str, str]:
+    if not get_settings().database_url:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={
+                "code": "database_not_configured",
+                "message": "Не настроено подключение к базе данных.",
+            },
+        )
+
+    try:
+        await check_database_connection()
+    except SQLAlchemyError:
+        logger.exception("Проверка подключения к базе данных завершилась ошибкой.")
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={
+                "code": "database_unavailable",
+                "message": "База данных временно недоступна.",
+            },
+        ) from None
+
+    return {"status": "ready", "database": "connected"}

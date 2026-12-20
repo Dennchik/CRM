@@ -265,7 +265,7 @@ async function submit() {
          </label>
          <label class="deal-form__field">
             <span class="deal-form__label">Воронка</span>
-            <EntitySelect v-model="pipelineId" endpoint="/pipelines" label-field="name" sort-by="created_at" aria-label="Воронка сделки" placeholder="Выберите воронку" @update:model-value="onPipelineChange" />
+            <EntitySelect v-model="pipelineId" endpoint="/pipelines" label-field="name" sort-by="created_at" accessible-label="Воронка сделки" placeholder="Выберите воронку" @update:model-value="onPipelineChange" />
          </label>
          <label class="deal-form__field">
             <span class="deal-form__label">Этап *</span>
@@ -298,15 +298,15 @@ async function submit() {
          </div>
          <label class="deal-form__field">
             <span class="deal-form__label">Компания</span>
-            <EntitySelect v-model="companyId" endpoint="/companies" label-field="name" sort-by="name" aria-label="Компания сделки" placeholder="Не выбрана" show-clear />
+            <EntitySelect v-model="companyId" endpoint="/companies" label-field="name" sort-by="name" accessible-label="Компания сделки" placeholder="Не выбрана" show-clear />
          </label>
          <label class="deal-form__field">
             <span class="deal-form__label">Контакт</span>
-            <EntitySelect v-model="contactId" endpoint="/contacts" label-field="full_name" sort-by="full_name" aria-label="Контакт сделки" placeholder="Не выбран" show-clear />
+            <EntitySelect v-model="contactId" endpoint="/contacts" label-field="full_name" sort-by="full_name" accessible-label="Контакт сделки" placeholder="Не выбран" show-clear />
          </label>
          <label class="deal-form__field">
             <span class="deal-form__label">Лид</span>
-            <EntitySelect v-model="leadId" endpoint="/leads" label-field="title" sort-by="created_at" aria-label="Лид сделки" placeholder="Не выбран" show-clear />
+            <EntitySelect v-model="leadId" endpoint="/leads" label-field="title" sort-by="created_at" accessible-label="Лид сделки" placeholder="Не выбран" show-clear />
          </label>
          <label class="deal-form__field">
             <span class="deal-form__label">Комментарий</span>

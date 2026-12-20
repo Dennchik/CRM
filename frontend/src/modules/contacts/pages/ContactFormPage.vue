@@ -2,7 +2,6 @@
 import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import InputText from 'primevue/inputtext';
-import Select from 'primevue/select';
 import Textarea from 'primevue/textarea';
 
 import { api, extractApiError } from '@/core/api';
@@ -181,7 +180,7 @@ async function removeLink(link: ContactCompanyLink) {
             <li v-if="!links.length" class="contact-links__empty">Связей пока нет.</li>
          </ul>
          <form class="contact-links__add" @submit.prevent="addLink">
-            <EntitySelect v-model="linkCompanyId" endpoint="/companies" label-field="name" sort-by="name" aria-label="Компания для связи" placeholder="Компания" />
+            <EntitySelect v-model="linkCompanyId" endpoint="/companies" label-field="name" sort-by="name" accessible-label="Компания для связи" placeholder="Компания" />
             <InputText
                id="contact-link-role"
                v-model="linkRole" aria-label="Роль контакта в компании"
