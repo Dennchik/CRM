@@ -10,6 +10,7 @@
    min-width: 0;
    height: 100%;
 
+   // .header__context
    &__context {
       overflow: hidden;
       display: flex;
@@ -21,6 +22,7 @@
       white-space: nowrap;
    }
 
+   // .header__product
    &__product {
       overflow: hidden;
       flex: 0 1 50%;
@@ -29,21 +31,32 @@
       font-weight: 700;
       color: var(--crystal-text-inverse-muted);
       text-overflow: ellipsis;
+
+      @include screen-620 {
+         display: none;
+      }
    }
 
+   // .header__separator
    &__separator {
       flex: 0 0 1px;
       width: 1px;
       height: 2rem;
       background: rgb(255 255 255 / 22%);
+
+      @include screen-620 {
+         display: none;
+      }
    }
 
+   // .header__section
    &__section {
       font-size: 1.4rem;
       font-weight: 500;
       color: var(--crystal-text-inverse);
    }
 
+   // .header__profile
    &__profile {
       position: relative;
       display: flex;
@@ -51,6 +64,7 @@
       align-items: center;
    }
 
+   // .header__account
    &__account {
       position: relative;
       z-index: -1;
@@ -61,8 +75,13 @@
       border-radius: 100vh;
 
       background: rgb(71 54 184);
+
+      @include screen-620 {
+         display: none;
+      }
    }
 
+   // .header__account-time, .header__account-role
    &__account-time,
    &__account-role {
       overflow: hidden;
@@ -71,6 +90,7 @@
       white-space: nowrap;
    }
 
+   // .header__account-time
    &__account-time {
       display: flex;
       gap: 0.5rem;
@@ -96,11 +116,13 @@
       }
    }
 
+   // .header__account-role
    &__account-role {
       font-size: 11px;
       color: $color-on-dark-muted;
    }
 
+   // .header__avatar, .header__identity-avatar
    &__avatar,
    &__identity-avatar {
       display: grid;
@@ -114,12 +136,14 @@
       background: linear-gradient(145deg, #8171e8, #4934a5);
    }
 
+   // .header__avatar
    &__avatar {
       width: 36px;
       height: 36px;
       font-size: 12px;
    }
 
+   // .header__panel
    &__panel {
       position: absolute;
       z-index: 30;
@@ -143,6 +167,7 @@
          0 2px 8px rgb(5 8 25 / 20%);
    }
 
+   // .header__identity
    &__identity {
       display: flex;
       flex-direction: column;
@@ -157,6 +182,7 @@
       background: #2a3041;
    }
 
+   // .header__identity-avatar
    &__identity-avatar {
       width: 56px;
       height: 56px;
@@ -166,22 +192,26 @@
       font-size: 19px;
    }
 
+   // .header__identity-name, .header__identity-email
    &__identity-name,
    &__identity-email {
       overflow-wrap: anywhere;
    }
 
+   // .header__identity-name
    &__identity-name {
       font-size: 15px;
       line-height: 1.4;
    }
 
+   // .header__identity-email, .header__identity-organization
    &__identity-email,
    &__identity-organization {
       font-size: 12px;
       color: #d3d9e7;
    }
 
+   // .header__identity-role
    &__identity-role {
       margin-top: 6px;
       padding: 3px 9px;
@@ -194,6 +224,7 @@
       background: rgb(129 113 232 / 20%);
    }
 
+   // .header__menu-section
    &__menu-section {
       display: flex;
       flex-direction: column;
@@ -201,6 +232,7 @@
       padding: 12px 0;
    }
 
+   // .header__future-label
    &__future-label {
       flex: 0 0 auto;
       margin-left: auto;
@@ -208,11 +240,13 @@
       color: #aab4ca;
    }
 
+   // .header__organizations
    &__organizations {
       padding: 14px 6px;
       border-top: 1px solid rgb(255 255 255 / 12%);
    }
 
+   // .header__organizations-title
    &__organizations-title {
       margin: 0 0 10px;
       font-size: 13px;
@@ -220,6 +254,7 @@
       color: #f7f8ff;
    }
 
+   // .header__organizations-list
    &__organizations-list {
       display: flex;
       flex-direction: column;
@@ -231,6 +266,7 @@
       list-style: none;
    }
 
+   // .header__organization-icon
    &__organization-icon {
       display: grid;
       flex: 0 0 auto;
@@ -245,6 +281,7 @@
       background: rgb(255 255 255 / 16%);
    }
 
+   // .header__organization-name
    &__organization-name {
       overflow: hidden;
       text-align: left;
@@ -252,23 +289,18 @@
       white-space: nowrap;
    }
 
+   // .header__panel-footer
    &__panel-footer {
       padding: 10px 6px 6px;
       border-top: 1px solid rgb(255 255 255 / 12%);
    }
 
+   // .header__version
    &__version {
       font-size: 13px;
       color: var(--crystal-text-inverse-muted);
    }
 
-   @include screen-620 {
-      &__account,
-      &__product,
-      &__separator {
-         display: none;
-      }
-   }
 }
 
 .header-profile-enter-active,
@@ -276,6 +308,10 @@
    transition:
       transform 180ms ease-out,
       opacity 180ms ease-out;
+
+   @include reduced-motion {
+      transition: none;
+   }
 }
 
 .header-profile-enter-from,
@@ -286,13 +322,6 @@
 
 .header-profile-leave-active {
    pointer-events: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-   .header-profile-enter-active,
-   .header-profile-leave-active {
-      transition: none;
-   }
 }
 
 // Уточняем селекторы для общих стилей кнопок приложения.
@@ -306,6 +335,7 @@ body button.header__profile-trigger.header__profile-trigger {
    border: 1px solid rgb(255 255 255 / 32%);
    border-radius: 50%;
 
+   // body button.header__profile-trigger.header__profile-trigger:not(:disabled):hover
    &:not(:disabled):hover {
       border-color: rgb(255 255 255 / 68%);
    }
@@ -352,6 +382,7 @@ body button.header__future-action.header__future-action {
 body button.header__profile-settings.header__profile-settings {
    color: #fff;
 
+   // body button.header__profile-settings.header__profile-settings:hover, body button.header__profile-settings.header__profile-settings:focus-visible
    &:hover,
    &:focus-visible {
       background: rgb(255 255 255 / 12%);

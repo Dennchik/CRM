@@ -6,61 +6,77 @@
    &__content {
       display: grid;
       grid-template-columns: auto minmax(0, 1fr) auto;
+
+      @include screen-960 {
+         grid-template-columns: 6.4rem minmax(0, 1fr) 6.4rem;
+      }
+
+      @include screen-620 {
+         grid-template-columns: 6.4rem minmax(0, 1fr);
+      }
    }
 }
 
-.workspace__table-scroll {
-   overflow-x: auto;
-   max-width: 100%;
+.workspace {
+   // .workspace__table-scroll
+   &__table-scroll {
+      overflow-x: auto;
+      max-width: 100%;
 
-   table {
-      min-width: 640px;
+      table {
+         min-width: 640px;
+      }
    }
-}
 
-.workspace__skip-link {
-   position: fixed;
-   z-index: 100;
-   top: 8px;
-   left: 8px;
-   transform: translateY(-200%);
+   // .workspace__skip-link
+   &__skip-link {
+      position: fixed;
+      z-index: 100;
+      top: 8px;
+      left: 8px;
+      transform: translateY(-200%);
 
-   padding: 8px 12px;
-   border-radius: $border-radius;
+      padding: 8px 12px;
+      border-radius: $border-radius;
 
-   color: $color-on-primary;
+      color: $color-on-primary;
 
-   background: $color-violet;
+      background: $color-violet;
 
-   &:focus-visible {
-      transform: translateY(0);
-      outline: 3px solid $color-on-primary;
+      // .workspace__skip-link:focus-visible
+      &:focus-visible {
+         transform: translateY(0);
+         outline: 3px solid $color-on-primary;
+      }
    }
-}
 
-.workspace__empty {
-   display: flex;
-   flex-wrap: wrap;
-   gap: 0.8rem 1.2rem;
-   align-items: center;
-}
+   // .workspace__empty
+   &__empty {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.8rem 1.2rem;
+      align-items: center;
+   }
 
-.workspace__empty-action {
-   cursor: pointer;
+   // .workspace__empty-action
+   &__empty-action {
+      cursor: pointer;
 
-   padding: 0;
-   border: 0;
+      padding: 0;
+      border: 0;
 
-   font: inherit;
-   font-weight: 600;
-   color: $color-primary;
-   text-decoration: underline;
+      font: inherit;
+      font-weight: 600;
+      color: $color-primary;
+      text-decoration: underline;
 
-   background: transparent;
+      background: transparent;
 
-   &:focus-visible {
-      outline: 3px solid $color-primary;
-      outline-offset: 2px;
+      // .workspace__empty-action:focus-visible
+      &:focus-visible {
+         outline: 3px solid $color-primary;
+         outline-offset: 2px;
+      }
    }
 }
 
@@ -110,12 +126,14 @@
    transition: padding-left 0.2s ease;
 
    // . &--collapsed
+   // .workspace--collapsed
    &--collapsed {
       --workspace-sidebar-width: 7.3rem;
    }
 
    // .workspace__header — фиксированная стеклянная полоса хедера поверх mesh-фона темы.
    // Прижата к правому краю сайдбара и не уезжает при прокрутке страницы.
+   // .workspace__header
    &__header {
       position: sticky;
       z-index: 10;
@@ -138,6 +156,7 @@
    }
 
    // .workspace__sidebar — фиксированная боковая панель на всю высоту окна.
+   // .workspace__sidebar
    &__sidebar {
       position: sticky;
       z-index: 20;
@@ -163,6 +182,12 @@
       );
 
       transition: width 0.2s ease;
+
+      @include screen-960 {
+         width: 100%;
+         height: 100vh;
+         padding: 1.6rem 0.8rem;
+      }
    }
 
    // .workspace__sidebar-header
@@ -173,6 +198,10 @@
 
       padding: 1.6rem 0;
       border-bottom: 1px solid $color-sidebar-border;
+
+      @include screen-960 {
+         display: none;
+      }
    }
 
    // .workspace__brand
@@ -222,6 +251,10 @@
 
          text-overflow: ellipsis;
          white-space: nowrap;
+
+         @include screen-960 {
+            display: none;
+         }
       }
 
       i {
@@ -229,6 +262,7 @@
          color: $color-icon;
       }
 
+      // .workspace__nav-item:hover
       &:hover {
          color: $color-on-dark;
          background: $color-sidebar-hover;
@@ -238,6 +272,7 @@
          }
       }
 
+      // .workspace__nav-item--active
       &--active {
          color: $color-on-dark;
          background: $color-sidebar-active;
@@ -245,6 +280,10 @@
          i {
             color: $color-on-dark;
          }
+      }
+
+      @include screen-960 {
+         justify-content: center;
       }
    }
 
@@ -269,6 +308,7 @@
          color: $color-icon;
       }
 
+      // .workspace__collapse-btn:hover
       &:hover {
          color: $color-on-dark;
          background: rgb(255 255 255 / 16%);
@@ -285,6 +325,7 @@
    }
 
    // .workspace__content — матовая панель: текст читаем на любом участке mesh-фона.
+   // .workspace__content
    &__content {
       min-width: 0;
       padding: 2rem;
@@ -299,36 +340,11 @@
          margin: 1.6rem;
          padding: 2rem;
       }
-   }
 
-   @include screen-960 {
-      &__sidebar {
-         width: 100%;
-         height: 100vh;
-         padding: 1.6rem 0.8rem;
-      }
-
-      &__sidebar-header,
-      &__nav-item span {
-         display: none;
-      }
-
-      &__nav-item {
-         justify-content: center;
-      }
-   }
-
-   @include screen-490 {
-      &__content {
+      @include screen-490 {
          margin: 0.8rem;
          padding: 1.2rem;
       }
-   }
-}
-
-@include screen-960 {
-   .main-content__content {
-      grid-template-columns: 6.4rem minmax(0, 1fr) 6.4rem;
    }
 }
 
@@ -350,12 +366,18 @@
       var(--crystal-sidebar-end) 100%
    );
 
+   @include screen-620 {
+      display: none;
+   }
+
+   // .quick-access__group
    &__group {
       display: flex;
       flex-direction: column;
       gap: 0.8rem;
    }
 
+   // .quick-access__separator
    &__separator {
       width: 2.4rem;
       height: 1px;
@@ -380,18 +402,9 @@ body button.quick-access__item.quick-access__item {
       font-size: 1.8rem;
    }
 
+   // body button.quick-access__item.quick-access__item:focus-visible
    &:focus-visible {
       outline: 2px solid $color-on-dark;
       outline-offset: 2px;
-   }
-}
-
-@include screen-620 {
-   .main-content__content {
-      grid-template-columns: 6.4rem minmax(0, 1fr);
-   }
-
-   .quick-access {
-      display: none;
    }
 }

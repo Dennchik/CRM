@@ -1,6 +1,7 @@
 @use '../core/variables' as *;
 
 .dashboard {
+   // .dashboard__eyebrow
    &__eyebrow {
       display: inline-block;
 
@@ -12,6 +13,7 @@
       letter-spacing: 0.12em;
    }
 
+   // .dashboard__title
    &__title {
       margin: 12px 0 14px;
 
@@ -21,6 +23,7 @@
       letter-spacing: -0.03em;
    }
 
+   // .dashboard__description
    &__description {
       max-width: 640px;
       margin: 0 0 28px;
@@ -30,6 +33,7 @@
       color: var(--crystal-text-secondary);
    }
 
+   // .dashboard__cards
    &__cards {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
@@ -37,6 +41,7 @@
       max-width: 640px;
    }
 
+   // .dashboard__card
    &__card {
       display: flex;
       flex-direction: column;
@@ -49,16 +54,19 @@
       background: $color-surface;
       box-shadow: 0 1px 2px rgb(11 23 56 / 5%);
 
+      // .dashboard__card:hover
       &:hover {
          border-color: $color-border-hover;
       }
 
+      // .dashboard__card:focus-visible
       &:focus-visible {
          outline: 3px solid $color-primary;
          outline-offset: 2px;
       }
    }
 
+   // .dashboard__card-label
    &__card-label {
       font-size: 13px;
       font-weight: 600;
@@ -66,6 +74,7 @@
       color: var(--crystal-text-muted);
    }
 
+   // .dashboard__card-value
    &__card-value {
       font-size: 18px;
       font-weight: 700;

@@ -43,6 +43,31 @@
    }
 }
 
+// Условия без изменения границ существующих компонентов.
+@mixin media-below-700 {
+   @media (width < 700px) {
+      @content;
+   }
+}
+
+@mixin media-max-620 {
+   @media (width <= 620px) {
+      @content;
+   }
+}
+
+@mixin media-max-480 {
+   @media (width <= 480px) {
+      @content;
+   }
+}
+
+@mixin reduced-motion {
+   @media (prefers-reduced-motion: reduce) {
+      @content;
+   }
+}
+
 @mixin screen-1920 {
    @media screen and (width < 1920px) {
       :root {
@@ -99,7 +124,7 @@
 
 @mixin screen-960 {
    @media screen and (width < 960px) {
-      :root {
+      @at-root :root {
          --mq-header-size: big;
       }
       @content;

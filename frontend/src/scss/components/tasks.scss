@@ -1,67 +1,68 @@
 @use '../core/variables' as *;
+@use '../core/mixins' as *;
 
 .tasks {
+   // .tasks__header
    &__header {
       display: flex;
+      gap: 16px;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
 
       margin-bottom: 20px;
    }
 
+   // .tasks__title
    &__title {
       margin: 0;
-
       font-size: 28px;
       letter-spacing: -0.02em;
    }
 
+   // .tasks__filters
    &__filters {
       display: flex;
       gap: 12px;
-
       max-width: 840px;
       margin-bottom: 20px;
    }
 
+   // .tasks__error
    &__error {
       margin: 0 0 12px;
-
       color: $color-danger;
    }
 
+   // .tasks__table
    &__table {
-      width: 100%;
       border-collapse: collapse;
-
+      width: 100%;
       background: $color-surface;
 
       th,
       td {
          padding: 12px 14px;
          border-bottom: 1px solid $color-border;
-
-         text-align: left;
-
          font-size: 14px;
+         text-align: left;
       }
 
       th {
-         color: $color-muted;
-
          font-size: 12px;
          font-weight: 700;
-         letter-spacing: 0.06em;
+         color: $color-muted;
          text-transform: uppercase;
+         letter-spacing: 0.06em;
       }
    }
 
+   // .tasks__link
    &__link {
-      color: $color-primary;
       font-weight: 600;
+      color: $color-primary;
    }
 
+   // .tasks__status, .tasks__priority
    &__status,
    &__priority {
       display: inline-block;
@@ -73,90 +74,105 @@
       font-weight: 600;
    }
 
+   // .tasks__status
    &__status {
+      // .tasks__status--open
       &--open {
          color: $color-info;
          background: $color-info-soft;
       }
 
+      // .tasks__status--in_progress
       &--in_progress {
          color: $color-warning;
          background: $color-warning-soft;
       }
 
+      // .tasks__status--done
       &--done {
          color: $color-success;
          background: $color-success-soft;
       }
 
+      // .tasks__status--canceled
       &--canceled {
          color: $color-neutral;
          background: $color-neutral-soft;
       }
    }
 
+   // .tasks__priority
    &__priority {
+      // .tasks__priority--low
       &--low {
          color: $color-neutral;
          background: $color-neutral-soft;
       }
 
+      // .tasks__priority--normal
       &--normal {
          color: $color-info;
          background: $color-info-soft;
       }
 
+      // .tasks__priority--high
       &--high {
          color: $color-danger;
          background: $color-danger-soft;
       }
    }
 
+   // .tasks__actions
    &__actions {
       display: flex;
-      align-items: center;
       gap: 8px;
+      align-items: center;
    }
 
+   // .tasks__confirm
    &__confirm {
-      color: $color-danger;
       font-size: 13px;
+      color: $color-danger;
    }
 
+   // .tasks__pagination
    &__pagination {
       display: flex;
-      align-items: center;
       gap: 12px;
+      align-items: center;
 
       margin-top: 16px;
 
-      color: $color-muted;
       font-size: 14px;
+      color: $color-muted;
    }
 }
 
 .task-form {
    max-width: 560px;
 
+   // .task-form__title
    &__title {
       margin: 0 0 20px;
-
       font-size: 28px;
       letter-spacing: -0.02em;
    }
 
+   // .task-form__form
    &__form {
       display: flex;
       flex-direction: column;
       gap: 16px;
    }
 
+   // .task-form__field
    &__field {
       display: flex;
       flex-direction: column;
       gap: 6px;
    }
 
+   // .task-form__row
    &__row {
       display: flex;
       gap: 12px;
@@ -166,26 +182,28 @@
          min-width: 0;
       }
 
-      @media (width <= 480px) {
+      @include media-max-480 {
          flex-direction: column;
       }
    }
 
+   // .task-form__label
    &__label {
-      color: $color-muted;
       font-size: 13px;
       font-weight: 600;
+      color: $color-muted;
    }
 
+   // .task-form__error
    &__error {
       margin: 0;
-
       color: $color-danger;
    }
 
+   // .task-form__actions
    &__actions {
       display: flex;
-      align-items: center;
       gap: 12px;
+      align-items: center;
    }
 }

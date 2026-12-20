@@ -13,23 +13,27 @@ body {
       color: $color-on-primary;
       background: $color-violet;
 
+      // body button, button.p-button.p-button, button.button.button, button.workspace__collapse-btn.workspace__collapse-btn, button.password-field__toggle.password-field__toggle, button.workspace__empty-action.workspace__empty-action:not(:disabled):hover
       &:not(:disabled):hover {
          border-color: #4e2a93;
          color: $color-on-primary;
          background: #4e2a93;
       }
 
+      // body button, button.p-button.p-button, button.button.button, button.workspace__collapse-btn.workspace__collapse-btn, button.password-field__toggle.password-field__toggle, button.workspace__empty-action.workspace__empty-action:not(:disabled):active
       &:not(:disabled):active {
          border-color: #3e2176;
          color: $color-on-primary;
          background: #3e2176;
       }
 
+      // body button, button.p-button.p-button, button.button.button, button.workspace__collapse-btn.workspace__collapse-btn, button.password-field__toggle.password-field__toggle, button.workspace__empty-action.workspace__empty-action:focus-visible
       &:focus-visible {
          outline: 3px solid #bba3ed;
          outline-offset: 2px;
       }
 
+      // body button, button.p-button.p-button, button.button.button, button.workspace__collapse-btn.workspace__collapse-btn, button.password-field__toggle.password-field__toggle, button.workspace__empty-action.workspace__empty-action:disabled
       &:disabled {
          cursor: not-allowed;
          opacity: 0.55;

@@ -1,6 +1,7 @@
 @use '../core/variables' as *;
 
 .companies {
+   // .companies__header
    &__header {
       display: flex;
       align-items: center;
@@ -10,6 +11,7 @@
       margin-bottom: 20px;
    }
 
+   // .companies__title
    &__title {
       margin: 0;
 
@@ -17,6 +19,7 @@
       letter-spacing: -0.02em;
    }
 
+   // .companies__search
    &__search {
       display: flex;
       gap: 12px;
@@ -25,12 +28,14 @@
       margin-bottom: 20px;
    }
 
+   // .companies__error
    &__error {
       margin: 0 0 12px;
 
       color: $color-danger;
    }
 
+   // .companies__table
    &__table {
       width: 100%;
       border-collapse: collapse;
@@ -57,22 +62,26 @@
       }
    }
 
+   // .companies__link
    &__link {
       color: $color-primary;
       font-weight: 600;
    }
 
+   // .companies__actions
    &__actions {
       display: flex;
       align-items: center;
       gap: 8px;
    }
 
+   // .companies__confirm
    &__confirm {
       color: $color-danger;
       font-size: 13px;
    }
 
+   // .companies__pagination
    &__pagination {
       display: flex;
       align-items: center;
@@ -88,6 +97,7 @@
 .company-form {
    max-width: 560px;
 
+   // .company-form__title
    &__title {
       margin: 0 0 20px;
 
@@ -95,36 +105,42 @@
       letter-spacing: -0.02em;
    }
 
+   // .company-form__form
    &__form {
       display: flex;
       flex-direction: column;
       gap: 16px;
    }
 
+   // .company-form__hint
    &__hint {
       margin: 0;
       font-size: 13px;
       color: $color-muted;
    }
 
+   // .company-form__field
    &__field {
       display: flex;
       flex-direction: column;
       gap: 6px;
    }
 
+   // .company-form__label
    &__label {
       color: $color-muted;
       font-size: 13px;
       font-weight: 600;
    }
 
+   // .company-form__error
    &__error {
       margin: 0;
 
       color: $color-danger;
    }
 
+   // .company-form__actions
    &__actions {
       display: flex;
       align-items: center;
@@ -136,12 +152,14 @@
    max-width: 560px;
    margin-top: 32px;
 
+   // .company-contacts__title
    &__title {
       margin: 0 0 12px;
 
       font-size: 20px;
    }
 
+   // .company-contacts__list
    &__list {
       display: flex;
       flex-direction: column;
@@ -153,6 +171,7 @@
       list-style: none;
    }
 
+   // .company-contacts__item
    &__item {
       display: flex;
       align-items: center;
@@ -165,16 +184,19 @@
       background: $color-surface;
    }
 
+   // .company-contacts__name
    &__name {
       color: $color-primary;
       font-weight: 600;
    }
 
+   // .company-contacts__role
    &__role {
       color: $color-muted;
       font-size: 13px;
    }
 
+   // .company-contacts__empty
    &__empty {
       color: $color-muted;
       font-size: 14px;

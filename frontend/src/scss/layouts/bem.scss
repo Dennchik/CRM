@@ -37,11 +37,13 @@
       }
    }
 
+   // .button:hover
    &:hover {
       border-color: $color-border-strong;
       background: $color-surface-subtle;
    }
 
+   // .button--danger
    &--danger {
       align-self: flex-end;
       border-color: $color-danger-soft;
@@ -67,11 +69,13 @@
          color: inherit;
       }
 
+      // .button--primary:hover
       &:hover {
          border-color: $color-primary-hover;
          background-color: $color-primary-hover;
       }
 
+      // .button--primary:active
       &:active {
          border-color: $color-primary-active;
          background-color: $color-primary-active;
@@ -84,6 +88,7 @@
       color: $color-text-secondary;
       background-color: $color-surface-subtle;
 
+      // .button--secondary:hover
       &:hover {
          background-color: $color-primary-soft;
       }
@@ -118,15 +123,18 @@ textarea {
       border-color 0.2s ease,
       box-shadow 0.2s ease;
 
+   // textarea::placeholder
    &::placeholder {
       color: $color-muted;
       opacity: 1;
    }
 
+   // textarea:hover
    &:hover {
       border-color: $color-border-hover;
    }
 
+   // textarea:focus
    &:focus {
       border-color: $color-primary;
       box-shadow: 0 0 0 3px $color-focus-ring;
@@ -150,10 +158,12 @@ table {
          overflow: hidden;
          color: $color-muted;
 
+         // table thead th:first-child
          &:first-child {
             border-top-left-radius: $border-radius;
          }
 
+         // table thead th:last-child
          &:last-child {
             border-top-right-radius: $border-radius;
          }

@@ -75,6 +75,7 @@
    }
 
    // auth__brand-mark
+   // .auth__brand-mark
    &__brand-mark {
       display: grid;
       place-items: center;
@@ -144,6 +145,7 @@
       }
    }
 
+   // .auth__field-hint, .auth__field-error
    &__field-hint,
    &__field-error {
       font-size: 1.3rem;
@@ -151,6 +153,7 @@
       color: $color-on-dark;
    }
 
+   // .auth__field-error
    &__field-error {
       font-weight: 600;
    }
@@ -178,16 +181,19 @@
             border-color 0.2s,
             box-shadow 0.2s;
 
+         // .auth__field input::placeholder
          &::placeholder {
             color: $color-muted;
             opacity: 1;
          }
 
+         // .auth__field input:focus
          &:focus {
             border: 3px solid $color-auth-accent;
             box-shadow: 0 0 0 3px $color-auth-focus-ring;
          }
 
+         // .auth__field input:enabled:focus:autofill
          &:enabled:focus:autofill {
             border: 3px solid $color-auth-accent;
             color: $color-text;
@@ -233,6 +239,7 @@
    }
 
    // auth__input
+   // .auth__input
    &__input {
       position: relative;
    }
@@ -247,6 +254,7 @@
          font-size: 1.6rem !important;
       }
 
+      // .auth__submit.p-button
       &.p-button {
          justify-content: center;
 
@@ -262,12 +270,15 @@
          background: $color-surface;
       }
 
+      // .auth__submit.p-button
       &.p-button {
+         // .auth__submit.p-button:not(:disabled):hover
          &:not(:disabled):hover {
             color: $color-text;
             background: $color-primary-soft;
          }
 
+         // .auth__submit.p-button:not(:disabled):active
          &:not(:disabled):active {
             color: $color-text;
             background: $color-selection;
@@ -361,16 +372,6 @@
    height: 100%;
 
    background-color: $color-auth-panel-dark;
-}
-
-.mesh-blob {
-   pointer-events: none;
-
-   position: absolute;
-   z-index: 0;
-   translate: -50% -50%;
-
-   border-radius: 50%;
 }
 
 .b1 {
@@ -873,8 +874,14 @@
    }
 }
 
-@media (prefers-reduced-motion: reduce) {
-   .mesh-blob {
+.mesh-blob {
+   pointer-events: none;
+   position: absolute;
+   z-index: 0;
+   translate: -50% -50%;
+   border-radius: 50%;
+
+   @include reduced-motion {
       animation: none;
    }
 }

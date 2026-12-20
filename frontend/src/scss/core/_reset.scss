@@ -12,6 +12,7 @@ html {
 
    // scroll-behavior: smooth;
    //	scrollbar-width: thin;
+   // html::-webkit-scrollbar-thumb
    &::-webkit-scrollbar-thumb {
       cursor: pointer;
       border: 1px solid transparent;
@@ -41,6 +42,7 @@ body {
    // Фон темы: цвет + изображение + параметры позиционирования из core/_theme.scss.
    background: var(--air-theme-background);
 
+   // body.no-scroll
    &.no-scroll {
       overflow: hidden;
    }
@@ -61,6 +63,7 @@ body {
 
    -webkit-tap-highlight-color: transparent;
 
+   // *::before, *::after
    &::before,
    &::after {
       box-sizing: border-box;
@@ -81,15 +84,18 @@ a {
    color: inherit;
    text-decoration: none;
 
+   // a:hover
    &:hover {
       text-decoration: none;
       vertical-align: baseline;
    }
 
+   // a:focus
    &:focus {
       text-decoration: none;
    }
 
+   // a:visited
    &:visited {
       text-emphasis-style: none;
       vertical-align: middle;
@@ -121,6 +127,7 @@ select {
 
    accent-color: $color-primary;
 
+   // input, textarea, select::placeholder
    &::placeholder {
       // Плейсхолдер наследует размер поля, а не берёт крупный заголовочный кегль.
       font-size: inherit;

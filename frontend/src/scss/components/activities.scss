@@ -3,10 +3,12 @@
 .activities {
    max-width: 840px;
 
+   // .activities__header
    &__header {
       margin-bottom: 20px;
    }
 
+   // .activities__title
    &__title {
       margin: 0;
 
@@ -14,6 +16,7 @@
       letter-spacing: -0.02em;
    }
 
+   // .activities__create
    &__create {
       display: flex;
       flex-wrap: wrap;
@@ -32,20 +35,24 @@
       }
    }
 
+   // .activities__kind
    &__kind {
       width: 150px;
    }
 
+   // .activities__deal
    &__deal {
       width: 220px;
    }
 
+   // .activities__error
    &__error {
       margin: 0 0 12px;
 
       color: $color-danger;
    }
 
+   // .activities__filters
    &__filters {
       display: flex;
       gap: 12px;
@@ -54,6 +61,7 @@
       margin-bottom: 20px;
    }
 
+   // .activities__feed
    &__feed {
       display: flex;
       flex-direction: column;
@@ -65,6 +73,7 @@
       list-style: none;
    }
 
+   // .activities__item
    &__item {
       display: flex;
       gap: 12px;
@@ -77,6 +86,7 @@
       background: $color-surface;
    }
 
+   // .activities__badge
    &__badge {
       flex-shrink: 0;
 
@@ -86,42 +96,50 @@
       font-size: 12px;
       font-weight: 600;
 
+      // .activities__badge--call
       &--call {
          color: $color-info;
          background: $color-info-soft;
       }
 
+      // .activities__badge--email
       &--email {
          color: $color-violet;
          background: $color-violet-soft;
       }
 
+      // .activities__badge--meeting
       &--meeting {
          color: $color-success;
          background: $color-success-soft;
       }
 
+      // .activities__badge--note
       &--note {
          color: $color-warning;
          background: $color-warning-soft;
       }
 
+      // .activities__badge--other
       &--other {
          color: $color-neutral;
          background: $color-neutral-soft;
       }
    }
 
+   // .activities__body
    &__body {
       flex: 1;
    }
 
+   // .activities__text
    &__text {
       margin: 0;
 
       font-size: 14px;
    }
 
+   // .activities__meta
    &__meta {
       margin: 4px 0 0;
 
@@ -129,17 +147,20 @@
       font-size: 12px;
    }
 
+   // .activities__actions
    &__actions {
       display: flex;
       align-items: center;
    }
 
+   // .activities__empty
    &__empty {
       color: $color-muted;
       font-size: 14px;
       list-style: none;
    }
 
+   // .activities__pagination
    &__pagination {
       display: flex;
       align-items: center;
@@ -159,6 +180,7 @@
    padding-top: 24px;
    border-top: 1px solid $color-border;
 
+   // .deal-comments__title
    &__title {
       margin: 0 0 16px;
 
@@ -169,6 +191,7 @@
       text-transform: uppercase;
    }
 
+   // .deal-comments__list
    &__list {
       display: flex;
       flex-direction: column;
@@ -180,6 +203,7 @@
       list-style: none;
    }
 
+   // .deal-comments__item
    &__item {
       padding: 12px 14px;
       border: 1px solid $color-border;
@@ -188,6 +212,7 @@
       background: $color-surface;
    }
 
+   // .deal-comments__body
    &__body {
       margin: 0;
 
@@ -195,6 +220,7 @@
       white-space: pre-wrap;
    }
 
+   // .deal-comments__meta
    &__meta {
       display: flex;
       align-items: center;
@@ -206,10 +232,12 @@
       font-size: 12px;
    }
 
+   // .deal-comments__delete
    &__delete {
       font-size: 12px;
    }
 
+   // .deal-comments__empty
    &__empty {
       margin: 0 0 14px;
 
@@ -217,6 +245,7 @@
       font-size: 13px;
    }
 
+   // .deal-comments__add
    &__add {
       display: flex;
       gap: 10px;

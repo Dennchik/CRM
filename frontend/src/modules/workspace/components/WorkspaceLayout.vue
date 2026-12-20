@@ -45,7 +45,9 @@ watch(() => route.path, () => { profileSettingsOpen.value = false; });
                   </div>
                </div>
 
-               <ProfileSettings v-if="profileSettingsOpen" @close="closeProfileSettings" />
+               <Transition name="profile-window">
+                  <ProfileSettings v-if="profileSettingsOpen" @close="closeProfileSettings" />
+               </Transition>
             </div>
 
             <aside class="quick-access" aria-label="Быстрый доступ">
