@@ -166,9 +166,7 @@ async def list_pipelines(
         )
         for stage in stage_rows:
             grouped[stage.pipeline_id].append(stage)
-    total = await session.scalar(
-        select(func.count()).select_from(Pipeline).where(*conditions)
-    )
+    total = await session.scalar(select(func.count()).select_from(Pipeline).where(*conditions))
     return pipelines, grouped, total or 0
 
 
