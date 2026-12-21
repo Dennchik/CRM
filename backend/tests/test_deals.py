@@ -98,9 +98,7 @@ async def test_pipeline_search_is_paginated_and_tenant_scoped(client: AsyncClien
     assert next_page.status_code == 200
     assert next_page.json()["total"] == 2
     assert next_page.json()["items"][0]["id"] != response.json()["items"][0]["id"]
-    no_access = await client.get(
-        "/api/v1/pipelines", params={"search": "чужой"}, headers=headers
-    )
+    no_access = await client.get("/api/v1/pipelines", params={"search": "чужой"}, headers=headers)
     assert no_access.json()["total"] == 0
 
 
