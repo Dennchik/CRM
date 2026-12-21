@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router';
 import InputText from 'primevue/inputtext';
 
 import { api, extractApiError } from '@/core/api';
+import ListPagination from '@/core/ListPagination.vue';
 import { useListQuery } from '@/core/useListQuery';
 import type { Company, CompanyList } from '@/modules/companies/types';
 
@@ -203,29 +204,14 @@ async function remove(company: Company) {
             </tbody>
          </table>
       </div>
-      <footer class="companies__pagination">
-         <button
-            class="button button--primary"
-            type="button"
-            :disabled="loading || offset === 0"
-            @click="prev"
-         >
-            <span>Назад</span>
-         </button>
-         <span
-            >{{ total ? offset + 1 : 0 }}–{{
-               Math.min(offset + limit, total)
-            }}
-            из {{ total }}</span
-         >
-         <button
-            class="button button--primary"
-            type="button"
-            :disabled="loading || offset + limit >= total"
-            @click="next"
-         >
-            <span>Вперёд</span>
-         </button>
-      </footer>
+      <ListPagination
+         class="companies__pagination"
+         :offset="offset"
+         :limit="limit"
+         :total="total"
+         :loading="loading"
+         @prev="prev"
+         @next="next"
+      />
    </section>
 </template>

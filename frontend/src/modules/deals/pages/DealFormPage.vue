@@ -3,7 +3,7 @@ import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import InputNumber from 'primevue/inputnumber';
 import InputText from 'primevue/inputtext';
-import Select from 'primevue/select';
+import CustomSelect from '@/core/CustomSelect.vue';
 import Textarea from 'primevue/textarea';
 
 import { api, extractApiError } from '@/core/api';
@@ -269,8 +269,8 @@ async function submit() {
          </label>
          <label class="deal-form__field">
             <span class="deal-form__label">Этап *</span>
-            <Select
-               v-model="stageId" aria-label="Этап сделки" aria-required="true"
+            <CustomSelect
+               v-model="stageId" accessible-label="Этап сделки" required
                :options="stageOptions"
                option-label="name"
                option-value="id"
@@ -314,8 +314,8 @@ async function submit() {
          </label>
          <label class="deal-form__field">
             <span class="deal-form__label">Ответственный</span>
-            <Select
-               v-model="ownerId" aria-label="Ответственный за сделку"
+            <CustomSelect
+               v-model="ownerId" accessible-label="Ответственный за сделку"
                :options="members"
                option-label="full_name"
                option-value="user_id"
@@ -351,16 +351,16 @@ async function submit() {
          </ul>
          <p v-else class="deal-participants__empty">Пока нет участников и наблюдателей.</p>
          <div class="deal-participants__add">
-            <Select
-               v-model="newParticipantUserId" aria-label="Сотрудник для команды сделки"
+            <CustomSelect
+               v-model="newParticipantUserId" accessible-label="Сотрудник для команды сделки"
                :options="members"
                option-label="full_name"
                option-value="user_id"
                placeholder="Сотрудник"
                fluid
             />
-            <Select
-               v-model="newParticipantRole" aria-label="Роль сотрудника в сделке"
+            <CustomSelect
+               v-model="newParticipantRole" accessible-label="Роль сотрудника в сделке"
                :options="PARTICIPANT_ROLE_OPTIONS"
                option-label="label"
                option-value="value"

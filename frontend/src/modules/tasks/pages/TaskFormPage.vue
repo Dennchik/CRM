@@ -2,7 +2,7 @@
 import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import InputText from 'primevue/inputtext';
-import Select from 'primevue/select';
+import CustomSelect from '@/core/CustomSelect.vue';
 import Textarea from 'primevue/textarea';
 
 import { api, extractApiError } from '@/core/api';
@@ -120,8 +120,8 @@ async function submit() {
          <div class="task-form__row">
             <label class="task-form__field">
                <span class="task-form__label">Статус</span>
-               <Select
-                  v-model="status" aria-label="Статус задачи"
+               <CustomSelect
+                  v-model="status" accessible-label="Статус задачи"
                   :options="TASK_STATUS_OPTIONS"
                   option-label="label"
                   option-value="value"
@@ -130,8 +130,8 @@ async function submit() {
             </label>
             <label class="task-form__field">
                <span class="task-form__label">Приоритет</span>
-               <Select
-                  v-model="priority" aria-label="Приоритет задачи"
+               <CustomSelect
+                  v-model="priority" accessible-label="Приоритет задачи"
                   :options="TASK_PRIORITY_OPTIONS"
                   option-label="label"
                   option-value="value"
@@ -146,8 +146,8 @@ async function submit() {
             </label>
             <label class="task-form__field">
                <span class="task-form__label">Исполнитель</span>
-               <Select
-                  v-model="ownerId" aria-label="Исполнитель задачи"
+               <CustomSelect
+                  v-model="ownerId" accessible-label="Исполнитель задачи"
                   :options="members"
                   option-label="full_name"
                   option-value="user_id"

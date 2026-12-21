@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
-import Select from 'primevue/select';
+import CustomSelect from '@/core/CustomSelect.vue';
 import { api, extractApiError } from '@/core/api';
 
 const props = defineProps<{
@@ -64,9 +64,17 @@ function close() {
    loaded.value = false;
 }
 
+function chooseEntity(value: string | null) {
+   selected.value = value ? options.value.find((item) => item.id === value) ?? null : null;
+   selectedError.value = '';
+   emit('update:modelValue', value);
+}
+
 async function loadSelected(id: string | null) {
    selectedError.value = '';
    if (!id) { selected.value = null; return; }
+   if (selected.value?.id === id) return;
+   selected.value = null;
    const found = items.value.find((item) => item.id === id);
    if (found) { selected.value = found; return; }
    try {
@@ -81,21 +89,19 @@ onBeforeUnmount(() => { clearTimeout(timer); sequence++; });
 </script>
 
 <template>
-   <Select
-      :model-value="modelValue" :aria-label="accessibleLabel" :options="options"
+   <CustomSelect
+      :model-value="modelValue" :accessible-label="accessibleLabel" :options="options"
       :option-label="labelField" option-value="id"
       :placeholder="selectedError ? 'Не удалось загрузить выбранную запись' : modelValue && selected?.id !== modelValue ? 'Загрузка выбранной записи…' : placeholder"
-      :show-clear="showClear" :loading="loading" filter fluid
-      reset-filter-on-hide
-      :pt="{ pcFilter: { root: { 'aria-label': `Поиск: ${accessibleLabel}` } } }"
+      :show-clear="showClear" :loading="loading" filter remote-filter fluid
       filter-placeholder="Поиск…" empty-filter-message="Ничего не найдено"
       empty-message="Нет доступных записей" @show="!loaded && load()"
-      @hide="close" @filter="filter" @update:model-value="emit('update:modelValue', $event)"
+      @hide="close" @filter="filter" @update:model-value="chooseEntity"
    >
       <template #footer>
          <div v-if="selectedError" role="alert">{{ selectedError }} <button class="button button--primary" type="button" @click="loadSelected(modelValue)"><span>Повторить загрузку выбранной записи</span></button></div>
          <div v-else-if="error" role="alert">{{ error }} <button class="button button--primary" type="button" @click="load()"><span>Повторить</span></button></div>
          <button class="button button--primary" v-else-if="items.length < total" type="button" @click="load(true)" :disabled="(loading)" :aria-busy="loading"><span>Загрузить ещё</span> <i v-if="loading" class="pi pi-spin pi-spinner" aria-hidden="true"></i></button>
       </template>
-   </Select>
+   </CustomSelect>
 </template>

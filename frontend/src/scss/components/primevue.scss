@@ -6,9 +6,7 @@
 // * выше стилей PrimeVue, подключаемых во время выполнения.
 body {
    .p-inputtext,
-   .p-textarea,
-   .p-select-label,
-   .p-select-option {
+   .p-textarea {
       font-size: var(--crystal-font-size-small, 14px);
    }
 }

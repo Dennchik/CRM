@@ -226,8 +226,8 @@ h4 {
 
    //    position: fixed;
 
-   width: 8px;
-   height: 8px;
+   width: 5px;
+   height: 5px;
 
    // padding: 0.031em;
 }
@@ -240,9 +240,9 @@ h4 {
    cursor: pointer;
    border: 1px solid transparent;
    border-radius: 2px;
-   background-color: $color-border-strong;
+   background-color: var(--theme-color);
 }
 
 ::-webkit-scrollbar-thumb:hover {
-   background-color: $color-muted;
+   background-color: var(--crystal-primary-active);
 }

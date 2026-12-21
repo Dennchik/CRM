@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue';
-import Select from 'primevue/select';
+import CustomSelect from '@/core/CustomSelect.vue';
 import Textarea from 'primevue/textarea';
 
 import { api, extractApiError } from '@/core/api';
@@ -144,8 +144,8 @@ function formatDateTime(iso: string): string {
          <h1 class="activities__title">Активности</h1>
       </header>
       <form class="activities__create" @submit.prevent="addActivity">
-         <Select
-            v-model="newKind" aria-label="Тип активности"
+         <CustomSelect
+            v-model="newKind" accessible-label="Тип активности"
             :options="ACTIVITY_KIND_OPTIONS"
             option-label="label"
             option-value="value"
@@ -165,9 +165,9 @@ function formatDateTime(iso: string): string {
       <p v-if="loading" role="status">Загрузка… <span v-if="items.length">Пока показаны предыдущие результаты.</span></p>
       <p v-else-if="error && items.length">Показаны предыдущие результаты.</p>
       <form class="activities__filters" @submit.prevent="applyFilters">
-         <Select
+         <CustomSelect
             v-model="kindFilter"
-            aria-label="Фильтр активностей по типу"
+            accessible-label="Фильтр активностей по типу"
             :options="ACTIVITY_KIND_OPTIONS"
             option-label="label"
             option-value="value"

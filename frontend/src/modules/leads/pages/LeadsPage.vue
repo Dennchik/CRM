@@ -2,7 +2,7 @@
 import { ref } from 'vue';
 import { useRouter } from 'vue-router';
 import InputText from 'primevue/inputtext';
-import Select from 'primevue/select';
+import CustomSelect from '@/core/CustomSelect.vue';
 
 import { api, extractApiError } from '@/core/api';
 import { useListQuery } from '@/core/useListQuery';
@@ -92,9 +92,9 @@ async function remove(lead: Lead) {
       </header>
       <form class="leads__filters" @submit.prevent="applyFilters">
          <InputText v-model="search" aria-label="Поиск лидов по названию" placeholder="Поиск по названию" fluid />
-         <Select
+         <CustomSelect
             v-model="statusFilter"
-            aria-label="Фильтр лидов по статусу"
+            accessible-label="Фильтр лидов по статусу"
             :options="LEAD_STATUS_OPTIONS"
             option-label="label"
             option-value="value"

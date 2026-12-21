@@ -9,6 +9,7 @@
 :root {
    // Идентификатор темы
    --crystal-theme-name: 'purple-wave';
+   --theme-color: #{$color-primary};
 
    // Бренд и действия
    --crystal-primary: #{$color-primary};
@@ -94,12 +95,12 @@
    // Типографика
    --crystal-font-body: #{$font-family-default};
    --crystal-font-title: #{$font-family-title};
-   --crystal-font-size-body: 16px;
-   --crystal-font-size-small: 14px;
-   --crystal-font-size-caption: 13px;
+   --crystal-font-size-body: 1.6rem;
+   --crystal-font-size-small: 1.4rem;
+   --crystal-font-size-caption: 1.2rem;
    --crystal-font-size-h1: clamp(28px, 2.2vw, 36px);
    --crystal-font-size-h2: clamp(22px, 1.6vw, 26px);
-   --crystal-font-size-h3: 20px;
+   --crystal-font-size-h3: 2rem;
    --crystal-line-body: 1.5;
    --crystal-line-heading: 1.2;
    --crystal-line-tight: 1.35;
@@ -114,8 +115,8 @@
    --air-theme-bg-repeat: var(--crystal-bg-repeat);
    --air-theme-bg-position: var(--crystal-bg-position);
    --air-theme-bg-attachment: var(--crystal-bg-attachment);
-   --air-theme-background: var(--crystal-bg-image) var(--crystal-bg-position) / var(--crystal-bg-size)
-      var(--crystal-bg-repeat)
+   --air-theme-background: var(--crystal-bg-image) var(--crystal-bg-position) /
+      var(--crystal-bg-size) var(--crystal-bg-repeat)
       var(--crystal-bg-attachment) var(--crystal-bg-color);
    --air-theme-background-blurred: var(--crystal-bg-image-blurred)
       var(--crystal-bg-position) / var(--crystal-bg-size)

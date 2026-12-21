@@ -4,7 +4,7 @@
 // Бренд и действия
 $color-primary: rgb(58 56 210);
 $color-primary-hover: rgb(58 56 210 / 70%);
-$color-primary-active: rgb(66 64 255);
+$color-primary-active: rgb(89 87 253 / 84%);
 $color-primary-soft: #e9efff;
 $color-on-primary: #fff;
 
@@ -83,6 +83,7 @@ $font-color: $color-text;
 $font-color-secondary: $color-text-secondary;
 
 :root {
+   --ok: #{$color-success};
    --font-family: manrope, arial, sans-serif;
    --font-family-title: intertight, 'Segoe UI', sans-serif;
    --font-size-normal: 16px;

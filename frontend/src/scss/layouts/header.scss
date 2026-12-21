@@ -122,6 +122,26 @@
       color: $color-on-dark-muted;
    }
 
+   // .header__profile-trigger
+   &__profile-trigger {
+      display: grid;
+      place-items: center;
+
+      width: 43px;
+      height: 43px;
+      padding: 2px;
+      border: 1px solid $color-primary-active;
+      border-radius: 50%;
+
+      background: rgb(99 80 232);
+
+      transition: background 0.2s ease-in-out;
+
+      &:not(:disabled):hover {
+         background: rgb(119 100 251);
+      }
+   }
+
    // .header__avatar, .header__identity-avatar
    &__avatar,
    &__identity-avatar {
@@ -321,23 +341,6 @@
 
 .header-profile-leave-active {
    pointer-events: none;
-}
-
-// Уточняем селекторы для общих стилей кнопок приложения.
-body button.header__profile-trigger.header__profile-trigger {
-   display: grid;
-   place-items: center;
-
-   width: 44px;
-   height: 44px;
-   padding: 3px;
-   border: 1px solid rgb(255 255 255 / 32%);
-   border-radius: 50%;
-
-   // body button.header__profile-trigger.header__profile-trigger:not(:disabled):hover
-   &:not(:disabled):hover {
-      border-color: rgb(255 255 255 / 68%);
-   }
 }
 
 body button.header__logout.header__logout {

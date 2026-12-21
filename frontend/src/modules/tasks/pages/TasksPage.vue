@@ -2,7 +2,7 @@
 import { ref } from 'vue';
 import { useRouter } from 'vue-router';
 import InputText from 'primevue/inputtext';
-import Select from 'primevue/select';
+import CustomSelect from '@/core/CustomSelect.vue';
 
 import { api, extractApiError } from '@/core/api';
 import { useListQuery } from '@/core/useListQuery';
@@ -105,9 +105,9 @@ async function remove(task: Task) {
       </header>
       <form class="tasks__filters" @submit.prevent="applyFilters">
          <InputText v-model="search" aria-label="Поиск задач по названию" placeholder="Поиск по названию" fluid />
-         <Select
+         <CustomSelect
             v-model="statusFilter"
-            aria-label="Фильтр задач по статусу"
+            accessible-label="Фильтр задач по статусу"
             :options="TASK_STATUS_OPTIONS"
             option-label="label"
             option-value="value"
@@ -116,9 +116,9 @@ async function remove(task: Task) {
             fluid
             @update:model-value="applyFilters"
          />
-         <Select
+         <CustomSelect
             v-model="priorityFilter"
-            aria-label="Фильтр задач по приоритету"
+            accessible-label="Фильтр задач по приоритету"
             :options="TASK_PRIORITY_OPTIONS"
             option-label="label"
             option-value="value"

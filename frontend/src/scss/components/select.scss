@@ -1,0 +1,135 @@
+@use '../core/variables' as *;
+
+.select {
+   min-width: 0;
+   font-size: var(--crystal-font-size-small, 14px);
+
+   &--fluid {
+      width: 100%;
+   }
+
+   &--disabled {
+      opacity: 0.65;
+   }
+
+   // .select__control
+   &__control {
+      display: flex;
+      align-items: stretch;
+      min-height: 3.8rem;
+      border: 1px solid $color-border-strong;
+      border-radius: $border-radius;
+      color: $color-text;
+      background: $color-surface;
+
+      &:focus-within {
+         border-color: $color-focus;
+      }
+   }
+
+   // .select__button
+   &__button {
+      display: flex;
+      flex: 1 1 auto;
+      gap: 0.8rem;
+      align-items: center;
+      justify-content: space-between;
+      min-width: 0;
+      padding: 0.8rem 1rem;
+      color: inherit;
+      text-align: left;
+   }
+
+   // .select__button-text
+   &__button-text {
+      overflow: hidden;
+      min-width: 0;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+
+      &--placeholder {
+         color: $color-muted;
+      }
+   }
+
+   // .select__clear
+   &__clear {
+      flex: 0 0 auto;
+      padding: 0 1rem;
+      color: $color-muted;
+   }
+
+   // .select__dropdown
+   &__dropdown {
+      position: fixed;
+      z-index: 1000;
+      overflow: auto;
+      max-height: 280px;
+      border: 1px solid $color-border;
+      border-radius: $border-radius;
+      color: $color-text;
+      font-size: var(--crystal-font-size-small, 14px);
+      background: $color-surface;
+      box-shadow: $shadow-custom;
+
+      &[hidden] {
+         display: none;
+      }
+
+      &.collapsing {
+         overflow: hidden;
+      }
+   }
+
+   // .select__search-wrap
+   &__search-wrap {
+      position: sticky;
+      z-index: 1;
+      top: 0;
+      padding: 0.8rem;
+      background: $color-surface;
+   }
+
+   // .select__search
+   &__search {
+      width: 100%;
+      padding: 0.8rem;
+      border: 1px solid $color-border-strong;
+      border-radius: $border-radius;
+      background: $color-surface;
+      cursor: text;
+   }
+
+   // .select__list
+   &__list {
+      padding: 0.4rem;
+   }
+
+   // .select__item
+   &__item {
+      display: block;
+      width: 100%;
+      padding: 0.8rem 1rem;
+      border-radius: $border-radius;
+      color: inherit;
+      text-align: left;
+      overflow-wrap: anywhere;
+
+      &:hover:not(:disabled, ._selected),
+      &--active:not(:disabled, ._selected) {
+         background: $color-hover;
+      }
+
+      &._selected {
+         color: $color-on-primary;
+         background: $color-primary;
+      }
+   }
+
+   // .select__empty, .select__footer
+   &__empty,
+   &__footer {
+      padding: 0.8rem 1rem;
+      color: $color-muted;
+   }
+}

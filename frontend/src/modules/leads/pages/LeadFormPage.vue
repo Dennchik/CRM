@@ -2,7 +2,7 @@
 import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import InputText from 'primevue/inputtext';
-import Select from 'primevue/select';
+import CustomSelect from '@/core/CustomSelect.vue';
 import Textarea from 'primevue/textarea';
 
 import { api, extractApiError } from '@/core/api';
@@ -99,8 +99,8 @@ async function submit() {
          </label>
          <label class="lead-form__field">
             <span class="lead-form__label">Статус</span>
-            <Select
-               v-model="status" aria-label="Статус лида"
+            <CustomSelect
+               v-model="status" accessible-label="Статус лида"
                :options="LEAD_STATUS_OPTIONS"
                option-label="label"
                option-value="value"

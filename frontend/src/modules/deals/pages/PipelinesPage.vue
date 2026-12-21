@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue';
 import InputText from 'primevue/inputtext';
-import Select from 'primevue/select';
+import CustomSelect from '@/core/CustomSelect.vue';
 
 import { api, extractApiError } from '@/core/api';
 import { useUnsavedChanges } from '@/core/useUnsavedChanges';
@@ -177,9 +177,9 @@ function removeStage(pipeline: Pipeline, stageId: string) {
             >
                <span class="pipelines__position">{{ stage.position }}</span>
                <InputText v-model="stageNames[stage.id]" :aria-label="`Название этапа ${stage.name} воронки ${pipeline.name}`" :disabled="saving" fluid />
-               <Select
+               <CustomSelect
                   v-model="stageOutcomes[stage.id]"
-                  :aria-label="`Исход этапа ${stage.name} воронки ${pipeline.name}`"
+                  :accessible-label="`Исход этапа ${stage.name} воронки ${pipeline.name}`"
                   :disabled="saving"
                   :options="STAGE_OUTCOME_OPTIONS"
                   option-label="label"
@@ -199,9 +199,9 @@ function removeStage(pipeline: Pipeline, stageId: string) {
                placeholder="Новый этап"
                fluid
             />
-            <Select
+            <CustomSelect
                v-model="newStageOutcomes[pipeline.id]"
-               :aria-label="`Исход нового этапа воронки ${pipeline.name}`"
+               :accessible-label="`Исход нового этапа воронки ${pipeline.name}`"
                :disabled="saving"
                :options="STAGE_OUTCOME_OPTIONS"
                option-label="label"

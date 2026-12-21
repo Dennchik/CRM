@@ -2,7 +2,7 @@
 import { ref } from 'vue';
 import { useRouter } from 'vue-router';
 import InputText from 'primevue/inputtext';
-import Select from 'primevue/select';
+import CustomSelect from '@/core/CustomSelect.vue';
 
 import { api, extractApiError } from '@/core/api';
 import EntitySelect from '@/core/EntitySelect.vue';
@@ -101,9 +101,9 @@ async function remove(deal: Deal) {
       <form class="deals__filters" @submit.prevent="applyFilters">
          <InputText v-model="search" aria-label="Поиск сделок по названию" placeholder="Поиск по названию" fluid />
          <EntitySelect v-model="pipelineFilter" endpoint="/pipelines" label-field="name" sort-by="name" accessible-label="Фильтр сделок по воронке" placeholder="Все воронки" show-clear @update:model-value="applyFilters" />
-         <Select
+         <CustomSelect
             v-model="statusFilter"
-            aria-label="Фильтр сделок по статусу"
+            accessible-label="Фильтр сделок по статусу"
             :options="DEAL_STATUS_OPTIONS"
             option-label="label"
             option-value="value"

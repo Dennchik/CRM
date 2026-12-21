@@ -3,7 +3,7 @@
 
 .profile-settings {
    position: fixed;
-   z-index: 9;
+   z-index: 40;
    inset: var(--workspace-header-height) 6.4rem 0 var(--workspace-sidebar-width);
 
    padding-bottom: 1rem;
@@ -23,10 +23,10 @@
       position: relative;
 
       width: min(110rem, calc(100% - 5rem));
-      height: calc(100% - 5rem);
-      margin-top: 5rem;
+      height: calc(100% - 3.6rem);
+      margin-top: 3.6rem;
       margin-left: auto;
-      border-radius: 8px;
+      border-radius: $border-radius;
 
       background: linear-gradient(
          160deg,
@@ -83,6 +83,36 @@
       }
    }
 
+   // .profile-settings__drag-handle
+   &__drag-handle {
+      touch-action: none;
+      cursor: grab;
+      user-select: none;
+
+      display: grid;
+      place-items: center;
+
+      &:active {
+         cursor: grabbing;
+      }
+
+      &:focus-visible {
+         outline: 2px solid #fff;
+         outline-offset: -2px;
+      }
+
+      span {
+         width: 8px;
+         height: 12px;
+         background: radial-gradient(
+               circle,
+               currentcolor 1px,
+               transparent 1.5px
+            )
+            0 0 / 4px 4px;
+      }
+   }
+
    // .profile-settings__tool[aria-disabled='true']
    &__tool[aria-disabled='true'] {
       cursor: default;
@@ -107,9 +137,9 @@
       gap: 0.5rem;
       align-items: center;
 
-      padding: 2rem;
+      padding: 1rem;
 
-      font-size: 1.5rem;
+      font-size: 1.4rem;
       white-space: nowrap;
 
       > button,
@@ -199,9 +229,12 @@
 
    // .profile-settings__tab-current
    &__tab-current {
-      padding: 0.6rem 1rem;
+      padding: 0.7rem 1rem;
       border-radius: $border-radius;
+
+      line-height: 1;
       color: #fff;
+
       background: rgb(255 255 255 / 20%);
    }
 
@@ -339,7 +372,9 @@
          padding: 0.8rem 1rem;
          border: 1px solid $color-border-strong;
          border-radius: $border-radius;
+
          color: $color-text;
+
          background: $color-surface;
       }
    }
