@@ -599,9 +599,7 @@
 
       width: 10rem;
       height: 10rem;
-      padding: 0;
-      border: 0;
-      border-radius: 50%;
+      border-radius: 100vh;
 
       background: linear-gradient(
          160deg,
@@ -758,15 +756,17 @@
    pointer-events: none;
 }
 
-button.profile-settings__more-trigger {
-   cursor: pointer;
+button {
+   &.profile-settings__more-trigger {
+      cursor: pointer;
 
-   display: flex;
-   gap: 1.2rem;
-   align-items: center;
+      display: flex;
+      gap: 1.2rem;
+      align-items: center;
 
-   padding: 0.6rem 1rem;
-   border-radius: $border-radius;
+      padding: 0.6rem 1rem;
+      border-radius: $border-radius;
 
-   background: rgb(255 255 255 / 14%);
+      background: rgb(255 255 255 / 14%);
+   }
 }

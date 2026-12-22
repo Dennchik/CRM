@@ -1,10 +1,10 @@
 @font-face {
   font-family: 'icon-set';
-  src:  url('fonts/icon-set.eot?sdoltv');
-  src:  url('fonts/icon-set.eot?sdoltv#iefix') format('embedded-opentype'),
-    url('fonts/icon-set.ttf?sdoltv') format('truetype'),
-    url('fonts/icon-set.woff?sdoltv') format('woff'),
-    url('fonts/icon-set.svg?sdoltv#icon-set') format('svg');
+  src:  url('fonts/icon-set.eot?of4xy6');
+  src:  url('fonts/icon-set.eot?of4xy6#iefix') format('embedded-opentype'),
+    url('fonts/icon-set.ttf?of4xy6') format('truetype'),
+    url('fonts/icon-set.woff?of4xy6') format('woff'),
+    url('fonts/icon-set.svg?of4xy6#icon-set') format('svg');
   font-weight: normal;
   font-style: normal;
   font-display: block;
@@ -35,6 +35,192 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
+.icon-cogs-gears:before {
+  content: "\e995";
+}
+.icon-line-chart:before {
+  content: "\f201";
+}
+.icon-chain-broken:before {
+  content: "\f127";
+}
+.icon-unlink:before {
+  content: "\f127";
+}
+.icon-external-link:before {
+  content: "\f08e";
+}
+.icon-vertical-dots:before {
+  content: "\e90d";
+}
+.icon-angle-up:before {
+  content: "\f106";
+}
+.icon-angle-down:before {
+  content: "\f107";
+}
+.icon-angle-left:before {
+  content: "\f104";
+}
+.icon-angle-right:before {
+  content: "\f105";
+}
+.icon-rub:before {
+  content: "\f159";
+}
+.icon-calculator:before {
+  content: "\e90f";
+}
+.icon-folder-open:before {
+  content: "\f117";
+}
+.icon-folder-closed:before {
+  content: "\f116";
+}
+.icon-print:before {
+  content: "\f02f";
+}
+.icon-close:before {
+  content: "\e9ce";
+}
+.icon-management:before {
+  content: "\e906";
+}
+.icon-menu:before {
+  content: "\e910";
+}
+.icon-menu_open:before {
+  content: "\e911";
+}
+.icon-menu_book:before {
+  content: "\e93a";
+}
+.icon-th-menu:before {
+  content: "\e93b";
+}
+.icon-th-menu-outline:before {
+  content: "\e93c";
+}
+.icon-link-2:before {
+  content: "\e937";
+}
+.icon-file_download:before {
+  content: "\e938";
+}
+.icon-download:before {
+  content: "\e939";
+}
+.icon-phone:before {
+  content: "\e932";
+}
+.icon-check:before {
+  content: "\e908";
+}
+.icon-minus:before {
+  content: "\e9df";
+}
+.icon-plus:before {
+  content: "\e9e0";
+}
+.icon-list-number:before {
+  content: "\e9bc";
+}
+.icon-list-todo:before {
+  content: "\e9bd";
+}
+.icon-home:before {
+  content: "\e913";
+}
+.icon-search1:before {
+  content: "\e914";
+}
+.icon-zoomin:before {
+  content: "\e915";
+}
+.icon-zoomout:before {
+  content: "\e916";
+}
+.icon-add:before {
+  content: "\e918";
+}
+.icon-subtract:before {
+  content: "\e91a";
+}
+.icon-exclamation:before {
+  content: "\e91c";
+}
+.icon-question:before {
+  content: "\e91e";
+}
+.icon-search:before {
+  content: "\e90b";
+}
+.icon-angles-left-solid:before {
+  content: "\e94c";
+}
+.icon-angles-right-solid:before {
+  content: "\e94f";
+}
+.icon-angles-up-solid:before {
+  content: "\e94d";
+}
+.icon-angles-down-solid:before {
+  content: "\e94e";
+}
+.icon-delete:before {
+  content: "\e902";
+}
+.icon-edit:before {
+  content: "\e903";
+}
+.icon-user-plus:before {
+  content: "\e973";
+}
+.icon-user-minus:before {
+  content: "\e974";
+}
+.icon-user-check:before {
+  content: "\e975";
+}
+.icon-appstore:before {
+  content: "\e900";
+}
+.icon-phone1:before {
+  content: "\e920";
+}
+.icon-photo:before {
+  content: "\e922";
+}
+.icon-paperplane:before {
+  content: "\e924";
+}
+.icon-params:before {
+  content: "\e926";
+}
+.icon-bubble:before {
+  content: "\e928";
+}
+.icon-bulb:before {
+  content: "\e92a";
+}
+.icon-data:before {
+  content: "\e92e";
+}
+.icon-lock:before {
+  content: "\e92f";
+}
+.icon-news:before {
+  content: "\e933";
+}
+.icon-cloud:before {
+  content: "\e934";
+}
+.icon-heart:before {
+  content: "\e935";
+}
+.icon-settings:before {
+  content: "\e936";
+}
 .icon-stop-watch:before {
   content: "\e90a";
 }
@@ -103,93 +289,6 @@
 }
 .icon-settings-options:before {
   content: "\e9d4";
-}
-.icon-vertical-dots:before {
-  content: "\e90d";
-}
-.icon-angle-up:before {
-  content: "\f106";
-}
-.icon-angle-down:before {
-  content: "\f107";
-}
-.icon-angle-left:before {
-  content: "\f104";
-}
-.icon-angle-right:before {
-  content: "\f105";
-}
-.icon-rub:before {
-  content: "\f159";
-}
-.icon-calculator:before {
-  content: "\e90f";
-}
-.icon-folder-open:before {
-  content: "\f117";
-}
-.icon-folder-closed:before {
-  content: "\f116";
-}
-.icon-print:before {
-  content: "\f02f";
-}
-.icon-close:before {
-  content: "\e9ce";
-}
-.icon-sidebar-collapse:before {
-  content: "\e910";
-}
-.icon-sidebar-expand:before {
-  content: "\e911";
-}
-.icon-management:before {
-  content: "\e906";
-}
-.icon-phone:before {
-  content: "\e932";
-}
-.icon-check:before {
-  content: "\e908";
-}
-.icon-minus:before {
-  content: "\e9df";
-}
-.icon-plus:before {
-  content: "\e9e0";
-}
-.icon-search:before {
-  content: "\e90b";
-}
-.icon-angles-left-solid:before {
-  content: "\e94c";
-}
-.icon-angles-right-solid:before {
-  content: "\e94f";
-}
-.icon-angles-up-solid:before {
-  content: "\e94d";
-}
-.icon-angles-down-solid:before {
-  content: "\e94e";
-}
-.icon-delete:before {
-  content: "\e902";
-}
-.icon-edit:before {
-  content: "\e903";
-}
-.icon-user-plus:before {
-  content: "\e973";
-}
-.icon-user-minus:before {
-  content: "\e974";
-}
-.icon-user-check:before {
-  content: "\e975";
-}
-.icon-appstore:before {
-  content: "\e900";
 }
 .icon-arrow-down:before {
   content: "\e92c";

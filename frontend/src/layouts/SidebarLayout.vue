@@ -20,7 +20,7 @@ function isCurrentSection(path: string) {
             :aria-label="collapsed ? 'Развернуть меню' : 'Свернуть меню'"
             @click="collapsed = !collapsed"
          >
-            <i class="icon-sidebar-collapse icon" aria-hidden="true" />
+            <i class="icon-menu_open icon" aria-hidden="true" />
          </button>
          <RouterLink
             v-show="!collapsed"

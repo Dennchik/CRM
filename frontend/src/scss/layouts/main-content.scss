@@ -194,14 +194,11 @@
       display: flex;
       gap: 12px;
       align-items: center;
-
-      font-weight: 700;
-      color: $color-on-dark;
    }
 
    // .workspace__brand-name
    &__brand-name {
-      font-size: 16px;
+      font-size: 1.6rem;
       color: $color-on-dark;
       white-space: nowrap;
    }

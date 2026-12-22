@@ -25,6 +25,7 @@
     var icons;
     if (!supportsProperty('fontFeatureSettings')) {
         icons = {
+            'cogs-gears': '&#xe995;',
             'angle-up': '&#xf106;',
             'angle-down': '&#xf107;',
             'angle-left': '&#xf104;',
@@ -35,11 +36,20 @@
             'folder-closed-o': '&#xf116;',
             'print': '&#xf02f;',
             'management': '&#xe906;',
+            'menu': '&#xe910;',
+            'menu_open': '&#xe911;',
+            'menu_book': '&#xe93a;',
+            'file_download': '&#xe938;',
+            'get_app': '&#xe938;',
             'phone': '&#xe932;',
             'local_phone': '&#xe932;',
             'check': '&#xe908;',
             'minus': '&#xe9df;',
             'plus': '&#xe9e0;',
+            'list-number': '&#xe9bc;',
+            'list-todo': '&#xe9bd;',
+            'home': '&#xe913;',
+            'house': '&#xe913;',
             'angles-left-solid': '&#xe94c;',
             'angles-right-solid': '&#xe94f;',
             'angles-up-solid': '&#xe94d;',

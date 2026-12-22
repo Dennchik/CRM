@@ -31,393 +31,535 @@
    letter-spacing: 0;
 }
 
-.icon-stop-watch {
-   // .icon-stop-watch::before
+.icon-cogs-gears {
    &::before {
-      content: $icon-stop-watch;
+      content: $icon-cogs-gears;
    }
 }
 
-.icon-stop-watch-black {
-   // .icon-stop-watch-black::before
+.icon-line-chart {
    &::before {
-      content: $icon-stop-watch-black;
+      content: $icon-line-chart;
    }
 }
 
-.icon-document-edit {
-   // .icon-document-edit::before
+.icon-chain-broken {
    &::before {
-      content: $icon-document-edit;
+      content: $icon-chain-broken;
    }
 }
 
-.icon-document-zip {
-   // .icon-document-zip::before
+.icon-unlink {
    &::before {
-      content: $icon-document-zip;
+      content: $icon-unlink;
    }
 }
 
-.icon-mail-envelope {
-   // .icon-mail-envelope::before
+.icon-external-link {
    &::before {
-      content: $icon-mail-envelope;
-   }
-}
-
-.icon-mail-envelope-open {
-   // .icon-mail-envelope-open::before
-   &::before {
-      content: $icon-mail-envelope-open;
-   }
-}
-
-.icon-mail-checked {
-   // .icon-mail-checked::before
-   &::before {
-      content: $icon-mail-checked;
-   }
-}
-
-.icon-flag {
-   // .icon-flag::before
-   &::before {
-      content: $icon-flag;
-   }
-}
-
-.icon-bookmark {
-   // .icon-bookmark::before
-   &::before {
-      content: $icon-bookmark;
-   }
-}
-
-.icon-bookmark-add {
-   // .icon-bookmark-add::before
-   &::before {
-      content: $icon-bookmark-add;
-   }
-}
-
-.icon-bookmark-remove {
-   // .icon-bookmark-remove::before
-   &::before {
-      content: $icon-bookmark-remove;
-   }
-}
-
-.icon-eye-hidden {
-   // .icon-eye-hidden::before
-   &::before {
-      content: $icon-eye-hidden;
-   }
-}
-
-.icon-eye {
-   // .icon-eye::before
-   &::before {
-      content: $icon-eye;
-   }
-}
-
-.icon-star {
-   // .icon-star::before
-   &::before {
-      content: $icon-star;
-   }
-}
-
-.icon-key {
-   // .icon-key::before
-   &::before {
-      content: $icon-key;
-   }
-}
-
-.icon-trash-can {
-   // .icon-trash-can::before
-   &::before {
-      content: $icon-trash-can;
-   }
-}
-
-.icon-information {
-   // .icon-information::before
-   &::before {
-      content: $icon-information;
-   }
-}
-
-.icon-notebook {
-   // .icon-notebook::before
-   &::before {
-      content: $icon-notebook;
-   }
-}
-
-.icon-notebook-text {
-   // .icon-notebook-text::before
-   &::before {
-      content: $icon-notebook-text;
-   }
-}
-
-.icon-notebook-list {
-   // .icon-notebook-list::before
-   &::before {
-      content: $icon-notebook-list;
-   }
-}
-
-.icon-clip {
-   // .icon-clip::before
-   &::before {
-      content: $icon-clip;
-   }
-}
-
-.icon-world {
-   // .icon-world::before
-   &::before {
-      content: $icon-world;
-   }
-}
-
-.icon-settings-options {
-   // .icon-settings-options::before
-   &::before {
-      content: $icon-settings-options;
+      content: $icon-external-link;
    }
 }
 
 .icon-vertical-dots {
-   // .icon-vertical-dots::before
    &::before {
       content: $icon-vertical-dots;
    }
 }
 
 .icon-angle-up {
-   // .icon-angle-up::before
    &::before {
       content: $icon-angle-up;
    }
 }
 
 .icon-angle-down {
-   // .icon-angle-down::before
    &::before {
       content: $icon-angle-down;
    }
 }
 
 .icon-angle-left {
-   // .icon-angle-left::before
    &::before {
       content: $icon-angle-left;
    }
 }
 
 .icon-angle-right {
-   // .icon-angle-right::before
    &::before {
       content: $icon-angle-right;
    }
 }
 
 .icon-rub {
-   // .icon-rub::before
    &::before {
       content: $icon-rub;
    }
 }
 
 .icon-calculator {
-   // .icon-calculator::before
    &::before {
       content: $icon-calculator;
    }
 }
 
 .icon-folder-open {
-   // .icon-folder-open::before
    &::before {
       content: $icon-folder-open;
    }
 }
 
 .icon-folder-closed {
-   // .icon-folder-closed::before
    &::before {
       content: $icon-folder-closed;
    }
 }
 
 .icon-print {
-   // .icon-print::before
    &::before {
       content: $icon-print;
    }
 }
 
 .icon-close {
-   // .icon-close::before
    &::before {
       content: $icon-close;
    }
 }
 
-.icon-sidebar-collapse {
-   // .icon-sidebar-collapse::before
-   &::before {
-      content: $icon-sidebar-collapse;
-   }
-}
-
-.icon-sidebar-expand {
-   // .icon-sidebar-expand::before
-   &::before {
-      content: $icon-sidebar-expand;
-   }
-}
-
 .icon-management {
-   // .icon-management::before
    &::before {
       content: $icon-management;
    }
 }
 
+.icon-menu {
+   &::before {
+      content: $icon-menu;
+   }
+}
+
+.icon-menu_open {
+   &::before {
+      content: $icon-menu_open;
+   }
+}
+
+.icon-menu_book {
+   &::before {
+      content: $icon-menu_book;
+   }
+}
+
+.icon-th-menu {
+   &::before {
+      content: $icon-th-menu;
+   }
+}
+
+.icon-th-menu-outline {
+   &::before {
+      content: $icon-th-menu-outline;
+   }
+}
+
+.icon-link-2 {
+   &::before {
+      content: $icon-link-2;
+   }
+}
+
+.icon-file_download {
+   &::before {
+      content: $icon-file_download;
+   }
+}
+
+.icon-download {
+   &::before {
+      content: $icon-download;
+   }
+}
+
 .icon-phone {
-   // .icon-phone::before
    &::before {
       content: $icon-phone;
    }
 }
 
 .icon-check {
-   // .icon-check::before
    &::before {
       content: $icon-check;
    }
 }
 
 .icon-minus {
-   // .icon-minus::before
    &::before {
       content: $icon-minus;
    }
 }
 
 .icon-plus {
-   // .icon-plus::before
    &::before {
       content: $icon-plus;
    }
 }
 
+.icon-list-number {
+   &::before {
+      content: $icon-list-number;
+   }
+}
+
+.icon-list-todo {
+   &::before {
+      content: $icon-list-todo;
+   }
+}
+
+.icon-home {
+   &::before {
+      content: $icon-home;
+   }
+}
+
+.icon-search1 {
+   &::before {
+      content: $icon-search1;
+   }
+}
+
+.icon-zoomin {
+   &::before {
+      content: $icon-zoomin;
+   }
+}
+
+.icon-zoomout {
+   &::before {
+      content: $icon-zoomout;
+   }
+}
+
+.icon-add {
+   &::before {
+      content: $icon-add;
+   }
+}
+
+.icon-subtract {
+   &::before {
+      content: $icon-subtract;
+   }
+}
+
+.icon-exclamation {
+   &::before {
+      content: $icon-exclamation;
+   }
+}
+
+.icon-question {
+   &::before {
+      content: $icon-question;
+   }
+}
+
 .icon-search {
-   // .icon-search::before
    &::before {
       content: $icon-search;
    }
 }
 
 .icon-angles-left-solid {
-   // .icon-angles-left-solid::before
    &::before {
       content: $icon-angles-left-solid;
    }
 }
 
 .icon-angles-right-solid {
-   // .icon-angles-right-solid::before
    &::before {
       content: $icon-angles-right-solid;
    }
 }
 
 .icon-angles-up-solid {
-   // .icon-angles-up-solid::before
    &::before {
       content: $icon-angles-up-solid;
    }
 }
 
 .icon-angles-down-solid {
-   // .icon-angles-down-solid::before
    &::before {
       content: $icon-angles-down-solid;
    }
 }
 
 .icon-delete {
-   // .icon-delete::before
    &::before {
       content: $icon-delete;
    }
 }
 
 .icon-edit {
-   // .icon-edit::before
    &::before {
       content: $icon-edit;
    }
 }
 
 .icon-user-plus {
-   // .icon-user-plus::before
    &::before {
       content: $icon-user-plus;
    }
 }
 
 .icon-user-minus {
-   // .icon-user-minus::before
    &::before {
       content: $icon-user-minus;
    }
 }
 
 .icon-user-check {
-   // .icon-user-check::before
    &::before {
       content: $icon-user-check;
    }
 }
 
 .icon-appstore {
-   // .icon-appstore::before
    &::before {
       content: $icon-appstore;
    }
 }
 
+.icon-phone1 {
+   &::before {
+      content: $icon-phone1;
+   }
+}
+
+.icon-photo {
+   &::before {
+      content: $icon-photo;
+   }
+}
+
+.icon-paperplane {
+   &::before {
+      content: $icon-paperplane;
+   }
+}
+
+.icon-params {
+   &::before {
+      content: $icon-params;
+   }
+}
+
+.icon-bubble {
+   &::before {
+      content: $icon-bubble;
+   }
+}
+
+.icon-bulb {
+   &::before {
+      content: $icon-bulb;
+   }
+}
+
+.icon-data {
+   &::before {
+      content: $icon-data;
+   }
+}
+
+.icon-lock {
+   &::before {
+      content: $icon-lock;
+   }
+}
+
+.icon-news {
+   &::before {
+      content: $icon-news;
+   }
+}
+
+.icon-cloud {
+   &::before {
+      content: $icon-cloud;
+   }
+}
+
+.icon-heart {
+   &::before {
+      content: $icon-heart;
+   }
+}
+
+.icon-settings {
+   &::before {
+      content: $icon-settings;
+   }
+}
+
+.icon-stop-watch {
+   &::before {
+      content: $icon-stop-watch;
+   }
+}
+
+.icon-stop-watch-black {
+   &::before {
+      content: $icon-stop-watch-black;
+   }
+}
+
+.icon-document-edit {
+   &::before {
+      content: $icon-document-edit;
+   }
+}
+
+.icon-document-zip {
+   &::before {
+      content: $icon-document-zip;
+   }
+}
+
+.icon-mail-envelope {
+   &::before {
+      content: $icon-mail-envelope;
+   }
+}
+
+.icon-mail-envelope-open {
+   &::before {
+      content: $icon-mail-envelope-open;
+   }
+}
+
+.icon-mail-checked {
+   &::before {
+      content: $icon-mail-checked;
+   }
+}
+
+.icon-flag {
+   &::before {
+      content: $icon-flag;
+   }
+}
+
+.icon-bookmark {
+   &::before {
+      content: $icon-bookmark;
+   }
+}
+
+.icon-bookmark-add {
+   &::before {
+      content: $icon-bookmark-add;
+   }
+}
+
+.icon-bookmark-remove {
+   &::before {
+      content: $icon-bookmark-remove;
+   }
+}
+
+.icon-eye-hidden {
+   &::before {
+      content: $icon-eye-hidden;
+   }
+}
+
+.icon-eye {
+   &::before {
+      content: $icon-eye;
+   }
+}
+
+.icon-star {
+   &::before {
+      content: $icon-star;
+   }
+}
+
+.icon-key {
+   &::before {
+      content: $icon-key;
+   }
+}
+
+.icon-trash-can {
+   &::before {
+      content: $icon-trash-can;
+   }
+}
+
+.icon-information {
+   &::before {
+      content: $icon-information;
+   }
+}
+
+.icon-notebook {
+   &::before {
+      content: $icon-notebook;
+   }
+}
+
+.icon-notebook-text {
+   &::before {
+      content: $icon-notebook-text;
+   }
+}
+
+.icon-notebook-list {
+   &::before {
+      content: $icon-notebook-list;
+   }
+}
+
+.icon-clip {
+   &::before {
+      content: $icon-clip;
+   }
+}
+
+.icon-world {
+   &::before {
+      content: $icon-world;
+   }
+}
+
+.icon-settings-options {
+   &::before {
+      content: $icon-settings-options;
+   }
+}
+
 .icon-arrow-down {
-   // .icon-arrow-down::before
    &::before {
       content: $icon-arrow-down;
    }
 }
 
 .icon-arrow-left {
-   // .icon-arrow-left::before
    &::before {
       content: $icon-arrow-left;
    }
 }
 
 .icon-arrow-right {
-   // .icon-arrow-right::before
    &::before {
       content: $icon-arrow-right;
    }
 }
 
 .icon-arrow-up {
-   // .icon-arrow-up::before
    &::before {
       content: $icon-arrow-up;
    }

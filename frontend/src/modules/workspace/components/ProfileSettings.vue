@@ -576,12 +576,25 @@ onUnmounted(() => {
                         <span class="profile-settings__identity-dot"></span>
                      </div>
                      <div class="profile-settings__avatar">
-                        <button data-avatar-open type="button" class="button profile-settings__avatar-circle" aria-label="Загрузить фото профиля" @click="avatarDialogOpen = true">
+                        <button
+                           data-avatar-open
+                           type="button"
+                           class="button profile-settings__avatar-circle"
+                           aria-label="Загрузить фото профиля"
+                           @click="avatarDialogOpen = true"
+                        >
                            <span class="profile-settings__avatar-initials">
-                              <img v-if="authStore.avatarUrl" :src="authStore.avatarUrl" alt="" />
+                              <img
+                                 v-if="authStore.avatarUrl"
+                                 :src="authStore.avatarUrl"
+                                 alt=""
+                              />
                               <template v-else>{{ initials }}</template>
                            </span>
-                           <span class="profile-settings__avatar-back">Загрузить фото</span>
+                           <span class="profile-settings__avatar-back">
+                              <i class="icon"></i>
+                              <span>Загрузить фото</span>
+                           </span>
                         </button>
                      </div>
                      <div class="profile-settings__identity-info">
@@ -865,15 +878,18 @@ onUnmounted(() => {
             </div>
          </div>
       </div>
-   </section>
       <Transition
          enter-active-class="avatar-upload-dialog--enter-active"
          enter-from-class="avatar-upload-dialog--enter-from"
          leave-active-class="avatar-upload-dialog--leave-active"
          leave-to-class="avatar-upload-dialog--leave-to"
       >
-         <AvatarUploadDialog v-if="avatarDialogOpen" @close="avatarDialogOpen = false" />
+         <AvatarUploadDialog
+            v-if="avatarDialogOpen"
+            @close="avatarDialogOpen = false"
+         />
       </Transition>
+   </section>
 </template>
 
 <!-- <style lang="scss" scoped src="./profile-settings.scss"></style> -->
