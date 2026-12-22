@@ -1,0 +1,104 @@
+@use '../core/mixins' as *;
+
+.window-taskbar {
+   position: fixed;
+   z-index: 12;
+   right: 0;
+   bottom: 0;
+   left: 0;
+
+   display: flex;
+   gap: 1.6rem;
+   align-items: center;
+
+   height: var(--workspace-taskbar-height);
+   padding: 0.6rem 1.6rem;
+   border-top: 1px solid rgb(255 255 255 / 15%);
+
+   color: var(--crystal-text-inverse-muted);
+
+   background: linear-gradient(160deg, var(--crystal-sidebar-start), var(--crystal-sidebar-end));
+   box-shadow: 0 -0.5rem 2rem rgb(5 8 25 / 25%);
+
+   // .window-taskbar__brand
+   &__brand {
+      flex: 0 0 auto;
+      font-size: 1.3rem;
+      font-weight: 700;
+      white-space: nowrap;
+
+      @include media-max-480 {
+         display: none;
+      }
+   }
+
+   // .window-taskbar__windows
+   &__windows {
+      overflow-x: auto;
+      display: flex;
+      flex: 1;
+      gap: 0.8rem;
+      align-items: center;
+
+      min-width: 0;
+   }
+
+   // .window-taskbar__window
+   &__window {
+      display: flex;
+      gap: 0.8rem;
+      align-items: center;
+
+      min-width: 17rem;
+      max-width: 26rem;
+      height: 3.8rem;
+      padding: 0.4rem 0.5rem 0.4rem 1.2rem;
+      border: 1px solid rgb(255 255 255 / 20%);
+      border-radius: 0.6rem;
+
+      background: rgb(255 255 255 / 12%);
+   }
+
+   // .window-taskbar__title
+   &__title {
+      overflow: hidden;
+      flex: 1;
+
+      min-width: 0;
+
+      font-size: 1.3rem;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+   }
+
+   // .window-taskbar__actions
+   &__actions {
+      display: flex;
+      flex: 0 0 auto;
+      gap: 0.2rem;
+   }
+
+   // .window-taskbar__action
+   &__action {
+      display: grid;
+      place-items: center;
+
+      width: 2.8rem;
+      height: 2.8rem;
+      padding: 0;
+      border-radius: 0.4rem;
+
+      color: inherit;
+
+      // .window-taskbar__action:hover, .window-taskbar__action:focus-visible
+      &:hover,
+      &:focus-visible {
+         color: #fff;
+         background: rgb(255 255 255 / 18%);
+      }
+
+      .icon {
+         font-size: 1.3rem;
+      }
+   }
+}

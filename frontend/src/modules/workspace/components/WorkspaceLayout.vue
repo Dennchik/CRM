@@ -1,14 +1,21 @@
 <script setup lang="ts">
-import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { api } from '@/core/api';
 import HeaderLayout from '@/layouts/HeaderLayout.vue';
 import SidebarLayout from '@/layouts/SidebarLayout.vue';
 import { useAuthStore } from '@/stores/auth';
 import ProfileSettings from './ProfileSettings.vue';
+import WindowTaskbar from './WindowTaskbar.vue';
 
 const collapsed = ref(false);
-const profileSettingsOpen = ref(false);
+const profileWindowState = ref<'closed' | 'open' | 'minimized'>('closed');
+const profileCloseRequest = ref(0);
+const minimizedWindows = computed(() =>
+   profileWindowState.value === 'minimized'
+      ? [{ id: 'profile', title: 'Профиль' }]
+      : []
+);
 const route = useRoute();
 const authStore = useAuthStore();
 let presenceTimer: ReturnType<typeof setInterval> | undefined;
@@ -49,13 +56,52 @@ onUnmounted(() => {
 });
 
 function closeProfileSettings() {
-   profileSettingsOpen.value = false;
+   profileWindowState.value = 'closed';
    void nextTick(() => {
       document.querySelector<HTMLButtonElement>('[data-header-profile-trigger]')?.focus();
    });
 }
 
-watch(() => route.path, () => { profileSettingsOpen.value = false; });
+function openProfileSettings() {
+   profileWindowState.value = 'open';
+   void nextTick(() => {
+      document.querySelector<HTMLButtonElement>('[data-profile-close]')?.focus();
+   });
+}
+
+function minimizeProfileSettings() {
+   profileWindowState.value = 'minimized';
+   void nextTick(() => {
+      document.querySelector<HTMLButtonElement>('[data-taskbar-restore="profile"]')?.focus();
+   });
+}
+
+function restoreWindow(id: string) {
+   if (id === 'profile') openProfileSettings();
+}
+
+function closeWindow(id: string) {
+   if (id === 'profile') profileCloseRequest.value += 1;
+}
+
+function positionProfileMinimize(element: Element) {
+   if (profileWindowState.value !== 'minimized') return;
+   const surface = element.querySelector<HTMLElement>('[data-profile-surface]');
+   const task = document.querySelector<HTMLElement>('[data-taskbar-window="profile"]');
+   if (!surface || !task) return;
+   const from = surface.getBoundingClientRect();
+   const to = task.getBoundingClientRect();
+   if (!from.width || !from.height) return;
+   const root = element as HTMLElement;
+   root.style.setProperty('--profile-minimize-x', `${to.left - from.left}px`);
+   root.style.setProperty('--profile-minimize-y', `${to.top - from.top}px`);
+   root.style.setProperty('--profile-minimize-scale-x', String(to.width / from.width));
+   root.style.setProperty('--profile-minimize-scale-y', String(to.height / from.height));
+}
+
+watch(() => route.path, () => {
+   if (profileWindowState.value === 'open') profileWindowState.value = 'closed';
+});
 </script>
 
 <template>
@@ -69,10 +115,10 @@ watch(() => route.path, () => { profileSettingsOpen.value = false; });
 
             <div class="workspace">
                <div class="workspace__header">
-                  <HeaderLayout @open-profile-settings="profileSettingsOpen = true" />
+                  <HeaderLayout @open-profile-settings="openProfileSettings" />
                </div>
 
-               <div class="workspace__body" :inert="profileSettingsOpen || undefined">
+               <div class="workspace__body" :inert="profileWindowState === 'open' || undefined">
                   <div
                      id="workspace-content"
                      class="workspace__content"
@@ -84,8 +130,18 @@ watch(() => route.path, () => { profileSettingsOpen.value = false; });
                   </div>
                </div>
 
-               <Transition name="profile-window">
-                  <ProfileSettings v-if="profileSettingsOpen" @close="closeProfileSettings" />
+               <Transition
+                  :name="profileWindowState === 'minimized' ? 'profile-minimize' : 'profile-window'"
+                  @before-leave="positionProfileMinimize"
+               >
+                  <ProfileSettings
+                     v-if="profileWindowState !== 'closed'"
+                     v-show="profileWindowState === 'open'"
+                     :minimized="profileWindowState === 'minimized'"
+                     :close-request="profileCloseRequest"
+                     @close="closeProfileSettings"
+                     @minimize="minimizeProfileSettings"
+                  />
                </Transition>
             </div>
 
@@ -119,5 +175,6 @@ watch(() => route.path, () => { profileSettingsOpen.value = false; });
             </aside>
          </div>
       </main>
+      <WindowTaskbar :windows="minimizedWindows" @restore="restoreWindow" @close="closeWindow" />
    </div>
 </template>

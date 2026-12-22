@@ -1,6 +1,10 @@
 @use '../core/variables' as *;
 @use '../core/mixins' as *;
 
+.app {
+   --workspace-taskbar-height: 5.2rem;
+}
+
 .main-content {
    // .main-content__content
    &__content {
@@ -103,6 +107,7 @@
 
 .workspace {
    min-height: 100vh;
+   padding-bottom: var(--workspace-taskbar-height);
 
    // Место под фиксированные сайдбар (слева) и хедер (сверху).
    padding-top: calc(

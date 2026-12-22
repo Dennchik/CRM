@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onUnmounted, reactive, ref } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
 import { extractApiError } from '@/core/api';
 import { confirmAction } from '@/core/confirmation';
 import CustomSelect from '@/core/CustomSelect.vue';
@@ -9,7 +9,11 @@ import { type ProfileUpdate, ROLE_LABELS } from '@/modules/auth/types';
 import { useAuthStore } from '@/stores/auth';
 import '../../../scss/components/profile-settings.scss';
 
-const emit = defineEmits<{ close: [] }>();
+const { closeRequest = 0, minimized = false } = defineProps<{
+   closeRequest?: number;
+   minimized?: boolean;
+}>();
+const emit = defineEmits<{ close: []; minimize: [] }>();
 const authStore = useAuthStore();
 const closeButton = ref<HTMLButtonElement | null>(null);
 const profilePosition = ref({ x: 0, y: 0 });
@@ -173,7 +177,10 @@ const savedDraft = ref('');
 const isDirty = computed(
    () => editing.value && JSON.stringify(draft) !== savedDraft.value
 );
-useUnsavedChanges(() => isDirty.value || saving.value);
+useUnsavedChanges(
+   () => isDirty.value || saving.value,
+   () => !minimized
+);
 
 function beginEdit() {
    const user = authStore.user;
@@ -225,6 +232,8 @@ async function requestClose() {
    if (!(await canDiscard())) return;
    emit('close');
 }
+
+watch(() => closeRequest, () => { void requestClose(); });
 
 async function saveProfile() {
    if (saving.value) return;
@@ -396,12 +405,13 @@ onUnmounted(() => {
             </button>
             <button
                ref="closeButton"
+               data-profile-close
                type="button"
                class="button profile-settings__tool"
                aria-label="Закрыть профиль"
                @click="requestClose"
             >
-               <i class="pi pi-times" aria-hidden="true"></i>
+               <i class="icon-close icon" aria-hidden="true"></i>
             </button>
             <button
                type="button"
@@ -410,16 +420,16 @@ onUnmounted(() => {
                aria-disabled="true"
                title="Скоро"
             >
-               <i class="pi pi-link" aria-hidden="true"></i>
+               <i class="icon-link-2 icon" aria-hidden="true"></i>
             </button>
             <button
                type="button"
                class="button profile-settings__tool"
-               aria-label="Скачать — скоро"
-               aria-disabled="true"
-               title="Скоро"
+               aria-label="Свернуть профиль"
+               title="Свернуть профиль"
+               @click="emit('minimize')"
             >
-               <i class="pi pi-download" aria-hidden="true"></i>
+               <i class="icon-minus icon" aria-hidden="true"></i>
             </button>
             <button
                type="button"
@@ -428,7 +438,7 @@ onUnmounted(() => {
                aria-disabled="true"
                title="Скоро"
             >
-               <i class="pi pi-external-link" aria-hidden="true"></i>
+               <i class="icon-external-link icon" aria-hidden="true"></i>
             </button>
          </div>
          <div class="profile-settings__scroll">
