@@ -10,12 +10,15 @@ import WindowTaskbar from './WindowTaskbar.vue';
 
 const collapsed = ref(false);
 const profileWindowState = ref<'closed' | 'open' | 'minimized'>('closed');
+const restoringProfile = ref(false);
 const profileCloseRequest = ref(0);
 const minimizedWindows = computed(() =>
-   profileWindowState.value === 'minimized'
+   profileWindowState.value === 'minimized' || restoringProfile.value
       ? [{ id: 'profile', title: 'Профиль' }]
       : []
 );
+let profileWindowRect: DOMRect | null = null;
+let profileTaskRect: DOMRect | null = null;
 const route = useRoute();
 const authStore = useAuthStore();
 let presenceTimer: ReturnType<typeof setInterval> | undefined;
@@ -57,12 +60,19 @@ onUnmounted(() => {
 
 function closeProfileSettings() {
    profileWindowState.value = 'closed';
+   restoringProfile.value = false;
    void nextTick(() => {
       document.querySelector<HTMLButtonElement>('[data-header-profile-trigger]')?.focus();
    });
 }
 
 function openProfileSettings() {
+   if (profileWindowState.value === 'minimized' && profileWindowRect) {
+      profileTaskRect = document
+         .querySelector<HTMLElement>('[data-taskbar-window="profile"]')
+         ?.getBoundingClientRect() ?? null;
+      restoringProfile.value = profileTaskRect !== null;
+   }
    profileWindowState.value = 'open';
    void nextTick(() => {
       document.querySelector<HTMLButtonElement>('[data-profile-close]')?.focus();
@@ -70,6 +80,7 @@ function openProfileSettings() {
 }
 
 function minimizeProfileSettings() {
+   restoringProfile.value = false;
    profileWindowState.value = 'minimized';
    void nextTick(() => {
       document.querySelector<HTMLButtonElement>('[data-taskbar-restore="profile"]')?.focus();
@@ -77,11 +88,11 @@ function minimizeProfileSettings() {
 }
 
 function restoreWindow(id: string) {
-   if (id === 'profile') openProfileSettings();
+   if (id === 'profile' && profileWindowState.value === 'minimized') openProfileSettings();
 }
 
 function closeWindow(id: string) {
-   if (id === 'profile') profileCloseRequest.value += 1;
+   if (id === 'profile' && profileWindowState.value === 'minimized') profileCloseRequest.value += 1;
 }
 
 function positionProfileMinimize(element: Element) {
@@ -92,6 +103,7 @@ function positionProfileMinimize(element: Element) {
    const from = surface.getBoundingClientRect();
    const to = task.getBoundingClientRect();
    if (!from.width || !from.height) return;
+   profileWindowRect = from;
    const root = element as HTMLElement;
    root.style.setProperty('--profile-minimize-x', `${to.left - from.left}px`);
    root.style.setProperty('--profile-minimize-y', `${to.top - from.top}px`);
@@ -99,8 +111,25 @@ function positionProfileMinimize(element: Element) {
    root.style.setProperty('--profile-minimize-scale-y', String(to.height / from.height));
 }
 
+function positionProfileRestore(element: Element) {
+   if (!restoringProfile.value || !profileWindowRect || !profileTaskRect) return;
+   const root = element as HTMLElement;
+   root.style.setProperty('--profile-restore-x', `${profileTaskRect.left - profileWindowRect.left}px`);
+   root.style.setProperty('--profile-restore-y', `${profileTaskRect.top - profileWindowRect.top}px`);
+   root.style.setProperty('--profile-restore-scale-x', String(profileTaskRect.width / profileWindowRect.width));
+   root.style.setProperty('--profile-restore-scale-y', String(profileTaskRect.height / profileWindowRect.height));
+}
+
+function finishProfileRestore() {
+   restoringProfile.value = false;
+   profileTaskRect = null;
+}
+
 watch(() => route.path, () => {
-   if (profileWindowState.value === 'open') profileWindowState.value = 'closed';
+   if (profileWindowState.value === 'open') {
+      profileWindowState.value = 'closed';
+      restoringProfile.value = false;
+   }
 });
 </script>
 
@@ -131,7 +160,9 @@ watch(() => route.path, () => {
                </div>
 
                <Transition
-                  :name="profileWindowState === 'minimized' ? 'profile-minimize' : 'profile-window'"
+                  :name="profileWindowState === 'minimized' ? 'profile-minimize' : restoringProfile ? 'profile-restore' : 'profile-window'"
+                  @before-enter="positionProfileRestore"
+                  @after-enter="finishProfileRestore"
                   @before-leave="positionProfileMinimize"
                >
                   <ProfileSettings

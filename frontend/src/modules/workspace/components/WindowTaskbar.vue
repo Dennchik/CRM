@@ -15,13 +15,17 @@ const emit = defineEmits<{
 
 <template>
    <nav class="window-taskbar" aria-label="Панель задач">
-      <span class="window-taskbar__brand">Crystal CRM</span>
+      <span class="window-taskbar__brand" role="img" aria-label="Crystal CRM">
+         <i class="icon-appstore icon" aria-hidden="true"></i>
+      </span>
+      <span class="window-taskbar__divider" aria-hidden="true"></span>
       <div class="window-taskbar__windows">
          <div
             v-for="window in windows"
             :key="window.id"
             class="window-taskbar__window"
             :data-taskbar-window="window.id"
+            @click="emit('restore', window.id)"
          >
             <span class="window-taskbar__title">{{ window.title }}</span>
             <div class="window-taskbar__actions">
@@ -31,7 +35,7 @@ const emit = defineEmits<{
                   class="button window-taskbar__action"
                   :aria-label="`Развернуть ${window.title}`"
                   :title="`Развернуть ${window.title}`"
-                  @click="emit('restore', window.id)"
+                  @click.stop="emit('restore', window.id)"
                >
                   <span aria-hidden="true"><i class="icon-external-link icon"></i></span>
                </button>
@@ -40,7 +44,7 @@ const emit = defineEmits<{
                   class="button window-taskbar__action"
                   :aria-label="`Закрыть ${window.title}`"
                   :title="`Закрыть ${window.title}`"
-                  @click="emit('close', window.id)"
+                  @click.stop="emit('close', window.id)"
                >
                   <span aria-hidden="true"><i class="icon-close icon"></i></span>
                </button>
