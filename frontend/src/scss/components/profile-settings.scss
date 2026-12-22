@@ -637,9 +637,11 @@
       inset: 1rem;
 
       display: grid;
+      gap: 0.5rem;
       place-items: center;
+      align-content: center;
 
-      border-radius: 50%;
+      border-radius: 100vh;
 
       color: #fff;
 
@@ -682,6 +684,14 @@
 
       @include reduced-motion {
          transition: none;
+      }
+
+      .icon {
+         font-size: 1.8rem;
+      }
+
+      span {
+         font-size: 1.2rem;
       }
    }
 

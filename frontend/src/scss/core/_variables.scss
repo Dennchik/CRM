@@ -15,7 +15,7 @@ $color-surface-subtle: #f7f9fd;
 $color-text: #0b1738;
 $color-text-secondary: #3c4a68;
 $color-muted: #5c6985;
-$color-border: rgb(255 255 255 / 12%);
+$color-border: rgb(209 208 208 / 20%);
 $color-border-strong: #c3cfe6;
 $color-border-hover: #93a9d8;
 $color-focus: $color-primary;
@@ -83,6 +83,8 @@ $color-auth-welcome-light: #f8faff;
 // * -------------------------------- Container --------------------------------
 $max-width-container: 1920px;
 $border-radius: 8px;
+$border-radius-16: 16px;
+$border-radius-32: 32px;
 
 // * Custom - Глобальные переменные
 $shadow-custom:
@@ -90,6 +92,7 @@ $shadow-custom:
    0 0px 16px rgb(11 23 56 / 30%);
 $padding-12-16: 1.2rem 1.6rem;
 $padding-16: 1.6rem;
+$padding-block-16-32: 1.6rem 3.2rem;
 
 // * -------------------------------- Fonts ------------------------------------
 $font-path: '/fonts';

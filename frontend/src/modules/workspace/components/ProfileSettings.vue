@@ -592,7 +592,7 @@ onUnmounted(() => {
                               <template v-else>{{ initials }}</template>
                            </span>
                            <span class="profile-settings__avatar-back">
-                              <i class="icon"></i>
+                              <i class="icon-download icon"></i>
                               <span>Загрузить фото</span>
                            </span>
                         </button>
