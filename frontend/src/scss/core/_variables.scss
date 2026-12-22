@@ -15,10 +15,11 @@ $color-surface-subtle: #f7f9fd;
 $color-text: #0b1738;
 $color-text-secondary: #3c4a68;
 $color-muted: #5c6985;
-$color-border: #dbe3f2;
+$color-border: rgb(255 255 255 / 12%);
 $color-border-strong: #c3cfe6;
 $color-border-hover: #93a9d8;
 $color-focus: $color-primary;
+$color-focus-outline: rgb(151 84 214);
 $color-focus-ring: rgb(53 84 214 / 24%);
 $color-selection: #cfe0ff;
 $color-hover: #e8eefb;
@@ -42,8 +43,9 @@ $color-icon: #8fb0ef;
 // Семантические статусы
 $color-info: #1d4ed8;
 $color-info-soft: #e8efff;
-$color-success: #0b6e56;
+$color-success: rgb(11 110 86);
 $color-success-soft: #e4f5ef;
+$color-success-hover: rgb(11 110 86 / 77%);
 $color-warning: #9a5308;
 $color-warning-soft: #fdf1e1;
 $color-violet: rgb(71 54 184);
@@ -70,7 +72,7 @@ $border-radius: 8px;
 // * Custom
 $shadow-custom:
    0 1px 2px rgb(11 23 56 / 6%),
-   0 8px 24px rgb(11 23 56 / 8%);
+   0 8px 24px rgb(11 23 56 / 20%);
 
 // * -------------------------------- Fonts ------------------------------------
 $font-path: '/fonts';
@@ -96,7 +98,7 @@ $font-color-secondary: $color-text-secondary;
    --color-focus: var(--crystal-focus);
    --color-selected: var(--crystal-selection);
    --workspace-sidebar-width: 195px;
-   --workspace-header-height: 69px;
+   --workspace-header-height: 59px;
 
    font-synthesis: none;
    color: var(--crystal-text);

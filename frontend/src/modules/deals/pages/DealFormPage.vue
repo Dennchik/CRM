@@ -9,6 +9,7 @@ import Textarea from 'primevue/textarea';
 import { api, extractApiError } from '@/core/api';
 import EntitySelect from '@/core/EntitySelect.vue';
 import { useUnsavedChanges } from '@/core/useUnsavedChanges';
+import { confirmAction } from '@/core/confirmation';
 import type { Comment, CommentList } from '@/modules/activities/types';
 import type {
    Deal,
@@ -164,7 +165,7 @@ async function addParticipant() {
 async function removeParticipant(participantId: string) {
    if (!dealId.value) return;
    const participant = participants.value.find((item) => item.id === participantId);
-   if (!window.confirm(`Исключить ${participant?.user_name ?? 'сотрудника'} из команды сделки?`)) return;
+   if (!await confirmAction(`Исключить ${participant?.user_name ?? 'сотрудника'} из команды сделки?`, { confirmLabel: 'Исключить', tone: 'danger' })) return;
    participantSaving.value = true;
    try {
       await api.delete(`/deals/${dealId.value}/participants/${participantId}`);
@@ -197,7 +198,7 @@ async function addComment() {
 }
 
 async function removeComment(commentId: string) {
-   if (!window.confirm('Удалить комментарий?')) return;
+   if (!await confirmAction('Удалить комментарий?', { confirmLabel: 'Удалить', tone: 'danger' })) return;
    commentSaving.value = true;
    try {
       await api.delete(`/comments/${commentId}`);

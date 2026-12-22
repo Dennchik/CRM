@@ -52,6 +52,10 @@
    --crystal-neutral: #{$color-neutral};
    --crystal-neutral-soft: #{$color-neutral-soft};
 
+   // Стеклянный заголовок форм
+   --crystal-card-headingt-start: rgb(71 54 184 / 25%);
+   --crystal-card-headingt-end: rgb(71 54 184 / 10%);
+
    // Стеклянные панели рабочей области: mesh остаётся виден, текст читаем
    --crystal-panel: rgb(255 255 255 / 78%);
    --crystal-panel-header: rgb(255 255 255 / 80%);
@@ -99,8 +103,8 @@
    --crystal-font-size-small: 1.4rem;
    --crystal-font-size-caption: 1.2rem;
    --crystal-font-size-h1: clamp(28px, 2.2vw, 36px);
-   --crystal-font-size-h2: clamp(22px, 1.6vw, 26px);
-   --crystal-font-size-h3: 2rem;
+   --crystal-font-size-h2: clamp(18px, 1.6vw, 26px);
+   --crystal-font-size-h3: clamp(16px, 1.6vw, 2rem);
    --crystal-line-body: 1.5;
    --crystal-line-heading: 1.2;
    --crystal-line-tight: 1.35;

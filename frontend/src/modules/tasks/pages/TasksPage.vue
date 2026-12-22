@@ -5,6 +5,7 @@ import InputText from 'primevue/inputtext';
 import CustomSelect from '@/core/CustomSelect.vue';
 
 import { api, extractApiError } from '@/core/api';
+import { confirmAction } from '@/core/confirmation';
 import { useListQuery } from '@/core/useListQuery';
 import type {
    Task,
@@ -87,7 +88,7 @@ function next() {
 }
 
 async function remove(task: Task) {
-   if (!window.confirm(`Удалить задачу «${task.title}»?`)) return;
+   if (!await confirmAction(`Удалить задачу «${task.title}»?`, { confirmLabel: 'Удалить', tone: 'danger' })) return;
    try {
       await api.delete(`/tasks/${task.id}`);
       await load();

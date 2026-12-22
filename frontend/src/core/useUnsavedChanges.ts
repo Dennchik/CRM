@@ -1,9 +1,13 @@
 import { onMounted, onUnmounted } from 'vue';
 import { onBeforeRouteLeave, onBeforeRouteUpdate } from 'vue-router';
+import { confirmAction } from './confirmation';
 
 export function useUnsavedChanges(isDirty: () => boolean) {
-   function confirmNavigation() {
-      return !isDirty() || window.confirm('Изменения не сохранены. Покинуть страницу?');
+   async function confirmNavigation() {
+      return !isDirty() || await confirmAction('Изменения не сохранены. Покинуть страницу?', {
+         title: 'Несохранённые изменения',
+         confirmLabel: 'Покинуть страницу',
+      });
    }
 
    function warnBeforeUnload(event: BeforeUnloadEvent) {

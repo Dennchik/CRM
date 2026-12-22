@@ -7,6 +7,7 @@ import { api, extractApiError } from '@/core/api';
 import { useListQuery } from '@/core/useListQuery';
 import EntitySelect from '@/core/EntitySelect.vue';
 import { useUnsavedChanges } from '@/core/useUnsavedChanges';
+import { confirmAction } from '@/core/confirmation';
 import type {
    Activity,
    ActivityKind,
@@ -114,7 +115,7 @@ async function addActivity() {
 }
 
 async function remove(activity: Activity) {
-   if (!window.confirm(`Удалить активность «${activity.description}»?`)) return;
+   if (!await confirmAction(`Удалить активность «${activity.description}»?`, { confirmLabel: 'Удалить', tone: 'danger' })) return;
    try {
       await api.delete(`/activities/${activity.id}`);
       await load();

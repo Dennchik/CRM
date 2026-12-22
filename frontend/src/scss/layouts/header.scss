@@ -166,7 +166,6 @@
    // .header__panel
    &__panel {
       position: absolute;
-      z-index: 30;
       top: calc(100% + 13px);
       right: 0;
       transform-origin: top right;
@@ -351,6 +350,7 @@ body button.header__future-action.header__future-action {
    display: flex;
    gap: 12px;
    align-items: center;
+   justify-content: flex-start;
 
    width: 100%;
    min-height: 38px;

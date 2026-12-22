@@ -5,6 +5,7 @@ import InputText from 'primevue/inputtext';
 import Textarea from 'primevue/textarea';
 
 import { api, extractApiError } from '@/core/api';
+import { confirmAction } from '@/core/confirmation';
 import EntitySelect from '@/core/EntitySelect.vue';
 import { useUnsavedChanges } from '@/core/useUnsavedChanges';
 import type { Contact, ContactCompanyLink, ContactPayload } from '@/modules/contacts/types';
@@ -117,7 +118,7 @@ async function removeLink(link: ContactCompanyLink) {
    if (!contactId.value) {
       return;
    }
-   if (!window.confirm(`Отвязать компанию «${link.company_name}» от контакта?`)) return;
+   if (!await confirmAction(`Отвязать компанию «${link.company_name}» от контакта?`, { confirmLabel: 'Отвязать', tone: 'danger' })) return;
    error.value = '';
    try {
       await api.delete(`/contacts/${contactId.value}/companies/${link.id}`);

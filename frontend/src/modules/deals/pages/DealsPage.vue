@@ -5,6 +5,7 @@ import InputText from 'primevue/inputtext';
 import CustomSelect from '@/core/CustomSelect.vue';
 
 import { api, extractApiError } from '@/core/api';
+import { confirmAction } from '@/core/confirmation';
 import EntitySelect from '@/core/EntitySelect.vue';
 import { useListQuery } from '@/core/useListQuery';
 import type { Deal, DealList, DealStatus } from '@/modules/deals/types';
@@ -82,7 +83,7 @@ function next() {
 }
 
 async function remove(deal: Deal) {
-   if (!window.confirm(`Удалить сделку «${deal.title}»?`)) return;
+   if (!await confirmAction(`Удалить сделку «${deal.title}»?`, { confirmLabel: 'Удалить', tone: 'danger' })) return;
    try {
       await api.delete(`/deals/${deal.id}`);
       await load();

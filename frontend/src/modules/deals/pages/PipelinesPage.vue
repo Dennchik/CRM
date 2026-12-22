@@ -5,6 +5,7 @@ import CustomSelect from '@/core/CustomSelect.vue';
 
 import { api, extractApiError } from '@/core/api';
 import { useUnsavedChanges } from '@/core/useUnsavedChanges';
+import { confirmAction } from '@/core/confirmation';
 import type {
    Pipeline,
    PipelineList,
@@ -84,12 +85,12 @@ function renamePipeline(pipeline: Pipeline) {
    });
 }
 
-function removePipeline(pipeline: Pipeline) {
+async function removePipeline(pipeline: Pipeline) {
    const hasDrafts = pipelineNames[pipeline.id] !== pipeline.name ||
       Boolean(newStageNames[pipeline.id]?.trim()) || newStageOutcomes[pipeline.id] != null ||
       pipeline.stages.some((stage) => stageNames[stage.id] !== stage.name || stageOutcomes[stage.id] !== stage.outcome);
    const warning = hasDrafts ? ' Несохранённые изменения будут потеряны.' : '';
-   if (!window.confirm(`Удалить воронку «${pipeline.name}»?${warning}`)) return;
+   if (!await confirmAction(`Удалить воронку «${pipeline.name}»?${warning}`, { confirmLabel: 'Удалить', tone: 'danger' })) return;
    void run(() => api.delete(`/pipelines/${pipeline.id}`));
 }
 
@@ -121,12 +122,12 @@ function saveStage(pipeline: Pipeline, stageId: string) {
    });
 }
 
-function removeStage(pipeline: Pipeline, stageId: string) {
+async function removeStage(pipeline: Pipeline, stageId: string) {
    const stage = pipeline.stages.find((item) => item.id === stageId);
    if (!stage) return;
    const hasDrafts = stageNames[stageId] !== stage.name || stageOutcomes[stageId] !== stage.outcome;
    const warning = hasDrafts ? ' Несохранённые изменения будут потеряны.' : '';
-   if (!window.confirm(`Удалить этап «${stage.name}» воронки «${pipeline.name}»?${warning}`)) return;
+   if (!await confirmAction(`Удалить этап «${stage.name}» воронки «${pipeline.name}»?${warning}`, { confirmLabel: 'Удалить', tone: 'danger' })) return;
    void run(() => api.delete(`/pipelines/${pipeline.id}/stages/${stageId}`));
 }
 </script>

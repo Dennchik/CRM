@@ -5,6 +5,7 @@ import InputText from 'primevue/inputtext';
 import CustomSelect from '@/core/CustomSelect.vue';
 
 import { api, extractApiError } from '@/core/api';
+import { confirmAction } from '@/core/confirmation';
 import { useListQuery } from '@/core/useListQuery';
 import type { Lead, LeadList, LeadStatus } from '@/modules/leads/types';
 import { LEAD_STATUS_LABELS, LEAD_STATUS_OPTIONS } from '@/modules/leads/types';
@@ -74,7 +75,7 @@ function next() {
 }
 
 async function remove(lead: Lead) {
-   if (!window.confirm(`Удалить лид «${lead.title}»?`)) return;
+   if (!await confirmAction(`Удалить лид «${lead.title}»?`, { confirmLabel: 'Удалить', tone: 'danger' })) return;
    try {
       await api.delete(`/leads/${lead.id}`);
       await load();

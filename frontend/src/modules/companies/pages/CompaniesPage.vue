@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router';
 import InputText from 'primevue/inputtext';
 
 import { api, extractApiError } from '@/core/api';
+import { confirmAction } from '@/core/confirmation';
 import ListPagination from '@/core/ListPagination.vue';
 import { useListQuery } from '@/core/useListQuery';
 import type { Company, CompanyList } from '@/modules/companies/types';
@@ -78,7 +79,7 @@ function next() {
 }
 
 async function remove(company: Company) {
-   if (!window.confirm(`Удалить компанию «${company.name}»?`)) return;
+   if (!await confirmAction(`Удалить компанию «${company.name}»?`, { confirmLabel: 'Удалить', tone: 'danger' })) return;
    try {
       await api.delete(`/companies/${company.id}`);
       await load();

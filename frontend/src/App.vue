@@ -2,6 +2,7 @@
 import {  onMounted } from 'vue';
 
 import { useAuthStore } from '@/stores/auth';
+import ConfirmationDialog from '@/core/ConfirmationDialog.vue';
 
 const authStore = useAuthStore();
 
@@ -16,4 +17,5 @@ onMounted(() => {
 
 <template>
    <RouterView />
+   <ConfirmationDialog />
 </template>

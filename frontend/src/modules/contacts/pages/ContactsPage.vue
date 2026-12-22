@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router';
 import InputText from 'primevue/inputtext';
 
 import { api, extractApiError } from '@/core/api';
+import { confirmAction } from '@/core/confirmation';
 import ListPagination from '@/core/ListPagination.vue';
 import { useListQuery } from '@/core/useListQuery';
 import type { Contact, ContactList } from '@/modules/contacts/types';
@@ -70,7 +71,7 @@ function next() {
 }
 
 async function remove(contact: Contact) {
-   if (!window.confirm(`Удалить контакт «${contact.full_name}»?`)) return;
+   if (!await confirmAction(`Удалить контакт «${contact.full_name}»?`, { confirmLabel: 'Удалить', tone: 'danger' })) return;
    try {
       await api.delete(`/contacts/${contact.id}`);
       await load();

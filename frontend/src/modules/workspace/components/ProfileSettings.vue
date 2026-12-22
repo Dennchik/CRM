@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref } from 'vue';
 import { extractApiError } from '@/core/api';
+import { confirmAction } from '@/core/confirmation';
 import CustomSelect from '@/core/CustomSelect.vue';
 import { useUnsavedChanges } from '@/core/useUnsavedChanges';
 import { ROLE_LABELS, type ProfileUpdate } from '@/modules/auth/types';
@@ -25,9 +26,13 @@ function getProfileBounds() {
       '[data-profile-surface]'
    );
    const tools = document.querySelector<HTMLElement>('[data-profile-tools]');
-   if (!surface || !tools) return null;
+   const boundary = document.querySelector<HTMLElement>(
+      '[data-profile-boundary]'
+   );
+   if (!surface || !tools || !boundary) return null;
    const rect = surface.getBoundingClientRect();
    const toolbar = tools.getBoundingClientRect();
+   const topBoundary = boundary.getBoundingClientRect().top;
    const { x, y } = profilePosition.value;
    return {
       minX: x - Math.min(rect.left, toolbar.left),
@@ -35,7 +40,7 @@ function getProfileBounds() {
          x +
          document.documentElement.clientWidth -
          Math.max(rect.right, toolbar.right),
-      minY: y - Math.min(rect.top, toolbar.top),
+      minY: y + topBoundary - Math.min(rect.top, toolbar.top),
       maxY:
          y +
          document.documentElement.clientHeight -
@@ -150,7 +155,13 @@ const draft = reactive<ProfileUpdate>({
 const genderOptions = computed(() => [
    { value: '', label: 'Не указан' },
    ...(draft.gender && !['Мужской', 'Женский'].includes(draft.gender)
-      ? [{ value: draft.gender, label: `${draft.gender} (ранее сохранено)`, disabled: true }]
+      ? [
+           {
+              value: draft.gender,
+              label: `${draft.gender} (ранее сохранено)`,
+              disabled: true,
+           },
+        ]
       : []),
    { value: 'Мужской', label: 'Мужской' },
    { value: 'Женский', label: 'Женский' },
@@ -184,16 +195,22 @@ function beginEdit() {
    );
 }
 
-function canDiscard() {
+async function canDiscard() {
    return (
       !saving.value &&
       (!isDirty.value ||
-         window.confirm('Изменения не сохранены. Отменить редактирование?'))
+         (await confirmAction(
+            'Изменения не сохранены. Отменить редактирование?',
+            {
+               title: 'Несохранённые изменения',
+               confirmLabel: 'Отменить редактирование',
+            }
+         )))
    );
 }
 
-function cancelEdit() {
-   if (!canDiscard()) return;
+async function cancelEdit() {
+   if (!(await canDiscard())) return;
    editing.value = false;
    profileError.value = '';
    void nextTick(() =>
@@ -201,8 +218,8 @@ function cancelEdit() {
    );
 }
 
-function requestClose() {
-   if (!canDiscard()) return;
+async function requestClose() {
+   if (!(await canDiscard())) return;
    emit('close');
 }
 
@@ -345,6 +362,7 @@ onUnmounted(() => {
 
 <template>
    <section
+      data-profile-boundary
       class="profile-settings"
       role="region"
       aria-labelledby="profile-settings-title"
@@ -411,9 +429,9 @@ onUnmounted(() => {
          <div class="profile-settings__scroll">
             <header class="profile-settings__header">
                <div>
-                  <h1 id="profile-settings-title">
+                  <h3 id="profile-settings-title">
                      {{ authStore.user?.full_name ?? 'Профиль' }}
-                  </h1>
+                  </h3>
                </div>
                <div class="profile-settings__header-actions">
                   <button
@@ -422,7 +440,7 @@ onUnmounted(() => {
                      aria-disabled="true"
                      title="Скоро"
                   >
-                     <span>Расширения</span>
+                     <span class="link-underline">Расширения</span>
                   </button>
                   <button
                      class="button"
@@ -430,7 +448,7 @@ onUnmounted(() => {
                      aria-disabled="true"
                      title="Скоро"
                   >
-                     <span>Безопасность</span>
+                     <span class="link-underline">Безопасность</span>
                   </button>
                </div>
             </header>
@@ -576,8 +594,10 @@ onUnmounted(() => {
                         <span>Для компьютера</span>
                      </button>
                   </section>
-                  <section class="profile-settings__card">
-                     <h2>Благодарности</h2>
+                  <section class="profile-settings__card-awards">
+                     <div class="profile-settings__awards-heading">
+                        <h3>Благодарности</h3>
+                     </div>
                      <div class="profile-settings__awards">
                         <button
                            class="button"
@@ -605,7 +625,7 @@ onUnmounted(() => {
                            type="button"
                            @click="beginEdit"
                         >
-                           <span>Изменить</span>
+                           <span class="link-underline">Изменить</span>
                         </button>
                      </div>
                      <form
@@ -771,7 +791,9 @@ onUnmounted(() => {
                      </dl>
                   </section>
                   <section class="profile-settings__card">
-                     <h2>Регистрационные данные</h2>
+                     <div class="profile-settings__card-heading">
+                        <h2>Регистрационные данные</h2>
+                     </div>
                      <dl>
                         <div>
                            <dt>Вход по e-mail</dt>
@@ -784,7 +806,9 @@ onUnmounted(() => {
                      </dl>
                   </section>
                   <section class="profile-settings__card">
-                     <h2>Организация</h2>
+                     <div class="profile-settings__card-heading">
+                        <h2>Организация</h2>
+                     </div>
                      <dl>
                         <div>
                            <dt>Название</dt>
@@ -802,15 +826,21 @@ onUnmounted(() => {
                      </dl>
                   </section>
                   <section class="profile-settings__card">
-                     <h2>Информация для документов</h2>
+                     <div class="profile-settings__card-heading">
+                        <h2>Информация для документов</h2>
+                     </div>
                      <p>Раздел появится позже.</p>
                   </section>
                   <section class="profile-settings__card">
-                     <h2>Обо мне</h2>
+                     <div class="profile-settings__card-heading">
+                        <h2>Обо мне</h2>
+                     </div>
                      <p>Раздел появится позже.</p>
                   </section>
                   <section class="profile-settings__card">
-                     <h2>Мои интересы</h2>
+                     <div class="profile-settings__card-heading">
+                        <h2>Мои интересы</h2>
+                     </div>
                      <p>Раздел появится позже.</p>
                   </section>
                </div>

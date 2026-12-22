@@ -102,6 +102,7 @@ a {
    }
 }
 
+label,
 button,
 input[type='submit'] {
    cursor: pointer;
@@ -126,6 +127,7 @@ select {
    color: inherit;
 
    accent-color: $color-primary;
+   outline: none;
 
    // input, textarea, select::placeholder
    &::placeholder {
@@ -144,27 +146,25 @@ button:focus,
 button:active,
 textarea:focus,
 textarea:active {
-   //	outline: none;
+   outline: none;
 }
 
 // * Клавиатурный фокус остаётся видимым: мышиный клик (:focus без
 //  focus-visible) рамку не показывает, Tab — показывает.
 a:focus-visible,
-button:focus,
+button:focus-visible,
 input:focus-visible,
 select:focus-visible,
-textarea:focus-visible {
-   outline: 0.1rem solid $color-focus;
-   outline-offset: 0.1rem;
+textarea:focus-visible,
+.workspace__table-scroll:focus-visible {
+   border-color: transparent !important;
+   outline: 0.2rem solid $color-focus-outline;
+   outline-offset: 0.1em;
 }
 
 button::-moz-focus-inner {
    padding: 0;
    border: 0;
-}
-
-label {
-   cursor: pointer;
 }
 
 table {
@@ -203,7 +203,7 @@ h2 {
 
 h3 {
    font-family: var(--crystal-font-title, #{$font-family-title});
-   font-size: var(--crystal-font-size-h3, 20px);
+   font-size: var(--crystal-font-size-h3);
    font-weight: 500;
    line-height: var(--crystal-line-heading, 1.2);
 }

@@ -20,17 +20,17 @@ const MyPreset = definePreset(Nora, {
          50: '#eef3ff',
          100: '#dbe6ff',
          200: '#bcd0ff',
-         300: '#93b1ff',
-         400: '#6b8ef7',
-         500: '#4a6ee8',
-         600: '#3554d6',
-         700: '#2a45b8',
-         800: '#233a98',
-         900: '#1e327a',
-         950: '#111c47',
+         300: '#9793ff',
+         400: '#976bf7',
+         500: '#976ee8',
+         600: '#9754d6',
+         700: '#9745b8',
+         800: '#973a98',
+         900: '#97327a',
+         950: '#971c47',
       },
       typography: {
-         lineHeight: '1.5',
+         lineHeight: '1.2',
          fontFamily: 'inherit',
          fontWeight: 'normal',
          fontSize: '1.6rem',
@@ -72,14 +72,14 @@ const MyPreset = definePreset(Nora, {
                filledFocusBackground: '#ffffff',
                borderColor: '#c3cfe6',
                hoverBorderColor: '#93a9d8',
-               focusBorderColor: '#3554d6',
+               focusBorderColor: '#4a35d6',
                invalidBorderColor: '#b42318',
                color: '#0b1738',
                disabledColor: '#5c6985',
                placeholderColor: '#5c6985',
                invalidPlaceholderColor: '#b42318',
                floatLabelColor: '#5c6985',
-               floatLabelFocusColor: '#3554d6',
+               floatLabelFocusColor: '#4a35d6',
                floatLabelActiveColor: '#5c6985',
                floatLabelInvalidColor: '#b42318',
                iconColor: '#3c4a68',
@@ -95,23 +95,24 @@ const MyPreset = definePreset(Nora, {
       },
    },
 });
+
+app.use(PrimeVue, { unstyled: true });
 app.use(pinia);
 app.use(router);
 app.use(PrimeVue, {
    theme: {
       preset: MyPreset,
       options: {
-         prefix: 'p',
+         // prefix: '',
          // Тёмная тема не включается системной схемой ОС: интерфейс проектировался
          // светлым, а 'system' красил поля в почти чёрный на тёмной Windows.
          // Тёмный режим возможен явным классом .crystal-dark на <html>.
          darkModeSelector: '.crystal-dark',
          cssLayer: false,
-         cssVariables: true,
+         cssVariables: false,
       },
    },
 });
-
 
 const authStore = useAuthStore(pinia);
 setUnauthorizedHandler(() => {
