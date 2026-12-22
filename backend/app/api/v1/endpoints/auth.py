@@ -2,6 +2,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.concurrency import run_in_threadpool
 
 from app.api.v1.deps import get_current_user, get_verified_tenant_context
 from app.core.config import get_settings
@@ -9,6 +10,14 @@ from app.core.database import get_db_session
 from app.core.rate_limit import rate_limit
 from app.core.security import create_access_token
 from app.core.tenant import TenantContext
+from app.modules.identity_access.avatar import (
+    MAX_UPLOAD_BYTES,
+    InvalidAvatarError,
+    delete_avatar,
+    load_avatar,
+    prepare_avatar,
+    save_avatar,
+)
 from app.modules.identity_access.models import User
 from app.modules.identity_access.schemas import (
     LoginRequest,
@@ -180,6 +189,7 @@ async def me(
         middle_name=user.middle_name,
         gender=user.gender,
         notification_language=user.notification_language,
+        has_avatar=bool(user.avatar_key),
         memberships=memberships,
     )
 
@@ -195,6 +205,50 @@ async def edit_profile(
     if membership is None:
         raise HTTPException(status_code=403, detail="Нет доступа к организации.")
     await update_profile(session, user, membership, data)
+    return await me(user, session)
+
+
+@router.get("/avatar", summary="Фотография текущего пользователя")
+async def get_avatar(user: Annotated[User, Depends(get_current_user)]) -> Response:
+    if not user.avatar_key:
+        raise HTTPException(status_code=404, detail="Фотография не загружена.")
+    try:
+        image = await run_in_threadpool(load_avatar, user.avatar_key)
+    except FileNotFoundError:
+        raise HTTPException(status_code=404, detail="Фотография не найдена.") from None
+    return Response(image, media_type="image/jpeg", headers={"Cache-Control": "private, no-store"})
+
+
+@router.put("/avatar", response_model=MeResponse, summary="Загрузить фотографию профиля")
+async def put_avatar(
+    request: Request,
+    user: Annotated[User, Depends(get_current_user)],
+    session: Annotated[AsyncSession, Depends(get_db_session)],
+) -> MeResponse:
+    chunks = bytearray()
+    async for chunk in request.stream():
+        chunks.extend(chunk)
+        if len(chunks) > MAX_UPLOAD_BYTES:
+            raise HTTPException(
+                status_code=413, detail="Размер изображения должен быть не больше 10 МБ."
+            )
+    try:
+        image = await run_in_threadpool(prepare_avatar, bytes(chunks))
+    except InvalidAvatarError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    old_key = user.avatar_key
+    new_key = await run_in_threadpool(save_avatar, user.id, image)
+    try:
+        user.avatar_key = new_key
+        await session.commit()
+    except Exception:
+        await run_in_threadpool(delete_avatar, new_key)
+        raise
+    if old_key:
+        try:
+            await run_in_threadpool(delete_avatar, old_key)
+        except OSError:
+            pass
     return await me(user, session)
 
 

@@ -1,14 +1,14 @@
 // * -------------------------------- Color --------------------------------
-// Основная палитра Crystal CRM: холодная светлая основа и глубокий синий акцент.
+// * Основная палитра Crystal CRM: холодная светлая основа и глубокий синий акцент.
 
-// Бренд и действия
+// * Бренд и действия
 $color-primary: rgb(58 56 210);
 $color-primary-hover: rgb(58 56 210 / 70%);
 $color-primary-active: rgb(89 87 253 / 84%);
 $color-primary-soft: #e9efff;
 $color-on-primary: #fff;
 
-// Светлая тема
+// * Светлая тема
 $color-background: #f2f5fb;
 $color-surface: #fff;
 $color-surface-subtle: #f7f9fd;
@@ -24,7 +24,7 @@ $color-focus-ring: rgb(53 84 214 / 24%);
 $color-selection: #cfe0ff;
 $color-hover: #e8eefb;
 
-// Тёмные брендовые поверхности (сайдбар и панель входа)
+// * Тёмные брендовые поверхности (сайдбар и панель входа)
 $color-navy-950: #081433;
 $color-navy-900: #0d1d47;
 $color-navy-800: #13286a;
@@ -38,9 +38,9 @@ $color-sidebar-hover: rgb(255 255 255 / 8%);
 $color-sidebar-border: rgb(255 255 255 / 12%);
 $color-icon: #8fb0ef;
 
-// Фон рабочей области и тема по умолчанию описаны в core/_theme.scss.
+// * Фон рабочей области и тема по умолчанию описаны в core/_theme.scss.
 
-// Семантические статусы
+// * Семантические статусы
 $color-info: #1d4ed8;
 $color-info-soft: #e8efff;
 $color-success: rgb(11 110 86);
@@ -55,7 +55,22 @@ $color-danger-soft: #fdecea;
 $color-neutral: #55627d;
 $color-neutral-soft: #eef2f8;
 
-// Страница входа
+// * Семантические статусы surfaceScheme
+$color-surface-0: #fff;
+$color-surface-50: #f7f9fd;
+$color-surface-100: #eef2fa;
+$color-surface-200: #dfe6f3;
+$color-surface-300: #c7d2e7;
+$color-surface-400: rgb(149 165 196);
+$color-surface-hover-400: rgb(149 165 196 / 20%);
+$color-surface-500: rgb(100 117 150);
+$color-surface-600: #4b5b7c;
+$color-surface-700: #394764;
+$color-surface-800: #232f4b;
+$color-surface-900: #131c35;
+$color-surface-950: #0a1228;
+
+// * Страница входа
 $color-auth-panel-dark: $color-navy-950;
 $color-auth-panel: #1c3a94;
 $color-auth-accent: #9ec2ff;
@@ -69,10 +84,12 @@ $color-auth-welcome-light: #f8faff;
 $max-width-container: 1920px;
 $border-radius: 8px;
 
-// * Custom
+// * Custom - Глобальные переменные
 $shadow-custom:
-   0 1px 2px rgb(11 23 56 / 6%),
-   0 8px 24px rgb(11 23 56 / 20%);
+   0 0px 2px rgb(11 23 56 / 6%),
+   0 0px 16px rgb(11 23 56 / 30%);
+$padding-12-16: 1.2rem 1.6rem;
+$padding-16: 1.6rem;
 
 // * -------------------------------- Fonts ------------------------------------
 $font-path: '/fonts';

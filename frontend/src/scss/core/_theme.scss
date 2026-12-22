@@ -11,14 +11,18 @@
    --crystal-theme-name: 'purple-wave';
    --theme-color: #{$color-primary};
 
-   // Бренд и действия
+   // * Кнопки
+   --color-button-secondary: #{$color-surface-600};
+   --color-button-secondary-hover: #{$color-surface-hover-400};
+
+   // * Бренд и действия
    --crystal-primary: #{$color-primary};
    --crystal-primary-hover: #{$color-primary-hover};
    --crystal-primary-active: #{$color-primary-active};
    --crystal-primary-soft: #{$color-primary-soft};
    --crystal-on-primary: #{$color-on-primary};
 
-   // Текст
+   // * Текст
    --crystal-text: #{$color-text};
    --crystal-text-secondary: #{$color-text-secondary};
    --crystal-text-muted: #{$color-muted};
@@ -26,7 +30,7 @@
    --crystal-text-inverse-muted: #{$color-on-dark-muted};
    --crystal-text-inverse-subtle: #{$color-on-dark-subtle};
 
-   // Поверхности, границы и состояния
+   // * Поверхности, границы и состояния
    --crystal-background: #{$color-background};
    --crystal-surface: #{$color-surface};
    --crystal-surface-subtle: #{$color-surface-subtle};
@@ -38,7 +42,7 @@
    --crystal-focus: #{$color-focus};
    --crystal-focus-ring: #{$color-focus-ring};
 
-   // Семантические статусы
+   // * Семантические статусы
    --crystal-info: #{$color-info};
    --crystal-info-soft: #{$color-info-soft};
    --crystal-success: #{$color-success};
@@ -52,11 +56,11 @@
    --crystal-neutral: #{$color-neutral};
    --crystal-neutral-soft: #{$color-neutral-soft};
 
-   // Стеклянный заголовок форм
+   // * Стеклянный заголовок форм
    --crystal-card-headingt-start: rgb(71 54 184 / 25%);
    --crystal-card-headingt-end: rgb(71 54 184 / 10%);
 
-   // Стеклянные панели рабочей области: mesh остаётся виден, текст читаем
+   // * Стеклянные панели рабочей области: mesh остаётся виден, текст читаем
    --crystal-panel: rgb(255 255 255 / 78%);
    --crystal-panel-header: rgb(255 255 255 / 80%);
    --crystal-panel-border: rgb(255 255 255 / 58%);
@@ -64,7 +68,7 @@
    --crystal-panel-blur: 22px;
    --crystal-panel-shadow: 0 24px 60px rgb(8 20 51 / 20%);
 
-   // Сайдбар
+   // * Сайдбар
    --crystal-sidebar-start: rgb(8 20 51 / 39%);
    --crystal-sidebar-end: rgb(19 40 106 / 51%);
    --crystal-sidebar-border: #{$color-sidebar-border};
@@ -72,7 +76,7 @@
    --crystal-sidebar-hover: #{$color-sidebar-hover};
    --crystal-sidebar-icon: #{$color-icon};
 
-   // Страница входа
+   // * Страница входа
    --crystal-auth-panel-dark: #{$color-auth-panel-dark};
    --crystal-auth-panel: #{$color-auth-panel};
    --crystal-auth-accent: #{$color-auth-accent};
@@ -82,12 +86,12 @@
    --crystal-auth-welcome-glow: #{$color-auth-welcome-glow};
    --crystal-auth-welcome-light: #{$color-auth-welcome-light};
 
-   // Скругления и тени
+   // * Скругления и тени
    --crystal-radius: #{$border-radius};
    --crystal-radius-panel: #{$border-radius};
    --crystal-shadow: #{$shadow-custom};
 
-   // Фон темы
+   // * Фон темы
    --crystal-bg-color: #030f71;
    --crystal-bg-image: url('/img/themes/purple-wave/mesh-488.webp');
    --crystal-bg-image-blurred: url('/img/themes/purple-wave/mesh-488.webp');
@@ -96,7 +100,7 @@
    --crystal-bg-position: 0 0;
    --crystal-bg-attachment: fixed;
 
-   // Типографика
+   // * Типографика
    --crystal-font-body: #{$font-family-default};
    --crystal-font-title: #{$font-family-title};
    --crystal-font-size-body: 1.6rem;

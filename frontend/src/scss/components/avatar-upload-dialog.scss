@@ -1,0 +1,163 @@
+@use '../core/mixins' as *;
+
+.avatar-upload-dialog {
+   position: fixed;
+   z-index: 1001;
+   inset: 0;
+
+   display: grid;
+   place-items: center;
+
+   padding: 2rem;
+
+   background: rgb(3 10 30 / 72%);
+
+   // .avatar-upload-dialog--enter-active, .avatar-upload-dialog--leave-active
+   &--enter-active,
+   &--leave-active {
+      transition: opacity 220ms ease;
+
+      .avatar-upload-dialog__panel {
+         transition: transform 220ms ease, opacity 220ms ease;
+      }
+
+      @include reduced-motion {
+         transition: none;
+
+         .avatar-upload-dialog__panel {
+            transition: none;
+         }
+      }
+   }
+
+   // .avatar-upload-dialog--enter-from, .avatar-upload-dialog--leave-to
+   &--enter-from,
+   &--leave-to {
+      opacity: 0;
+
+      .avatar-upload-dialog__panel {
+         transform: translateY(1.2rem);
+         opacity: 0;
+      }
+   }
+
+   // .avatar-upload-dialog__panel
+   &__panel {
+      width: min(72rem, 100%);
+      padding: 2rem;
+      border-radius: var(--crystal-radius-panel);
+
+      color: var(--crystal-text);
+
+      background: var(--crystal-surface);
+      box-shadow: var(--crystal-panel-shadow);
+   }
+
+   // .avatar-upload-dialog__header
+   &__header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1.6rem;
+
+      h2 {
+         margin: 0;
+         font-size: 2rem;
+      }
+   }
+
+   // .avatar-upload-dialog__close
+   &__close {
+      padding: 0.4rem;
+      font-size: 2.4rem;
+   }
+
+   // .avatar-upload-dialog__content
+   &__content {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      gap: 2rem;
+      align-items: center;
+
+      min-height: 32rem;
+      padding: 1.6rem;
+      border: 1px solid var(--crystal-border);
+      border-radius: var(--crystal-radius);
+
+      @include media-max-620 {
+         grid-template-columns: 1fr;
+      }
+
+      // .avatar-upload-dialog__content--dragging
+      &--dragging {
+         border-color: var(--crystal-primary);
+         background: var(--crystal-primary-soft);
+      }
+   }
+
+   // .avatar-upload-dialog__source
+   &__source {
+      display: grid;
+      gap: 1rem;
+      justify-items: center;
+
+      img {
+         max-width: 100%;
+         max-height: 28rem;
+         object-fit: contain;
+      }
+
+      p {
+         text-align: center;
+      }
+   }
+
+   // .avatar-upload-dialog__file
+   &__file {
+      display: none;
+   }
+
+   // .avatar-upload-dialog__arrow
+   &__arrow {
+      font-size: 3rem;
+      color: var(--crystal-primary);
+   }
+
+   // .avatar-upload-dialog__result
+   &__result {
+      display: grid;
+      gap: 1.2rem;
+      justify-items: center;
+
+      canvas {
+         touch-action: none;
+         cursor: grab;
+
+         aspect-ratio: 1;
+         width: min(24rem, 100%);
+         border-radius: 50%;
+
+         background: var(--crystal-surface-subtle);
+      }
+   }
+
+   // .avatar-upload-dialog__zoom
+   &__zoom {
+      display: grid;
+      gap: 0.5rem;
+      width: 100%;
+   }
+
+   // .avatar-upload-dialog__error
+   &__error {
+      color: var(--crystal-danger);
+   }
+
+   // .avatar-upload-dialog__actions
+   &__actions {
+      display: flex;
+      gap: 1rem;
+      justify-content: center;
+      margin-top: 1.6rem;
+   }
+}

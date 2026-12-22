@@ -76,12 +76,14 @@
    // .button--secondary
    &--secondary {
       border-color: $color-border;
-      color: $color-text-secondary;
-      background-color: $color-surface-subtle;
+      transition:
+         color 0.2s,
+         background-color 0.2s ease-in-out;
 
       // .button--secondary:hover
       &:hover {
-         background-color: $color-primary-soft;
+         color: var(--crystal-text-inverse);
+         background-color: var(--color-button-secondary-hover);
       }
    }
 
@@ -242,6 +244,41 @@ button,
 .workspace__table-scroll {
    padding: 0.6rem 1rem;
    border-radius: $border-radius;
+}
+
+.link-underline-center {
+   position: relative;
+   transition: color 0.3s ease-in-out;
+
+   &::before {
+      content: '';
+
+      position: absolute;
+      bottom: -2px;
+      transform: scaleX(0);
+
+      width: 100%;
+      height: 1px;
+
+      opacity: 0.6;
+
+      transition: transform 0.3s ease-in-out;
+   }
+
+   &::after {
+      bottom: 0;
+      left: 0;
+   }
+
+   &:hover {
+      &::before {
+         transform: scaleX(1);
+      }
+
+      a {
+         opacity: 1;
+      }
+   }
 }
 
 .link-underline {

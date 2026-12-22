@@ -12,6 +12,7 @@ export const useAuthStore = defineStore('auth', {
       token: null as string | null,
       tenantId: localStorage.getItem(AUTH_TENANT_KEY) as string | null,
       user: null as MeResponse | null,
+      avatarUrl: null as string | null,
       presence: 'unknown' as 'online' | 'unknown',
    }),
    getters: {
@@ -51,6 +52,7 @@ export const useAuthStore = defineStore('auth', {
                organization_name: item.organization_name ?? 'Организация',
             })),
          };
+         await this.fetchAvatar();
 
          const active = data.memberships.filter((item) => item.is_active);
          const tenantIsValid = active.some((item) => item.tenant_id === this.tenantId);
@@ -63,6 +65,24 @@ export const useAuthStore = defineStore('auth', {
             headers: { 'X-Tenant-ID': tenantId },
          });
          this.user = data;
+      },
+      async fetchAvatar() {
+         if (this.avatarUrl) URL.revokeObjectURL(this.avatarUrl);
+         this.avatarUrl = null;
+         if (!this.user?.has_avatar) return;
+         try {
+            const { data } = await api.get<Blob>('/auth/avatar', { responseType: 'blob' });
+            this.avatarUrl = URL.createObjectURL(data);
+         } catch {
+            // Ошибка загрузки фото не прерывает восстановление сессии.
+         }
+      },
+      async updateAvatar(image: Blob) {
+         const { data } = await api.put<MeResponse>('/auth/avatar', image, {
+            headers: { 'Content-Type': 'image/jpeg' },
+         });
+         this.user = data;
+         await this.fetchAvatar();
       },
       async restoreSession(): Promise<boolean> {
          if (this.isAuthenticated) {
@@ -106,6 +126,8 @@ export const useAuthStore = defineStore('auth', {
          this.clearSession();
       },
       clearSession() {
+         if (this.avatarUrl) URL.revokeObjectURL(this.avatarUrl);
+         this.avatarUrl = null;
          this.token = null;
          this.user = null;
          this.presence = 'unknown';

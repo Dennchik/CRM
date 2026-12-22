@@ -1,5 +1,5 @@
 export const ROLE_LABELS: Record<string, string> = {
-   owner: 'Владелец',
+   owner: 'Администратор',
    admin: 'Администратор',
    member: 'Участник',
 };
@@ -28,6 +28,7 @@ export interface MeResponse {
    middle_name: string | null;
    gender: string | null;
    notification_language: string | null;
+   has_avatar: boolean;
    memberships: Membership[];
 }
 

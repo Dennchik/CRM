@@ -173,9 +173,7 @@ async function logout() {
             aria-label="Открыть меню пользователя"
             @click="profileOpen = !profileOpen"
          >
-            <span class="header__avatar" aria-hidden="true">{{
-               initials
-            }}</span>
+            <span class="header__avatar" aria-hidden="true"><img v-if="authStore.avatarUrl" :src="authStore.avatarUrl" alt="" /><template v-else>{{ initials }}</template></span>
          </button>
 
          <Transition
@@ -191,9 +189,7 @@ async function logout() {
                aria-label="Профиль пользователя"
             >
                <div class="header__identity">
-                  <span class="header__identity-avatar" aria-hidden="true">{{
-                     initials
-                  }}</span>
+                  <span class="header__identity-avatar" aria-hidden="true"><img v-if="authStore.avatarUrl" :src="authStore.avatarUrl" alt="" /><template v-else>{{ initials }}</template></span>
                   <strong class="header__identity-name">{{
                      authStore.user.full_name
                   }}</strong>

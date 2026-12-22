@@ -41,6 +41,7 @@ class MeResponse(BaseModel):
     middle_name: str | None = None
     gender: str | None = None
     notification_language: str | None = None
+    has_avatar: bool = False
     memberships: list[MembershipResponse]
 
 

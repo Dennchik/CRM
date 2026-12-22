@@ -145,6 +145,7 @@
    // .header__avatar, .header__identity-avatar
    &__avatar,
    &__identity-avatar {
+      overflow: hidden;
       display: grid;
       place-items: center;
 
@@ -154,6 +155,12 @@
       color: #fff;
 
       background: linear-gradient(145deg, #8171e8, #4934a5);
+
+      img {
+         width: 100%;
+         height: 100%;
+         object-fit: cover;
+      }
    }
 
    // .header__avatar

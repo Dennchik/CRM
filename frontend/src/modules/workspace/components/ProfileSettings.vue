@@ -3,8 +3,9 @@ import { computed, nextTick, onMounted, onUnmounted, reactive, ref } from 'vue';
 import { extractApiError } from '@/core/api';
 import { confirmAction } from '@/core/confirmation';
 import CustomSelect from '@/core/CustomSelect.vue';
+import AvatarUploadDialog from './AvatarUploadDialog.vue';
 import { useUnsavedChanges } from '@/core/useUnsavedChanges';
-import { ROLE_LABELS, type ProfileUpdate } from '@/modules/auth/types';
+import { type ProfileUpdate, ROLE_LABELS } from '@/modules/auth/types';
 import { useAuthStore } from '@/stores/auth';
 import '../../../scss/components/profile-settings.scss';
 
@@ -12,6 +13,7 @@ const emit = defineEmits<{ close: [] }>();
 const authStore = useAuthStore();
 const closeButton = ref<HTMLButtonElement | null>(null);
 const profilePosition = ref({ x: 0, y: 0 });
+const avatarDialogOpen = ref(false);
 let profileDrag: {
    pointerId: number;
    startX: number;
@@ -128,6 +130,7 @@ function keepProfileInViewport() {
          );
    });
 }
+
 const profileTabs = [
    'Задачи',
    'Календарь',
@@ -257,6 +260,7 @@ async function saveProfile() {
       saving.value = false;
    }
 }
+
 const visibleTabCount = ref(0);
 const moreOpen = ref(false);
 const visibleTabs = computed(() => profileTabs.slice(0, visibleTabCount.value));
@@ -314,6 +318,7 @@ function onProfilePointer(event: PointerEvent) {
    )
       closeMore();
 }
+
 const awards = [
    'pi-thumbs-up',
    'pi-gift',
@@ -440,7 +445,7 @@ onUnmounted(() => {
                      aria-disabled="true"
                      title="Скоро"
                   >
-                     <span class="link-underline">Расширения</span>
+                     <span class="link-underline-center">Расширения</span>
                   </button>
                   <button
                      class="button"
@@ -448,7 +453,7 @@ onUnmounted(() => {
                      aria-disabled="true"
                      title="Скоро"
                   >
-                     <span class="link-underline">Безопасность</span>
+                     <span class="link-underline-center">Безопасность</span>
                   </button>
                </div>
             </header>
@@ -461,7 +466,7 @@ onUnmounted(() => {
                   >Профиль</span
                >
                <button
-                  class="button"
+                  class="button button--secondary"
                   v-for="item in visibleTabs"
                   :key="item"
                   type="button"
@@ -486,39 +491,46 @@ onUnmounted(() => {
                      <span>Ещё</span>
                      <i class="pi pi-angle-down" aria-hidden="true"></i>
                   </button>
-                  <div
-                     v-if="moreOpen"
-                     id="profile-more-menu"
-                     class="profile-settings__more-menu"
+                  <Transition
+                     enter-active-class="profile-settings__more-menu--enter-active"
+                     enter-from-class="profile-settings__more-menu--enter-from"
+                     leave-active-class="profile-settings__more-menu--leave-active"
+                     leave-to-class="profile-settings__more-menu--leave-to"
                   >
-                     <button
-                        class="button"
-                        v-for="item in overflowTabs"
-                        :key="item"
-                        type="button"
-                        aria-disabled="true"
-                        :title="`${item} — скоро`"
+                     <div
+                        v-if="moreOpen"
+                        id="profile-more-menu"
+                        class="profile-settings__more-menu"
                      >
-                        <span>{{ item }}</span>
-                     </button>
-                     <p class="profile-settings__more-label">Управление</p>
-                     <button
-                        class="button"
-                        type="button"
-                        aria-disabled="true"
-                        title="Скоро"
-                     >
-                        <span>Настроить меню</span>
-                     </button>
-                     <button
-                        class="button"
-                        type="button"
-                        aria-disabled="true"
-                        title="Скоро"
-                     >
-                        <span>Вернуть меню по умолчанию</span>
-                     </button>
-                  </div>
+                        <button
+                           class="button"
+                           v-for="item in overflowTabs"
+                           :key="item"
+                           type="button"
+                           aria-disabled="true"
+                           :title="`${item} — скоро`"
+                        >
+                           <span>{{ item }}</span>
+                        </button>
+                        <p class="profile-settings__more-label">Управление</p>
+                        <button
+                           class="button"
+                           type="button"
+                           aria-disabled="true"
+                           title="Скоро"
+                        >
+                           <span>Настроить меню</span>
+                        </button>
+                        <button
+                           class="button"
+                           type="button"
+                           aria-disabled="true"
+                           title="Скоро"
+                        >
+                           <span>Вернуть меню по умолчанию</span>
+                        </button>
+                     </div>
+                  </Transition>
                </div>
                <div
                   data-profile-measure
@@ -563,13 +575,19 @@ onUnmounted(() => {
                         }}</span>
                         <span class="profile-settings__identity-dot"></span>
                      </div>
-                     <span
-                        class="profile-settings__avatar"
-                        aria-hidden="true"
-                        >{{ initials }}</span
-                     >
-                     <h2>{{ authStore.user.full_name }}</h2>
-                     <p>{{ roleLabel }}</p>
+                     <div class="profile-settings__avatar">
+                        <button data-avatar-open type="button" class="button profile-settings__avatar-circle" aria-label="Загрузить фото профиля" @click="avatarDialogOpen = true">
+                           <span class="profile-settings__avatar-initials">
+                              <img v-if="authStore.avatarUrl" :src="authStore.avatarUrl" alt="" />
+                              <template v-else>{{ initials }}</template>
+                           </span>
+                           <span class="profile-settings__avatar-back">Загрузить фото</span>
+                        </button>
+                     </div>
+                     <div class="profile-settings__identity-info">
+                        <h2>{{ authStore.user.full_name }}</h2>
+                        <p>{{ roleLabel }}</p>
+                     </div>
                   </div>
                   <section
                      class="profile-settings__card profile-settings__devices"
@@ -625,7 +643,7 @@ onUnmounted(() => {
                            type="button"
                            @click="beginEdit"
                         >
-                           <span class="link-underline">Изменить</span>
+                           <span class="link-underline-center">Изменить</span>
                         </button>
                      </div>
                      <form
@@ -848,6 +866,14 @@ onUnmounted(() => {
          </div>
       </div>
    </section>
+      <Transition
+         enter-active-class="avatar-upload-dialog--enter-active"
+         enter-from-class="avatar-upload-dialog--enter-from"
+         leave-active-class="avatar-upload-dialog--leave-active"
+         leave-to-class="avatar-upload-dialog--leave-to"
+      >
+         <AvatarUploadDialog v-if="avatarDialogOpen" @close="avatarDialogOpen = false" />
+      </Transition>
 </template>
 
 <!-- <style lang="scss" scoped src="./profile-settings.scss"></style> -->

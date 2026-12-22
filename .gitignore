@@ -21,6 +21,8 @@ node_modules/
 
 # Logs
 *.log
+storage/avatars/
+backend/storage/avatars/
 
 # Локальные файлы с паролями и данными инструментов
 tools/.md

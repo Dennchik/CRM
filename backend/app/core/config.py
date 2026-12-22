@@ -24,6 +24,7 @@ class Settings(BaseSettings):
     cookie_secure: bool = False
     log_level: str = "INFO"
     sql_echo: bool = False
+    avatar_storage_path: str = "storage/avatars"
 
     def ensure_runtime_config(self) -> None:
         """Проверка обязательных настроек при запуске приложения (lifespan)."""

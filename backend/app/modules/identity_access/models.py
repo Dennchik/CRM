@@ -48,6 +48,7 @@ class User(Base):
     middle_name: Mapped[str | None] = mapped_column(String(80), nullable=True)
     gender: Mapped[str | None] = mapped_column(String(40), nullable=True)
     notification_language: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    avatar_key: Mapped[str | None] = mapped_column(String(160), nullable=True)
     last_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     is_active: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, server_default=text("true")

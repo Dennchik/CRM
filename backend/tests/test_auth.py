@@ -1,8 +1,11 @@
 from datetime import UTC, datetime, timedelta
+from io import BytesIO
 from uuid import UUID
 
 from httpx import AsyncClient
+from PIL import Image
 
+from app.core.config import get_settings
 from app.core.database import get_session_factory
 from app.modules.identity_access.models import Membership
 from app.modules.identity_access.service import PRESENCE_TIMEOUT, is_online
@@ -14,6 +17,38 @@ REGISTER_PAYLOAD = {
     "password": "strong-password-123",
     "full_name": "Владелец Организации",
 }
+
+
+async def test_avatar_upload_is_private_and_validated(
+    client: AsyncClient, tmp_path, monkeypatch
+) -> None:
+    monkeypatch.setattr(get_settings(), "avatar_storage_path", str(tmp_path))
+    image = BytesIO()
+    Image.new("RGB", (640, 480), "#5874b4").save(image, format="PNG")
+    photo = image.getvalue()
+
+    assert (await client.put("/api/v1/auth/avatar", content=photo)).status_code == 401
+    registered = await client.post("/api/v1/auth/register", json=REGISTER_PAYLOAD)
+    headers = {"Authorization": f"Bearer {registered.json()['access_token']}"}
+    assert (await client.get("/api/v1/auth/avatar", headers=headers)).status_code == 404
+    invalid = await client.put("/api/v1/auth/avatar", content=b"not an image", headers=headers)
+    assert invalid.status_code == 422
+
+    uploaded = await client.put("/api/v1/auth/avatar", content=photo, headers=headers)
+    assert uploaded.status_code == 200
+    assert uploaded.json()["has_avatar"] is True
+    response = await client.get("/api/v1/auth/avatar", headers=headers)
+    assert response.status_code == 200
+    with Image.open(BytesIO(response.content)) as saved:
+        assert saved.size == (512, 512)
+        assert saved.format == "JPEG"
+
+    other = await client.post(
+        "/api/v1/auth/register",
+        json={**REGISTER_PAYLOAD, "email": "other@example.com", "organization_slug": "other-org"},
+    )
+    other_headers = {"Authorization": f"Bearer {other.json()['access_token']}"}
+    assert (await client.get("/api/v1/auth/avatar", headers=other_headers)).status_code == 404
 
 
 async def test_profile_edit_requires_auth_and_separates_organization_data(
