@@ -38,8 +38,8 @@ DEFAULT_STAGES: tuple[tuple[str, str | None], ...] = (
     ("В работе", None),
     ("Предложение", None),
     ("Переговоры", None),
-    ("Выиграна", "won"),
-    ("Проиграна", "lost"),
+    ("Закрыта успешно", "won"),
+    ("Закрыта без сделки", "lost"),
 )
 
 DealRow = tuple[Deal, str, UUID, str, str | None, str | None, str | None, str | None]

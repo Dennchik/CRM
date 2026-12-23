@@ -20,8 +20,8 @@ const upcomingTasks = shallowRef<Task[]>([]);
 
 const dealStages = computed(() => [
    { label: 'В работе', count: openDeals.value, tone: 'open' },
-   { label: 'Выиграны', count: wonDeals.value, tone: 'won' },
-   { label: 'Проиграны', count: lostDeals.value, tone: 'lost' },
+   { label: 'Закрыты успешно', count: wonDeals.value, tone: 'won' },
+   { label: 'Закрыты без сделки', count: lostDeals.value, tone: 'lost' },
 ]);
 const largestDealStage = computed(() =>
    Math.max(1, ...dealStages.value.map((stage) => stage.count ?? 0))
@@ -119,7 +119,7 @@ onMounted(() => void loadOverview());
                <span class="overview__hero-detail">Требуют следующего шага</span>
             </div>
             <div class="overview__hero-stat">
-               <span class="overview__hero-label">Выиграно</span>
+               <span class="overview__hero-label">Закрыто успешно</span>
                <strong class="overview__hero-value">{{ displayCount(wonDeals) }}</strong>
                <span class="overview__hero-detail">Завершённые сделки</span>
             </div>

@@ -12,6 +12,7 @@ import type { Deal, DealList, DealStatus } from '@/modules/deals/types';
 import {
    DEAL_STATUS_LABELS,
    DEAL_STATUS_OPTIONS,
+   displayStageName,
    formatDealAmount,
 } from '@/modules/deals/types';
 
@@ -31,20 +32,22 @@ let loadSequence = 0;
 async function load() {
    const request = ++loadSequence;
    loading.value = true;
-   const filtered = Boolean(search.value || statusFilter.value || pipelineFilter.value);
+   const filtered = Boolean(
+      search.value || statusFilter.value || pipelineFilter.value
+   );
    error.value = '';
    try {
       const dealsResponse = await api.get<DealList>('/deals', {
-            params: {
-               limit,
-               offset: offset.value,
-               search: search.value || undefined,
-               status: statusFilter.value || undefined,
-               pipeline_id: pipelineFilter.value || undefined,
-               sort_by: 'created_at',
-               order: 'desc',
-            },
-         });
+         params: {
+            limit,
+            offset: offset.value,
+            search: search.value || undefined,
+            status: statusFilter.value || undefined,
+            pipeline_id: pipelineFilter.value || undefined,
+            sort_by: 'created_at',
+            order: 'desc',
+         },
+      });
       if (request !== loadSequence) return;
       items.value = dealsResponse.data.items;
       hasAppliedFilters.value = filtered;
@@ -56,10 +59,24 @@ async function load() {
    }
 }
 
-const { sync } = useListQuery(offset, limit, () => ({ search: search.value, status: statusFilter.value, pipeline: pipelineFilter.value }), (query) => { search.value = query.search ?? ''; statusFilter.value = (query.status as DealStatus) || null; pipelineFilter.value = (query.pipeline as string) || null; }, load);
+const { sync } = useListQuery(
+   offset,
+   limit,
+   () => ({
+      search: search.value,
+      status: statusFilter.value,
+      pipeline: pipelineFilter.value,
+   }),
+   (query) => {
+      search.value = query.search ?? '';
+      statusFilter.value = (query.status as DealStatus) || null;
+      pipelineFilter.value = (query.pipeline as string) || null;
+   },
+   load
+);
 
 function resetFilters() {
-   search.value = "";
+   search.value = '';
    statusFilter.value = null;
    pipelineFilter.value = null;
    applyFilters();
@@ -83,7 +100,13 @@ function next() {
 }
 
 async function remove(deal: Deal) {
-   if (!await confirmAction(`Удалить сделку «${deal.title}»?`, { confirmLabel: 'Удалить', tone: 'danger' })) return;
+   if (
+      !(await confirmAction(`Удалить сделку «${deal.title}»?`, {
+         confirmLabel: 'Удалить',
+         tone: 'danger',
+      }))
+   )
+      return;
    try {
       await api.delete(`/deals/${deal.id}`);
       await load();
@@ -97,11 +120,31 @@ async function remove(deal: Deal) {
    <section class="deals">
       <header class="deals__header">
          <h1 class="deals__title">Сделки</h1>
-         <button class="button button--primary" type="button" @click="router.push({ name: 'deal-create' })"><span>Создать сделку</span></button>
+         <button
+            class="button button--primary"
+            type="button"
+            @click="router.push({ name: 'deal-create' })"
+         >
+            <span>Создать сделку</span>
+         </button>
       </header>
       <form class="deals__filters" @submit.prevent="applyFilters">
-         <InputText v-model="search" aria-label="Поиск сделок по названию" placeholder="Поиск по названию" fluid />
-         <EntitySelect v-model="pipelineFilter" endpoint="/pipelines" label-field="name" sort-by="name" accessible-label="Фильтр сделок по воронке" placeholder="Все воронки" show-clear @update:model-value="applyFilters" />
+         <InputText
+            v-model="search"
+            aria-label="Поиск сделок по названию"
+            placeholder="Поиск по названию"
+            fluid
+         />
+         <EntitySelect
+            v-model="pipelineFilter"
+            endpoint="/pipelines"
+            label-field="name"
+            sort-by="name"
+            accessible-label="Фильтр сделок по воронке"
+            placeholder="Все воронки"
+            show-clear
+            @update:model-value="applyFilters"
+         />
          <CustomSelect
             v-model="statusFilter"
             accessible-label="Фильтр сделок по статусу"
@@ -113,13 +156,30 @@ async function remove(deal: Deal) {
             fluid
             @update:model-value="applyFilters"
          />
-         <button class="button button--primary" type="submit"><span>Найти</span></button>
+         <button class="button button--primary" type="submit">
+            <span>Найти</span>
+         </button>
       </form>
       <p v-if="error" role="alert" class="deals__error">{{ error }}</p>
-      <button class="button button--primary" v-if="error" type="button" @click="load"><span>Повторить загрузку</span></button>
-      <p v-if="loading" role="status">Загрузка… <span v-if="items.length">Пока показаны предыдущие результаты.</span></p>
+      <button
+         class="button button--primary"
+         v-if="error"
+         type="button"
+         @click="load"
+      >
+         <span>Повторить загрузку</span>
+      </button>
+      <p v-if="loading" role="status">
+         Загрузка…
+         <span v-if="items.length">Пока показаны предыдущие результаты.</span>
+      </p>
       <p v-else-if="error && items.length">Показаны предыдущие результаты.</p>
-      <div class="workspace__table-scroll" role="region" aria-label="Таблица сделок, прокрутка по горизонтали" tabindex="0">
+      <div
+         class="workspace__table-scroll"
+         role="region"
+         aria-label="Таблица сделок, прокрутка по горизонтали"
+         tabindex="0"
+      >
          <table class="deals__table">
             <thead>
                <tr>
@@ -143,10 +203,13 @@ async function remove(deal: Deal) {
                         {{ deal.title }}
                      </RouterLink>
                   </td>
-                  <td>{{ deal.stage_name ?? '—' }}</td>
+                  <td>{{ displayStageName(deal.stage_name) ?? '—' }}</td>
                   <td>{{ deal.pipeline_name ?? '—' }}</td>
                   <td>
-                     <span class="deals__status" :class="`deals__status--${deal.status}`">
+                     <span
+                        class="deals__status"
+                        :class="`deals__status--${deal.status}`"
+                     >
                         {{ DEAL_STATUS_LABELS[deal.status] }}
                      </span>
                   </td>
@@ -155,7 +218,14 @@ async function remove(deal: Deal) {
                   <td>{{ deal.owner_name ?? '—' }}</td>
                   <td>
                      <div class="deals__actions">
-                        <button class="button button--primary" type="button" :aria-label="`Удалить сделку ${deal.title}`" @click="remove(deal)"><span>Удалить</span></button>
+                        <button
+                           class="button button--primary"
+                           type="button"
+                           :aria-label="`Удалить сделку ${deal.title}`"
+                           @click="remove(deal)"
+                        >
+                           <span>Удалить</span>
+                        </button>
                      </div>
                   </td>
                </tr>
@@ -163,12 +233,25 @@ async function remove(deal: Deal) {
                   <td colspan="8">
                      <div class="workspace__empty" role="status">
                         <template v-if="hasAppliedFilters">
-                           <span>Сделки не найдены. Измените условия или сбросьте фильтры.</span>
-                           <button type="button" class="button button--primary workspace__empty-action" @click="resetFilters"><span>Сбросить фильтры</span></button>
+                           <span
+                              >Сделки не найдены. Измените условия или сбросьте
+                              фильтры.</span
+                           >
+                           <button
+                              type="button"
+                              class="button button--primary workspace__empty-action"
+                              @click="resetFilters"
+                           >
+                              <span>Сбросить фильтры</span>
+                           </button>
                         </template>
                         <template v-else>
                            <span>Сделок пока нет.</span>
-                           <RouterLink class="workspace__empty-action" :to="{ name: 'deal-create' }">Создать сделку</RouterLink>
+                           <RouterLink
+                              class="workspace__empty-action"
+                              :to="{ name: 'deal-create' }"
+                              >Создать сделку
+                           </RouterLink>
                         </template>
                      </div>
                   </td>
@@ -177,11 +260,28 @@ async function remove(deal: Deal) {
          </table>
       </div>
       <footer class="deals__pagination">
-         <button class="button button--primary" type="button" :disabled="loading || offset === 0" @click="prev"><span>Назад</span></button>
+         <button
+            class="button button--primary"
+            type="button"
+            :disabled="loading || offset === 0"
+            @click="prev"
+         >
+            <span>Назад</span>
+         </button>
          <span>
-            {{ total ? offset + 1 : 0 }}–{{ Math.min(offset + limit, total) }} из {{ total }}
+            {{ total ? offset + 1 : 0 }}–{{
+               Math.min(offset + limit, total)
+            }}
+            из {{ total }}
          </span>
-         <button class="button button--primary" type="button" :disabled="loading || offset + limit >= total" @click="next"><span>Вперёд</span></button>
+         <button
+            class="button button--primary"
+            type="button"
+            :disabled="loading || offset + limit >= total"
+            @click="next"
+         >
+            <span>Вперёд</span>
+         </button>
       </footer>
    </section>
 </template>

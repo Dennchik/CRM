@@ -24,6 +24,7 @@ import type {
 } from '@/modules/deals/types';
 import {
    DEAL_STATUS_LABELS,
+   displayStageName,
    PARTICIPANT_ROLE_LABELS,
    PARTICIPANT_ROLE_OPTIONS,
 } from '@/modules/deals/types';
@@ -66,7 +67,10 @@ useUnsavedChanges(() => !initialLoading.value && !loadError.value && (currentVal
 const selectedPipeline = computed(
    () => pipelines.value.find((pipeline) => pipeline.id === pipelineId.value) ?? null,
 );
-const stageOptions = computed(() => selectedPipeline.value?.stages ?? []);
+const stageOptions = computed(() => selectedPipeline.value?.stages.map((stage) => ({
+   ...stage,
+   name: displayStageName(stage.name) ?? stage.name,
+})) ?? []);
 
 async function loadCard() {
    initialLoading.value = true;
@@ -285,7 +289,7 @@ async function submit() {
             <span class="deal-form__badge" :class="`deal-form__badge--${status}`">
                {{ DEAL_STATUS_LABELS[status as keyof typeof DEAL_STATUS_LABELS] ?? status }}
             </span>
-            — определяется этапом (этапы «Выиграна» / «Проиграна» закрывают сделку).
+            — определяется этапом (этапы «Закрыта успешно» / «Закрыта без сделки» закрывают сделку).
          </p>
          <div class="deal-form__row">
             <label class="deal-form__field">
@@ -396,9 +400,9 @@ async function submit() {
                <div class="deal-history__body">
                   <p class="deal-history__text">
                      <template v-if="item.from_stage_name">
-                        «{{ item.from_stage_name }}» → «{{ item.to_stage_name }}»
+                        «{{ displayStageName(item.from_stage_name) }}» → «{{ displayStageName(item.to_stage_name) }}»
                      </template>
-                     <template v-else>Сделка создана на этапе «{{ item.to_stage_name }}»</template>
+                     <template v-else>Сделка создана на этапе «{{ displayStageName(item.to_stage_name) }}»</template>
                      <span
                         v-if="item.to_status !== 'open'"
                         class="deal-history__badge"

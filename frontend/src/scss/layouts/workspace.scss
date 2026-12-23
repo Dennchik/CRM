@@ -211,7 +211,7 @@
    &__content {
       min-width: 0;
       height: 100%;
-      padding: 2rem;
+      padding: $padding-16;
       border: 1px solid var(--crystal-panel-border);
       border-radius: var(--crystal-radius-panel);
 
@@ -221,6 +221,58 @@
 
       @include screen-490 {
          padding: 1.2rem;
+      }
+   }
+
+   // .workspace__table-scroll
+   &__table-scroll {
+      overflow-x: auto;
+      max-width: 100%;
+
+      table {
+         min-width: 64rem;
+      }
+   }
+
+   // .workspace__skip-link
+   &__skip-link {
+      position: fixed;
+      z-index: 100;
+      top: 8px;
+      left: 8px;
+      transform: translateY(-200%);
+
+      padding: 0.8rem 1.2rem;
+      border-radius: $border-radius;
+
+      color: $color-on-primary;
+
+      background: $color-violet;
+
+      // .workspace__skip-link:focus-visible
+      &:focus-visible {
+         transform: translateY(0);
+         outline: 3px solid $color-on-primary;
+      }
+   }
+
+   // .workspace__empty
+   &__empty {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.8rem 1.2rem;
+      align-items: center;
+   }
+
+   // .workspace__empty-action
+   &__empty-action {
+      font-weight: 600;
+      color: $color-primary;
+
+      // .workspace__empty-action:focus-visible
+      &:focus-visible {
+         outline: 3px solid $color-primary;
+         outline-offset: 2px;
       }
    }
 }

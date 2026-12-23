@@ -59,9 +59,12 @@ async def test_default_pipeline_created_on_register(client: AsyncClient) -> None
 
     assert pipeline["name"] == "Воронка продаж"
     names = [stage["name"] for stage in pipeline["stages"]]
-    assert names == ["Новый", "В работе", "Предложение", "Переговоры", "Выиграна", "Проиграна"]
-    assert _stage(pipeline, "Выиграна")["outcome"] == "won"
-    assert _stage(pipeline, "Проиграна")["outcome"] == "lost"
+    assert names == [
+        "Новый", "В работе", "Предложение", "Переговоры",
+        "Закрыта успешно", "Закрыта без сделки",
+    ]
+    assert _stage(pipeline, "Закрыта успешно")["outcome"] == "won"
+    assert _stage(pipeline, "Закрыта без сделки")["outcome"] == "lost"
     assert _stage(pipeline, "Новый")["outcome"] is None
 
 
@@ -216,12 +219,12 @@ async def test_deal_crud_and_status_derivation(client: AsyncClient) -> None:
 
     won = await client.patch(
         f"/api/v1/deals/{deal_id}",
-        json={"stage_id": _stage(pipeline, "Выиграна")["id"]},
+        json={"stage_id": _stage(pipeline, "Закрыта успешно")["id"]},
         headers=headers,
     )
     assert won.status_code == 200
     assert won.json()["status"] == "won"
-    assert won.json()["stage_name"] == "Выиграна"
+    assert won.json()["stage_name"] == "Закрыта успешно"
     assert won.json()["title"] == "Поставка оборудования"
 
     reopened = await client.patch(
@@ -233,7 +236,7 @@ async def test_deal_crud_and_status_derivation(client: AsyncClient) -> None:
 
     lost = await client.patch(
         f"/api/v1/deals/{deal_id}",
-        json={"stage_id": _stage(pipeline, "Проиграна")["id"]},
+        json={"stage_id": _stage(pipeline, "Закрыта без сделки")["id"]},
         headers=headers,
     )
     assert lost.json()["status"] == "lost"
@@ -418,7 +421,11 @@ async def test_deal_filters_and_sorting(client: AsyncClient) -> None:
     )
     won_deal = await client.post(
         "/api/v1/deals",
-        json={"title": "Вторая", "stage_id": _stage(default, "Выиграна")["id"], "amount": "100"},
+        json={
+            "title": "Вторая",
+            "stage_id": _stage(default, "Закрыта успешно")["id"],
+            "amount": "100",
+        },
         headers=headers,
     )
     await client.post(
@@ -479,7 +486,7 @@ async def test_deal_transition_history(client: AsyncClient) -> None:
 
     moved = await client.patch(
         f"/api/v1/deals/{deal_id}",
-        json={"stage_id": _stage(pipeline, "Выиграна")["id"]},
+        json={"stage_id": _stage(pipeline, "Закрыта успешно")["id"]},
         headers=headers,
     )
     assert moved.status_code == 200
@@ -492,7 +499,7 @@ async def test_deal_transition_history(client: AsyncClient) -> None:
     # Повторный перенос на тот же этап — тоже.
     same_stage = await client.patch(
         f"/api/v1/deals/{deal_id}",
-        json={"stage_id": _stage(pipeline, "Выиграна")["id"]},
+        json={"stage_id": _stage(pipeline, "Закрыта успешно")["id"]},
         headers=headers,
     )
     assert same_stage.status_code == 200
@@ -501,17 +508,17 @@ async def test_deal_transition_history(client: AsyncClient) -> None:
     items = history.json()["items"]
     assert history.json()["total"] == 2
     assert (items[0]["from_stage_name"], items[0]["to_stage_name"]) == (None, "Новый")
-    assert (items[1]["from_stage_name"], items[1]["to_stage_name"]) == ("Новый", "Выиграна")
+    assert (items[1]["from_stage_name"], items[1]["to_stage_name"]) == ("Новый", "Закрыта успешно")
     assert items[1]["to_status"] == "won"
 
     # Снимки названий: переименование этапа не переписывает историю.
     await client.patch(
-        f"/api/v1/pipelines/{pipeline['id']}/stages/{_stage(pipeline, 'Выиграна')['id']}",
+        f"/api/v1/pipelines/{pipeline['id']}/stages/{_stage(pipeline, 'Закрыта успешно')['id']}",
         json={"name": "Успех"},
         headers=headers,
     )
     history = await client.get(f"/api/v1/deals/{deal_id}/history", headers=headers)
-    assert history.json()["items"][0]["to_stage_name"] == "Выиграна"
+    assert history.json()["items"][0]["to_stage_name"] == "Закрыта успешно"
 
     deleted = await client.delete(f"/api/v1/deals/{deal_id}", headers=headers)
     assert deleted.status_code == 204

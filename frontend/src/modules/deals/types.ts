@@ -3,8 +3,8 @@ export type StageOutcome = 'won' | 'lost';
 
 export const DEAL_STATUS_LABELS: Record<DealStatus, string> = {
    open: 'В работе',
-   won: 'Выиграна',
-   lost: 'Проиграна',
+   won: 'Закрыта успешно',
+   lost: 'Закрыта без сделки',
 };
 
 export const DEAL_STATUS_OPTIONS = (
@@ -13,9 +13,15 @@ export const DEAL_STATUS_OPTIONS = (
 
 export const STAGE_OUTCOME_OPTIONS: { value: StageOutcome | null; label: string }[] = [
    { value: null, label: 'Обычный' },
-   { value: 'won', label: 'Выиграна' },
-   { value: 'lost', label: 'Проиграна' },
+   { value: 'won', label: 'Закрыта успешно' },
+   { value: 'lost', label: 'Закрыта без сделки' },
 ];
+
+export function displayStageName(name: string | null): string | null {
+   if (name === 'Выиграна') return DEAL_STATUS_LABELS.won;
+   if (name === 'Проиграна') return DEAL_STATUS_LABELS.lost;
+   return name;
+}
 
 export interface PipelineStage {
    id: string;
