@@ -42,6 +42,7 @@ const sectionLabel = computed(() => {
    const section = route.path.split('/')[1];
    const labels: Record<string, string> = {
       '': 'Рабочий стол',
+      overview: 'Обзор',
       companies: 'Компании',
       contacts: 'Контакты',
       leads: 'Лиды',

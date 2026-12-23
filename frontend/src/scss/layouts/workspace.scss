@@ -116,7 +116,7 @@
 
       padding: 0.8rem;
       border-left: 3px solid transparent;
-      border-radius: $border-radius;
+      border-radius: 4px $border-radius $border-radius 4px;
 
       font-size: 1.4rem;
       color: $color-on-dark-muted;
@@ -201,7 +201,8 @@
 
    // .workspace__body
    &__body {
-      height: 100%;
+      height: calc(100% - 96px);
+      margin-bottom: 47px;
       padding: 2rem;
    }
 
@@ -209,7 +210,7 @@
    // .workspace__content
    &__content {
       min-width: 0;
-      min-height: 100%;
+      height: 100%;
       padding: 2rem;
       border: 1px solid var(--crystal-panel-border);
       border-radius: var(--crystal-radius-panel);
@@ -218,13 +219,7 @@
       backdrop-filter: blur(var(--crystal-panel-blur)) saturate(140%);
       box-shadow: var(--crystal-panel-shadow);
 
-      @include screen-960 {
-         margin: 1.6rem;
-         padding: 2rem;
-      }
-
       @include screen-490 {
-         margin: 0.8rem;
          padding: 1.2rem;
       }
    }

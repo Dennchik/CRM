@@ -33,6 +33,17 @@ function isCurrentSection(path: string) {
       <nav class="workspace__nav">
          <RouterLink
             class="workspace__nav-item"
+            :class="{
+               'workspace__nav-item--active': isCurrentSection('/overview'),
+            }"
+            :to="{ name: 'overview' }"
+            aria-label="Обзор"
+         >
+            <i class="pi pi-chart-bar" aria-hidden="true" />
+            <span v-show="!collapsed">Обзор</span>
+         </RouterLink>
+         <RouterLink
+            class="workspace__nav-item"
             :class="{ 'workspace__nav-item--active': isCurrentSection('/') }"
             :to="{ name: 'dashboard' }"
             aria-label="Рабочий стол"

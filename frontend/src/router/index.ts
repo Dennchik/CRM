@@ -19,6 +19,12 @@ const router = createRouter({
                   import('@/modules/dashboard/pages/DashboardPage.vue'),
             },
             {
+               path: 'overview',
+               name: 'overview',
+               component: () =>
+                  import('@/modules/overview/pages/OverviewPage.vue'),
+            },
+            {
                path: 'companies',
                name: 'companies',
                component: () =>
