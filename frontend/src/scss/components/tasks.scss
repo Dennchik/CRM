@@ -222,6 +222,11 @@
       color: $color-on-dark;
       white-space: nowrap;
       background: rgb(255 255 255 / 16%);
+      animation: tasks-chip-in 200ms ease backwards;
+
+      @include reduced-motion {
+         animation: none;
+      }
    }
 
    // .tasks__filter-token
@@ -236,6 +241,11 @@
       border-radius: 0.5rem;
       color: $color-on-dark;
       background: rgb(255 255 255 / 18%);
+      animation: tasks-chip-in 200ms ease backwards;
+
+      @include reduced-motion {
+         animation: none;
+      }
 
       > span {
          overflow: hidden;
@@ -454,6 +464,11 @@
       color: #0878ed;
       background: #e7f2ff;
       white-space: nowrap;
+      animation: tasks-chip-in 180ms ease backwards;
+
+      @include reduced-motion {
+         animation: none;
+      }
 
       .button {
          padding: 0.2rem;
@@ -519,6 +534,15 @@
    &__reset {
       padding: 0.6rem;
       color: $color-on-dark-muted;
+   }
+
+   // .tasks__reset
+   &__reset {
+      animation: tasks-chip-in 200ms ease backwards;
+
+      @include reduced-motion {
+         animation: none;
+      }
    }
 
    // .tasks__toolbar-actions
@@ -968,5 +992,17 @@
       display: flex;
       gap: 1.2rem;
       align-items: center;
+   }
+}
+
+@keyframes tasks-chip-in {
+   from {
+      opacity: 0;
+      transform: translateY(-0.4rem) scale(0.96);
+   }
+
+   to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
    }
 }
