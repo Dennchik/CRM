@@ -47,8 +47,22 @@ function onVisibilityChange() {
    if (document.visibilityState === 'visible') void updatePresence();
 }
 
+function focusWorkspaceStart() {
+   void nextTick(() => {
+      if (profileWindowState.value !== 'open')
+         document
+            .querySelector<HTMLElement>('[data-workspace-focus-start]')
+            ?.focus({ preventScroll: true });
+   });
+}
+
+function skipToContent() {
+   document.querySelector<HTMLElement>('[data-workspace-content]')?.focus();
+}
+
 onMounted(() => {
    mounted = true;
+   focusWorkspaceStart();
    void updatePresence();
    presenceTimer = setInterval(() => void updatePresence(), 60000);
    document.addEventListener('visibilitychange', onVisibilityChange);
@@ -167,13 +181,14 @@ watch(
          profileWindowState.value = 'closed';
          restoringProfile.value = false;
       }
+      focusWorkspaceStart();
    }
 );
 </script>
 
 <template>
-   <div class="app">
-      <a class="app__skip-link" href="#workspace-content"
+   <div data-workspace-focus-start class="app" tabindex="-1">
+      <a class="app__skip-link" href="#workspace-content" @click.prevent="skipToContent"
          >Перейти к содержимому</a
       >
       <main class="main-content" :class="{ 'workspace--collapsed': collapsed }">
@@ -191,6 +206,7 @@ watch(
                >
                   <div
                      id="workspace-content"
+                     data-workspace-content
                      class="workspace__content"
                      tabindex="-1"
                   >

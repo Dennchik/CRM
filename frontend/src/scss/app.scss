@@ -35,6 +35,11 @@
    --workspace-taskbar-height: 5.2rem;
    min-height: 100vh;
 
+   // .app:focus
+   &:focus {
+      outline: none;
+   }
+
    // .app__table-scroll
    &__table-scroll {
       overflow-x: auto;
