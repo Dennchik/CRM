@@ -647,6 +647,47 @@
       border: 1px solid $color-border;
       border-radius: $border-radius;
       background: $color-surface;
+
+      .workspace__table-scroll {
+         min-height: 9.7rem;
+      }
+
+      .workspace__table-scroll,
+      .tasks__summary,
+      .tasks__bulk {
+         transition: opacity 160ms ease;
+      }
+
+      // Лёгкое затемнение вместо белой вспышки; фон не меняется при снятии состояния загрузки.
+      .preloader--overlay {
+         justify-content: flex-start;
+         padding-top: 2.2rem;
+         background: rgb(255 255 255 / 16%);
+         backdrop-filter: none;
+      }
+
+      // Таблица не мигает построчной анимацией: содержимое плавно приглушается на время запроса.
+      &.workspace__data table tbody tr {
+         animation: none;
+      }
+
+      // .tasks__sheet--loading
+      &--loading {
+         .workspace__table-scroll,
+         .tasks__summary,
+         .tasks__bulk {
+            opacity: 0.55;
+            pointer-events: none;
+         }
+      }
+
+      @include reduced-motion {
+         .workspace__table-scroll,
+         .tasks__summary,
+         .tasks__bulk {
+            transition: none;
+         }
+      }
    }
 
    // .tasks__table
@@ -998,11 +1039,9 @@
 @keyframes tasks-chip-in {
    from {
       opacity: 0;
-      transform: translateY(-0.4rem) scale(0.96);
    }
 
    to {
       opacity: 1;
-      transform: translateY(0) scale(1);
    }
 }

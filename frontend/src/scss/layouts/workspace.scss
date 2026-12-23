@@ -240,21 +240,17 @@
       // .workspace__page-enter-active, .workspace__page-leave-active
       &-enter-active,
       &-leave-active {
-         transition:
-            opacity 200ms ease,
-            transform 200ms ease;
+         transition: opacity 200ms ease;
       }
 
       // .workspace__page-enter-from
       &-enter-from {
          opacity: 0;
-         transform: translateY(1rem);
       }
 
       // .workspace__page-leave-to
       &-leave-to {
          opacity: 0;
-         transform: translateY(-0.6rem);
       }
 
       @include reduced-motion {
@@ -367,11 +363,9 @@
 @keyframes workspace-reveal {
    from {
       opacity: 0;
-      transform: translateY(0.8rem);
    }
 
    to {
       opacity: 1;
-      transform: translateY(0);
    }
 }

@@ -344,10 +344,10 @@ async function remove(task: Task) {
 
       <div
          class="tasks__sheet workspace__data"
-         :class="{ 'workspace__data--loading': loading && !items.length }"
+         :class="{ 'tasks__sheet--loading': loading }"
          :aria-busy="loading"
       >
-         <div v-if="items.length || !loading" class="workspace__table-scroll" role="region" aria-label="Таблица задач, прокрутка по горизонтали" tabindex="0">
+         <div class="workspace__table-scroll" role="region" aria-label="Таблица задач, прокрутка по горизонтали" tabindex="0">
             <table class="tasks__table">
                <thead>
                   <tr>
@@ -402,7 +402,7 @@ async function remove(task: Task) {
             overlay
             :label="items.length ? 'Обновляем данные…' : 'Загрузка задач…'"
          />
-         <div v-if="items.length || !loading" class="tasks__summary">
+         <div class="tasks__summary">
             <span>Отмечено: {{ selectedIds.length }} / {{ items.length }}</span>
             <span>Всего: {{ total }}</span>
             <div class="tasks__paging">
@@ -415,7 +415,7 @@ async function remove(task: Task) {
                <CustomSelect :model-value="limit" accessible-label="Количество задач на странице" :options="PAGE_SIZE_OPTIONS" @update:model-value="changePageSize" />
             </div>
          </div>
-         <div v-if="items.length || !loading" class="tasks__bulk">
+         <div class="tasks__bulk">
             <CustomSelect v-model="bulkAction" accessible-label="Действие с выбранными задачами" :options="BULK_ACTION_OPTIONS" placeholder="Выберите действие" :disabled="!selectedIds.length || bulkBusy" />
             <button class="button button--primary" type="button" :disabled="!selectedIds.length || !bulkAction || bulkBusy" @click="applyBulkAction"><span>Применить</span></button>
             <label class="tasks__bulk-hint" title="Для всех — скоро"><input type="checkbox" disabled /> Для всех</label>
