@@ -211,8 +211,12 @@ watch(
                      :class="{ 'workspace__content--transparent': route.name === 'tasks' }"
                      tabindex="-1"
                   >
-                     <RouterView v-slot="{ Component, route }">
-                        <component :is="Component" :key="route.path" />
+                     <RouterView v-slot="{ Component, route: viewRoute }">
+                        <Transition name="workspace__page" mode="out-in">
+                           <div :key="viewRoute.path" class="workspace__page">
+                              <component :is="Component" />
+                           </div>
+                        </Transition>
                      </RouterView>
                   </div>
                </div>

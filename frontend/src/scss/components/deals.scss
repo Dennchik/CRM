@@ -140,11 +140,24 @@
       letter-spacing: -0.02em;
    }
 
+   // .deal-form__body
+   &__body {
+      position: relative;
+      min-height: 36rem;
+      border-radius: $border-radius;
+   }
+
    // .deal-form__form
    &__form {
       display: flex;
       flex-direction: column;
       gap: 1.6rem;
+
+      animation: workspace-reveal 240ms ease backwards;
+
+      @include reduced-motion {
+         animation: none;
+      }
    }
 
    // .deal-form__field

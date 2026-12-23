@@ -5,6 +5,7 @@ import InputText from 'primevue/inputtext';
 
 import { api, extractApiError } from '@/core/api';
 import { confirmAction } from '@/core/confirmation';
+import ContentPreloader from '@/core/ContentPreloader.vue';
 import ListPagination from '@/core/ListPagination.vue';
 import { useListQuery } from '@/core/useListQuery';
 import type { Company, CompanyList } from '@/modules/companies/types';
@@ -121,91 +122,102 @@ async function remove(company: Company) {
       >
          <span>Повторить загрузку</span>
       </button>
-      <p v-if="loading" role="status">
-         Загрузка…
-         <span v-if="items.length">Пока показаны предыдущие результаты.</span>
+      <p v-if="error && items.length" role="status">
+         Показаны предыдущие результаты.
       </p>
-      <p v-else-if="error && items.length">Показаны предыдущие результаты.</p>
       <div
-         class="workspace__table-scroll"
-         role="region"
-         aria-label="Таблица компаний, прокрутка по горизонтали"
-         tabindex="0"
+         class="workspace__data"
+         :class="{ 'workspace__data--loading': loading && !items.length }"
+         :aria-busy="loading"
       >
-         <table class="companies__table">
-            <thead>
-               <tr>
-                  <th>Название</th>
-                  <th>Телефон</th>
-                  <th>Email</th>
-                  <th>Обновлена</th>
-                  <th>Действия</th>
-               </tr>
-            </thead>
-            <tbody>
-               <tr v-for="company in items" :key="company.id">
-                  <td>
-                     <RouterLink
-                        class="companies__link"
-                        :to="{
-                           name: 'company-edit',
-                           params: { id: company.id },
-                        }"
-                     >
-                        {{ company.name }}
-                     </RouterLink>
-                  </td>
-                  <td>{{ company.phone ?? '—' }}</td>
-                  <td>{{ company.email ?? '—' }}</td>
-                  <td>
-                     {{
-                        new Date(company.updated_at).toLocaleDateString('ru-RU')
-                     }}
-                  </td>
-                  <td>
-                     <div class="companies__actions">
-                        <button
-                           class="button button--primary"
-                           type="button"
-                           :aria-label="`Удалить компанию ${company.name}`"
-                           @click="remove(company)"
+         <div
+            v-if="items.length || !loading"
+            class="workspace__table-scroll"
+            role="region"
+            aria-label="Таблица компаний, прокрутка по горизонтали"
+            tabindex="0"
+         >
+            <table class="companies__table">
+               <thead>
+                  <tr>
+                     <th>Название</th>
+                     <th>Телефон</th>
+                     <th>Email</th>
+                     <th>Обновлена</th>
+                     <th>Действия</th>
+                  </tr>
+               </thead>
+               <tbody>
+                  <tr v-for="company in items" :key="company.id">
+                     <td>
+                        <RouterLink
+                           class="companies__link"
+                           :to="{
+                              name: 'company-edit',
+                              params: { id: company.id },
+                           }"
                         >
-                           <span>Удалить</span>
-                        </button>
-                     </div>
-                  </td>
-               </tr>
-               <tr v-if="!items.length && !loading && !error">
-                  <td colspan="5">
-                     <div class="workspace__empty" role="status">
-                        <template v-if="hasAppliedFilters">
-                           <span
-                              >Компании не найдены. Измените условия или
-                              сбросьте фильтры.</span
-                           >
+                           {{ company.name }}
+                        </RouterLink>
+                     </td>
+                     <td>{{ company.phone ?? '—' }}</td>
+                     <td>{{ company.email ?? '—' }}</td>
+                     <td>
+                        {{
+                           new Date(company.updated_at).toLocaleDateString('ru-RU')
+                        }}
+                     </td>
+                     <td>
+                        <div class="companies__actions">
                            <button
-                              type="button"
                               class="button button--primary"
-                              @click="resetFilters"
+                              type="button"
+                              :aria-label="`Удалить компанию ${company.name}`"
+                              @click="remove(company)"
                            >
-                              <span>Сбросить фильтры</span>
+                              <span>Удалить</span>
                            </button>
-                        </template>
-                        <template v-else>
-                           <span>Компаний пока нет.</span>
-                           <RouterLink
-                              class="workspace__empty-action"
-                              :to="{ name: 'company-create' }"
-                              >Создать компанию</RouterLink
-                           >
-                        </template>
-                     </div>
-                  </td>
-               </tr>
-            </tbody>
-         </table>
+                        </div>
+                     </td>
+                  </tr>
+                  <tr v-if="!items.length && !loading && !error">
+                     <td colspan="5">
+                        <div class="workspace__empty" role="status">
+                           <template v-if="hasAppliedFilters">
+                              <span
+                                 >Компании не найдены. Измените условия или
+                                 сбросьте фильтры.</span
+                              >
+                              <button
+                                 type="button"
+                                 class="button button--primary"
+                                 @click="resetFilters"
+                              >
+                                 <span>Сбросить фильтры</span>
+                              </button>
+                           </template>
+                           <template v-else>
+                              <span>Компаний пока нет.</span>
+                              <RouterLink
+                                 class="workspace__empty-action"
+                                 :to="{ name: 'company-create' }"
+                                 >Создать компанию</RouterLink
+                              >
+                           </template>
+                        </div>
+                     </td>
+                  </tr>
+               </tbody>
+            </table>
+         </div>
+         <ContentPreloader
+            :loading="loading"
+            overlay
+            :label="items.length ? 'Обновляем данные…' : 'Загрузка компаний…'"
+         />
       </div>
       <ListPagination
+         v-if="items.length || !loading"
          class="companies__pagination"
          :offset="offset"
          :limit="limit"

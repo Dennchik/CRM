@@ -6,6 +6,7 @@ import Textarea from 'primevue/textarea';
 
 import { api, extractApiError } from '@/core/api';
 import { confirmAction } from '@/core/confirmation';
+import ContentPreloader from '@/core/ContentPreloader.vue';
 import EntitySelect from '@/core/EntitySelect.vue';
 import { useUnsavedChanges } from '@/core/useUnsavedChanges';
 import type { Contact, ContactCompanyLink, ContactPayload } from '@/modules/contacts/types';
@@ -132,12 +133,12 @@ async function removeLink(link: ContactCompanyLink) {
 <template>
    <section class="contact-form">
       <h1 class="contact-form__title">{{ isEdit ? 'Карточка контакта' : 'Новый контакт' }}</h1>
-      <p v-if="initialLoading" role="status">Загрузка карточки…</p>
-      <div v-else-if="loadError" role="alert">
-         <p>{{ loadError }}</p>
-         <button class="button button--primary" type="button" @click="loadCard"><span>Повторить загрузку</span></button>
-      </div>
-      <form v-else class="contact-form__form" @submit.prevent="submit">
+      <div class="contact-form__body" :aria-busy="initialLoading">
+         <div v-if="loadError" role="alert">
+            <p>{{ loadError }}</p>
+            <button class="button button--primary" type="button" @click="loadCard"><span>Повторить загрузку</span></button>
+         </div>
+         <form v-else-if="!initialLoading" class="contact-form__form" @submit.prevent="submit">
          <p v-if="error" role="alert" class="contact-form__error">{{ error }}</p>
          <label class="contact-form__field">
             <span class="contact-form__label">Имя *</span>
@@ -163,7 +164,9 @@ async function removeLink(link: ContactCompanyLink) {
             <button class="button button--primary" type="submit" :disabled="(loading || initialLoading)" :aria-busy="loading || initialLoading"><span>{{ isEdit ? 'Сохранить' : 'Создать' }}</span> <i v-if="loading || initialLoading" class="pi pi-spin pi-spinner" aria-hidden="true"></i></button>
             <button class="button button--primary" type="button" @click="router.push({ name: 'contacts' })"><span>Отмена</span></button>
          </div>
-      </form>
+         </form>
+         <ContentPreloader :loading="initialLoading" overlay label="Загрузка карточки…" />
+      </div>
 
       <section v-if="isEdit && !initialLoading && !loadError" class="contact-links">
          <h2 class="contact-links__title">Компании контакта</h2>

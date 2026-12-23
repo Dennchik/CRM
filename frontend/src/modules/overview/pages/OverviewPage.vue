@@ -2,6 +2,7 @@
 import { computed, onMounted, shallowRef } from 'vue';
 
 import { api } from '@/core/api';
+import ContentPreloader from '@/core/ContentPreloader.vue';
 import type { DealList } from '@/modules/deals/types';
 import type { LeadList } from '@/modules/leads/types';
 import type { Task, TaskList } from '@/modules/tasks/types';
@@ -170,21 +171,23 @@ onMounted(() => void loadOverview());
                </div>
                <RouterLink class="overview__panel-link" :to="{ name: 'tasks' }">Все задачи</RouterLink>
             </header>
-            <p v-if="loading" class="overview__empty" role="status">Загрузка задач…</p>
-            <ul v-else-if="upcomingTasks.length" class="overview__task-list">
-               <li v-for="task in upcomingTasks" :key="task.id" class="overview__task">
-                  <div class="overview__task-copy">
-                     <RouterLink class="overview__task-title" :to="{ name: 'task-edit', params: { id: task.id } }">
-                        {{ task.title }}
-                     </RouterLink>
-                     <span class="overview__task-meta">{{ task.company_name ?? task.deal_title ?? 'Без привязки' }}</span>
-                  </div>
-                  <time class="overview__task-date" :datetime="task.due_date ?? undefined">
-                     {{ formatDueDate(task.due_date) }}
-                  </time>
-               </li>
-            </ul>
-            <p v-else class="overview__empty">Задач с назначенным сроком пока нет.</p>
+            <div class="overview__panel-body" :aria-busy="loading">
+               <ul v-if="!loading && upcomingTasks.length" class="overview__task-list">
+                  <li v-for="task in upcomingTasks" :key="task.id" class="overview__task">
+                     <div class="overview__task-copy">
+                        <RouterLink class="overview__task-title" :to="{ name: 'task-edit', params: { id: task.id } }">
+                           {{ task.title }}
+                        </RouterLink>
+                        <span class="overview__task-meta">{{ task.company_name ?? task.deal_title ?? 'Без привязки' }}</span>
+                     </div>
+                     <time class="overview__task-date" :datetime="task.due_date ?? undefined">
+                        {{ formatDueDate(task.due_date) }}
+                     </time>
+                  </li>
+               </ul>
+               <p v-else-if="!loading" class="overview__empty">Задач с назначенным сроком пока нет.</p>
+               <ContentPreloader :loading="loading" overlay label="Загрузка задач…" />
+            </div>
          </section>
 
          <section class="overview__panel" aria-labelledby="overview-deals-title">

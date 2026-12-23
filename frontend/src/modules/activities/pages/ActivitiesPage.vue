@@ -5,6 +5,7 @@ import Textarea from 'primevue/textarea';
 
 import { api, extractApiError } from '@/core/api';
 import { useListQuery } from '@/core/useListQuery';
+import ContentPreloader from '@/core/ContentPreloader.vue';
 import EntitySelect from '@/core/EntitySelect.vue';
 import { useUnsavedChanges } from '@/core/useUnsavedChanges';
 import { confirmAction } from '@/core/confirmation';
@@ -163,8 +164,7 @@ function formatDateTime(iso: string): string {
       </form>
       <p v-if="error" role="alert" class="activities__error">{{ error }}</p>
       <button class="button button--primary" v-if="error" type="button" @click="load"><span>Повторить загрузку</span></button>
-      <p v-if="loading" role="status">Загрузка… <span v-if="items.length">Пока показаны предыдущие результаты.</span></p>
-      <p v-else-if="error && items.length">Показаны предыдущие результаты.</p>
+      <p v-if="error && items.length" role="status">Показаны предыдущие результаты.</p>
       <form class="activities__filters" @submit.prevent="applyFilters">
          <CustomSelect
             v-model="kindFilter"
@@ -180,31 +180,42 @@ function formatDateTime(iso: string): string {
          <EntitySelect v-model="dealFilter" endpoint="/deals" label-field="title" sort-by="created_at" accessible-label="Фильтр активностей по сделке" placeholder="Все сделки" show-clear @update:model-value="applyFilters" />
          <button class="button button--primary" type="submit"><span>Применить</span></button>
       </form>
-      <ul class="activities__feed">
-         <li v-for="activity in items" :key="activity.id" class="activities__item">
-            <span class="activities__badge" :class="`activities__badge--${activity.kind}`">
-               {{ ACTIVITY_KIND_LABELS[activity.kind] }}
-            </span>
-            <div class="activities__body">
-               <p class="activities__text">{{ activity.description }}</p>
-               <p class="activities__meta">
-                  {{ formatDateTime(activity.happened_at) }} · {{ entityLabel(activity) }}
-                  <template v-if="activity.author_name"> · {{ activity.author_name }}</template>
-               </p>
-            </div>
-            <div class="activities__actions">
-               <button class="button button--primary" type="button" :aria-label="`Удалить активность ${activity.description}`" @click="remove(activity)"><span>Удалить</span></button>
-            </div>
-         </li>
-         <li v-if="!items.length && !loading && !error" class="activities__empty workspace__empty" role="status">
-            <template v-if="hasAppliedFilters">
-               <span>Активности не найдены. Измените условия или сбросьте фильтры.</span>
-               <button type="button" class="button button--primary workspace__empty-action" @click="resetFilters"><span>Сбросить фильтры</span></button>
-            </template>
-            <span v-else>Активностей пока нет. Зафиксируйте первое взаимодействие в форме выше.</span>
-         </li>
-      </ul>
-      <footer class="activities__pagination">
+      <div
+         class="workspace__data"
+         :class="{ 'workspace__data--loading': loading && !items.length }"
+         :aria-busy="loading"
+      >
+         <ul v-if="items.length || !loading" class="activities__feed">
+            <li v-for="activity in items" :key="activity.id" class="activities__item">
+               <span class="activities__badge" :class="`activities__badge--${activity.kind}`">
+                  {{ ACTIVITY_KIND_LABELS[activity.kind] }}
+               </span>
+               <div class="activities__body">
+                  <p class="activities__text">{{ activity.description }}</p>
+                  <p class="activities__meta">
+                     {{ formatDateTime(activity.happened_at) }} · {{ entityLabel(activity) }}
+                     <template v-if="activity.author_name"> · {{ activity.author_name }}</template>
+                  </p>
+               </div>
+               <div class="activities__actions">
+                  <button class="button button--primary" type="button" :aria-label="`Удалить активность ${activity.description}`" @click="remove(activity)"><span>Удалить</span></button>
+               </div>
+            </li>
+            <li v-if="!items.length && !loading && !error" class="activities__empty workspace__empty" role="status">
+               <template v-if="hasAppliedFilters">
+                  <span>Активности не найдены. Измените условия или сбросьте фильтры.</span>
+                  <button type="button" class="button button--primary workspace__empty-action" @click="resetFilters"><span>Сбросить фильтры</span></button>
+               </template>
+               <span v-else>Активностей пока нет. Зафиксируйте первое взаимодействие в форме выше.</span>
+            </li>
+         </ul>
+         <ContentPreloader
+            :loading="loading"
+            overlay
+            :label="items.length ? 'Обновляем данные…' : 'Загрузка активностей…'"
+         />
+      </div>
+      <footer v-if="items.length || !loading" class="activities__pagination">
          <button class="button button--primary" type="button" :disabled="loading || offset === 0" @click="prev"><span>Назад</span></button>
          <span>
             {{ total ? offset + 1 : 0 }}–{{ Math.min(offset + limit, total) }} из {{ total }}

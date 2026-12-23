@@ -5,6 +5,7 @@ import InputText from 'primevue/inputtext';
 import Textarea from 'primevue/textarea';
 
 import { api, extractApiError } from '@/core/api';
+import ContentPreloader from '@/core/ContentPreloader.vue';
 import { useUnsavedChanges } from '@/core/useUnsavedChanges';
 import type { Company, CompanyPayload } from '@/modules/companies/types';
 import type { CompanyContactLink } from '@/modules/contacts/types';
@@ -117,18 +118,18 @@ async function submit() {
       <h1 class="company-form__title">
          {{ isEdit ? 'Карточка компании' : 'Новая компания' }}
       </h1>
-      <p v-if="initialLoading" role="status">Загрузка карточки…</p>
-      <div v-else-if="loadError" role="alert">
-         <p>{{ loadError }}</p>
-         <button class="button button--primary" type="button" @click="loadCard"><span>Повторить загрузку</span></button>
-      </div>
-      <form
-         v-else
-         data-company-form
-         class="company-form__form"
-         novalidate
-         @submit.prevent="submit"
-      >
+      <div class="company-form__body" :aria-busy="initialLoading">
+         <div v-if="loadError" role="alert">
+            <p>{{ loadError }}</p>
+            <button class="button button--primary" type="button" @click="loadCard"><span>Повторить загрузку</span></button>
+         </div>
+         <form
+            v-else-if="!initialLoading"
+            data-company-form
+            class="company-form__form"
+            novalidate
+            @submit.prevent="submit"
+         >
          <p v-if="error" class="company-form__error" role="alert">
             {{ error }}
          </p>
@@ -222,7 +223,9 @@ async function submit() {
             <button class="button button--primary" type="submit" :disabled="(loading || initialLoading)" :aria-busy="loading || initialLoading"><span>{{ isEdit ? 'Сохранить' : 'Создать' }}</span> <i v-if="loading || initialLoading" class="pi pi-spin pi-spinner" aria-hidden="true"></i></button>
             <button class="button button--primary" type="button" @click="router.push({ name: 'companies' })"><span>Отмена</span></button>
          </div>
-      </form>
+         </form>
+         <ContentPreloader :loading="initialLoading" overlay label="Загрузка карточки…" />
+      </div>
 
       <section v-if="isEdit && !initialLoading && !loadError" class="company-contacts">
          <h2 class="company-contacts__title">Контактные лица</h2>

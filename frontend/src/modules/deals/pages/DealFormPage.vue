@@ -7,6 +7,7 @@ import CustomSelect from '@/core/CustomSelect.vue';
 import Textarea from 'primevue/textarea';
 
 import { api, extractApiError } from '@/core/api';
+import ContentPreloader from '@/core/ContentPreloader.vue';
 import EntitySelect from '@/core/EntitySelect.vue';
 import { useUnsavedChanges } from '@/core/useUnsavedChanges';
 import { confirmAction } from '@/core/confirmation';
@@ -253,16 +254,16 @@ async function submit() {
 <template>
    <section class="deal-form">
       <h1 class="deal-form__title">{{ isEdit ? 'Карточка сделки' : 'Новая сделка' }}</h1>
-      <p v-if="!initialLoading && !loadError && !pipelines.length" class="deal-form__hint">
-         Нет ни одной воронки. Сначала создайте воронку на странице
-         <RouterLink class="deal-form__link" :to="{ name: 'pipelines' }">«Воронки продаж»</RouterLink>.
-      </p>
-      <p v-if="initialLoading" role="status">Загрузка карточки…</p>
-      <div v-else-if="loadError" role="alert">
-         <p>{{ loadError }}</p>
-         <button class="button button--primary" type="button" @click="loadCard"><span>Повторить загрузку</span></button>
-      </div>
-      <form v-else class="deal-form__form" @submit.prevent="submit">
+      <div class="deal-form__body" :aria-busy="initialLoading">
+         <p v-if="!initialLoading && !loadError && !pipelines.length" class="deal-form__hint">
+            Нет ни одной воронки. Сначала создайте воронку на странице
+            <RouterLink class="deal-form__link" :to="{ name: 'pipelines' }">«Воронки продаж»</RouterLink>.
+         </p>
+         <div v-if="loadError" role="alert">
+            <p>{{ loadError }}</p>
+            <button class="button button--primary" type="button" @click="loadCard"><span>Повторить загрузку</span></button>
+         </div>
+         <form v-else-if="!initialLoading" class="deal-form__form" @submit.prevent="submit">
          <p v-if="error" role="alert" class="deal-form__error">{{ error }}</p>
          <label class="deal-form__field">
             <span class="deal-form__label">Название *</span>
@@ -333,7 +334,9 @@ async function submit() {
             <button class="button button--primary" type="submit" :disabled="(!pipelines.length) || (loading || initialLoading)" :aria-busy="loading || initialLoading"><span>{{ isEdit ? 'Сохранить' : 'Создать' }}</span> <i v-if="loading || initialLoading" class="pi pi-spin pi-spinner" aria-hidden="true"></i></button>
             <button class="button button--primary" type="button" @click="router.push({ name: 'deals' })"><span>Отмена</span></button>
          </div>
-      </form>
+         </form>
+         <ContentPreloader :loading="initialLoading" overlay label="Загрузка карточки…" />
+      </div>
       <section v-if="isEdit && !initialLoading && !loadError" class="deal-participants">
          <h2 class="deal-participants__title">Команда сделки</h2>
          <ul v-if="participants.length" class="deal-participants__list">

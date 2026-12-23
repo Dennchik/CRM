@@ -5,6 +5,7 @@ import InputText from 'primevue/inputtext';
 
 import { api, extractApiError } from '@/core/api';
 import { confirmAction } from '@/core/confirmation';
+import ContentPreloader from '@/core/ContentPreloader.vue';
 import ListPagination from '@/core/ListPagination.vue';
 import { useListQuery } from '@/core/useListQuery';
 import type { Contact, ContactList } from '@/modules/contacts/types';
@@ -93,58 +94,75 @@ async function remove(contact: Contact) {
       </form>
       <p v-if="error" role="alert" class="contacts__error">{{ error }}</p>
       <button class="button button--primary" v-if="error" type="button" @click="load"><span>Повторить загрузку</span></button>
-      <p v-if="loading" role="status">Загрузка… <span v-if="items.length">Пока показаны предыдущие результаты.</span></p>
-      <p v-else-if="error && items.length">Показаны предыдущие результаты.</p>
-      <div class="workspace__table-scroll" role="region" aria-label="Таблица контактов, прокрутка по горизонтали" tabindex="0">
-         <table class="contacts__table">
-            <thead>
-               <tr>
-                  <th>Имя</th>
-                  <th>Должность</th>
-                  <th>Телефон</th>
-                  <th>Email</th>
-                  <th>Компании</th>
-                  <th>Действия</th>
-               </tr>
-            </thead>
-            <tbody>
-               <tr v-for="contact in items" :key="contact.id">
-                  <td>
-                     <RouterLink
-                        class="contacts__link"
-                        :to="{ name: 'contact-edit', params: { id: contact.id } }"
-                     >
-                        {{ contact.full_name }}
-                     </RouterLink>
-                  </td>
-                  <td>{{ contact.position ?? '—' }}</td>
-                  <td>{{ contact.phone ?? '—' }}</td>
-                  <td>{{ contact.email ?? '—' }}</td>
-                  <td>{{ contact.companies.map((link) => link.company_name).join(', ') || '—' }}</td>
-                  <td>
-                     <div class="contacts__actions">
-                        <button class="button button--primary" type="button" :aria-label="`Удалить контакт ${contact.full_name}`" @click="remove(contact)"><span>Удалить</span></button>
-                     </div>
-                  </td>
-               </tr>
-               <tr v-if="!items.length && !loading && !error">
-                  <td colspan="6">
-                     <div class="workspace__empty" role="status">
-                        <template v-if="hasAppliedFilters">
-                           <span>Контакты не найдены. Измените условия или сбросьте фильтры.</span>
-                           <button type="button" class="button button--primary workspace__empty-action" @click="resetFilters"><span>Сбросить фильтры</span></button>
-                        </template>
-                        <template v-else>
-                           <span>Контактов пока нет.</span>
-                           <RouterLink class="workspace__empty-action" :to="{ name: 'contact-create' }">Создать контакт</RouterLink>
-                        </template>
-                     </div>
-                  </td>
-               </tr>
-            </tbody>
-         </table>
+      <p v-if="error && items.length" role="status">Показаны предыдущие результаты.</p>
+      <div
+         class="workspace__data"
+         :class="{ 'workspace__data--loading': loading && !items.length }"
+         :aria-busy="loading"
+      >
+         <div
+            v-if="items.length || !loading"
+            class="workspace__table-scroll"
+            role="region"
+            aria-label="Таблица контактов, прокрутка по горизонтали"
+            tabindex="0"
+         >
+            <table class="contacts__table">
+               <thead>
+                  <tr>
+                     <th>Имя</th>
+                     <th>Должность</th>
+                     <th>Телефон</th>
+                     <th>Email</th>
+                     <th>Компании</th>
+                     <th>Действия</th>
+                  </tr>
+               </thead>
+               <tbody>
+                  <tr v-for="contact in items" :key="contact.id">
+                     <td>
+                        <RouterLink
+                           class="contacts__link"
+                           :to="{ name: 'contact-edit', params: { id: contact.id } }"
+                        >
+                           {{ contact.full_name }}
+                        </RouterLink>
+                     </td>
+                     <td>{{ contact.position ?? '—' }}</td>
+                     <td>{{ contact.phone ?? '—' }}</td>
+                     <td>{{ contact.email ?? '—' }}</td>
+                     <td>{{ contact.companies.map((link) => link.company_name).join(', ') || '—' }}</td>
+                     <td>
+                        <div class="contacts__actions">
+                           <button class="button button--primary" type="button" :aria-label="`Удалить контакт ${contact.full_name}`" @click="remove(contact)"><span>Удалить</span></button>
+                        </div>
+                     </td>
+                  </tr>
+                  <tr v-if="!items.length && !loading && !error">
+                     <td colspan="6">
+                        <div class="workspace__empty" role="status">
+                           <template v-if="hasAppliedFilters">
+                              <span>Контакты не найдены. Измените условия или сбросьте фильтры.</span>
+                              <button type="button" class="button button--primary workspace__empty-action" @click="resetFilters"><span>Сбросить фильтры</span></button>
+                           </template>
+                           <template v-else>
+                              <span>Контактов пока нет.</span>
+                              <RouterLink class="workspace__empty-action" :to="{ name: 'contact-create' }">Создать контакт</RouterLink>
+                           </template>
+                        </div>
+                     </td>
+                  </tr>
+               </tbody>
+            </table>
+         </div>
+         <ContentPreloader
+            :loading="loading"
+            overlay
+            :label="items.length ? 'Обновляем данные…' : 'Загрузка контактов…'"
+         />
       </div>
       <ListPagination
+         v-if="items.length || !loading"
          class="contacts__pagination"
          :offset="offset"
          :limit="limit"

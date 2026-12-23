@@ -6,6 +6,7 @@ import CustomSelect from '@/core/CustomSelect.vue';
 import Textarea from 'primevue/textarea';
 
 import { api, extractApiError } from '@/core/api';
+import ContentPreloader from '@/core/ContentPreloader.vue';
 import EntitySelect from '@/core/EntitySelect.vue';
 import { useUnsavedChanges } from '@/core/useUnsavedChanges';
 import type { OrganizationMember } from '@/modules/deals/types';
@@ -108,12 +109,12 @@ async function submit() {
 <template>
    <section class="task-form">
       <h1 class="task-form__title">{{ isEdit ? 'Карточка задачи' : 'Новая задача' }}</h1>
-      <p v-if="initialLoading" role="status">Загрузка карточки…</p>
-      <div v-else-if="loadError" role="alert">
-         <p>{{ loadError }}</p>
-         <button class="button button--primary" type="button" @click="loadCard"><span>Повторить загрузку</span></button>
-      </div>
-      <form v-else class="task-form__form" @submit.prevent="submit">
+      <div class="task-form__body" :aria-busy="initialLoading">
+         <div v-if="loadError" role="alert">
+            <p>{{ loadError }}</p>
+            <button class="button button--primary" type="button" @click="loadCard"><span>Повторить загрузку</span></button>
+         </div>
+         <form v-else-if="!initialLoading" class="task-form__form" @submit.prevent="submit">
          <p v-if="error" role="alert" class="task-form__error">{{ error }}</p>
          <label class="task-form__field">
             <span class="task-form__label">Название *</span>
@@ -193,6 +194,8 @@ async function submit() {
             <button class="button button--primary" type="submit" :disabled="(loading || initialLoading)" :aria-busy="loading || initialLoading"><span>{{ isEdit ? 'Сохранить' : 'Создать' }}</span> <i v-if="loading || initialLoading" class="pi pi-spin pi-spinner" aria-hidden="true"></i></button>
             <button class="button button--primary" type="button" @click="router.push({ name: 'tasks' })"><span>Отмена</span></button>
          </div>
-      </form>
+         </form>
+         <ContentPreloader :loading="initialLoading" overlay label="Загрузка карточки…" />
+      </div>
    </section>
 </template>

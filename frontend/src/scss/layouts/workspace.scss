@@ -233,6 +233,71 @@
       }
    }
 
+   // .workspace__page
+   &__page {
+      min-width: 0;
+
+      // .workspace__page-enter-active, .workspace__page-leave-active
+      &-enter-active,
+      &-leave-active {
+         transition:
+            opacity 200ms ease,
+            transform 200ms ease;
+      }
+
+      // .workspace__page-enter-from
+      &-enter-from {
+         opacity: 0;
+         transform: translateY(1rem);
+      }
+
+      // .workspace__page-leave-to
+      &-leave-to {
+         opacity: 0;
+         transform: translateY(-0.6rem);
+      }
+
+      @include reduced-motion {
+         &-enter-active,
+         &-leave-active {
+            transition: none;
+         }
+      }
+   }
+
+   // * .workspace__data — область данных с прелоадером и плавным появлением содержимого.
+   // .workspace__data
+   &__data {
+      position: relative;
+      min-width: 0;
+      border-radius: $border-radius;
+
+      // .workspace__data--loading
+      &--loading {
+         min-height: 32rem;
+      }
+
+      table tbody tr,
+      > ul > li,
+      > article,
+      > form,
+      > [role='alert'] {
+         animation: workspace-reveal 240ms ease backwards;
+
+         @include reduced-motion {
+            animation: none;
+         }
+      }
+
+      @for $index from 1 through 8 {
+         table tbody tr:nth-child(#{$index}),
+         > ul > li:nth-child(#{$index}),
+         > article:nth-child(#{$index}) {
+            animation-delay: #{($index - 1) * 24}ms;
+         }
+      }
+   }
+
    // .workspace__table-scroll
    &__table-scroll {
       overflow-x: auto;
@@ -296,5 +361,17 @@
          outline: 0.2rem solid $color-focus-outline;
          outline-offset: 0.1em;
       }
+   }
+}
+
+@keyframes workspace-reveal {
+   from {
+      opacity: 0;
+      transform: translateY(0.8rem);
+   }
+
+   to {
+      opacity: 1;
+      transform: translateY(0);
    }
 }

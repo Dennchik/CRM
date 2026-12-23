@@ -1,4 +1,5 @@
 @use '../core/variables' as *;
+@use '../core/mixins' as *;
 
 .contacts {
    // .contacts__header
@@ -111,11 +112,24 @@
       letter-spacing: -0.02em;
    }
 
+   // .contact-form__body
+   &__body {
+      position: relative;
+      min-height: 36rem;
+      border-radius: $border-radius;
+   }
+
    // .contact-form__form
    &__form {
       display: flex;
       flex-direction: column;
       gap: 1.6rem;
+
+      animation: workspace-reveal 240ms ease backwards;
+
+      @include reduced-motion {
+         animation: none;
+      }
    }
 
    // .contact-form__field

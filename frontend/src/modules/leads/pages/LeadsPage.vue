@@ -6,6 +6,7 @@ import CustomSelect from '@/core/CustomSelect.vue';
 
 import { api, extractApiError } from '@/core/api';
 import { confirmAction } from '@/core/confirmation';
+import ContentPreloader from '@/core/ContentPreloader.vue';
 import { useListQuery } from '@/core/useListQuery';
 import type { Lead, LeadList, LeadStatus } from '@/modules/leads/types';
 import { LEAD_STATUS_LABELS, LEAD_STATUS_OPTIONS } from '@/modules/leads/types';
@@ -108,62 +109,78 @@ async function remove(lead: Lead) {
       </form>
       <p v-if="error" role="alert" class="leads__error">{{ error }}</p>
       <button class="button button--primary" v-if="error" type="button" @click="load"><span>Повторить загрузку</span></button>
-      <p v-if="loading" role="status">Загрузка… <span v-if="items.length">Пока показаны предыдущие результаты.</span></p>
-      <p v-else-if="error && items.length">Показаны предыдущие результаты.</p>
-      <div class="workspace__table-scroll" role="region" aria-label="Таблица лидов, прокрутка по горизонтали" tabindex="0">
-         <table class="leads__table">
-            <thead>
-               <tr>
-                  <th>Название</th>
-                  <th>Статус</th>
-                  <th>Компания</th>
-                  <th>Контакт</th>
-                  <th>Источник</th>
-                  <th>Действия</th>
-               </tr>
-            </thead>
-            <tbody>
-               <tr v-for="lead in items" :key="lead.id">
-                  <td>
-                     <RouterLink
-                        class="leads__link"
-                        :to="{ name: 'lead-edit', params: { id: lead.id } }"
-                     >
-                        {{ lead.title }}
-                     </RouterLink>
-                  </td>
-                  <td>
-                     <span class="leads__status" :class="`leads__status--${lead.status}`">
-                        {{ LEAD_STATUS_LABELS[lead.status] }}
-                     </span>
-                  </td>
-                  <td>{{ lead.company_name ?? '—' }}</td>
-                  <td>{{ lead.contact_name ?? '—' }}</td>
-                  <td>{{ lead.source ?? '—' }}</td>
-                  <td>
-                     <div class="leads__actions">
-                        <button class="button button--primary" type="button" :aria-label="`Удалить лид ${lead.title}`" @click="remove(lead)"><span>Удалить</span></button>
-                     </div>
-                  </td>
-               </tr>
-               <tr v-if="!items.length && !loading && !error">
-                  <td colspan="6">
-                     <div class="workspace__empty" role="status">
-                        <template v-if="hasAppliedFilters">
-                           <span>Лиды не найдены. Измените условия или сбросьте фильтры.</span>
-                           <button type="button" class="button button--primary workspace__empty-action" @click="resetFilters"><span>Сбросить фильтры</span></button>
-                        </template>
-                        <template v-else>
-                           <span>Лидов пока нет.</span>
-                           <RouterLink class="workspace__empty-action" :to="{ name: 'lead-create' }">Создать лид</RouterLink>
-                        </template>
-                     </div>
-                  </td>
-               </tr>
-            </tbody>
-         </table>
+      <p v-if="error && items.length" role="status">Показаны предыдущие результаты.</p>
+      <div
+         class="workspace__data"
+         :class="{ 'workspace__data--loading': loading && !items.length }"
+         :aria-busy="loading"
+      >
+         <div
+            v-if="items.length || !loading"
+            class="workspace__table-scroll"
+            role="region"
+            aria-label="Таблица лидов, прокрутка по горизонтали"
+            tabindex="0"
+         >
+            <table class="leads__table">
+               <thead>
+                  <tr>
+                     <th>Название</th>
+                     <th>Статус</th>
+                     <th>Компания</th>
+                     <th>Контакт</th>
+                     <th>Источник</th>
+                     <th>Действия</th>
+                  </tr>
+               </thead>
+               <tbody>
+                  <tr v-for="lead in items" :key="lead.id">
+                     <td>
+                        <RouterLink
+                           class="leads__link"
+                           :to="{ name: 'lead-edit', params: { id: lead.id } }"
+                        >
+                           {{ lead.title }}
+                        </RouterLink>
+                     </td>
+                     <td>
+                        <span class="leads__status" :class="`leads__status--${lead.status}`">
+                           {{ LEAD_STATUS_LABELS[lead.status] }}
+                        </span>
+                     </td>
+                     <td>{{ lead.company_name ?? '—' }}</td>
+                     <td>{{ lead.contact_name ?? '—' }}</td>
+                     <td>{{ lead.source ?? '—' }}</td>
+                     <td>
+                        <div class="leads__actions">
+                           <button class="button button--primary" type="button" :aria-label="`Удалить лид ${lead.title}`" @click="remove(lead)"><span>Удалить</span></button>
+                        </div>
+                     </td>
+                  </tr>
+                  <tr v-if="!items.length && !loading && !error">
+                     <td colspan="6">
+                        <div class="workspace__empty" role="status">
+                           <template v-if="hasAppliedFilters">
+                              <span>Лиды не найдены. Измените условия или сбросьте фильтры.</span>
+                              <button type="button" class="button button--primary workspace__empty-action" @click="resetFilters"><span>Сбросить фильтры</span></button>
+                           </template>
+                           <template v-else>
+                              <span>Лидов пока нет.</span>
+                              <RouterLink class="workspace__empty-action" :to="{ name: 'lead-create' }">Создать лид</RouterLink>
+                           </template>
+                        </div>
+                     </td>
+                  </tr>
+               </tbody>
+            </table>
+         </div>
+         <ContentPreloader
+            :loading="loading"
+            overlay
+            :label="items.length ? 'Обновляем данные…' : 'Загрузка лидов…'"
+         />
       </div>
-      <footer class="leads__pagination">
+      <footer v-if="items.length || !loading" class="leads__pagination">
          <button class="button button--primary" type="button" :disabled="loading || offset === 0" @click="prev"><span>Назад</span></button>
          <span>{{ total ? offset + 1 : 0 }}–{{ Math.min(offset + limit, total) }} из {{ total }}</span>
          <button class="button button--primary" type="button" :disabled="loading || offset + limit >= total" @click="next"><span>Вперёд</span></button>

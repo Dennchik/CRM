@@ -4,6 +4,7 @@ import InputText from 'primevue/inputtext';
 import CustomSelect from '@/core/CustomSelect.vue';
 
 import { api, extractApiError } from '@/core/api';
+import ContentPreloader from '@/core/ContentPreloader.vue';
 import { useUnsavedChanges } from '@/core/useUnsavedChanges';
 import { confirmAction } from '@/core/confirmation';
 import type {
@@ -17,7 +18,8 @@ import { syncPipelineDrafts } from '@/modules/deals/pipelineDrafts';
 const pipelines = ref<Pipeline[]>([]);
 const error = ref('');
 const saving = ref(false);
-const loading = ref(false);
+const loading = ref(true);
+const dataLoading = computed(() => loading.value && !saving.value);
 const newPipelineName = ref('');
 const pipelineNames = reactive<Record<string, string>>({});
 const stageNames = reactive<Record<string, string>>({});
@@ -139,7 +141,6 @@ async function removeStage(pipeline: Pipeline, stageId: string) {
       </header>
       <p v-if="error" role="alert" class="pipelines__error">{{ error }}</p>
       <button class="button button--primary" v-if="error" type="button" @click="load"><span>Повторить загрузку</span></button>
-      <p v-if="loading" role="status">Загрузка воронок… <span v-if="pipelines.length">Пока показаны предыдущие результаты.</span></p>
       <form class="pipelines__create" @submit.prevent="createPipeline">
          <InputText
             v-model="newPipelineName"
@@ -155,32 +156,59 @@ async function removeStage(pipeline: Pipeline, stageId: string) {
          переименовать, удалить или добавить свои. Этапам можно назначить исход
          «Закрыта успешно» или «Закрыта без сделки» — перенос сделки на такой этап закрывает её.
       </p>
-      <article
-         v-for="pipeline in pipelines"
-         :key="pipeline.id"
-         class="pipelines__card"
+      <div
+         class="workspace__data"
+         :class="{ 'workspace__data--loading': dataLoading && !pipelines.length }"
+         :aria-busy="dataLoading"
       >
-         <div class="pipelines__card-header">
-            <InputText
-               v-model="pipelineNames[pipeline.id]"
-               :aria-label="`Название воронки ${pipeline.name}`"
-               :disabled="saving"
-               class="pipelines__name"
-            />
-            <button class="button button--primary" type="button" :aria-label="`Сохранить воронку ${pipeline.name}`" :disabled="saving" @click="renamePipeline(pipeline)"><span>Сохранить</span></button>
-            <button class="button button--primary" type="button" :aria-label="`Удалить воронку ${pipeline.name}`" :disabled="saving" @click="removePipeline(pipeline)"><span>Удалить</span></button>
-         </div>
-         <ul class="pipelines__stages">
-            <li
-               v-for="stage in pipeline.stages"
-               :key="stage.id"
-               class="pipelines__stage"
-            >
-               <span class="pipelines__position">{{ stage.position }}</span>
-               <InputText v-model="stageNames[stage.id]" :aria-label="`Название этапа ${stage.name} воронки ${pipeline.name}`" :disabled="saving" fluid />
+         <article
+            v-for="pipeline in pipelines"
+            :key="pipeline.id"
+            class="pipelines__card"
+         >
+            <div class="pipelines__card-header">
+               <InputText
+                  v-model="pipelineNames[pipeline.id]"
+                  :aria-label="`Название воронки ${pipeline.name}`"
+                  :disabled="saving"
+                  class="pipelines__name"
+               />
+               <button class="button button--primary" type="button" :aria-label="`Сохранить воронку ${pipeline.name}`" :disabled="saving" @click="renamePipeline(pipeline)"><span>Сохранить</span></button>
+               <button class="button button--primary" type="button" :aria-label="`Удалить воронку ${pipeline.name}`" :disabled="saving" @click="removePipeline(pipeline)"><span>Удалить</span></button>
+            </div>
+            <ul class="pipelines__stages">
+               <li
+                  v-for="stage in pipeline.stages"
+                  :key="stage.id"
+                  class="pipelines__stage"
+               >
+                  <span class="pipelines__position">{{ stage.position }}</span>
+                  <InputText v-model="stageNames[stage.id]" :aria-label="`Название этапа ${stage.name} воронки ${pipeline.name}`" :disabled="saving" fluid />
+                  <CustomSelect
+                     v-model="stageOutcomes[stage.id]"
+                     :accessible-label="`Исход этапа ${stage.name} воронки ${pipeline.name}`"
+                     :disabled="saving"
+                     :options="STAGE_OUTCOME_OPTIONS"
+                     option-label="label"
+                     option-value="value"
+                     placeholder="Обычный"
+                     class="pipelines__outcome"
+                  />
+                  <button class="button button--primary" type="button" :aria-label="`Сохранить этап ${stage.name} воронки ${pipeline.name}`" :disabled="saving" @click="saveStage(pipeline, stage.id)"><span>Сохранить</span></button>
+                  <button class="button button--primary" type="button" :aria-label="`Удалить этап ${stage.name} воронки ${pipeline.name}`" :disabled="saving" @click="removeStage(pipeline, stage.id)"><span>Удалить</span></button>
+               </li>
+            </ul>
+            <div class="pipelines__add-stage">
+               <InputText
+                  v-model="newStageNames[pipeline.id]"
+                  :aria-label="`Название нового этапа воронки ${pipeline.name}`"
+                  :disabled="saving"
+                  placeholder="Новый этап"
+                  fluid
+               />
                <CustomSelect
-                  v-model="stageOutcomes[stage.id]"
-                  :accessible-label="`Исход этапа ${stage.name} воронки ${pipeline.name}`"
+                  v-model="newStageOutcomes[pipeline.id]"
+                  :accessible-label="`Исход нового этапа воронки ${pipeline.name}`"
                   :disabled="saving"
                   :options="STAGE_OUTCOME_OPTIONS"
                   option-label="label"
@@ -188,30 +216,14 @@ async function removeStage(pipeline: Pipeline, stageId: string) {
                   placeholder="Обычный"
                   class="pipelines__outcome"
                />
-               <button class="button button--primary" type="button" :aria-label="`Сохранить этап ${stage.name} воронки ${pipeline.name}`" :disabled="saving" @click="saveStage(pipeline, stage.id)"><span>Сохранить</span></button>
-               <button class="button button--primary" type="button" :aria-label="`Удалить этап ${stage.name} воронки ${pipeline.name}`" :disabled="saving" @click="removeStage(pipeline, stage.id)"><span>Удалить</span></button>
-            </li>
-         </ul>
-         <div class="pipelines__add-stage">
-            <InputText
-               v-model="newStageNames[pipeline.id]"
-               :aria-label="`Название нового этапа воронки ${pipeline.name}`"
-               :disabled="saving"
-               placeholder="Новый этап"
-               fluid
-            />
-            <CustomSelect
-               v-model="newStageOutcomes[pipeline.id]"
-               :accessible-label="`Исход нового этапа воронки ${pipeline.name}`"
-               :disabled="saving"
-               :options="STAGE_OUTCOME_OPTIONS"
-               option-label="label"
-               option-value="value"
-               placeholder="Обычный"
-               class="pipelines__outcome"
-            />
-            <button class="button button--primary" type="button" :aria-label="`Добавить этап в воронку ${pipeline.name}`" :disabled="saving" @click="addStage(pipeline)"><span>Добавить этап</span></button>
-         </div>
-      </article>
+               <button class="button button--primary" type="button" :aria-label="`Добавить этап в воронку ${pipeline.name}`" :disabled="saving" @click="addStage(pipeline)"><span>Добавить этап</span></button>
+            </div>
+         </article>
+         <ContentPreloader
+            :loading="dataLoading"
+            overlay
+            :label="pipelines.length ? 'Обновляем данные…' : 'Загрузка воронок…'"
+         />
+      </div>
    </section>
 </template>

@@ -295,6 +295,13 @@
       }
    }
 
+   // .overview__panel-body
+   &__panel-body {
+      position: relative;
+      min-height: 22rem;
+      border-radius: 0 0 1rem 1rem;
+   }
+
    // .overview__task-list
    &__task-list {
       list-style: none;
@@ -309,6 +316,12 @@
 
       padding: 1.3rem 1.8rem;
       border-bottom: 1px solid var(--crystal-border);
+
+      animation: overview-reveal 240ms ease backwards;
+
+      @include reduced-motion {
+         animation: none;
+      }
    }
 
    // .overview__task-copy
@@ -426,5 +439,17 @@
       padding: 0.6rem 1.8rem 1.8rem;
       font-size: 1.2rem;
       color: var(--crystal-text-muted);
+   }
+}
+
+@keyframes overview-reveal {
+   from {
+      opacity: 0;
+      transform: translateY(0.8rem);
+   }
+
+   to {
+      opacity: 1;
+      transform: translateY(0);
    }
 }

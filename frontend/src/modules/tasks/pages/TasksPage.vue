@@ -5,6 +5,7 @@ import InputText from 'primevue/inputtext';
 import CustomSelect from '@/core/CustomSelect.vue';
 import { api, extractApiError } from '@/core/api';
 import { confirmAction } from '@/core/confirmation';
+import ContentPreloader from '@/core/ContentPreloader.vue';
 import { useListQuery } from '@/core/useListQuery';
 import type { Task, TaskList, TaskPriority, TaskStatus } from '@/modules/tasks/types';
 import { TASK_PRIORITY_LABELS, TASK_PRIORITY_OPTIONS, TASK_STATUS_LABELS, TASK_STATUS_OPTIONS } from '@/modules/tasks/types';
@@ -45,16 +46,21 @@ const hasAppliedFilters = ref(false);
 const searchOpen = ref(false);
 const roleMenuOpen = ref(false);
 const statusMenuOpen = ref(false);
-const roleSearch = ref('');
 const selectedRoles = ref<TaskRole[]>([]);
 // Черновик условий фильтра: в строку поиска и в запрос попадает только после «Найти».
 const draftStatuses = ref<TaskStatus[]>([]);
 const draftPriority = ref<TaskPriority | null>(null);
 const draftDue = ref<'overdue' | 'soon' | null>(null);
-const draftRoles = ref<TaskRole[]>([]);
-const visibleRoleOptions = computed(() => TASK_ROLE_OPTIONS.filter((option) => option.label.toLocaleLowerCase('ru').includes(roleSearch.value.trim().toLocaleLowerCase('ru'))));
 const selectedRoleLabels = computed(() => TASK_ROLE_OPTIONS.filter((option) => selectedRoles.value.includes(option.value)));
-const draftRoleLabels = computed(() => TASK_ROLE_OPTIONS.filter((option) => draftRoles.value.includes(option.value)));
+const roleFilterLabel = computed(() => {
+   const count = selectedRoles.value.length;
+   if (!count) return 'Все роли';
+   const mod10 = count % 10;
+   const mod100 = count % 100;
+   if (mod10 === 1 && mod100 !== 11) return `${count} роль`;
+   if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return `${count} роли`;
+   return `${count} ролей`;
+});
 const pageNumber = computed(() => Math.floor(offset.value / limit.value) + 1);
 const pageCount = computed(() => Math.max(1, Math.ceil(total.value / limit.value)));
 const allPageSelected = computed(() => items.value.length > 0 && items.value.every((task) => selectedIds.value.includes(task.id)));
@@ -124,7 +130,6 @@ function syncDraftFromApplied() {
    draftStatuses.value = [...statusFilters.value];
    draftPriority.value = priorityFilter.value;
    draftDue.value = dueFilter.value;
-   draftRoles.value = [...selectedRoles.value];
 }
 
 watch(searchOpen, (open) => {
@@ -136,9 +141,6 @@ function submitSearch() {
    statusFilters.value = [...draftStatuses.value];
    priorityFilter.value = draftPriority.value;
    dueFilter.value = draftDue.value;
-   selectedRoles.value = [...draftRoles.value];
-   roleSearch.value = '';
-   roleMenuOpen.value = false;
    statusMenuOpen.value = false;
    searchOpen.value = false;
    applyFilters();
@@ -149,14 +151,8 @@ function resetFilters() {
    priorityFilter.value = null;
    dueFilter.value = null;
    selectedRoles.value = [];
-   roleSearch.value = '';
    syncDraftFromApplied();
    applyFilters();
-}
-function toggleDraftRole(role: TaskRole) {
-   draftRoles.value = draftRoles.value.includes(role)
-      ? draftRoles.value.filter((selected) => selected !== role)
-      : [...draftRoles.value, role];
 }
 function toggleDraftStatus(status: TaskStatus) {
    draftStatuses.value = draftStatuses.value.includes(status)
@@ -171,17 +167,21 @@ function selectDraftPreset(statuses: TaskStatus[], due: 'overdue' | 'soon' | nul
 function clearDraftStatus(status: TaskStatus) {
    draftStatuses.value = draftStatuses.value.filter((selected) => selected !== status);
 }
-function clearDraftRole(role: TaskRole) {
-   draftRoles.value = draftRoles.value.filter((selected) => selected !== role);
-}
 function clearStatus(status: TaskStatus) {
    statusFilters.value = statusFilters.value.filter((selected) => selected !== status);
    draftStatuses.value = draftStatuses.value.filter((selected) => selected !== status);
    applyFilters();
 }
-function clearRole(role: TaskRole) {
-   selectedRoles.value = selectedRoles.value.filter((selected) => selected !== role);
-   draftRoles.value = draftRoles.value.filter((selected) => selected !== role);
+function toggleRole(role: TaskRole) {
+   selectedRoles.value = selectedRoles.value.includes(role)
+      ? selectedRoles.value.filter((selected) => selected !== role)
+      : [...selectedRoles.value, role];
+   applyFilters();
+}
+function resetRoles() {
+   roleMenuOpen.value = false;
+   if (!selectedRoles.value.length) return;
+   selectedRoles.value = [];
    applyFilters();
 }
 function clearPriority() {
@@ -194,18 +194,14 @@ function clearDue() {
    draftDue.value = null;
    applyFilters();
 }
-function openRoleFilter() {
-   searchOpen.value = true;
-   roleMenuOpen.value = true;
-   document.querySelector<HTMLInputElement>('[data-task-role-input]')?.focus();
-}
 function onSearchOutside(event: PointerEvent) {
-   if (!searchOpen.value || !(event.target instanceof Node)) return;
-   if (!(event.target instanceof Element) || !event.target.closest('[data-task-role-root]')) roleMenuOpen.value = false;
-   if (!(event.target instanceof Element) || !event.target.closest('[data-task-status-root]')) statusMenuOpen.value = false;
+   const target = event.target instanceof Element ? event.target : null;
+   if (!target || !target.closest('[data-task-role-root]')) roleMenuOpen.value = false;
+   if (!searchOpen.value || !target) return;
+   if (!target.closest('[data-task-status-root]')) statusMenuOpen.value = false;
    const root = document.querySelector<HTMLElement>('[data-task-search-root]');
-   if (root?.contains(event.target)) return;
-   if (event.target instanceof Element && event.target.closest('[data-select-panel], [data-task-search-toggle]')) return;
+   if (root?.contains(target)) return;
+   if (target.closest('[data-select-panel], [data-task-search-toggle]')) return;
    searchOpen.value = false;
 }
 onMounted(() => document.addEventListener('pointerdown', onSearchOutside));
@@ -268,12 +264,20 @@ async function remove(task: Task) {
                <button class="button tasks__create-more" type="button" disabled title="Другие способы создания — скоро" aria-label="Другие способы создания — скоро"><i class="pi pi-chevron-down" aria-hidden="true"></i></button>
             </div>
          </div>
-         <button data-task-search-toggle class="button tasks__roles" type="button" @click="openRoleFilter"><span>{{ selectedRoleLabels.length ? selectedRoleLabels.map((role) => role.label).join(', ') : 'Все роли' }} <i class="pi pi-chevron-down" aria-hidden="true"></i></span></button>
+         <div data-task-role-root class="tasks__role-picker" @keydown.esc.stop="roleMenuOpen = false">
+            <button class="button tasks__roles" type="button" aria-haspopup="true" aria-controls="tasks-role-menu" :aria-expanded="roleMenuOpen" @click="roleMenuOpen = !roleMenuOpen"><span>{{ roleFilterLabel }} <i class="pi pi-chevron-down" aria-hidden="true"></i></span></button>
+            <Transition name="tasks__role-menu">
+               <div v-if="roleMenuOpen" id="tasks-role-menu" class="tasks__role-menu" role="group" aria-label="Фильтр задач по ролям">
+                  <button class="button tasks__role-menu-item" :class="{ 'tasks__role-menu-item--active': !selectedRoles.length }" type="button" :aria-pressed="!selectedRoles.length" @click="resetRoles"><span>Все роли</span><i v-if="!selectedRoles.length" class="pi pi-check" aria-hidden="true"></i></button>
+                  <button v-for="option in TASK_ROLE_OPTIONS" :key="option.value" class="button tasks__role-menu-item" :class="{ 'tasks__role-menu-item--active': selectedRoles.includes(option.value) }" type="button" :aria-pressed="selectedRoles.includes(option.value)" @click="toggleRole(option.value)"><span>{{ option.label }}</span><i v-if="selectedRoles.includes(option.value)" class="pi pi-check" aria-hidden="true"></i></button>
+               </div>
+            </Transition>
+         </div>
          <div data-task-search-root class="tasks__search-area" :class="{ 'tasks__search-area--open': searchOpen }" @keydown.esc.stop="searchOpen = false">
             <form class="tasks__filters" role="search" @submit.prevent="submitSearch">
                <button v-if="!statusFilters.length && !selectedRoles.length && !priorityFilter && !dueFilter" class="button tasks__filter-chip" type="button" aria-controls="tasks-search-panel" :aria-expanded="searchOpen" @click="searchOpen = true"><span>Все задачи</span></button>
                <span v-for="status in statusFilters" :key="status" class="tasks__filter-token"><span>{{ TASK_STATUS_LABELS[status] }}</span><button class="button" type="button" :aria-label="`Убрать статус ${TASK_STATUS_LABELS[status]}`" @click="clearStatus(status)"><i class="pi pi-times" aria-hidden="true"></i></button></span>
-               <span v-for="role in selectedRoleLabels" :key="role.value" class="tasks__filter-token"><span>Роль: {{ role.label }}</span><button class="button" type="button" :aria-label="`Убрать роль ${role.label}`" @click="clearRole(role.value)"><i class="pi pi-times" aria-hidden="true"></i></button></span>
+               <span v-if="selectedRoles.length" class="tasks__filter-token"><span>{{ selectedRoleLabels.map((role) => role.label).join(', ') }}</span><button class="button" type="button" aria-label="Убрать роли" @click="resetRoles"><i class="pi pi-times" aria-hidden="true"></i></button></span>
                <span v-if="priorityFilter" class="tasks__filter-token"><span>Приоритет: {{ TASK_PRIORITY_LABELS[priorityFilter] }}</span><button class="button" type="button" aria-label="Убрать приоритет" @click="clearPriority"><i class="pi pi-times" aria-hidden="true"></i></button></span>
                <span v-if="dueFilter" class="tasks__filter-token"><span>{{ dueFilter === 'overdue' ? 'Просрочены' : 'Почти просрочены' }}</span><button class="button" type="button" aria-label="Убрать срок" @click="clearDue"><i class="pi pi-times" aria-hidden="true"></i></button></span>
                <InputText v-model="search" aria-label="Поиск задач по названию" placeholder="ПОИСК" @focus="searchOpen = true" @click="searchOpen = true" />
@@ -291,21 +295,6 @@ async function remove(task: Task) {
                      <div class="tasks__preset-footer"><button class="button tasks__future" type="button" disabled title="Сохранение фильтров — скоро"><span><i class="pi pi-plus" aria-hidden="true"></i> Сохранить фильтр</span></button><button class="button tasks__preset-settings tasks__future" type="button" disabled title="Настройки фильтра — скоро" aria-label="Настройки фильтра — скоро"><i class="pi pi-cog" aria-hidden="true"></i></button></div>
                   </div>
                   <div class="tasks__filter-fields">
-                     <div class="tasks__field-label">Роль
-                        <div data-task-role-root class="tasks__role-field">
-                           <div class="tasks__role-control" :class="{ 'tasks__role-control--open': roleMenuOpen }">
-                              <span v-for="role in draftRoleLabels" :key="role.value" class="tasks__field-token"><span>{{ role.label }}</span><button class="button" type="button" :aria-label="`Убрать роль ${role.label}`" @click="clearDraftRole(role.value)"><i class="pi pi-times" aria-hidden="true"></i></button></span>
-                              <input data-task-role-input v-model="roleSearch" type="text" autocomplete="off" aria-label="Поиск по ролям задач" aria-controls="tasks-role-options" :aria-expanded="roleMenuOpen" @focus="roleMenuOpen = true" @keydown.esc.stop="roleMenuOpen = false" />
-                              <button class="button tasks__role-toggle" type="button" aria-label="Показать роли" aria-controls="tasks-role-options" :aria-expanded="roleMenuOpen" @click="roleMenuOpen = !roleMenuOpen"><i class="pi pi-chevron-down" aria-hidden="true"></i></button>
-                           </div>
-                           <Transition name="tasks__role-options">
-                              <div v-if="roleMenuOpen" id="tasks-role-options" class="tasks__role-options" role="group" aria-label="Роли задач">
-                                 <label v-for="option in visibleRoleOptions" :key="option.value" class="tasks__role-option"><input type="checkbox" :checked="draftRoles.includes(option.value)" @change="toggleDraftRole(option.value)" /><span>{{ option.label }}</span></label>
-                                 <span v-if="!visibleRoleOptions.length" class="tasks__role-empty">Роли не найдены</span>
-                              </div>
-                           </Transition>
-                        </div>
-                     </div>
                      <div class="tasks__field-label">Статус
                         <div data-task-status-root class="tasks__status-field">
                            <div class="tasks__status-control">
@@ -351,11 +340,14 @@ async function remove(task: Task) {
 
       <p v-if="error" role="alert" class="tasks__error">{{ error }}</p>
       <button v-if="error" class="button button--primary" type="button" @click="load"><span>Повторить загрузку</span></button>
-      <p v-if="loading" role="status">Загрузка… <span v-if="items.length">Пока показаны предыдущие результаты.</span></p>
-      <p v-else-if="error && items.length">Показаны предыдущие результаты.</p>
+      <p v-if="error && items.length" role="status">Показаны предыдущие результаты.</p>
 
-      <div class="tasks__sheet">
-         <div class="workspace__table-scroll" role="region" aria-label="Таблица задач, прокрутка по горизонтали" tabindex="0">
+      <div
+         class="tasks__sheet workspace__data"
+         :class="{ 'workspace__data--loading': loading && !items.length }"
+         :aria-busy="loading"
+      >
+         <div v-if="items.length || !loading" class="workspace__table-scroll" role="region" aria-label="Таблица задач, прокрутка по горизонтали" tabindex="0">
             <table class="tasks__table">
                <thead>
                   <tr>
@@ -405,7 +397,12 @@ async function remove(task: Task) {
                </tbody>
             </table>
          </div>
-         <div class="tasks__summary">
+         <ContentPreloader
+            :loading="loading"
+            overlay
+            :label="items.length ? 'Обновляем данные…' : 'Загрузка задач…'"
+         />
+         <div v-if="items.length || !loading" class="tasks__summary">
             <span>Отмечено: {{ selectedIds.length }} / {{ items.length }}</span>
             <span>Всего: {{ total }}</span>
             <div class="tasks__paging">
@@ -418,7 +415,7 @@ async function remove(task: Task) {
                <CustomSelect :model-value="limit" accessible-label="Количество задач на странице" :options="PAGE_SIZE_OPTIONS" @update:model-value="changePageSize" />
             </div>
          </div>
-         <div class="tasks__bulk">
+         <div v-if="items.length || !loading" class="tasks__bulk">
             <CustomSelect v-model="bulkAction" accessible-label="Действие с выбранными задачами" :options="BULK_ACTION_OPTIONS" placeholder="Выберите действие" :disabled="!selectedIds.length || bulkBusy" />
             <button class="button button--primary" type="button" :disabled="!selectedIds.length || !bulkAction || bulkBusy" @click="applyBulkAction"><span>Применить</span></button>
             <label class="tasks__bulk-hint" title="Для всех — скоро"><input type="checkbox" disabled /> Для всех</label>
