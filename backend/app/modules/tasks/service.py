@@ -1,8 +1,10 @@
-from datetime import UTC, datetime
+from collections.abc import Sequence
+from datetime import UTC, date, datetime, timedelta
 from uuid import UUID
 
-from sqlalchemy import Select, func, select
+from sqlalchemy import Select, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
 from app.core.query import apply_list_options
 from app.core.schemas import ListQuery
@@ -19,10 +21,73 @@ from app.modules.identity_access.models import User
 from app.modules.leads import service as leads_service
 from app.modules.leads.models import Lead
 from app.modules.tasks.errors import TaskNotFoundError
-from app.modules.tasks.models import Task
+from app.modules.tasks.models import Task, TaskParticipant
 from app.modules.tasks.schemas import TaskCreate, TaskUpdate
 
-TaskRow = tuple[Task, str | None, str | None, str | None, str | None, str | None]
+BaseTaskRow = tuple[Task, str | None, str | None, str | None, str | None, str | None, str | None]
+TaskRow = tuple[
+    Task,
+    str | None,
+    str | None,
+    str | None,
+    str | None,
+    str | None,
+    str | None,
+    list[UUID],
+    list[UUID],
+]
+
+
+async def _with_participants(
+    session: AsyncSession, tenant_id: UUID, rows: list[object]
+) -> list[TaskRow]:
+    base_rows = [_row_to_tuple(row) for row in rows]
+    task_ids = [row[0].id for row in base_rows]
+    participants: dict[UUID, dict[str, list[UUID]]] = {}
+    if task_ids:
+        result = await session.execute(
+            select(TaskParticipant.task_id, TaskParticipant.user_id, TaskParticipant.role).where(
+                TaskParticipant.tenant_id == tenant_id, TaskParticipant.task_id.in_(task_ids)
+            )
+        )
+        for task_id, user_id, role in result:
+            participants.setdefault(task_id, {"helper": [], "observer": []})[role].append(user_id)
+    return [
+        (
+            *row,
+            participants.get(row[0].id, {}).get("helper", []),
+            participants.get(row[0].id, {}).get("observer", []),
+        )
+        for row in base_rows
+    ]
+
+
+async def _replace_participants(
+    session: AsyncSession,
+    context: TenantContext,
+    task_id: UUID,
+    helper_ids: list[UUID],
+    observer_ids: list[UUID],
+) -> None:
+    for user_id in set(helper_ids + observer_ids):
+        await identity_service.ensure_active_member(session, context.tenant_id, user_id)
+    existing = list(
+        await session.scalars(
+            select(TaskParticipant).where(
+                TaskParticipant.tenant_id == context.tenant_id, TaskParticipant.task_id == task_id
+            )
+        )
+    )
+    for participant in existing:
+        await session.delete(participant)
+    await session.flush()
+    for role, user_ids in (("helper", helper_ids), ("observer", observer_ids)):
+        for user_id in set(user_ids):
+            session.add(
+                TaskParticipant(
+                    tenant_id=context.tenant_id, task_id=task_id, user_id=user_id, role=role
+                )
+            )
 
 
 async def _validate_refs(
@@ -46,17 +111,22 @@ async def _validate_refs(
         await leads_service.get_lead(session, context.tenant_id, lead_id)
 
 
-def _row_statement(task_id: UUID | None, tenant_id: UUID) -> Select[Task, str, str, str, str, str]:
+def _row_statement(
+    task_id: UUID | None, tenant_id: UUID
+) -> Select[Task, str, str, str, str, str, str]:
+    creator = aliased(User)
     statement = (
         select(
             Task,
             User.full_name,
+            creator.full_name,
             Deal.title,
             Company.name,
             Contact.full_name,
             Lead.title,
         )
         .outerjoin(User, User.id == Task.owner_id)
+        .outerjoin(creator, creator.id == Task.creator_id)
         .outerjoin(Deal, Deal.id == Task.deal_id)
         .outerjoin(Company, Company.id == Task.company_id)
         .outerjoin(Contact, Contact.id == Task.contact_id)
@@ -68,8 +138,8 @@ def _row_statement(task_id: UUID | None, tenant_id: UUID) -> Select[Task, str, s
     return statement
 
 
-def _row_to_tuple(row: object) -> TaskRow:
-    return (row[0], row[1], row[2], row[3], row[4], row[5])  # type: ignore[index]
+def _row_to_tuple(row: object) -> BaseTaskRow:
+    return (row[0], row[1], row[2], row[3], row[4], row[5], row[6])  # type: ignore[index]
 
 
 async def create_task(session: AsyncSession, context: TenantContext, data: TaskCreate) -> TaskRow:
@@ -82,10 +152,13 @@ async def create_task(session: AsyncSession, context: TenantContext, data: TaskC
         data.contact_id,
         data.lead_id,
     )
-    task = Task(tenant_id=context.tenant_id, **data.model_dump())
+    values = data.model_dump(exclude={"helper_ids", "observer_ids"})
+    task = Task(tenant_id=context.tenant_id, creator_id=context.user_id, **values)
     if task.status == "done":
         task.completed_at = datetime.now(UTC)
     session.add(task)
+    await session.flush()
+    await _replace_participants(session, context, task.id, data.helper_ids, data.observer_ids)
     await audit_service.record(
         session,
         "task.created",
@@ -101,7 +174,7 @@ async def get_task(session: AsyncSession, tenant_id: UUID, task_id: UUID) -> Tas
     row = (await session.execute(_row_statement(task_id, tenant_id))).first()
     if row is None:
         raise TaskNotFoundError()
-    return _row_to_tuple(row)
+    return (await _with_participants(session, tenant_id, [row]))[0]
 
 
 async def list_tasks(
@@ -109,19 +182,47 @@ async def list_tasks(
     tenant_id: UUID,
     query: ListQuery,
     search: str | None = None,
-    status: str | None = None,
+    statuses: Sequence[str] | None = None,
     priority: str | None = None,
     deal_id: UUID | None = None,
+    roles: Sequence[str] | None = None,
+    user_id: UUID | None = None,
+    due_filter: str | None = None,
 ) -> tuple[list[TaskRow], int]:
     conditions = [Task.tenant_id == tenant_id]
     if search:
         conditions.append(Task.title.ilike(f"%{search}%"))
-    if status is not None:
-        conditions.append(Task.status == status)
+    if statuses:
+        conditions.append(Task.status.in_(statuses))
     if priority is not None:
         conditions.append(Task.priority == priority)
     if deal_id is not None:
         conditions.append(Task.deal_id == deal_id)
+    if due_filter:
+        today = date.today()
+        conditions.append(Task.status.notin_(("done", "canceled")))
+        if due_filter == "overdue":
+            conditions.append(Task.due_date < today)
+        else:
+            conditions.extend((Task.due_date >= today, Task.due_date <= today + timedelta(days=3)))
+    if roles and user_id:
+        role_conditions = []
+        if "doer" in roles:
+            role_conditions.append(Task.owner_id == user_id)
+        if "assigner" in roles:
+            role_conditions.append(Task.creator_id == user_id)
+        for role in ("helper", "observer"):
+            if role in roles:
+                role_conditions.append(
+                    Task.id.in_(
+                        select(TaskParticipant.task_id).where(
+                            TaskParticipant.tenant_id == tenant_id,
+                            TaskParticipant.user_id == user_id,
+                            TaskParticipant.role == role,
+                        )
+                    )
+                )
+        conditions.append(or_(*role_conditions))
     statement = apply_list_options(
         _row_statement(None, tenant_id).where(*conditions),
         Task,
@@ -131,14 +232,17 @@ async def list_tasks(
     )
     rows = (await session.execute(statement)).all()
     total = await session.scalar(select(func.count()).select_from(Task).where(*conditions))
-    return [_row_to_tuple(row) for row in rows], total or 0
+    return await _with_participants(session, tenant_id, list(rows)), total or 0
 
 
 async def update_task(
     session: AsyncSession, context: TenantContext, task_id: UUID, data: TaskUpdate
 ) -> TaskRow:
-    task, _, _, _, _, _ = await get_task(session, context.tenant_id, task_id)
+    task_row = await get_task(session, context.tenant_id, task_id)
+    task = task_row[0]
     changes = data.model_dump(exclude_unset=True)
+    helper_ids = changes.pop("helper_ids", None)
+    observer_ids = changes.pop("observer_ids", None)
     await _validate_refs(
         session,
         context,
@@ -155,6 +259,14 @@ async def update_task(
         task.completed_at = datetime.now(UTC) if new_status == "done" else None
     for field, value in changes.items():
         setattr(task, field, value)
+    if helper_ids is not None or observer_ids is not None:
+        await _replace_participants(
+            session,
+            context,
+            task_id,
+            helper_ids if helper_ids is not None else task_row[7],
+            observer_ids if observer_ids is not None else task_row[8],
+        )
     await audit_service.record(
         session,
         "task.updated",
@@ -169,7 +281,7 @@ async def update_task(
 
 
 async def delete_task(session: AsyncSession, context: TenantContext, task_id: UUID) -> None:
-    task, _, _, _, _, _ = await get_task(session, context.tenant_id, task_id)
+    task = (await get_task(session, context.tenant_id, task_id))[0]
     await audit_service.record(
         session,
         "task.deleted",

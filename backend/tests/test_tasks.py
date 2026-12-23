@@ -1,4 +1,5 @@
 import uuid
+from datetime import date, timedelta
 
 from httpx import AsyncClient
 from sqlalchemy import select
@@ -167,3 +168,71 @@ async def test_task_isolation_and_permissions(client: AsyncClient) -> None:
     deleted = await client.delete(f"/api/v1/tasks/{created_m.json()['id']}", headers=member_headers)
     assert deleted.status_code == 403
     assert deleted.json()["error"]["code"] == "permission_denied"
+
+
+async def test_task_role_and_multiple_status_filters(client: AsyncClient) -> None:
+    from tests.test_deals import _member_token
+
+    token, tenant_id = await _owner(client)
+    headers = _headers(token, tenant_id)
+    owner_id = await _owner_id(client, headers)
+    member_token = await _member_token(tenant_id, "task-roles@example.com", "member")
+    member_headers = _headers(member_token, tenant_id)
+    members = (await client.get("/api/v1/organizations/members", headers=headers)).json()
+    member_id = next(item["user_id"] for item in members if item["user_id"] != owner_id)
+
+    first = await client.post(
+        "/api/v1/tasks",
+        json={
+            "title": "Задача с участниками",
+            "status": "review",
+            "owner_id": member_id,
+            "helper_ids": [owner_id],
+            "observer_ids": [member_id],
+            "due_date": (date.today() - timedelta(days=1)).isoformat(),
+        },
+        headers=headers,
+    )
+    assert first.status_code == 201
+    assert first.json()["creator_id"] == owner_id
+    assert first.json()["helper_ids"] == [owner_id]
+    assert first.json()["observer_ids"] == [member_id]
+
+    second = await client.post(
+        "/api/v1/tasks",
+        json={"title": "Отложенная задача", "status": "deferred", "owner_id": owner_id},
+        headers=member_headers,
+    )
+    assert second.status_code == 201
+
+    async def count(query: str, request_headers: dict[str, str]) -> int:
+        response = await client.get(f"/api/v1/tasks?{query}", headers=request_headers)
+        assert response.status_code == 200
+        return response.json()["total"]
+
+    assert await count("roles=doer", member_headers) == 1
+    assert await count("roles=helper", headers) == 1
+    assert await count("roles=observer", member_headers) == 1
+    assert await count("roles=assigner", headers) == 1
+    assert await count("roles=doer&roles=assigner", headers) == 2
+    assert await count("status=review&status=deferred", headers) == 2
+    assert await count("status=review&roles=doer", member_headers) == 1
+    assert await count("due_filter=overdue", headers) == 1
+    assert await count("due_filter=soon", headers) == 0
+
+    changed = await client.patch(
+        f"/api/v1/tasks/{first.json()['id']}",
+        json={"helper_ids": [member_id], "observer_ids": []},
+        headers=headers,
+    )
+    assert changed.status_code == 200
+    assert changed.json()["helper_ids"] == [member_id]
+    assert changed.json()["observer_ids"] == []
+    assert await count("roles=helper", headers) == 0
+
+    invalid = await client.post(
+        "/api/v1/tasks",
+        json={"title": "Чужой помощник", "helper_ids": [str(uuid.uuid4())]},
+        headers=headers,
+    )
+    assert invalid.status_code == 404

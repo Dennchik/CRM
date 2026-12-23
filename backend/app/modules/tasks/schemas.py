@@ -4,8 +4,9 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
-TaskStatus = Literal["open", "in_progress", "done", "canceled"]
+TaskStatus = Literal["open", "in_progress", "review", "deferred", "done", "canceled"]
 TaskPriority = Literal["low", "normal", "high"]
+TaskRole = Literal["doer", "helper", "assigner", "observer"]
 
 
 class TaskCreate(BaseModel):
@@ -15,6 +16,8 @@ class TaskCreate(BaseModel):
     priority: TaskPriority = "normal"
     due_date: date | None = None
     owner_id: UUID | None = None
+    helper_ids: list[UUID] = Field(default_factory=list)
+    observer_ids: list[UUID] = Field(default_factory=list)
     deal_id: UUID | None = None
     company_id: UUID | None = None
     contact_id: UUID | None = None
@@ -28,6 +31,8 @@ class TaskUpdate(BaseModel):
     priority: TaskPriority | None = None
     due_date: date | None = None
     owner_id: UUID | None = None
+    helper_ids: list[UUID] | None = None
+    observer_ids: list[UUID] | None = None
     deal_id: UUID | None = None
     company_id: UUID | None = None
     contact_id: UUID | None = None
@@ -47,6 +52,10 @@ class TaskResponse(BaseModel):
     completed_at: datetime | None
     owner_id: UUID | None
     owner_name: str | None = None
+    creator_id: UUID | None
+    creator_name: str | None = None
+    helper_ids: list[UUID] = Field(default_factory=list)
+    observer_ids: list[UUID] = Field(default_factory=list)
     deal_id: UUID | None
     deal_title: str | None = None
     company_id: UUID | None

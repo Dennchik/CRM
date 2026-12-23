@@ -1,4 +1,4 @@
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, status
@@ -18,6 +18,7 @@ from app.modules.tasks.schemas import (
     TaskCreate,
     TaskPriority,
     TaskResponse,
+    TaskRole,
     TaskStatus,
     TaskUpdate,
 )
@@ -26,13 +27,26 @@ router = APIRouter(prefix="/tasks", tags=["Tasks"])
 
 
 def _task_response(row: tasks_service.TaskRow) -> TaskResponse:
-    task, owner_name, deal_title, company_name, contact_name, lead_title = row
+    (
+        task,
+        owner_name,
+        creator_name,
+        deal_title,
+        company_name,
+        contact_name,
+        lead_title,
+        helper_ids,
+        observer_ids,
+    ) = row
     response = TaskResponse.model_validate(task)
     response.owner_name = owner_name
+    response.creator_name = creator_name
     response.deal_title = deal_title
     response.company_name = company_name
     response.contact_name = contact_name
     response.lead_title = lead_title
+    response.helper_ids = helper_ids
+    response.observer_ids = observer_ids
     return response
 
 
@@ -46,12 +60,23 @@ async def list_tasks(
     session: Annotated[AsyncSession, Depends(get_db_session)],
     page: Annotated[ListQuery, Depends()],
     search: Annotated[str | None, Query(max_length=200)] = None,
-    status_filter: Annotated[TaskStatus | None, Query(alias="status")] = None,
+    status_filter: Annotated[list[TaskStatus] | None, Query(alias="status")] = None,
     priority: Annotated[TaskPriority | None, Query()] = None,
     deal_id: Annotated[UUID | None, Query()] = None,
+    roles: Annotated[list[TaskRole] | None, Query()] = None,
+    due_filter: Annotated[Literal["overdue", "soon"] | None, Query()] = None,
 ) -> ListResponse[TaskResponse]:
     rows, total = await tasks_service.list_tasks(
-        session, context.tenant_id, page, search, status_filter, priority, deal_id
+        session,
+        context.tenant_id,
+        page,
+        search,
+        status_filter,
+        priority,
+        deal_id,
+        roles,
+        context.user_id,
+        due_filter,
     )
     return ListResponse(
         items=[_task_response(row) for row in rows],
