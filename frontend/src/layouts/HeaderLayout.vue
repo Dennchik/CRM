@@ -53,6 +53,62 @@ const sectionLabel = computed(() => {
    };
    return labels[section ?? ''] ?? 'Рабочее пространство';
 });
+const sectionKey = computed(() => route.path.split('/')[1] ?? '');
+const sectionMenus: Record<string, { label: string; route?: string; section?: string }[]> = {
+   tasks: [
+   { label: 'Задачи', route: 'tasks', section: 'tasks' },
+   { label: 'Проекты' },
+   { label: 'Потоки' },
+   { label: 'Скрам' },
+   { label: 'Руковожу' },
+   { label: 'Эффективность' },
+   { label: 'Аналитика' },
+   { label: 'Шаблоны' },
+   { label: 'Корзина' },
+   { label: 'Ещё' },
+   ],
+   deals: [
+      { label: 'Сделки', route: 'deals', section: 'deals' },
+      { label: 'Воронки', route: 'pipelines', section: 'pipelines' },
+      { label: 'Аналитика' },
+      { label: 'Документы' },
+   ],
+   pipelines: [
+      { label: 'Сделки', route: 'deals', section: 'deals' },
+      { label: 'Воронки', route: 'pipelines', section: 'pipelines' },
+   ],
+   companies: [
+      { label: 'Компании', route: 'companies', section: 'companies' },
+      { label: 'Контакты', route: 'contacts', section: 'contacts' },
+      { label: 'Лиды', route: 'leads', section: 'leads' },
+      { label: 'Сделки', route: 'deals', section: 'deals' },
+   ],
+   contacts: [
+      { label: 'Компании', route: 'companies', section: 'companies' },
+      { label: 'Контакты', route: 'contacts', section: 'contacts' },
+      { label: 'Лиды', route: 'leads', section: 'leads' },
+   ],
+   leads: [
+      { label: 'Компании', route: 'companies', section: 'companies' },
+      { label: 'Контакты', route: 'contacts', section: 'contacts' },
+      { label: 'Лиды', route: 'leads', section: 'leads' },
+   ],
+   activities: [
+      { label: 'Задачи', route: 'tasks', section: 'tasks' },
+      { label: 'Активности', route: 'activities', section: 'activities' },
+   ],
+   overview: [
+      { label: 'Обзор', route: 'overview', section: 'overview' },
+      { label: 'Рабочий стол', route: 'dashboard', section: '' },
+   ],
+   '': [
+      { label: 'Рабочий стол', route: 'dashboard', section: '' },
+      { label: 'Обзор', route: 'overview', section: 'overview' },
+   ],
+};
+const sectionNavigation = computed(() => sectionMenus[sectionKey.value] ?? [
+   { label: sectionLabel.value },
+]);
 
 function closeProfile(restoreFocus = false) {
    profileOpen.value = false;
@@ -141,13 +197,18 @@ async function logout() {
 </script>
 
 <template>
-   <header class="header">
-      <div class="header__context">
-         <span class="header__product">{{
-            authStore.currentMembership?.organization_name ?? 'Организация'
-         }}</span>
-         <span class="header__separator" aria-hidden="true"></span>
-         <span class="header__section">{{ sectionLabel }}</span>
+   <header class="header" :class="{ 'header--tasks': sectionKey === 'tasks' }">
+      <nav class="header__section-nav" :aria-label="`Навигация: ${sectionLabel}`">
+         <template v-for="item in sectionNavigation" :key="item.label">
+            <RouterLink v-if="item.route" class="header__section-link" :class="{ 'header__section-link--active': item.section === sectionKey }" :to="{ name: item.route }">{{ item.label }}</RouterLink>
+            <button v-else class="button header__section-link" type="button" disabled :title="`${item.label} — скоро`"><span>{{ item.label }}</span></button>
+         </template>
+      </nav>
+      <div class="header__section-tools">
+         <span class="header__section-brand">Crystal CRM</span>
+         <button class="button header__section-tool" type="button" disabled title="Пригласить — скоро"><span>Пригласить</span></button>
+         <button class="button header__section-tool" type="button" disabled title="Тариф — скоро"><span>Тариф</span></button>
+         <button class="button header__section-tool" type="button" disabled title="Помощь — скоро"><span>Помощь</span></button>
       </div>
 
       <div

@@ -222,6 +222,15 @@
       @include screen-490 {
          padding: 1.2rem;
       }
+
+      // .workspace__content--transparent
+      &--transparent {
+         padding: 0;
+         border: 0;
+         background: transparent;
+         backdrop-filter: none;
+         box-shadow: none;
+      }
    }
 
    // .workspace__table-scroll

@@ -23,6 +23,8 @@ const status = ref<TaskStatus>('open');
 const priority = ref<TaskPriority>('normal');
 const dueDate = ref('');
 const ownerId = ref<string | null>(null);
+const helperIds = ref<string[]>([]);
+const observerIds = ref<string[]>([]);
 const dealId = ref<string | null>(null);
 const companyId = ref<string | null>(null);
 const contactId = ref<string | null>(null);
@@ -33,7 +35,7 @@ const loading = ref(false);
 // Пока карточка не загружена, отправка пустыми полями затёрла бы данные.
 const initialLoading = ref(true);
 const loadError = ref('');
-const currentValues = computed(() => JSON.stringify([title.value, description.value, status.value, priority.value, dueDate.value, ownerId.value, dealId.value, companyId.value, contactId.value, leadId.value]));
+const currentValues = computed(() => JSON.stringify([title.value, description.value, status.value, priority.value, dueDate.value, ownerId.value, helperIds.value, observerIds.value, dealId.value, companyId.value, contactId.value, leadId.value]));
 const savedValues = ref(currentValues.value);
 useUnsavedChanges(() => !initialLoading.value && !loadError.value && currentValues.value !== savedValues.value);
 
@@ -51,6 +53,8 @@ async function loadCard() {
          priority.value = data.priority;
          dueDate.value = data.due_date ?? '';
          ownerId.value = data.owner_id;
+         helperIds.value = data.helper_ids;
+         observerIds.value = data.observer_ids;
          dealId.value = data.deal_id;
          companyId.value = data.company_id;
          contactId.value = data.contact_id;
@@ -78,6 +82,8 @@ async function submit() {
       priority: priority.value,
       due_date: dueDate.value || null,
       owner_id: ownerId.value,
+      helper_ids: helperIds.value,
+      observer_ids: observerIds.value,
       deal_id: dealId.value,
       company_id: companyId.value,
       contact_id: contactId.value,
@@ -156,6 +162,16 @@ async function submit() {
                   fluid
                />
             </label>
+         </div>
+         <div class="task-form__row">
+            <fieldset class="task-form__participants">
+               <legend class="task-form__label">Помогают</legend>
+               <label v-for="member in members" :key="member.user_id" class="task-form__participant"><input v-model="helperIds" type="checkbox" :value="member.user_id" /> <span>{{ member.full_name }}</span></label>
+            </fieldset>
+            <fieldset class="task-form__participants">
+               <legend class="task-form__label">Наблюдают</legend>
+               <label v-for="member in members" :key="member.user_id" class="task-form__participant"><input v-model="observerIds" type="checkbox" :value="member.user_id" /> <span>{{ member.full_name }}</span></label>
+            </fieldset>
          </div>
          <label class="task-form__field">
             <span class="task-form__label">Сделка</span>

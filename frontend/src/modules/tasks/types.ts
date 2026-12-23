@@ -1,9 +1,11 @@
-export type TaskStatus = 'open' | 'in_progress' | 'done' | 'canceled';
+export type TaskStatus = 'open' | 'in_progress' | 'review' | 'deferred' | 'done' | 'canceled';
 export type TaskPriority = 'low' | 'normal' | 'high';
 
 export const TASK_STATUS_LABELS: Record<TaskStatus, string> = {
    open: 'Новая',
    in_progress: 'В работе',
+   review: 'Ждёт контроля',
+   deferred: 'Отложена',
    done: 'Выполнена',
    canceled: 'Отменена',
 };
@@ -33,6 +35,10 @@ export interface Task {
    completed_at: string | null;
    owner_id: string | null;
    owner_name: string | null;
+   creator_id: string | null;
+   creator_name: string | null;
+   helper_ids: string[];
+   observer_ids: string[];
    deal_id: string | null;
    deal_title: string | null;
    company_id: string | null;
@@ -59,6 +65,8 @@ export interface TaskPayload {
    priority: TaskPriority;
    due_date: string | null;
    owner_id: string | null;
+   helper_ids: string[];
+   observer_ids: string[];
    deal_id: string | null;
    company_id: string | null;
    contact_id: string | null;

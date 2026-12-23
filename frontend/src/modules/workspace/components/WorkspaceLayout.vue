@@ -208,6 +208,7 @@ watch(
                      id="workspace-content"
                      data-workspace-content
                      class="workspace__content"
+                     :class="{ 'workspace__content--transparent': route.name === 'tasks' }"
                      tabindex="-1"
                   >
                      <RouterView v-slot="{ Component, route }">
