@@ -4,104 +4,110 @@
    // .companies__header
    &__header {
       display: flex;
+      flex-wrap: wrap;
+      gap: 1.6rem;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
 
-      margin-bottom: 20px;
+      margin-bottom: 2rem;
    }
 
    // .companies__title
    &__title {
       margin: 0;
-
-      font-size: 28px;
+      font-size: 2.8rem;
       letter-spacing: -0.02em;
    }
 
    // .companies__search
    &__search {
       display: flex;
-      gap: 12px;
+      flex-wrap: wrap;
+      gap: 1.2rem;
 
-      max-width: 480px;
-      margin-bottom: 20px;
+      max-width: 48rem;
+      margin-bottom: 2rem;
+
+      > input,
+      > .select {
+         flex: 1 1 160px;
+         min-width: 0;
+      }
    }
 
    // .companies__error
    &__error {
-      margin: 0 0 12px;
-
+      margin: 0 0 1.2rem;
       color: $color-danger;
    }
 
    // .companies__table
    &__table {
-      width: 100%;
       border-collapse: collapse;
-
+      width: 100%;
       background: $color-surface;
 
       th,
       td {
-         padding: 12px 14px;
+         padding: $padding-12-16;
          border-bottom: 1px solid $color-border;
-
+         font-size: 1.4rem;
          text-align: left;
-
-         font-size: 14px;
       }
 
       th {
-         color: $color-muted;
-
-         font-size: 12px;
+         font-size: 1.2rem;
          font-weight: 700;
-         letter-spacing: 0.06em;
+         color: $color-muted;
          text-transform: uppercase;
+         letter-spacing: 0.06em;
       }
    }
 
    // .companies__link
    &__link {
-      color: $color-primary;
       font-weight: 600;
+      color: $color-primary;
    }
 
    // .companies__actions
    &__actions {
       display: flex;
+      gap: 0.8rem;
       align-items: center;
-      gap: 8px;
    }
 
    // .companies__confirm
    &__confirm {
+      font-size: 1.3rem;
       color: $color-danger;
-      font-size: 13px;
    }
 
    // .companies__pagination
    &__pagination {
       display: flex;
+      flex-wrap: wrap;
+      gap: 1.2rem;
       align-items: center;
-      gap: 12px;
 
-      margin-top: 16px;
+      margin-top: 1.6rem;
 
+      font-size: 1.4rem;
       color: $color-muted;
-      font-size: 14px;
+
+      > span {
+         white-space: nowrap;
+      }
    }
 }
 
 .company-form {
-   max-width: 560px;
+   max-width: 56rem;
 
    // .company-form__title
    &__title {
-      margin: 0 0 20px;
-
-      font-size: 28px;
+      margin: 0 0 2rem;
+      font-size: 2.8rem;
       letter-spacing: -0.02em;
    }
 
@@ -109,13 +115,13 @@
    &__form {
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 1.6rem;
    }
 
    // .company-form__hint
    &__hint {
       margin: 0;
-      font-size: 13px;
+      font-size: 1.3rem;
       color: $color-muted;
    }
 
@@ -123,47 +129,45 @@
    &__field {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 0.6rem;
    }
 
    // .company-form__label
    &__label {
-      color: $color-muted;
-      font-size: 13px;
+      font-size: 1.3rem;
       font-weight: 600;
+      color: $color-muted;
    }
 
    // .company-form__error
    &__error {
       margin: 0;
-
       color: $color-danger;
    }
 
    // .company-form__actions
    &__actions {
       display: flex;
+      gap: 1.2rem;
       align-items: center;
-      gap: 12px;
    }
 }
 
 .company-contacts {
-   max-width: 560px;
-   margin-top: 32px;
+   max-width: 56rem;
+   margin-top: 3.2rem;
 
    // .company-contacts__title
    &__title {
-      margin: 0 0 12px;
-
-      font-size: 20px;
+      margin: 0 0 1.2rem;
+      font-size: 2rem;
    }
 
    // .company-contacts__list
    &__list {
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 0.8rem;
 
       margin: 0;
       padding: 0;
@@ -174,10 +178,10 @@
    // .company-contacts__item
    &__item {
       display: flex;
+      gap: 1.2rem;
       align-items: center;
-      gap: 12px;
 
-      padding: 10px 14px;
+      padding: $padding-12-16;
       border: 1px solid $color-border;
       border-radius: $border-radius;
 
@@ -186,19 +190,19 @@
 
    // .company-contacts__name
    &__name {
-      color: $color-primary;
       font-weight: 600;
+      color: $color-primary;
    }
 
    // .company-contacts__role
    &__role {
+      font-size: 1.3rem;
       color: $color-muted;
-      font-size: 13px;
    }
 
    // .company-contacts__empty
    &__empty {
+      font-size: 1.4rem;
       color: $color-muted;
-      font-size: 14px;
    }
 }

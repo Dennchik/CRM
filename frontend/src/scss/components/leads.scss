@@ -4,6 +4,7 @@
    // .leads__header
    &__header {
       display: flex;
+      flex-wrap: wrap;
       gap: 1.6rem;
       align-items: center;
       justify-content: space-between;
@@ -21,9 +22,17 @@
    // .leads__filters
    &__filters {
       display: flex;
+      flex-wrap: wrap;
       gap: 1.2rem;
+
       max-width: 64rem;
       margin-bottom: 2rem;
+
+      > input,
+      > .select {
+         flex: 1 1 16rem;
+         min-width: 0;
+      }
    }
 
    // .leads__error
@@ -40,9 +49,9 @@
 
       th,
       td {
-         padding: 12px 14px;
+         padding: $padding-12-16;
          border-bottom: 1px solid $color-border;
-         font-size: 14px;
+         font-size: 1.4rem;
          text-align: left;
       }
 
@@ -118,6 +127,7 @@
    // .leads__pagination
    &__pagination {
       display: flex;
+      flex-wrap: wrap;
       gap: 1.2rem;
       align-items: center;
 
@@ -125,6 +135,10 @@
 
       font-size: 1.4rem;
       color: $color-muted;
+
+      > span {
+         white-space: nowrap;
+      }
    }
 }
 
@@ -149,7 +163,7 @@
    &__field {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 0.6rem;
    }
 
    // .lead-form__label

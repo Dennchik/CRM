@@ -1,1 +1,101 @@
 @use '../core/variables' as *;
+
+.button {
+   display: inline-flex;
+   gap: 0.5rem;
+   align-items: center;
+   justify-content: center;
+
+   padding: 0.8rem 1.6rem;
+
+   font-family: $font-family-default;
+   font-size: inherit;
+
+   transition:
+      background-color 0.3s ease,
+      border-color 0.3s ease;
+
+   span {
+      font-size: 1.4rem;
+      line-height: 1;
+   }
+
+   // .button:disabled
+   &:disabled {
+      cursor: not-allowed;
+      opacity: 0.55;
+   }
+
+   // .button--danger
+   &--danger {
+      align-self: flex-end;
+      border-color: $color-danger;
+      color: $color-danger-soft;
+      background-color: $color-danger;
+   }
+
+   // .button--primary
+   &--primary {
+      display: inline-flex;
+      gap: 1rem;
+      align-items: center;
+      justify-content: center;
+
+      border: 1px solid $color-primary;
+      border-radius: $border-radius;
+
+      font-size: var(--crystal-font-size-small, 14px);
+      font-weight: 500;
+      color: $color-on-primary;
+
+      background: $color-primary;
+      box-shadow: 0 1px 2px rgb(11 23 56 / 12%);
+
+      .icon {
+         color: inherit;
+      }
+
+      span {
+         line-height: 1;
+      }
+
+      // .button--primary:hover
+      &:hover {
+         border-color: $color-primary-hover;
+         background-color: $color-primary-hover;
+      }
+
+      // .button--primary:active
+      &:active {
+         border-color: $color-primary-active;
+         background-color: $color-primary-active;
+      }
+   }
+
+   // .button--secondary
+   &--secondary {
+      border-color: $color-border;
+      transition:
+         color 0.2s,
+         background-color 0.2s ease-in-out;
+
+      // .button--secondary:hover
+      &:hover {
+         color: var(--crystal-text-inverse);
+         background-color: var(--color-button-secondary-hover);
+      }
+   }
+
+   // .button--confirm
+   &--confirm {
+      background-color: $color-success;
+
+      span {
+         color: $color-success-soft;
+      }
+
+      &:hover {
+         background-color: $color-success-hover;
+      }
+   }
+}

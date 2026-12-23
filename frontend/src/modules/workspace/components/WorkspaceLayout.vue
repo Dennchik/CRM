@@ -29,8 +29,13 @@ async function updatePresence() {
    if (!mounted || !authStore.isAuthenticated || updatingPresence) return;
    updatingPresence = true;
    try {
-      const { data } = await api.post<{ online: boolean }>('/auth/presence', undefined, { timeout: 10000 });
-      if (mounted && authStore.isAuthenticated) authStore.presence = data.online ? 'online' : 'unknown';
+      const { data } = await api.post<{ online: boolean }>(
+         '/auth/presence',
+         undefined,
+         { timeout: 10000 }
+      );
+      if (mounted && authStore.isAuthenticated)
+         authStore.presence = data.online ? 'online' : 'unknown';
    } catch {
       if (mounted) authStore.presence = 'unknown';
    } finally {
@@ -62,20 +67,25 @@ function closeProfileSettings() {
    profileWindowState.value = 'closed';
    restoringProfile.value = false;
    void nextTick(() => {
-      document.querySelector<HTMLButtonElement>('[data-header-profile-trigger]')?.focus();
+      document
+         .querySelector<HTMLButtonElement>('[data-header-profile-trigger]')
+         ?.focus();
    });
 }
 
 function openProfileSettings() {
    if (profileWindowState.value === 'minimized' && profileWindowRect) {
-      profileTaskRect = document
-         .querySelector<HTMLElement>('[data-taskbar-window="profile"]')
-         ?.getBoundingClientRect() ?? null;
+      profileTaskRect =
+         document
+            .querySelector<HTMLElement>('[data-taskbar-window="profile"]')
+            ?.getBoundingClientRect() ?? null;
       restoringProfile.value = profileTaskRect !== null;
    }
    profileWindowState.value = 'open';
    void nextTick(() => {
-      document.querySelector<HTMLButtonElement>('[data-profile-close]')?.focus();
+      document
+         .querySelector<HTMLButtonElement>('[data-profile-close]')
+         ?.focus();
    });
 }
 
@@ -83,22 +93,28 @@ function minimizeProfileSettings() {
    restoringProfile.value = false;
    profileWindowState.value = 'minimized';
    void nextTick(() => {
-      document.querySelector<HTMLButtonElement>('[data-taskbar-restore="profile"]')?.focus();
+      document
+         .querySelector<HTMLButtonElement>('[data-taskbar-restore="profile"]')
+         ?.focus();
    });
 }
 
 function restoreWindow(id: string) {
-   if (id === 'profile' && profileWindowState.value === 'minimized') openProfileSettings();
+   if (id === 'profile' && profileWindowState.value === 'minimized')
+      openProfileSettings();
 }
 
 function closeWindow(id: string) {
-   if (id === 'profile' && profileWindowState.value === 'minimized') profileCloseRequest.value += 1;
+   if (id === 'profile' && profileWindowState.value === 'minimized')
+      profileCloseRequest.value += 1;
 }
 
 function positionProfileMinimize(element: Element) {
    if (profileWindowState.value !== 'minimized') return;
    const surface = element.querySelector<HTMLElement>('[data-profile-surface]');
-   const task = document.querySelector<HTMLElement>('[data-taskbar-window="profile"]');
+   const task = document.querySelector<HTMLElement>(
+      '[data-taskbar-window="profile"]'
+   );
    if (!surface || !task) return;
    const from = surface.getBoundingClientRect();
    const to = task.getBoundingClientRect();
@@ -107,17 +123,36 @@ function positionProfileMinimize(element: Element) {
    const root = element as HTMLElement;
    root.style.setProperty('--profile-minimize-x', `${to.left - from.left}px`);
    root.style.setProperty('--profile-minimize-y', `${to.top - from.top}px`);
-   root.style.setProperty('--profile-minimize-scale-x', String(to.width / from.width));
-   root.style.setProperty('--profile-minimize-scale-y', String(to.height / from.height));
+   root.style.setProperty(
+      '--profile-minimize-scale-x',
+      String(to.width / from.width)
+   );
+   root.style.setProperty(
+      '--profile-minimize-scale-y',
+      String(to.height / from.height)
+   );
 }
 
 function positionProfileRestore(element: Element) {
-   if (!restoringProfile.value || !profileWindowRect || !profileTaskRect) return;
+   if (!restoringProfile.value || !profileWindowRect || !profileTaskRect)
+      return;
    const root = element as HTMLElement;
-   root.style.setProperty('--profile-restore-x', `${profileTaskRect.left - profileWindowRect.left}px`);
-   root.style.setProperty('--profile-restore-y', `${profileTaskRect.top - profileWindowRect.top}px`);
-   root.style.setProperty('--profile-restore-scale-x', String(profileTaskRect.width / profileWindowRect.width));
-   root.style.setProperty('--profile-restore-scale-y', String(profileTaskRect.height / profileWindowRect.height));
+   root.style.setProperty(
+      '--profile-restore-x',
+      `${profileTaskRect.left - profileWindowRect.left}px`
+   );
+   root.style.setProperty(
+      '--profile-restore-y',
+      `${profileTaskRect.top - profileWindowRect.top}px`
+   );
+   root.style.setProperty(
+      '--profile-restore-scale-x',
+      String(profileTaskRect.width / profileWindowRect.width)
+   );
+   root.style.setProperty(
+      '--profile-restore-scale-y',
+      String(profileTaskRect.height / profileWindowRect.height)
+   );
 }
 
 function finishProfileRestore() {
@@ -125,17 +160,20 @@ function finishProfileRestore() {
    profileTaskRect = null;
 }
 
-watch(() => route.path, () => {
-   if (profileWindowState.value === 'open') {
-      profileWindowState.value = 'closed';
-      restoringProfile.value = false;
+watch(
+   () => route.path,
+   () => {
+      if (profileWindowState.value === 'open') {
+         profileWindowState.value = 'closed';
+         restoringProfile.value = false;
+      }
    }
-});
+);
 </script>
 
 <template>
    <div class="app">
-      <a class="workspace__skip-link" href="#workspace-content"
+      <a class="app__skip-link" href="#workspace-content"
          >Перейти к содержимому</a
       >
       <main class="main-content" :class="{ 'workspace--collapsed': collapsed }">
@@ -147,7 +185,10 @@ watch(() => route.path, () => {
                   <HeaderLayout @open-profile-settings="openProfileSettings" />
                </div>
 
-               <div class="workspace__body" :inert="profileWindowState === 'open' || undefined">
+               <div
+                  class="workspace__body"
+                  :inert="profileWindowState === 'open' || undefined"
+               >
                   <div
                      id="workspace-content"
                      class="workspace__content"
@@ -160,7 +201,13 @@ watch(() => route.path, () => {
                </div>
 
                <Transition
-                  :name="profileWindowState === 'minimized' ? 'profile-minimize' : restoringProfile ? 'profile-restore' : 'profile-window'"
+                  :name="
+                     profileWindowState === 'minimized'
+                        ? 'profile-minimize'
+                        : restoringProfile
+                          ? 'profile-restore'
+                          : 'profile-window'
+                  "
                   @before-enter="positionProfileRestore"
                   @after-enter="finishProfileRestore"
                   @before-leave="positionProfileMinimize"
@@ -178,34 +225,80 @@ watch(() => route.path, () => {
 
             <aside class="quick-access" aria-label="Быстрый доступ">
                <div class="quick-access__group">
-                  <button type="button" class="button quick-access__item" aria-label="Уведомления — скоро" aria-disabled="true" title="Уведомления — скоро">
+                  <button
+                     type="button"
+                     class="button quick-access__item"
+                     aria-label="Уведомления — скоро"
+                     aria-disabled="true"
+                     title="Уведомления — скоро"
+                  >
                      <i class="pi pi-bell" aria-hidden="true"></i>
                   </button>
-                  <button type="button" class="button quick-access__item" aria-label="Каналы — скоро" aria-disabled="true" title="Каналы — скоро">
+                  <button
+                     type="button"
+                     class="button quick-access__item"
+                     aria-label="Каналы — скоро"
+                     aria-disabled="true"
+                     title="Каналы — скоро"
+                  >
                      <i class="pi pi-comments" aria-hidden="true"></i>
                   </button>
                </div>
                <div class="quick-access__separator" aria-hidden="true"></div>
                <div class="quick-access__group">
-                  <button type="button" class="button quick-access__item" aria-label="Проекты — скоро" aria-disabled="true" title="Проекты — скоро">
+                  <button
+                     type="button"
+                     class="button quick-access__item"
+                     aria-label="Проекты — скоро"
+                     aria-disabled="true"
+                     title="Проекты — скоро"
+                  >
                      <i class="pi pi-folder" aria-hidden="true"></i>
                   </button>
-                  <button type="button" class="button quick-access__item" aria-label="Заметки — скоро" aria-disabled="true" title="Заметки — скоро">
+                  <button
+                     type="button"
+                     class="button quick-access__item"
+                     aria-label="Заметки — скоро"
+                     aria-disabled="true"
+                     title="Заметки — скоро"
+                  >
                      <i class="pi pi-bookmark" aria-hidden="true"></i>
                   </button>
-                  <button type="button" class="button quick-access__item" aria-label="Новости компании — скоро" aria-disabled="true" title="Новости компании — скоро">
+                  <button
+                     type="button"
+                     class="button quick-access__item"
+                     aria-label="Новости компании — скоро"
+                     aria-disabled="true"
+                     title="Новости компании — скоро"
+                  >
                      <i class="pi pi-megaphone" aria-hidden="true"></i>
                   </button>
-                  <button type="button" class="button quick-access__item" aria-label="Общие чаты — скоро" aria-disabled="true" title="Общие чаты — скоро">
+                  <button
+                     type="button"
+                     class="button quick-access__item"
+                     aria-label="Общие чаты — скоро"
+                     aria-disabled="true"
+                     title="Общие чаты — скоро"
+                  >
                      <i class="pi pi-comment" aria-hidden="true"></i>
                   </button>
-                  <button type="button" class="button quick-access__item" aria-label="Техподдержка — скоро" aria-disabled="true" title="Техподдержка — скоро">
+                  <button
+                     type="button"
+                     class="button quick-access__item"
+                     aria-label="Техподдержка — скоро"
+                     aria-disabled="true"
+                     title="Техподдержка — скоро"
+                  >
                      <i class="pi pi-question-circle" aria-hidden="true"></i>
                   </button>
                </div>
             </aside>
          </div>
       </main>
-      <WindowTaskbar :windows="minimizedWindows" @restore="restoreWindow" @close="closeWindow" />
+      <WindowTaskbar
+         :windows="minimizedWindows"
+         @restore="restoreWindow"
+         @close="closeWindow"
+      />
    </div>
 </template>

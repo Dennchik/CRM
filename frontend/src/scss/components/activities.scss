@@ -1,18 +1,17 @@
 @use '../core/variables' as *;
 
 .activities {
-   max-width: 840px;
+   max-width: 84rem;
 
    // .activities__header
    &__header {
-      margin-bottom: 20px;
+      margin-bottom: 2rem;
    }
 
    // .activities__title
    &__title {
       margin: 0;
-
-      font-size: 28px;
+      font-size: 2.8rem;
       letter-spacing: -0.02em;
    }
 
@@ -20,52 +19,58 @@
    &__create {
       display: flex;
       flex-wrap: wrap;
-      gap: 12px;
+      gap: 1.2rem;
       align-items: flex-start;
 
-      margin-bottom: 16px;
-      padding: 16px;
+      margin-bottom: 1.6rem;
+      padding: 1.6rem;
       border: 1px solid $color-border;
       border-radius: $border-radius;
 
       background: $color-surface;
 
       textarea {
-         flex: 1 1 240px;
+         flex: 1 1 24rem;
       }
    }
 
    // .activities__kind
    &__kind {
-      width: 150px;
+      width: 150rem;
    }
 
    // .activities__deal
    &__deal {
-      width: 220px;
+      width: 22rem;
    }
 
    // .activities__error
    &__error {
-      margin: 0 0 12px;
-
+      margin: 0 0 1.2rem;
       color: $color-danger;
    }
 
    // .activities__filters
    &__filters {
       display: flex;
-      gap: 12px;
+      flex-wrap: wrap;
+      gap: 1.2rem;
 
-      max-width: 640px;
-      margin-bottom: 20px;
+      max-width: 64rem;
+      margin-bottom: 2rem;
+
+      > input,
+      > .select {
+         flex: 1 1 160px;
+         min-width: 0;
+      }
    }
 
    // .activities__feed
    &__feed {
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 1rem;
 
       margin: 0;
       padding: 0;
@@ -76,10 +81,10 @@
    // .activities__item
    &__item {
       display: flex;
-      gap: 12px;
+      gap: 1.2rem;
       align-items: flex-start;
 
-      padding: 14px 16px;
+      padding: $padding-12-16;
       border: 1px solid $color-border;
       border-radius: $border-radius;
 
@@ -93,7 +98,7 @@
       padding: 4px 10px;
       border-radius: $border-radius;
 
-      font-size: 12px;
+      font-size: 1.2rem;
       font-weight: 600;
 
       // .activities__badge--call
@@ -135,16 +140,14 @@
    // .activities__text
    &__text {
       margin: 0;
-
-      font-size: 14px;
+      font-size: 1.4rem;
    }
 
    // .activities__meta
    &__meta {
       margin: 4px 0 0;
-
+      font-size: 1.2rem;
       color: $color-muted;
-      font-size: 12px;
    }
 
    // .activities__actions
@@ -155,49 +158,53 @@
 
    // .activities__empty
    &__empty {
+      font-size: 1.4rem;
       color: $color-muted;
-      font-size: 14px;
       list-style: none;
    }
 
    // .activities__pagination
    &__pagination {
       display: flex;
+      flex-wrap: wrap;
+      gap: 1.2rem;
       align-items: center;
-      gap: 12px;
 
       margin-top: 16px;
 
+      font-size: 1.4rem;
       color: $color-muted;
-      font-size: 14px;
+
+      > span {
+         white-space: nowrap;
+      }
    }
 }
 
 .deal-comments {
    max-width: 560px;
-
-   margin-top: 32px;
+   margin-top: 3.2rem;
    padding-top: 24px;
    border-top: 1px solid $color-border;
 
    // .deal-comments__title
    &__title {
-      margin: 0 0 16px;
+      margin: 0 0 1.6rem;
 
-      color: $color-muted;
-      font-size: 13px;
+      font-size: 11.3rem;
       font-weight: 700;
-      letter-spacing: 0.06em;
+      color: $color-muted;
       text-transform: uppercase;
+      letter-spacing: 0.06em;
    }
 
    // .deal-comments__list
    &__list {
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 1.2rem;
 
-      margin: 0 0 14px;
+      margin: 0 0 1.4rem;
       padding: 0;
 
       list-style: none;
@@ -205,50 +212,47 @@
 
    // .deal-comments__item
    &__item {
-      padding: 12px 14px;
+      padding: $padding-12-16;
       border: 1px solid $color-border;
       border-radius: $border-radius;
-
       background: $color-surface;
    }
 
    // .deal-comments__body
    &__body {
       margin: 0;
-
-      font-size: 14px;
+      font-size: 1.4rem;
       white-space: pre-wrap;
    }
 
    // .deal-comments__meta
    &__meta {
       display: flex;
+      gap: 0.8rem;
       align-items: center;
-      gap: 8px;
 
       margin: 6px 0 0;
 
+      font-size: 1.2rem;
       color: $color-muted;
-      font-size: 12px;
    }
 
    // .deal-comments__delete
    &__delete {
-      font-size: 12px;
+      font-size: 1.2rem;
    }
 
    // .deal-comments__empty
    &__empty {
-      margin: 0 0 14px;
-
+      margin: 0 0 1.4rem;
+      font-size: 1.3rem;
       color: $color-muted;
-      font-size: 13px;
    }
 
    // .deal-comments__add
    &__add {
       display: flex;
-      gap: 10px;
+      gap: 1rem;
       align-items: flex-start;
    }
 }

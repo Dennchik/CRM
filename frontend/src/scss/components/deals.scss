@@ -5,9 +5,10 @@
    // .deals__header
    &__header {
       display: flex;
+      flex-wrap: wrap;
+      gap: 1.6rem;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
 
       margin-bottom: 20px;
    }
@@ -15,58 +16,59 @@
    // .deals__title
    &__title {
       margin: 0;
-
-      font-size: 28px;
+      font-size: 2.8rem;
       letter-spacing: -0.02em;
    }
 
    // .deals__filters
    &__filters {
       display: flex;
-      gap: 12px;
+      flex-wrap: wrap;
+      gap: 1.2rem;
 
-      max-width: 840px;
-      margin-bottom: 20px;
+      max-width: 84rem;
+      margin-bottom: 2rem;
+
+      > input,
+      > .select {
+         flex: 1 1 160px;
+         min-width: 0;
+      }
    }
 
    // .deals__error
    &__error {
-      margin: 0 0 12px;
-
+      margin: 0 0 1.2rem;
       color: $color-danger;
    }
 
    // .deals__table
    &__table {
-      width: 100%;
       border-collapse: collapse;
-
+      width: 100%;
       background: $color-surface;
 
       th,
       td {
-         padding: 12px 14px;
+         padding: $padding-12-16;
          border-bottom: 1px solid $color-border;
-
+         font-size: 1.4rem;
          text-align: left;
-
-         font-size: 14px;
       }
 
       th {
-         color: $color-muted;
-
-         font-size: 12px;
+         font-size: 1.2rem;
          font-weight: 700;
-         letter-spacing: 0.06em;
+         color: $color-muted;
          text-transform: uppercase;
+         letter-spacing: 0.06em;
       }
    }
 
    // .deals__link
    &__link {
-      color: $color-primary;
       font-weight: 600;
+      color: $color-primary;
    }
 
    // .deals__status
@@ -76,7 +78,7 @@
       padding: 4px 10px;
       border-radius: $border-radius;
 
-      font-size: 12px;
+      font-size: 1.2rem;
       font-weight: 600;
 
       // .deals__status--open
@@ -101,37 +103,41 @@
    // .deals__actions
    &__actions {
       display: flex;
+      gap: 0.8rem;
       align-items: center;
-      gap: 8px;
    }
 
    // .deals__confirm
    &__confirm {
+      font-size: 1.3rem;
       color: $color-danger;
-      font-size: 13px;
    }
 
    // .deals__pagination
    &__pagination {
       display: flex;
+      flex-wrap: wrap;
+      gap: 1.2rem;
       align-items: center;
-      gap: 12px;
 
-      margin-top: 16px;
+      margin-top: 1.6rem;
 
+      font-size: 1.4rem;
       color: $color-muted;
-      font-size: 14px;
+
+      > span {
+         white-space: nowrap;
+      }
    }
 }
 
 .deal-form {
-   max-width: 560px;
+   max-width: 56rem;
 
    // .deal-form__title
    &__title {
-      margin: 0 0 20px;
-
-      font-size: 28px;
+      margin: 0 0 2rem;
+      font-size: 2.8rem;
       letter-spacing: -0.02em;
    }
 
@@ -139,20 +145,20 @@
    &__form {
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 1.6rem;
    }
 
    // .deal-form__field
    &__field {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 0.6rem;
    }
 
    // .deal-form__row
    &__row {
       display: flex;
-      gap: 12px;
+      gap: 1.2rem;
 
       .deal-form__field {
          flex: 1;
@@ -161,39 +167,36 @@
 
    // .deal-form__label
    &__label {
-      color: $color-muted;
-      font-size: 13px;
+      font-size: 1.3rem;
       font-weight: 600;
+      color: $color-muted;
    }
 
    // .deal-form__error
    &__error {
       margin: 0;
-
       color: $color-danger;
    }
 
    // .deal-form__hint
    &__hint {
-      margin: 0 0 16px;
-
-      color: $color-text-secondary;
-      font-size: 14px;
+      margin: 0 0 1.6rem;
+      font-size: 1.4rem;
       line-height: 1.5;
+      color: $color-text-secondary;
    }
 
    // .deal-form__link
    &__link {
-      color: $color-primary;
       font-weight: 600;
+      color: $color-primary;
    }
 
    // .deal-form__status
    &__status {
       margin: 0;
-
+      font-size: 1.3rem;
       color: $color-muted;
-      font-size: 13px;
    }
 
    // .deal-form__badge
@@ -203,7 +206,7 @@
       padding: 2px 8px;
       border-radius: $border-radius;
 
-      font-size: 12px;
+      font-size: 1.2rem;
       font-weight: 600;
 
       // .deal-form__badge--open
@@ -228,36 +231,35 @@
    // .deal-form__actions
    &__actions {
       display: flex;
+      gap: 1.2rem;
       align-items: center;
-      gap: 12px;
    }
 }
 
 .deal-participants {
    max-width: 560px;
-
-   margin-top: 32px;
-   padding-top: 24px;
+   margin-top: 3.2rem;
+   padding-top: 2.4rem;
    border-top: 1px solid $color-border;
 
    // .deal-participants__title
    &__title {
-      margin: 0 0 16px;
+      margin: 0 0 1.6rem;
 
-      color: $color-muted;
-      font-size: 13px;
+      font-size: 1.3rem;
       font-weight: 700;
-      letter-spacing: 0.06em;
+      color: $color-muted;
       text-transform: uppercase;
+      letter-spacing: 0.06em;
    }
 
    // .deal-participants__list
    &__list {
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 0.8rem;
 
-      margin: 0 0 14px;
+      margin: 0 0 1.4rem;
       padding: 0;
 
       list-style: none;
@@ -266,13 +268,13 @@
    // .deal-participants__item
    &__item {
       display: flex;
-      gap: 10px;
+      gap: 1rem;
       align-items: center;
    }
 
    // .deal-participants__name
    &__name {
-      font-size: 14px;
+      font-size: 1.4rem;
       font-weight: 600;
    }
 
@@ -280,8 +282,7 @@
    &__role {
       padding: 2px 8px;
       border-radius: $border-radius;
-
-      font-size: 12px;
+      font-size: 1.2rem;
       font-weight: 600;
 
       // .deal-participants__role--participant
@@ -299,48 +300,46 @@
 
    // .deal-participants__empty
    &__empty {
-      margin: 0 0 14px;
-
+      margin: 0 0 1.4rem;
+      font-size: 1.3rem;
       color: $color-muted;
-      font-size: 13px;
    }
 
    // .deal-participants__add
    &__add {
       display: flex;
-      gap: 8px;
+      gap: 0.8rem;
       align-items: center;
    }
 
    // .deal-participants__role-select
    &__role-select {
-      width: 160px;
+      width: 16rem;
    }
 }
 
 .deal-history {
-   max-width: 560px;
-
-   margin-top: 32px;
-   padding-top: 24px;
+   max-width: 56rem;
+   margin-top: 3.2rem;
+   padding-top: 2.4rem;
    border-top: 1px solid $color-border;
 
    // .deal-history__title
    &__title {
-      margin: 0 0 16px;
+      margin: 0 0 1.6rem;
 
-      color: $color-muted;
-      font-size: 13px;
+      font-size: 1.3rem;
       font-weight: 700;
-      letter-spacing: 0.06em;
+      color: $color-muted;
       text-transform: uppercase;
+      letter-spacing: 0.06em;
    }
 
    // .deal-history__list
    &__list {
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 1.4rem;
 
       margin: 0;
       padding: 0;
@@ -351,7 +350,7 @@
    // .deal-history__item
    &__item {
       display: flex;
-      gap: 12px;
+      gap: 1.2rem;
       align-items: flex-start;
    }
 
@@ -361,7 +360,7 @@
 
       width: 10px;
       height: 10px;
-      margin-top: 5px;
+      margin-top: 0.5rem;
       border-radius: 50%;
 
       background: $color-info;
@@ -380,19 +379,18 @@
    // .deal-history__text
    &__text {
       margin: 0;
-
-      font-size: 14px;
+      font-size: 1.4rem;
    }
 
    // .deal-history__badge
    &__badge {
       display: inline-block;
 
-      margin-left: 6px;
+      margin-left: 0.6rem;
       padding: 2px 8px;
       border-radius: $border-radius;
 
-      font-size: 12px;
+      font-size: 1.2rem;
       font-weight: 600;
 
       // .deal-history__badge--won
@@ -411,9 +409,8 @@
    // .deal-history__meta
    &__meta {
       margin: 2px 0 0;
-
+      font-size: 1.2rem;
       color: $color-muted;
-      font-size: 12px;
    }
 }
 
@@ -428,7 +425,6 @@
    // .pipelines__title
    &__title {
       margin: 0;
-
       font-size: 28px;
       letter-spacing: -0.02em;
    }
@@ -436,7 +432,6 @@
    // .pipelines__error
    &__error {
       margin: 0 0 12px;
-
       color: $color-danger;
    }
 
@@ -444,7 +439,6 @@
    &__create {
       display: flex;
       gap: 12px;
-
       max-width: 560px;
       margin-bottom: 8px;
 
@@ -461,10 +455,9 @@
    // .pipelines__hint
    &__hint {
       margin: 0 0 24px;
-
-      color: var(--crystal-text-secondary);
       font-size: 14px;
       line-height: 1.5;
+      color: var(--crystal-text-secondary);
    }
 
    // .pipelines__card
@@ -484,9 +477,8 @@
    // .pipelines__card-header
    &__card-header {
       display: flex;
-      align-items: center;
       gap: 8px;
-
+      align-items: center;
       margin-bottom: 14px;
 
       @include media-below-700 {
@@ -502,7 +494,6 @@
    // .pipelines__name
    &__name {
       max-width: 320px;
-
       font-weight: 700;
    }
 
@@ -521,8 +512,8 @@
    // .pipelines__stage
    &__stage {
       display: flex;
-      align-items: center;
       gap: 8px;
+      align-items: center;
 
       @include media-below-700 {
          flex-wrap: wrap;
@@ -544,11 +535,11 @@
       height: 26px;
       border-radius: 50%;
 
-      background: $color-primary-soft;
-      color: $color-text-secondary;
-
       font-size: 12px;
       font-weight: 700;
+      color: $color-text-secondary;
+
+      background: $color-primary-soft;
 
       @include media-below-700 {
          flex: 0 0 26px;
@@ -568,8 +559,8 @@
    // .pipelines__add-stage
    &__add-stage {
       display: flex;
-      align-items: center;
       gap: 8px;
+      align-items: center;
 
       @include media-below-700 {
          flex-wrap: wrap;

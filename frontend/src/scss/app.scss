@@ -16,10 +16,12 @@
 @use './components/deals';
 @use './components/tasks';
 @use './components/activities';
+@use './components/quick-access';
 
 // todo  -------------------------- layouts ------------------------------------
 @use './layouts/bem';
 @use './layouts/main-content';
+@use './layouts/workspace';
 @use './layouts/dashboard';
 @use './layouts/header';
 @use './components/ui-controls';
@@ -30,7 +32,54 @@
 }
 
 .app {
+   --workspace-taskbar-height: 5.2rem;
    min-height: 100vh;
+
+   // .app__table-scroll
+   &__table-scroll {
+      overflow-x: auto;
+      max-width: 100%;
+
+      table {
+         min-width: 640px;
+      }
+   }
+
+   // .app__skip-link
+   &__skip-link {
+      position: fixed;
+      z-index: 100;
+      top: 8px;
+      left: 8px;
+      transform: translateY(-200%);
+
+      padding: 8px 12px;
+      border-radius: $border-radius;
+
+      color: $color-on-primary;
+
+      background: $color-violet;
+
+      // .app__skip-link:focus-visible
+      &:focus-visible {
+         transform: translateY(0);
+         outline: 3px solid $color-on-primary;
+      }
+   }
+
+   // .app__empty
+   &__empty {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.8rem 1.2rem;
+      align-items: center;
+   }
+
+   // .app__empty-action
+   &__empty-action {
+      font-weight: 600;
+      color: $color-primary;
+   }
 }
 
 // todo ---------------------------- Style -------------------------------------

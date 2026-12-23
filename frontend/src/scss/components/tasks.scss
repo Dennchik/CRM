@@ -5,31 +5,40 @@
    // .tasks__header
    &__header {
       display: flex;
-      gap: 16px;
+      flex-wrap: wrap;
+      gap: 1.6rem;
       align-items: center;
       justify-content: space-between;
 
-      margin-bottom: 20px;
+      margin-bottom: 2rem;
    }
 
    // .tasks__title
    &__title {
       margin: 0;
-      font-size: 28px;
+      font-size: 2.8rem;
       letter-spacing: -0.02em;
    }
 
    // .tasks__filters
    &__filters {
       display: flex;
-      gap: 12px;
-      max-width: 840px;
-      margin-bottom: 20px;
+      flex-wrap: wrap;
+      gap: 1.2rem;
+
+      max-width: 84rem;
+      margin-bottom: 2rem;
+
+      > input,
+      > .select {
+         flex: 1 1 160px;
+         min-width: 0;
+      }
    }
 
    // .tasks__error
    &__error {
-      margin: 0 0 12px;
+      margin: 0 0 1.2rem;
       color: $color-danger;
    }
 
@@ -41,14 +50,14 @@
 
       th,
       td {
-         padding: 12px 14px;
+         padding: $padding-12-16;
          border-bottom: 1px solid $color-border;
-         font-size: 14px;
+         font-size: 1.4rem;
          text-align: left;
       }
 
       th {
-         font-size: 12px;
+         font-size: 1.2rem;
          font-weight: 700;
          color: $color-muted;
          text-transform: uppercase;
@@ -70,7 +79,7 @@
       padding: 4px 10px;
       border-radius: $border-radius;
 
-      font-size: 12px;
+      font-size: 1.2rem;
       font-weight: 600;
    }
 
@@ -125,36 +134,41 @@
    // .tasks__actions
    &__actions {
       display: flex;
-      gap: 8px;
+      gap: 0.8rem;
       align-items: center;
    }
 
    // .tasks__confirm
    &__confirm {
-      font-size: 13px;
+      font-size: 1.3rem;
       color: $color-danger;
    }
 
    // .tasks__pagination
    &__pagination {
       display: flex;
-      gap: 12px;
+      flex-wrap: wrap;
+      gap: 1.2rem;
       align-items: center;
 
-      margin-top: 16px;
+      margin-top: 1.6rem;
 
-      font-size: 14px;
+      font-size: 1.4rem;
       color: $color-muted;
+
+      > span {
+         white-space: nowrap;
+      }
    }
 }
 
 .task-form {
-   max-width: 560px;
+   max-width: 56rem;
 
    // .task-form__title
    &__title {
-      margin: 0 0 20px;
-      font-size: 28px;
+      margin: 0 0 2rem;
+      font-size: 2.8rem;
       letter-spacing: -0.02em;
    }
 
@@ -162,20 +176,20 @@
    &__form {
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 1.6rem;
    }
 
    // .task-form__field
    &__field {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 0.6rem;
    }
 
    // .task-form__row
    &__row {
       display: flex;
-      gap: 12px;
+      gap: 1.2rem;
 
       .task-form__field {
          flex: 1;
@@ -189,7 +203,7 @@
 
    // .task-form__label
    &__label {
-      font-size: 13px;
+      font-size: 1.3rem;
       font-weight: 600;
       color: $color-muted;
    }
@@ -203,7 +217,7 @@
    // .task-form__actions
    &__actions {
       display: flex;
-      gap: 12px;
+      gap: 1.2rem;
       align-items: center;
    }
 }

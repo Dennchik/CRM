@@ -17,21 +17,13 @@
       display: grid;
       place-items: center;
 
-      padding: 48px 24px;
+      padding: 4.8rem 2.4rem;
 
       background-color: $color-auth-panel-dark;
       background-image:
-         radial-gradient(
-            at 99% 71%,
-            $color-auth-panel 0,
-            transparent 50%
-         ),
+         radial-gradient(at 99% 71%, $color-auth-panel 0, transparent 50%),
          radial-gradient(at 0% 2%, $color-navy-900 0, transparent 50%),
-         radial-gradient(
-            at 60% 100%,
-            $color-auth-panel 0,
-            transparent 50%
-         );
+         radial-gradient(at 60% 100%, $color-auth-panel 0, transparent 50%);
    }
 
    // .auth__bg
@@ -64,12 +56,12 @@
    // .auth__brand
    &__brand {
       display: inline-flex;
-      gap: 12px;
+      gap: 1.2rem;
       align-items: center;
 
       margin-bottom: 44px;
 
-      font-size: 18px;
+      font-size: 1.8rem;
       font-weight: 700;
       color: $color-on-dark;
    }
@@ -80,8 +72,8 @@
       display: grid;
       place-items: center;
 
-      width: 36px;
-      height: 36px;
+      width: 3.6rem;
+      height: 3.6rem;
       border-radius: $border-radius;
 
       color: $color-auth-panel-dark;
@@ -91,8 +83,8 @@
 
    // .auth__title
    &__title {
-      margin: 0 0 28px;
-      font-size: 32px;
+      margin: 0 0 2.8rem;
+      font-size: 3.2rem;
       color: $color-on-dark;
       letter-spacing: -0.02em;
    }
@@ -233,7 +225,7 @@
 
    // .auth__label
    &__label {
-      font-size: 13px;
+      font-size: 1.3rem;
       font-weight: 600;
       color: $color-on-dark-muted;
    }
@@ -253,8 +245,8 @@
 
    // .auth__footer
    &__footer {
-      margin: 22px 0 0;
-      font-size: 14px;
+      margin: 2rem 0 0;
+      font-size: 1.4rem;
       color: $color-on-dark-muted;
    }
 
@@ -269,7 +261,7 @@
       display: flex;
       align-items: center;
 
-      padding: 48px 40px;
+      padding: 4.8rem 4rem;
 
       background-color: $color-auth-welcome;
       background-image:
@@ -288,20 +280,16 @@
             $color-auth-welcome-glow 0,
             transparent 50%
          ),
-         radial-gradient(
-            at 66% 3%,
-            $color-auth-welcome-glow 0,
-            transparent 50%
-         );
+         radial-gradient(at 66% 3%, $color-auth-welcome-glow 0, transparent 50%);
 
       @include screen-960 {
-         padding: 32px 24px;
+         padding: 3.2rem 2.4rem;
       }
    }
 
    // .auth__welcome-eyebrow
    &__welcome-eyebrow {
-      font-size: 13px;
+      font-size: 1.3rem;
       font-weight: 700;
       color: $color-primary;
       text-transform: uppercase;
@@ -310,7 +298,7 @@
 
    // .auth__welcome-title
    &__welcome-title {
-      margin: 14px 0;
+      margin: 1.4rem 0;
       font-size: clamp(32px, 3.4vw, 44px);
       color: $color-text;
       letter-spacing: -0.03em;
@@ -319,7 +307,7 @@
    // .auth__welcome-text
    &__welcome-text {
       margin: 0;
-      font-size: 16px;
+      font-size: 1.6rem;
       line-height: 1.7;
       color: $color-text-secondary;
    }
@@ -841,9 +829,11 @@
 
 .mesh-blob {
    pointer-events: none;
+
    position: absolute;
    z-index: 0;
    translate: -50% -50%;
+
    border-radius: 50%;
 
    @include reduced-motion {

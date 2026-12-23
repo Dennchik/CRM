@@ -42,6 +42,15 @@ body {
    // Фон темы: цвет + изображение + параметры позиционирования из core/_theme.scss.
    background: var(--air-theme-background);
 
+   // * PrimeVue задаёт формам и спискам font-size: 1rem, а в проекте
+   // * 1rem = 10px (html 62.5%). Без переопределения текст в компонентах PrimeVue
+   // * мельче остального интерфейса. body в селекторе поднимает специфичность
+   // * выше стилей PrimeVue, подключаемых во время выполнения.
+   .p-inputtext,
+   .p-textarea {
+      font-size: var(--crystal-font-size-small);
+   }
+
    // body.no-scroll
    &.no-scroll {
       overflow: hidden;
