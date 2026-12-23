@@ -27,7 +27,7 @@ export class CustomSelect {
       window.addEventListener('scroll', this.schedulePosition, { capture: true, signal });
       window.addEventListener('resize', this.schedulePosition, { signal });
       this.observer = new ResizeObserver(this.schedulePosition);
-      this.observer.observe(button);
+      this.observer.observe(container);
       activeSelects.add(this);
    }
 
@@ -39,7 +39,7 @@ export class CustomSelect {
    isOpen() { return this.collapse.isOpen(); }
 
    positionDropdown() {
-      const rect = this.button.getBoundingClientRect();
+      const rect = this.container.getBoundingClientRect();
       const width = document.documentElement.clientWidth;
       const height = document.documentElement.clientHeight;
       if (rect.bottom <= 0 || rect.top >= height || rect.right <= 0 || rect.left >= width) {

@@ -127,12 +127,11 @@ select {
 
    field-sizing: content;
    width: 100%;
-
-   //	min-width: 10ch; /* чтобы не схлопывался, когда пусто */
    max-width: 100%; /* не вылезал за контейнер */
 
    font-family: inherit;
-   font-size: inherit;
+   font-size: 1.3rem;
+   line-height: 1;
    color: inherit;
 
    accent-color: $color-primary;
@@ -164,8 +163,7 @@ a:focus-visible,
 button:focus-visible,
 input:focus-visible,
 select:focus-visible,
-textarea:focus-visible,
-.workspace__table-scroll:focus-visible {
+textarea:focus-visible {
    border-color: transparent !important;
    outline: 0.2rem solid $color-focus-outline;
    outline-offset: 0.1em;

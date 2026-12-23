@@ -232,6 +232,13 @@
       table {
          min-width: 64rem;
       }
+
+      &:focus-visible {
+         border-color: transparent !important;
+         border-radius: $border-radius;
+         outline: 0.2rem solid $color-focus-outline;
+         outline-offset: 0.1em;
+      }
    }
 
    // .workspace__skip-link
@@ -262,17 +269,23 @@
       flex-wrap: wrap;
       gap: 0.8rem 1.2rem;
       align-items: center;
+
+      a {
+         color: $color-primary;
+      }
    }
 
    // .workspace__empty-action
    &__empty-action {
+      padding: 0.6rem 1.2rem;
       font-weight: 600;
-      color: $color-primary;
 
       // .workspace__empty-action:focus-visible
       &:focus-visible {
-         outline: 3px solid $color-primary;
-         outline-offset: 2px;
+         border-color: transparent !important;
+         border-radius: $border-radius;
+         outline: 0.2rem solid $color-focus-outline;
+         outline-offset: 0.1em;
       }
    }
 }
