@@ -7,8 +7,18 @@ import { api, extractApiError } from '@/core/api';
 import { confirmAction } from '@/core/confirmation';
 import ContentPreloader from '@/core/ContentPreloader.vue';
 import { useListQuery } from '@/core/useListQuery';
-import type { Task, TaskList, TaskPriority, TaskStatus } from '@/modules/tasks/types';
-import { TASK_PRIORITY_LABELS, TASK_PRIORITY_OPTIONS, TASK_STATUS_LABELS, TASK_STATUS_OPTIONS } from '@/modules/tasks/types';
+import type {
+   Task,
+   TaskList,
+   TaskPriority,
+   TaskStatus,
+} from '@/modules/tasks/types';
+import {
+   TASK_PRIORITY_LABELS,
+   TASK_PRIORITY_OPTIONS,
+   TASK_STATUS_LABELS,
+   TASK_STATUS_OPTIONS,
+} from '@/modules/tasks/types';
 
 type SortMode = 'created_at' | 'due_date';
 type BulkAction = 'in_progress' | 'done' | 'delete';
@@ -19,8 +29,16 @@ const TASK_ROLE_OPTIONS: { value: TaskRole; label: string }[] = [
    { value: 'assigner', label: 'Поручил' },
    { value: 'observer', label: 'Наблюдаю' },
 ];
-const WORK_STATUSES: TaskStatus[] = ['open', 'in_progress', 'review', 'deferred'];
-const PAGE_SIZE_OPTIONS = [20, 50, 100].map((value) => ({ value, label: String(value) }));
+const WORK_STATUSES: TaskStatus[] = [
+   'open',
+   'in_progress',
+   'review',
+   'deferred',
+];
+const PAGE_SIZE_OPTIONS = [5, 10, 20, 50, 100].map((value) => ({
+   value,
+   label: String(value),
+}));
 const BULK_ACTION_OPTIONS: { value: BulkAction; label: string }[] = [
    { value: 'in_progress', label: 'Перевести в работу' },
    { value: 'done', label: 'Завершить' },
@@ -51,35 +69,70 @@ const selectedRoles = ref<TaskRole[]>([]);
 const draftStatuses = ref<TaskStatus[]>([]);
 const draftPriority = ref<TaskPriority | null>(null);
 const draftDue = ref<'overdue' | 'soon' | null>(null);
-const selectedRoleLabels = computed(() => TASK_ROLE_OPTIONS.filter((option) => selectedRoles.value.includes(option.value)));
+const selectedRoleLabels = computed(() =>
+   TASK_ROLE_OPTIONS.filter((option) =>
+      selectedRoles.value.includes(option.value)
+   )
+);
 const roleFilterLabel = computed(() => {
    const count = selectedRoles.value.length;
    if (!count) return 'Все роли';
    const mod10 = count % 10;
    const mod100 = count % 100;
    if (mod10 === 1 && mod100 !== 11) return `${count} роль`;
-   if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return `${count} роли`;
+   if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14))
+      return `${count} роли`;
    return `${count} ролей`;
 });
 const pageNumber = computed(() => Math.floor(offset.value / limit.value) + 1);
-const pageCount = computed(() => Math.max(1, Math.ceil(total.value / limit.value)));
-const allPageSelected = computed(() => items.value.length > 0 && items.value.every((task) => selectedIds.value.includes(task.id)));
-const activityFormatter = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
-function formatActivity(value: string) { return activityFormatter.format(new Date(value)); }
+const pageCount = computed(() =>
+   Math.max(1, Math.ceil(total.value / limit.value))
+);
+const allPageSelected = computed(
+   () =>
+      items.value.length > 0 &&
+      items.value.every((task) => selectedIds.value.includes(task.id))
+);
+const activityFormatter = new Intl.DateTimeFormat('ru-RU', {
+   day: 'numeric',
+   month: 'long',
+   hour: '2-digit',
+   minute: '2-digit',
+});
+
+function formatActivity(value: string) {
+   return activityFormatter.format(new Date(value));
+}
+
 function initialsForName(value: string) {
-   return value.trim().split(/\s+/).slice(0, 2).map((part) => part[0] ?? '').join('').toLocaleUpperCase();
+   return value
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((part) => part[0] ?? '')
+      .join('')
+      .toLocaleUpperCase();
 }
 
 let loadSequence = 0;
+
 async function load() {
    const request = ++loadSequence;
    loading.value = true;
-   const filtered = Boolean(search.value || statusFilters.value.length || priorityFilter.value || selectedRoles.value.length || dueFilter.value);
+   const filtered = Boolean(
+      search.value ||
+      statusFilters.value.length ||
+      priorityFilter.value ||
+      selectedRoles.value.length ||
+      dueFilter.value
+   );
    error.value = '';
    try {
       const params = new URLSearchParams({
-         limit: String(limit.value), offset: String(offset.value),
-         sort_by: sortMode.value, order: sortMode.value === 'due_date' ? 'asc' : 'desc',
+         limit: String(limit.value),
+         offset: String(offset.value),
+         sort_by: sortMode.value,
+         order: sortMode.value === 'due_date' ? 'asc' : 'desc',
       });
       if (search.value) params.set('search', search.value);
       if (priorityFilter.value) params.set('priority', priorityFilter.value);
@@ -89,7 +142,8 @@ async function load() {
       const { data } = await api.get<TaskList>('/tasks', { params });
       if (request !== loadSequence) return;
       if (offset.value > 0 && data.total <= offset.value) {
-         offset.value = Math.max(0, Math.ceil(data.total / limit.value) - 1) * limit.value;
+         offset.value =
+            Math.max(0, Math.ceil(data.total / limit.value) - 1) * limit.value;
          sync();
          return;
       }
@@ -105,9 +159,12 @@ async function load() {
 }
 
 const { sync } = useListQuery(
-   offset, limit,
+   offset,
+   limit,
    () => ({
-      search: search.value, status: statusFilters.value.join(','), roles: selectedRoles.value.join(','),
+      search: search.value,
+      status: statusFilters.value.join(','),
+      roles: selectedRoles.value.join(','),
       priority: priorityFilter.value,
       due: dueFilter.value,
       sort: sortMode.value === 'due_date' ? sortMode.value : null,
@@ -115,15 +172,27 @@ const { sync } = useListQuery(
    }),
    (query) => {
       search.value = query.search ?? '';
-      statusFilters.value = (query.status ?? '').split(',').filter((status): status is TaskStatus => status in TASK_STATUS_LABELS);
-      selectedRoles.value = (query.roles ?? '').split(',').filter((role): role is TaskRole => TASK_ROLE_OPTIONS.some((option) => option.value === role));
+      statusFilters.value = (query.status ?? '')
+         .split(',')
+         .filter(
+            (status): status is TaskStatus => status in TASK_STATUS_LABELS
+         );
+      selectedRoles.value = (query.roles ?? '')
+         .split(',')
+         .filter((role): role is TaskRole =>
+            TASK_ROLE_OPTIONS.some((option) => option.value === role)
+         );
       priorityFilter.value = (query.priority as TaskPriority) || null;
-      dueFilter.value = query.due === 'overdue' || query.due === 'soon' ? query.due : null;
+      dueFilter.value =
+         query.due === 'overdue' || query.due === 'soon' ? query.due : null;
       sortMode.value = query.sort === 'due_date' ? 'due_date' : 'created_at';
       const size = Number(query.size);
-      limit.value = PAGE_SIZE_OPTIONS.some((option) => option.value === size) ? size : 50;
+      limit.value = PAGE_SIZE_OPTIONS.some((option) => option.value === size)
+         ? size
+         : 50;
       syncDraftFromApplied();
-   }, load,
+   },
+   load
 );
 
 function syncDraftFromApplied() {
@@ -136,7 +205,11 @@ watch(searchOpen, (open) => {
    if (open) syncDraftFromApplied();
 });
 
-function applyFilters() { offset.value = 0; sync(); }
+function applyFilters() {
+   offset.value = 0;
+   sync();
+}
+
 function submitSearch() {
    statusFilters.value = [...draftStatuses.value];
    priorityFilter.value = draftPriority.value;
@@ -145,6 +218,7 @@ function submitSearch() {
    searchOpen.value = false;
    applyFilters();
 }
+
 function resetFilters() {
    search.value = '';
    statusFilters.value = [];
@@ -154,49 +228,68 @@ function resetFilters() {
    syncDraftFromApplied();
    applyFilters();
 }
+
 function toggleDraftStatus(status: TaskStatus) {
    draftStatuses.value = draftStatuses.value.includes(status)
       ? draftStatuses.value.filter((selected) => selected !== status)
       : [...draftStatuses.value, status];
    draftDue.value = null;
 }
-function selectDraftPreset(statuses: TaskStatus[], due: 'overdue' | 'soon' | null = null) {
+
+function selectDraftPreset(
+   statuses: TaskStatus[],
+   due: 'overdue' | 'soon' | null = null
+) {
    draftStatuses.value = [...statuses];
    draftDue.value = due;
 }
+
 function clearDraftStatus(status: TaskStatus) {
-   draftStatuses.value = draftStatuses.value.filter((selected) => selected !== status);
+   draftStatuses.value = draftStatuses.value.filter(
+      (selected) => selected !== status
+   );
 }
+
 function clearStatus(status: TaskStatus) {
-   statusFilters.value = statusFilters.value.filter((selected) => selected !== status);
-   draftStatuses.value = draftStatuses.value.filter((selected) => selected !== status);
+   statusFilters.value = statusFilters.value.filter(
+      (selected) => selected !== status
+   );
+   draftStatuses.value = draftStatuses.value.filter(
+      (selected) => selected !== status
+   );
    applyFilters();
 }
+
 function toggleRole(role: TaskRole) {
    selectedRoles.value = selectedRoles.value.includes(role)
       ? selectedRoles.value.filter((selected) => selected !== role)
       : [...selectedRoles.value, role];
    applyFilters();
 }
+
 function resetRoles() {
    roleMenuOpen.value = false;
    if (!selectedRoles.value.length) return;
    selectedRoles.value = [];
    applyFilters();
 }
+
 function clearPriority() {
    priorityFilter.value = null;
    draftPriority.value = null;
    applyFilters();
 }
+
 function clearDue() {
    dueFilter.value = null;
    draftDue.value = null;
    applyFilters();
 }
+
 function onSearchOutside(event: PointerEvent) {
    const target = event.target instanceof Element ? event.target : null;
-   if (!target || !target.closest('[data-task-role-root]')) roleMenuOpen.value = false;
+   if (!target || !target.closest('[data-task-role-root]'))
+      roleMenuOpen.value = false;
    if (!searchOpen.value || !target) return;
    if (!target.closest('[data-task-status-root]')) statusMenuOpen.value = false;
    const root = document.querySelector<HTMLElement>('[data-task-search-root]');
@@ -204,46 +297,82 @@ function onSearchOutside(event: PointerEvent) {
    if (target.closest('[data-select-panel], [data-task-search-toggle]')) return;
    searchOpen.value = false;
 }
+
 onMounted(() => document.addEventListener('pointerdown', onSearchOutside));
 onUnmounted(() => document.removeEventListener('pointerdown', onSearchOutside));
+
 function setSort(mode: SortMode) {
    if (sortMode.value === mode) return;
    sortMode.value = mode;
    offset.value = 0;
    sync();
 }
-function changePageSize(value: number) { limit.value = value; offset.value = 0; sync(); }
-function prev() { offset.value = Math.max(0, offset.value - limit.value); sync(); }
+
+function changePageSize(value: number) {
+   limit.value = value;
+   offset.value = 0;
+   sync();
+}
+
+function prev() {
+   offset.value = Math.max(0, offset.value - limit.value);
+   sync();
+}
+
 function next() {
    if (offset.value + limit.value < total.value) {
       offset.value += limit.value;
       sync();
    }
 }
+
 function togglePageSelection() {
-   selectedIds.value = allPageSelected.value ? [] : items.value.map((task) => task.id);
+   selectedIds.value = allPageSelected.value
+      ? []
+      : items.value.map((task) => task.id);
 }
 
 async function applyBulkAction() {
    const action = bulkAction.value;
    const ids = [...selectedIds.value];
    if (!action || !ids.length || bulkBusy.value) return;
-   if (action === 'delete' && !await confirmAction(`Удалить выбранные задачи (${ids.length})?`, { confirmLabel: 'Удалить', tone: 'danger' })) return;
+   if (
+      action === 'delete' &&
+      !(await confirmAction(`Удалить выбранные задачи (${ids.length})?`, {
+         confirmLabel: 'Удалить',
+         tone: 'danger',
+      }))
+   )
+      return;
    bulkBusy.value = true;
    try {
-      const results = await Promise.allSettled(ids.map((id) => action === 'delete'
-         ? api.delete(`/tasks/${id}`)
-         : api.patch(`/tasks/${id}`, { status: action })));
-      const failed = results.filter((result) => result.status === 'rejected').length;
+      const results = await Promise.allSettled(
+         ids.map((id) =>
+            action === 'delete'
+               ? api.delete(`/tasks/${id}`)
+               : api.patch(`/tasks/${id}`, { status: action })
+         )
+      );
+      const failed = results.filter(
+         (result) => result.status === 'rejected'
+      ).length;
       if (failed < ids.length) await load();
-      if (failed) error.value = `Не удалось обработать ${failed} из ${ids.length} задач.`;
+      if (failed)
+         error.value = `Не удалось обработать ${failed} из ${ids.length} задач.`;
       else bulkAction.value = null;
    } finally {
       bulkBusy.value = false;
    }
 }
+
 async function remove(task: Task) {
-   if (!await confirmAction(`Удалить задачу «${task.title}»?`, { confirmLabel: 'Удалить', tone: 'danger' })) return;
+   if (
+      !(await confirmAction(`Удалить задачу «${task.title}»?`, {
+         confirmLabel: 'Удалить',
+         tone: 'danger',
+      }))
+   )
+      return;
    try {
       await api.delete(`/tasks/${task.id}`);
       await load();
@@ -258,102 +387,582 @@ async function remove(task: Task) {
       <div class="tasks__toolbar">
          <div class="tasks__heading">
             <h1 class="tasks__title">Мои задачи</h1>
-            <button class="button tasks__pin" type="button" disabled title="Закрепить страницу — скоро" aria-label="Закрепить страницу — скоро"><i class="pi pi-thumbtack" aria-hidden="true"></i></button>
+            <button
+               class="button tasks__pin"
+               type="button"
+               disabled
+               title="Закрепить страницу — скоро"
+               aria-label="Закрепить страницу — скоро"
+            >
+               <i class="pi pi-thumbtack" aria-hidden="true"></i>
+            </button>
             <div class="tasks__create-group">
-               <button class="button button--primary tasks__create" type="button" @click="router.push({ name: 'task-create' })"><span><i class="pi pi-plus" aria-hidden="true"></i> Создать</span></button>
-               <button class="button tasks__create-more" type="button" disabled title="Другие способы создания — скоро" aria-label="Другие способы создания — скоро"><i class="pi pi-chevron-down" aria-hidden="true"></i></button>
+               <button
+                  class="button button--primary tasks__create"
+                  type="button"
+                  @click="router.push({ name: 'task-create' })"
+               >
+                  <i class="icon icon-plus" aria-hidden="true"></i>
+                  <span>Создать</span>
+               </button>
+               <button
+                  class="button tasks__create-more"
+                  type="button"
+                  disabled
+                  title="Другие способы создания — скоро"
+                  aria-label="Другие способы создания — скоро"
+               >
+                  <i class="pi pi-chevron-down" aria-hidden="true"></i>
+               </button>
             </div>
          </div>
-         <div data-task-role-root class="tasks__role-picker" @keydown.esc.stop="roleMenuOpen = false">
-            <button class="button tasks__roles" type="button" aria-haspopup="true" aria-controls="tasks-role-menu" :aria-expanded="roleMenuOpen" @click="roleMenuOpen = !roleMenuOpen"><span>{{ roleFilterLabel }} <i class="pi pi-chevron-down" aria-hidden="true"></i></span></button>
+         <div
+            data-task-role-root
+            class="tasks__role-picker"
+            @keydown.esc.stop="roleMenuOpen = false"
+         >
+            <button
+               class="button tasks__roles"
+               type="button"
+               aria-haspopup="true"
+               aria-controls="tasks-role-menu"
+               :aria-expanded="roleMenuOpen"
+               @click="roleMenuOpen = !roleMenuOpen"
+            >
+               <span>{{ roleFilterLabel }}</span>
+               <i class="pi pi-chevron-down" aria-hidden="true"></i>
+            </button>
             <Transition name="tasks__role-menu">
-               <div v-if="roleMenuOpen" id="tasks-role-menu" class="tasks__role-menu" role="group" aria-label="Фильтр задач по ролям">
-                  <button class="button tasks__role-menu-item" :class="{ 'tasks__role-menu-item--active': !selectedRoles.length }" type="button" :aria-pressed="!selectedRoles.length" @click="resetRoles"><span>Все роли</span><i v-if="!selectedRoles.length" class="pi pi-check" aria-hidden="true"></i></button>
-                  <button v-for="option in TASK_ROLE_OPTIONS" :key="option.value" class="button tasks__role-menu-item" :class="{ 'tasks__role-menu-item--active': selectedRoles.includes(option.value) }" type="button" :aria-pressed="selectedRoles.includes(option.value)" @click="toggleRole(option.value)"><span>{{ option.label }}</span><i v-if="selectedRoles.includes(option.value)" class="pi pi-check" aria-hidden="true"></i></button>
+               <div
+                  v-if="roleMenuOpen"
+                  id="tasks-role-menu"
+                  class="tasks__role-menu"
+                  role="group"
+                  aria-label="Фильтр задач по ролям"
+               >
+                  <button
+                     class="button tasks__role-menu-item"
+                     :class="{
+                        'tasks__role-menu-item--active': !selectedRoles.length,
+                     }"
+                     type="button"
+                     :aria-pressed="!selectedRoles.length"
+                     @click="resetRoles"
+                  >
+                     <span>Все роли</span
+                     ><i
+                        v-if="!selectedRoles.length"
+                        class="pi pi-check"
+                        aria-hidden="true"
+                     ></i>
+                  </button>
+                  <button
+                     v-for="option in TASK_ROLE_OPTIONS"
+                     :key="option.value"
+                     class="button tasks__role-menu-item"
+                     :class="{
+                        'tasks__role-menu-item--active': selectedRoles.includes(
+                           option.value
+                        ),
+                     }"
+                     type="button"
+                     :aria-pressed="selectedRoles.includes(option.value)"
+                     @click="toggleRole(option.value)"
+                  >
+                     <span>{{ option.label }}</span><i
+                        v-if="selectedRoles.includes(option.value)"
+                        class="pi pi-check"
+                        aria-hidden="true"
+                     ></i>
+                  </button>
                </div>
             </Transition>
          </div>
-         <div data-task-search-root class="tasks__search-area" :class="{ 'tasks__search-area--open': searchOpen }" @keydown.esc.stop="searchOpen = false">
-            <form class="tasks__filters" role="search" @submit.prevent="submitSearch">
-               <button v-if="!statusFilters.length && !selectedRoles.length && !priorityFilter && !dueFilter" class="button tasks__filter-chip" type="button" aria-controls="tasks-search-panel" :aria-expanded="searchOpen" @click="searchOpen = true"><span>Все задачи</span></button>
-               <span v-for="status in statusFilters" :key="status" class="tasks__filter-token"><span>{{ TASK_STATUS_LABELS[status] }}</span><button class="button" type="button" :aria-label="`Убрать статус ${TASK_STATUS_LABELS[status]}`" @click="clearStatus(status)"><i class="pi pi-times" aria-hidden="true"></i></button></span>
-               <span v-if="selectedRoles.length" class="tasks__filter-token"><span>{{ selectedRoleLabels.map((role) => role.label).join(', ') }}</span><button class="button" type="button" aria-label="Убрать роли" @click="resetRoles"><i class="pi pi-times" aria-hidden="true"></i></button></span>
-               <span v-if="priorityFilter" class="tasks__filter-token"><span>Приоритет: {{ TASK_PRIORITY_LABELS[priorityFilter] }}</span><button class="button" type="button" aria-label="Убрать приоритет" @click="clearPriority"><i class="pi pi-times" aria-hidden="true"></i></button></span>
-               <span v-if="dueFilter" class="tasks__filter-token"><span>{{ dueFilter === 'overdue' ? 'Просрочены' : 'Почти просрочены' }}</span><button class="button" type="button" aria-label="Убрать срок" @click="clearDue"><i class="pi pi-times" aria-hidden="true"></i></button></span>
-               <InputText v-model="search" aria-label="Поиск задач по названию" placeholder="ПОИСК" @focus="searchOpen = true" @click="searchOpen = true" />
-               <button class="button tasks__search-submit" type="submit" aria-label="Найти задачи"><i class="pi pi-search" aria-hidden="true"></i></button>
-               <button v-if="hasAppliedFilters" class="button tasks__reset" type="button" aria-label="Сбросить фильтры" @click="resetFilters"><i class="pi pi-times" aria-hidden="true"></i></button>
+         <div
+            data-task-search-root
+            class="tasks__search-area"
+            :class="{ 'tasks__search-area--open': searchOpen }"
+            @keydown.esc.stop="searchOpen = false"
+         >
+            <form
+               class="tasks__filters"
+               role="search"
+               @submit.prevent="submitSearch"
+            >
+               <button
+                  v-if="
+                     !statusFilters.length &&
+                     !selectedRoles.length &&
+                     !priorityFilter &&
+                     !dueFilter
+                  "
+                  class="button tasks__filter-chip"
+                  type="button"
+                  aria-controls="tasks-search-panel"
+                  :aria-expanded="searchOpen"
+                  @click="searchOpen = true"
+               >
+                  <span>Все задачи</span>
+               </button>
+               <span
+                  v-for="status in statusFilters"
+                  :key="status"
+                  class="tasks__filter-token"
+                  ><span>{{ TASK_STATUS_LABELS[status] }}</span
+                  ><button
+                     class="button"
+                     type="button"
+                     :aria-label="`Убрать статус ${TASK_STATUS_LABELS[status]}`"
+                     @click="clearStatus(status)"
+                  >
+                     <i class="pi pi-times" aria-hidden="true"></i></button
+               ></span>
+               <span v-if="selectedRoles.length" class="tasks__filter-token"
+                  ><span>{{
+                     selectedRoleLabels.map((role) => role.label).join(', ')
+                  }}</span
+                  ><button
+                     class="button"
+                     type="button"
+                     aria-label="Убрать роли"
+                     @click="resetRoles"
+                  >
+                     <i class="pi pi-times" aria-hidden="true"></i></button
+               ></span>
+               <span v-if="priorityFilter" class="tasks__filter-token"
+                  ><span
+                     >Приоритет:
+                     {{ TASK_PRIORITY_LABELS[priorityFilter] }}</span
+                  ><button
+                     class="button"
+                     type="button"
+                     aria-label="Убрать приоритет"
+                     @click="clearPriority"
+                  >
+                     <i class="pi pi-times" aria-hidden="true"></i></button
+               ></span>
+               <span v-if="dueFilter" class="tasks__filter-token"
+                  ><span>{{
+                     dueFilter === 'overdue' ? 'Просрочены' : 'Почти просрочены'
+                  }}</span
+                  ><button
+                     class="button"
+                     type="button"
+                     aria-label="Убрать срок"
+                     @click="clearDue"
+                  >
+                     <i class="pi pi-times" aria-hidden="true"></i></button
+               ></span>
+               <InputText
+                  v-model="search"
+                  aria-label="Поиск задач по названию"
+                  placeholder="ПОИСК"
+                  @focus="searchOpen = true"
+                  @click="searchOpen = true"
+               />
+               <button
+                  class="button tasks__search-submit"
+                  type="submit"
+                  aria-label="Найти задачи"
+               >
+                  <i class="pi pi-search" aria-hidden="true"></i>
+               </button>
+               <button
+                  v-if="hasAppliedFilters"
+                  class="button tasks__reset"
+                  type="button"
+                  aria-label="Сбросить фильтры"
+                  @click="resetFilters"
+               >
+                  <i class="pi pi-times" aria-hidden="true"></i>
+               </button>
             </form>
             <Transition name="tasks__filter-panel">
-               <div v-if="searchOpen" id="tasks-search-panel" class="tasks__filter-panel">
+               <div
+                  v-if="searchOpen"
+                  id="tasks-search-panel"
+                  class="tasks__filter-panel"
+               >
                   <div class="tasks__filter-presets">
-                     <button class="button tasks__preset" :class="{ 'tasks__preset--active': WORK_STATUSES.every((status) => draftStatuses.includes(status)) && draftStatuses.length === WORK_STATUSES.length }" type="button" @click="selectDraftPreset([...WORK_STATUSES])"><span>В работе</span></button>
-                     <button class="button tasks__preset" :class="{ 'tasks__preset--active': draftStatuses.length === 1 && draftStatuses[0] === 'done' }" type="button" @click="selectDraftPreset(['done'])"><span>Завершены</span></button>
-                     <button class="button tasks__preset" :class="{ 'tasks__preset--active': draftStatuses.length === 1 && draftStatuses[0] === 'deferred' }" type="button" @click="selectDraftPreset(['deferred'])"><span>Отложены</span></button>
-                     <button class="button tasks__preset" :class="{ 'tasks__preset--active': draftDue === 'overdue' }" type="button" @click="selectDraftPreset([], 'overdue')"><span>Просрочены</span></button>
-                     <button class="button tasks__preset" :class="{ 'tasks__preset--active': draftDue === 'soon' }" type="button" @click="selectDraftPreset([], 'soon')"><span>Почти просрочены</span></button>
-                     <div class="tasks__preset-footer"><button class="button tasks__future" type="button" disabled title="Сохранение фильтров — скоро"><span><i class="pi pi-plus" aria-hidden="true"></i> Сохранить фильтр</span></button><button class="button tasks__preset-settings tasks__future" type="button" disabled title="Настройки фильтра — скоро" aria-label="Настройки фильтра — скоро"><i class="pi pi-cog" aria-hidden="true"></i></button></div>
+                     <button
+                        class="button tasks__preset"
+                        :class="{
+                           'tasks__preset--active':
+                              WORK_STATUSES.every((status) =>
+                                 draftStatuses.includes(status)
+                              ) &&
+                              draftStatuses.length === WORK_STATUSES.length,
+                        }"
+                        type="button"
+                        @click="selectDraftPreset([...WORK_STATUSES])"
+                     >
+                        <span>В работе</span>
+                     </button>
+                     <button
+                        class="button tasks__preset"
+                        :class="{
+                           'tasks__preset--active':
+                              draftStatuses.length === 1 &&
+                              draftStatuses[0] === 'done',
+                        }"
+                        type="button"
+                        @click="selectDraftPreset(['done'])"
+                     >
+                        <span>Завершены</span>
+                     </button>
+                     <button
+                        class="button tasks__preset"
+                        :class="{
+                           'tasks__preset--active':
+                              draftStatuses.length === 1 &&
+                              draftStatuses[0] === 'deferred',
+                        }"
+                        type="button"
+                        @click="selectDraftPreset(['deferred'])"
+                     >
+                        <span>Отложены</span>
+                     </button>
+                     <button
+                        class="button tasks__preset"
+                        :class="{
+                           'tasks__preset--active': draftDue === 'overdue',
+                        }"
+                        type="button"
+                        @click="selectDraftPreset([], 'overdue')"
+                     >
+                        <span>Просрочены</span>
+                     </button>
+                     <button
+                        class="button tasks__preset"
+                        :class="{
+                           'tasks__preset--active': draftDue === 'soon',
+                        }"
+                        type="button"
+                        @click="selectDraftPreset([], 'soon')"
+                     >
+                        <span>Почти просрочены</span>
+                     </button>
+                     <div class="tasks__preset-footer">
+                        <button
+                           class="button tasks__future"
+                           type="button"
+                           disabled
+                           title="Сохранение фильтров — скоро"
+                        >
+                           <span
+                              ><i class="pi pi-plus" aria-hidden="true"></i>
+                              Сохранить фильтр</span
+                           >
+                        </button>
+                        <button
+                           class="button tasks__preset-settings tasks__future"
+                           type="button"
+                           disabled
+                           title="Настройки фильтра — скоро"
+                           aria-label="Настройки фильтра — скоро"
+                        >
+                           <i class="pi pi-cog" aria-hidden="true"></i>
+                        </button>
+                     </div>
                   </div>
                   <div class="tasks__filter-fields">
-                     <div class="tasks__field-label">Статус
+                     <div class="tasks__field-label">
+                        Статус
                         <div data-task-status-root class="tasks__status-field">
                            <div class="tasks__status-control">
-                              <span v-for="status in draftStatuses" :key="status" class="tasks__field-token"><span>{{ TASK_STATUS_LABELS[status] }}</span><button class="button" type="button" :aria-label="`Убрать статус ${TASK_STATUS_LABELS[status]}`" @click="clearDraftStatus(status)"><i class="pi pi-times" aria-hidden="true"></i></button></span>
-                              <span v-if="!draftStatuses.length" class="tasks__status-placeholder">Любой статус</span>
-                              <button class="button tasks__status-toggle" type="button" aria-label="Показать статусы" aria-controls="tasks-status-options" :aria-expanded="statusMenuOpen" @click="statusMenuOpen = !statusMenuOpen"><i class="pi pi-chevron-down" aria-hidden="true"></i></button>
+                              <span
+                                 v-for="status in draftStatuses"
+                                 :key="status"
+                                 class="tasks__field-token"
+                                 ><span>{{ TASK_STATUS_LABELS[status] }}</span
+                                 ><button
+                                    class="button"
+                                    type="button"
+                                    :aria-label="`Убрать статус ${TASK_STATUS_LABELS[status]}`"
+                                    @click="clearDraftStatus(status)"
+                                 >
+                                    <i
+                                       class="pi pi-times"
+                                       aria-hidden="true"
+                                    ></i></button
+                              ></span>
+                              <span
+                                 v-if="!draftStatuses.length"
+                                 class="tasks__status-placeholder"
+                                 >Любой статус</span
+                              >
+                              <button
+                                 class="button tasks__status-toggle"
+                                 type="button"
+                                 aria-label="Показать статусы"
+                                 aria-controls="tasks-status-options"
+                                 :aria-expanded="statusMenuOpen"
+                                 @click="statusMenuOpen = !statusMenuOpen"
+                              >
+                                 <i
+                                    class="pi pi-chevron-down"
+                                    aria-hidden="true"
+                                 ></i>
+                              </button>
                            </div>
-                           <Transition name="tasks__role-options"><div v-if="statusMenuOpen" id="tasks-status-options" class="tasks__status-options" role="group" aria-label="Статусы задач"><label v-for="option in TASK_STATUS_OPTIONS" :key="option.value" class="tasks__role-option"><input type="checkbox" :checked="draftStatuses.includes(option.value)" @change="toggleDraftStatus(option.value)" /><span>{{ option.label }}</span></label></div></Transition>
+                           <Transition name="tasks__role-options">
+                              <div
+                                 v-if="statusMenuOpen"
+                                 id="tasks-status-options"
+                                 class="tasks__status-options"
+                                 role="group"
+                                 aria-label="Статусы задач"
+                              >
+                                 <label
+                                    v-for="option in TASK_STATUS_OPTIONS"
+                                    :key="option.value"
+                                    class="tasks__role-option"
+                                    ><input
+                                       type="checkbox"
+                                       :checked="
+                                          draftStatuses.includes(option.value)
+                                       "
+                                       @change="toggleDraftStatus(option.value)"
+                                    /><span>{{ option.label }}</span></label
+                                 >
+                              </div>
+                           </Transition>
                         </div>
                      </div>
-                     <div class="tasks__field-label">Приоритет <CustomSelect v-model="draftPriority" accessible-label="Фильтр задач по приоритету" :options="TASK_PRIORITY_OPTIONS" placeholder="Любой приоритет" show-clear /></div>
-                     <div class="tasks__field-links"><button class="button tasks__future" type="button" disabled title="Дополнительные поля — скоро"><span>Добавить поле</span></button><button class="button tasks__future" type="button" disabled title="Настройки полей — скоро"><span>Вернуть поля по умолчанию</span></button></div>
-                     <div class="tasks__filter-actions"><button class="button button--primary" type="button" @click="submitSearch"><span><i class="pi pi-search" aria-hidden="true"></i> Найти</span></button><button class="button" type="button" @click="resetFilters"><span>Сбросить</span></button></div>
+                     <div class="tasks__field-label">
+                        Приоритет
+                        <CustomSelect
+                           v-model="draftPriority"
+                           accessible-label="Фильтр задач по приоритету"
+                           :options="TASK_PRIORITY_OPTIONS"
+                           placeholder="Любой приоритет"
+                           show-clear
+                        />
+                     </div>
+                     <div class="tasks__field-links">
+                        <button
+                           class="button tasks__future"
+                           type="button"
+                           disabled
+                           title="Дополнительные поля — скоро"
+                        >
+                           <span>Добавить поле</span>
+                        </button>
+                        <button
+                           class="button tasks__future"
+                           type="button"
+                           disabled
+                           title="Настройки полей — скоро"
+                        >
+                           <span>Вернуть поля по умолчанию</span>
+                        </button>
+                     </div>
+                     <div class="tasks__filter-actions">
+                        <button
+                           class="button button--primary"
+                           type="button"
+                           @click="submitSearch"
+                        >
+                           <span
+                              ><i class="pi pi-search" aria-hidden="true"></i>
+                              Найти</span
+                           >
+                        </button>
+                        <button
+                           class="button"
+                           type="button"
+                           @click="resetFilters"
+                        >
+                           <span>Сбросить</span>
+                        </button>
+                     </div>
                   </div>
                </div>
             </Transition>
          </div>
          <div class="tasks__toolbar-actions">
-            <button data-task-search-toggle class="button tasks__tool" type="button" :aria-expanded="searchOpen" aria-controls="tasks-search-panel" aria-label="Дополнительные фильтры" @click="searchOpen = !searchOpen"><i class="pi pi-cog" aria-hidden="true"></i></button>
-            <button class="button tasks__tool tasks__future" type="button" disabled title="Быстрые действия — скоро" aria-label="Быстрые действия — скоро"><i class="pi pi-bolt" aria-hidden="true"></i></button>
+            <button
+               data-task-search-toggle
+               class="button tasks__tool"
+               type="button"
+               :aria-expanded="searchOpen"
+               aria-controls="tasks-search-panel"
+               aria-label="Дополнительные фильтры"
+               @click="searchOpen = !searchOpen"
+            >
+               <i class="pi pi-cog" aria-hidden="true"></i>
+            </button>
+            <button
+               class="button tasks__tool tasks__future"
+               type="button"
+               disabled
+               title="Быстрые действия — скоро"
+               aria-label="Быстрые действия — скоро"
+            >
+               <i class="pi pi-bolt" aria-hidden="true"></i>
+            </button>
          </div>
       </div>
       <div class="tasks__subbar">
          <div class="tasks__views" role="group" aria-label="Порядок задач">
-            <button class="button tasks__view" :class="{ 'tasks__view--active': sortMode === 'created_at' }" type="button" :aria-pressed="sortMode === 'created_at'" @click="setSort('created_at')"><span>Список</span></button>
-            <button class="button tasks__view" :class="{ 'tasks__view--active': sortMode === 'due_date' }" type="button" :aria-pressed="sortMode === 'due_date'" @click="setSort('due_date')"><span>Сроки</span></button>
-            <button class="button tasks__view tasks__future" type="button" disabled title="Мой план — скоро"><span>Мой план</span></button>
-            <button class="button tasks__view tasks__future" type="button" disabled title="Календарь — скоро"><span>Календарь</span></button>
-            <button class="button tasks__view tasks__future" type="button" disabled title="Гант — скоро"><span>Гант</span></button>
+            <button
+               class="button tasks__view"
+               :class="{ 'tasks__view--active': sortMode === 'created_at' }"
+               type="button"
+               :aria-pressed="sortMode === 'created_at'"
+               @click="setSort('created_at')"
+            >
+               <span>Список</span>
+            </button>
+            <button
+               class="button tasks__view"
+               :class="{ 'tasks__view--active': sortMode === 'due_date' }"
+               type="button"
+               :aria-pressed="sortMode === 'due_date'"
+               @click="setSort('due_date')"
+            >
+               <span>Сроки</span>
+            </button>
+            <button
+               class="button tasks__view tasks__future"
+               type="button"
+               disabled
+               title="Мой план — скоро"
+            >
+               <span>Мой план</span>
+            </button>
+            <button
+               class="button tasks__view tasks__future"
+               type="button"
+               disabled
+               title="Календарь — скоро"
+            >
+               <span>Календарь</span>
+            </button>
+            <button
+               class="button tasks__view tasks__future"
+               type="button"
+               disabled
+               title="Гант — скоро"
+            >
+               <span>Гант</span>
+            </button>
          </div>
-         <button class="button tasks__strip-button tasks__future" type="button" disabled title="Чаты задач — скоро"><span>Чаты задач</span></button>
+         <button
+            class="button tasks__strip-button tasks__future"
+            type="button"
+            disabled
+            title="Чаты задач — скоро"
+         >
+            <span>Чаты задач</span>
+         </button>
          <div class="tasks__counters">
-            <button class="button tasks__counter tasks__future" type="button" disabled title="Просроченные задачи — скоро"><span><b>—</b> Просрочены</span></button>
-            <button class="button tasks__counter tasks__future" type="button" disabled title="Комментарии — скоро"><span><b>—</b> Комментарии</span></button>
-            <button class="button tasks__counter tasks__future" type="button" disabled title="Прочитать всё — скоро"><span>Прочитать всё</span></button>
+            <button
+               class="button tasks__counter tasks__future"
+               type="button"
+               disabled
+               title="Просроченные задачи — скоро"
+            >
+               <span><b>—</b> Просрочены</span>
+            </button>
+            <button
+               class="button tasks__counter tasks__future"
+               type="button"
+               disabled
+               title="Комментарии — скоро"
+            >
+               <span><b>—</b> Комментарии</span>
+            </button>
+            <button
+               class="button tasks__counter tasks__future"
+               type="button"
+               disabled
+               title="Прочитать всё — скоро"
+            >
+               <span>Прочитать всё</span>
+            </button>
          </div>
          <div class="tasks__subbar-actions">
-            <button class="button tasks__strip-button tasks__future" type="button" disabled title="Консультация — скоро"><span>Консультация</span></button>
-            <button class="button tasks__strip-button tasks__future" type="button" disabled title="Роботы — скоро"><span>Роботы</span></button>
-            <button class="button tasks__strip-button tasks__future" type="button" disabled title="Расширения — скоро"><span>Расширения <i class="pi pi-chevron-down" aria-hidden="true"></i></span></button>
+            <button
+               class="button tasks__strip-button tasks__future"
+               type="button"
+               disabled
+               title="Консультация — скоро"
+            >
+               <span>Консультация</span>
+            </button>
+            <button
+               class="button tasks__strip-button tasks__future"
+               type="button"
+               disabled
+               title="Роботы — скоро"
+            >
+               <span>Роботы</span>
+            </button>
+            <button
+               class="button tasks__strip-button tasks__future"
+               type="button"
+               disabled
+               title="Расширения — скоро"
+            >
+               <span
+                  >Расширения
+                  <i class="pi pi-chevron-down" aria-hidden="true"></i
+               ></span>
+            </button>
          </div>
       </div>
 
       <p v-if="error" role="alert" class="tasks__error">{{ error }}</p>
-      <button v-if="error" class="button button--primary" type="button" @click="load"><span>Повторить загрузку</span></button>
-      <p v-if="error && items.length" role="status">Показаны предыдущие результаты.</p>
+      <button
+         v-if="error"
+         class="button button--primary"
+         type="button"
+         @click="load"
+      >
+         <span>Повторить загрузку</span>
+      </button>
+      <p v-if="error && items.length" role="status">
+         Показаны предыдущие результаты.
+      </p>
 
       <div
          class="tasks__sheet workspace__data"
          :class="{ 'tasks__sheet--loading': loading }"
          :aria-busy="loading"
       >
-         <div class="workspace__table-scroll" role="region" aria-label="Таблица задач, прокрутка по горизонтали" tabindex="0">
+         <div
+            class="workspace__table-scroll"
+            role="region"
+            aria-label="Таблица задач, прокрутка по горизонтали"
+            tabindex="0"
+         >
             <table class="tasks__table">
                <thead>
                   <tr>
-                     <th class="tasks__check-cell" scope="col"><input type="checkbox" aria-label="Выбрать все задачи на странице" :checked="allPageSelected" :disabled="!items.length || loading || bulkBusy" @change="togglePageSelection" /><button class="button tasks__column-settings tasks__future" type="button" disabled title="Настройка колонок — скоро" aria-label="Настройка колонок — скоро"><i class="pi pi-cog" aria-hidden="true"></i></button></th>
+                     <th class="tasks__check-cell" scope="col">
+                        <input
+                           type="checkbox"
+                           aria-label="Выбрать все задачи на странице"
+                           :checked="allPageSelected"
+                           :disabled="!items.length || loading || bulkBusy"
+                           @change="togglePageSelection"
+                        />
+                        <button
+                           class="button tasks__column-settings tasks__future"
+                           type="button"
+                           disabled
+                           title="Настройка колонок — скоро"
+                           aria-label="Настройка колонок — скоро"
+                        >
+                           <i class="pi pi-cog" aria-hidden="true"></i>
+                        </button>
+                     </th>
                      <th scope="col">Название</th>
-                     <th class="tasks__activity-column" scope="col">Активность <i class="pi pi-chevron-down" aria-hidden="true"></i></th>
+                     <th class="tasks__activity-column" scope="col">
+                        Активность
+                        <i class="pi pi-chevron-down" aria-hidden="true"></i>
+                     </th>
                      <th scope="col">Крайний срок</th>
                      <th scope="col">Постановщик</th>
                      <th scope="col">Исполнитель</th>
@@ -363,36 +972,108 @@ async function remove(task: Task) {
                </thead>
                <tbody>
                   <tr v-for="task in items" :key="task.id">
-                     <td class="tasks__check-cell"><input v-model="selectedIds" type="checkbox" :value="task.id" :aria-label="`Выбрать задачу ${task.title}`" :disabled="loading || bulkBusy" /></td>
+                     <td class="tasks__check-cell">
+                        <input
+                           v-model="selectedIds"
+                           type="checkbox"
+                           :value="task.id"
+                           :aria-label="`Выбрать задачу ${task.title}`"
+                           :disabled="loading || bulkBusy"
+                        />
+                     </td>
                      <td class="tasks__name-cell">
                         <div class="tasks__name-line">
-                           <RouterLink class="tasks__link" :to="{ name: 'task-edit', params: { id: task.id } }">{{ task.title }}</RouterLink>
-                           <button class="button tasks__remove" type="button" :aria-label="`Удалить задачу ${task.title}`" :disabled="bulkBusy" @click="remove(task)"><i class="pi pi-trash" aria-hidden="true"></i></button>
+                           <RouterLink
+                              class="tasks__link"
+                              :to="{
+                                 name: 'task-edit',
+                                 params: { id: task.id },
+                              }"
+                           >
+                              {{ task.title }}
+                           </RouterLink>
+                           <button
+                              class="button tasks__remove"
+                              type="button"
+                              :aria-label="`Удалить задачу ${task.title}`"
+                              :disabled="bulkBusy"
+                              @click="remove(task)"
+                           >
+                              <i class="pi pi-trash" aria-hidden="true"></i>
+                           </button>
                         </div>
                         <div class="tasks__meta">
-                           <span class="tasks__status" :class="`tasks__status--${task.status}`">{{ TASK_STATUS_LABELS[task.status] }}</span>
-                           <span class="tasks__priority" :class="`tasks__priority--${task.priority}`">{{ TASK_PRIORITY_LABELS[task.priority] }}</span>
-                           <span v-if="task.deal_title">{{ task.deal_title }}</span>
+                           <span
+                              class="tasks__status"
+                              :class="`tasks__status--${task.status}`"
+                              >{{ TASK_STATUS_LABELS[task.status] }}</span
+                           >
+                           <span
+                              class="tasks__priority"
+                              :class="`tasks__priority--${task.priority}`"
+                              >{{ TASK_PRIORITY_LABELS[task.priority] }}</span
+                           >
+                           <span v-if="task.deal_title">{{
+                              task.deal_title
+                           }}</span>
                         </div>
                      </td>
-                     <td class="tasks__activity-column">{{ formatActivity(task.updated_at) }}</td>
-                     <td><span v-if="task.due_date" class="tasks__due">{{ task.due_date }}</span><span v-else>—</span></td>
-                     <td><span v-if="task.creator_name" class="tasks__owner"><span class="tasks__owner-avatar" aria-hidden="true">{{ initialsForName(task.creator_name) }}</span>{{ task.creator_name }}</span><span v-else>—</span></td>
-                     <td><span v-if="task.owner_name" class="tasks__owner"><span class="tasks__owner-avatar" aria-hidden="true">{{ initialsForName(task.owner_name) }}</span>{{ task.owner_name }}</span><span v-else>—</span></td>
+                     <td class="tasks__activity-column">
+                        {{ formatActivity(task.updated_at) }}
+                     </td>
+                     <td>
+                        <span v-if="task.due_date" class="tasks__due">{{
+                           task.due_date
+                        }}</span><span v-else>—</span>
+                     </td>
+                     <td>
+                        <span v-if="task.creator_name" class="tasks__owner"
+                           ><span
+                              class="tasks__owner-avatar"
+                              aria-hidden="true"
+                              >{{ initialsForName(task.creator_name) }}</span
+                           >{{ task.creator_name }}</span
+                        ><span v-else>—</span>
+                     </td>
+                     <td>
+                        <span v-if="task.owner_name" class="tasks__owner"
+                           ><span
+                              class="tasks__owner-avatar"
+                              aria-hidden="true"
+                              >{{ initialsForName(task.owner_name) }}</span
+                           >{{ task.owner_name }}</span
+                        ><span v-else>—</span>
+                     </td>
                      <td class="tasks__future-cell">—</td>
                      <td class="tasks__future-cell">—</td>
                   </tr>
                   <tr v-if="!items.length && !loading && !error">
-                     <td colspan="8"><div class="workspace__empty" role="status">
-                        <template v-if="hasAppliedFilters">
-                           <span>Задачи не найдены. Измените условия или сбросьте фильтры.</span>
-                           <button type="button" class="button button--primary workspace__empty-action" @click="resetFilters"><span>Сбросить фильтры</span></button>
-                        </template>
-                        <template v-else>
-                           <span>Задач пока нет.</span>
-                           <RouterLink class="workspace__empty-action" :to="{ name: 'task-create' }">Создать задачу</RouterLink>
-                        </template>
-                     </div></td>
+                     <td colspan="8">
+                        <div
+                           v-if="hasAppliedFilters"
+                           class="workspace__empty"
+                           role="status"
+                        >
+                           <span
+                              >Задачи не найдены. Измените условия или
+                              сбросьте фильтры.</span
+                            >
+                           <button
+                              type="button"
+                              class="button button--primary workspace__empty-action"
+                              @click="resetFilters"
+                           >
+                              <span>Сбросить фильтры</span>
+                           </button>
+                        </div>
+                        <div v-else class="tasks__empty-hero" role="status">
+                           <h2 class="tasks__empty-title">Создайте задачу</h2>
+                           <p class="tasks__empty-text">
+                              Здесь будет список задач, которые вы выполняете
+                              или поручаете своим сотрудникам.
+                           </p>
+                        </div>
+                     </td>
                   </tr>
                </tbody>
             </table>
@@ -406,19 +1087,54 @@ async function remove(task: Task) {
             <span>Отмечено: {{ selectedIds.length }} / {{ items.length }}</span>
             <span>Всего: {{ total }}</span>
             <div class="tasks__paging">
-               <button class="button" type="button" :disabled="loading || offset === 0" @click="prev"><span>Назад</span></button>
+               <button
+                  class="button"
+                  type="button"
+                  :disabled="loading || offset === 0"
+                  @click="prev"
+               >
+                  <span>Назад</span>
+               </button>
                <span>Страница {{ pageNumber }} из {{ pageCount }}</span>
-               <button class="button" type="button" :disabled="loading || offset + limit >= total" @click="next"><span>Вперёд</span></button>
+               <button
+                  class="button"
+                  type="button"
+                  :disabled="loading || offset + limit >= total"
+                  @click="next"
+               >
+                  <span>Вперёд</span>
+               </button>
             </div>
             <div class="tasks__page-size">
                <span>На странице:</span>
-               <CustomSelect :model-value="limit" accessible-label="Количество задач на странице" :options="PAGE_SIZE_OPTIONS" @update:model-value="changePageSize" />
+               <CustomSelect
+                  :model-value="limit"
+                  accessible-label="Количество задач на странице"
+                  :options="PAGE_SIZE_OPTIONS"
+                  @update:model-value="changePageSize"
+               />
             </div>
          </div>
          <div class="tasks__bulk">
-            <CustomSelect v-model="bulkAction" accessible-label="Действие с выбранными задачами" :options="BULK_ACTION_OPTIONS" placeholder="Выберите действие" :disabled="!selectedIds.length || bulkBusy" />
-            <button class="button button--primary" type="button" :disabled="!selectedIds.length || !bulkAction || bulkBusy" @click="applyBulkAction"><span>Применить</span></button>
-            <label class="tasks__bulk-hint" title="Для всех — скоро"><input type="checkbox" disabled /> Для всех</label>
+            <CustomSelect
+               v-model="bulkAction"
+               accessible-label="Действие с выбранными задачами"
+               :options="BULK_ACTION_OPTIONS"
+               placeholder="Выберите действие"
+               :disabled="!selectedIds.length || bulkBusy"
+            />
+            <button
+               class="button button--primary"
+               type="button"
+               :disabled="!selectedIds.length || !bulkAction || bulkBusy"
+               @click="applyBulkAction"
+            >
+               <span>Применить</span>
+            </button>
+            <label class="tasks__bulk-hint" title="Для всех — скоро">
+               <input type="checkbox" disabled />
+               <span>Для всех</span>
+            </label>
          </div>
       </div>
    </section>

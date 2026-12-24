@@ -182,10 +182,10 @@ function formatDateTime(iso: string): string {
       </form>
       <div
          class="workspace__data"
-         :class="{ 'workspace__data--loading': loading && !items.length }"
+         :class="{ 'workspace__data--loading': loading }"
          :aria-busy="loading"
       >
-         <ul v-if="items.length || !loading" class="activities__feed">
+         <ul class="activities__feed">
             <li v-for="activity in items" :key="activity.id" class="activities__item">
                <span class="activities__badge" :class="`activities__badge--${activity.kind}`">
                   {{ ACTIVITY_KIND_LABELS[activity.kind] }}
@@ -215,7 +215,7 @@ function formatDateTime(iso: string): string {
             :label="items.length ? 'Обновляем данные…' : 'Загрузка активностей…'"
          />
       </div>
-      <footer v-if="items.length || !loading" class="activities__pagination">
+      <footer class="activities__pagination">
          <button class="button button--primary" type="button" :disabled="loading || offset === 0" @click="prev"><span>Назад</span></button>
          <span>
             {{ total ? offset + 1 : 0 }}–{{ Math.min(offset + limit, total) }} из {{ total }}

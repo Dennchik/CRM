@@ -97,11 +97,10 @@ async function remove(contact: Contact) {
       <p v-if="error && items.length" role="status">Показаны предыдущие результаты.</p>
       <div
          class="workspace__data"
-         :class="{ 'workspace__data--loading': loading && !items.length }"
+         :class="{ 'workspace__data--loading': loading }"
          :aria-busy="loading"
       >
          <div
-            v-if="items.length || !loading"
             class="workspace__table-scroll"
             role="region"
             aria-label="Таблица контактов, прокрутка по горизонтали"
@@ -162,7 +161,6 @@ async function remove(contact: Contact) {
          />
       </div>
       <ListPagination
-         v-if="items.length || !loading"
          class="contacts__pagination"
          :offset="offset"
          :limit="limit"

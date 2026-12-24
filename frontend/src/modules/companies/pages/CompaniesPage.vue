@@ -127,11 +127,10 @@ async function remove(company: Company) {
       </p>
       <div
          class="workspace__data"
-         :class="{ 'workspace__data--loading': loading && !items.length }"
+         :class="{ 'workspace__data--loading': loading }"
          :aria-busy="loading"
       >
          <div
-            v-if="items.length || !loading"
             class="workspace__table-scroll"
             role="region"
             aria-label="Таблица компаний, прокрутка по горизонтали"
@@ -217,7 +216,6 @@ async function remove(company: Company) {
          />
       </div>
       <ListPagination
-         v-if="items.length || !loading"
          class="companies__pagination"
          :offset="offset"
          :limit="limit"

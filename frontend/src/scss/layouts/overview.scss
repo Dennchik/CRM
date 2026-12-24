@@ -300,6 +300,31 @@
       position: relative;
       min-height: 22rem;
       border-radius: 0 0 1rem 1rem;
+
+      > *:not(.preloader) {
+         transition: opacity 160ms ease;
+      }
+
+      .preloader--overlay {
+         justify-content: flex-start;
+         padding-top: 2.2rem;
+         background: rgb(255 255 255 / 16%);
+         backdrop-filter: none;
+      }
+
+      // .overview__panel-body--loading
+      &--loading {
+         > *:not(.preloader) {
+            opacity: 0.55;
+            pointer-events: none;
+         }
+      }
+
+      @include reduced-motion {
+         > *:not(.preloader) {
+            transition: none;
+         }
+      }
    }
 
    // .overview__task-list
@@ -316,12 +341,6 @@
 
       padding: 1.3rem 1.8rem;
       border-bottom: 1px solid var(--crystal-border);
-
-      animation: overview-reveal 240ms ease backwards;
-
-      @include reduced-motion {
-         animation: none;
-      }
    }
 
    // .overview__task-copy
@@ -439,15 +458,5 @@
       padding: 0.6rem 1.8rem 1.8rem;
       font-size: 1.2rem;
       color: var(--crystal-text-muted);
-   }
-}
-
-@keyframes overview-reveal {
-   from {
-      opacity: 0;
-   }
-
-   to {
-      opacity: 1;
    }
 }

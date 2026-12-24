@@ -173,11 +173,10 @@ async function remove(deal: Deal) {
       <p v-if="error && items.length">Показаны предыдущие результаты.</p>
       <div
          class="workspace__data"
-         :class="{ 'workspace__data--loading': loading && !items.length }"
+         :class="{ 'workspace__data--loading': loading }"
          :aria-busy="loading"
       >
          <div
-            v-if="items.length || !loading"
             class="workspace__table-scroll"
             role="region"
             aria-label="Таблица сделок, прокрутка по горизонтали"
@@ -268,7 +267,7 @@ async function remove(deal: Deal) {
             :label="items.length ? 'Обновляем данные…' : 'Загрузка сделок…'"
          />
       </div>
-      <footer v-if="items.length || !loading" class="deals__pagination">
+      <footer class="deals__pagination">
          <button
             class="button button--primary"
             type="button"

@@ -201,7 +201,6 @@
 
    // .workspace__body
    &__body {
-      height: calc(100% - 96px);
       margin-bottom: 47px;
       padding: 2rem;
    }
@@ -227,6 +226,7 @@
       &--transparent {
          padding: 0;
          border: 0;
+
          background: transparent;
          backdrop-filter: none;
          box-shadow: none;
@@ -237,10 +237,14 @@
    &__page {
       min-width: 0;
 
-      // .workspace__page-enter-active, .workspace__page-leave-active
-      &-enter-active,
-      &-leave-active {
+      // .workspace__page-enter-active
+      &-enter-active {
          transition: opacity 200ms ease;
+      }
+
+      // .workspace__page-leave-active
+      &-leave-active {
+         transition: opacity 120ms ease;
       }
 
       // .workspace__page-enter-from
@@ -261,35 +265,36 @@
       }
    }
 
-   // * .workspace__data — область данных с прелоадером и плавным появлением содержимого.
+   // * .workspace__data — область данных с прелоадером: контент остаётся в DOM и приглушается на время запроса.
    // .workspace__data
    &__data {
       position: relative;
       min-width: 0;
       border-radius: $border-radius;
 
-      // .workspace__data--loading
-      &--loading {
-         min-height: 32rem;
+      > *:not(.preloader) {
+         transition: opacity 160ms ease;
       }
 
-      table tbody tr,
-      > ul > li,
-      > article,
-      > form,
-      > [role='alert'] {
-         animation: workspace-reveal 240ms ease backwards;
+      // Лёгкое затемнение вместо белой вспышки; фон не меняется при снятии состояния загрузки.
+      .preloader--overlay {
+         justify-content: flex-start;
+         padding-top: 2.2rem;
+         background: rgb(255 255 255 / 16%);
+         backdrop-filter: none;
+      }
 
-         @include reduced-motion {
-            animation: none;
+      // .workspace__data--loading
+      &--loading {
+         > *:not(.preloader) {
+            pointer-events: none;
+            opacity: 0.55;
          }
       }
 
-      @for $index from 1 through 8 {
-         table tbody tr:nth-child(#{$index}),
-         > ul > li:nth-child(#{$index}),
-         > article:nth-child(#{$index}) {
-            animation-delay: #{($index - 1) * 24}ms;
+      @include reduced-motion {
+         > *:not(.preloader) {
+            transition: none;
          }
       }
    }
@@ -298,6 +303,7 @@
    &__table-scroll {
       overflow-x: auto;
       max-width: 100%;
+      min-height: 9.7rem;
 
       table {
          min-width: 64rem;

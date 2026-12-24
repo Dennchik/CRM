@@ -157,8 +157,11 @@ async function removeStage(pipeline: Pipeline, stageId: string) {
          «Закрыта успешно» или «Закрыта без сделки» — перенос сделки на такой этап закрывает её.
       </p>
       <div
-         class="workspace__data"
-         :class="{ 'workspace__data--loading': dataLoading && !pipelines.length }"
+         class="workspace__data pipelines__list"
+         :class="{
+            'workspace__data--loading': dataLoading,
+            'pipelines__list--empty': dataLoading && !pipelines.length,
+         }"
          :aria-busy="dataLoading"
       >
          <article

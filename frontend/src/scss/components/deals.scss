@@ -429,6 +429,14 @@
 .pipelines {
    max-width: 840px;
 
+   // .pipelines__list
+   &__list {
+      // .pipelines__list--empty
+      &--empty {
+         min-height: 16rem;
+      }
+   }
+
    // .pipelines__header
    &__header {
       margin-bottom: 20px;

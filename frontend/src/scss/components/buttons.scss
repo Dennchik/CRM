@@ -2,11 +2,11 @@
 
 .button {
    display: inline-flex;
-   gap: 0.5rem;
+   gap: 1rem;
    align-items: center;
    justify-content: center;
 
-   padding: 0.6rem 1.6rem;
+   padding: 0.6rem 1.2rem;
 
    font-family: $font-family-default;
    font-size: inherit;
@@ -25,6 +25,10 @@
    &:disabled {
       cursor: not-allowed;
       opacity: 0.55;
+   }
+
+   .icon {
+      font-size: 1.8rem;
    }
 
    // .button--danger

@@ -171,8 +171,12 @@ onMounted(() => void loadOverview());
                </div>
                <RouterLink class="overview__panel-link" :to="{ name: 'tasks' }">Все задачи</RouterLink>
             </header>
-            <div class="overview__panel-body" :aria-busy="loading">
-               <ul v-if="!loading && upcomingTasks.length" class="overview__task-list">
+            <div
+               class="overview__panel-body"
+               :class="{ 'overview__panel-body--loading': loading }"
+               :aria-busy="loading"
+            >
+               <ul v-if="upcomingTasks.length" class="overview__task-list">
                   <li v-for="task in upcomingTasks" :key="task.id" class="overview__task">
                      <div class="overview__task-copy">
                         <RouterLink class="overview__task-title" :to="{ name: 'task-edit', params: { id: task.id } }">

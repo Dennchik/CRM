@@ -112,11 +112,10 @@ async function remove(lead: Lead) {
       <p v-if="error && items.length" role="status">Показаны предыдущие результаты.</p>
       <div
          class="workspace__data"
-         :class="{ 'workspace__data--loading': loading && !items.length }"
+         :class="{ 'workspace__data--loading': loading }"
          :aria-busy="loading"
       >
          <div
-            v-if="items.length || !loading"
             class="workspace__table-scroll"
             role="region"
             aria-label="Таблица лидов, прокрутка по горизонтали"
@@ -180,7 +179,7 @@ async function remove(lead: Lead) {
             :label="items.length ? 'Обновляем данные…' : 'Загрузка лидов…'"
          />
       </div>
-      <footer v-if="items.length || !loading" class="leads__pagination">
+      <footer class="leads__pagination">
          <button class="button button--primary" type="button" :disabled="loading || offset === 0" @click="prev"><span>Назад</span></button>
          <span>{{ total ? offset + 1 : 0 }}–{{ Math.min(offset + limit, total) }} из {{ total }}</span>
          <button class="button button--primary" type="button" :disabled="loading || offset + limit >= total" @click="next"><span>Вперёд</span></button>
