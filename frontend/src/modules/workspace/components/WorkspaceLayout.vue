@@ -188,138 +188,157 @@ watch(
 
 <template>
    <div data-workspace-focus-start class="app" tabindex="-1">
-      <a class="app__skip-link" href="#workspace-content" @click.prevent="skipToContent"
+      <a
+         class="app__skip-link"
+         href="#workspace-content"
+         @click.prevent="skipToContent"
          >Перейти к содержимому</a
       >
       <main class="main-content" :class="{ 'workspace--collapsed': collapsed }">
          <div class="main-content__content">
-            <SidebarLayout v-model:collapsed="collapsed" />
-
-            <div class="workspace">
-               <div class="workspace__header">
-                  <HeaderLayout @open-profile-settings="openProfileSettings" />
-               </div>
-
-               <div
-                  class="workspace__body"
-                  :inert="profileWindowState === 'open' || undefined"
-               >
-                  <div
-                     id="workspace-content"
-                     data-workspace-content
-                     class="workspace__content"
-                     :class="{ 'workspace__content--transparent': route.name === 'tasks' }"
-                     tabindex="-1"
-                  >
-                     <RouterView v-slot="{ Component, route: viewRoute }">
-                        <Transition name="workspace__page" mode="out-in">
-                           <div :key="viewRoute.path" class="workspace__page">
-                              <component :is="Component" />
-                           </div>
-                        </Transition>
-                     </RouterView>
-                  </div>
-               </div>
-
-               <Transition
-                  :name="
-                     profileWindowState === 'minimized'
-                        ? 'profile-minimize'
-                        : restoringProfile
-                          ? 'profile-restore'
-                          : 'profile-window'
-                  "
-                  @before-enter="positionProfileRestore"
-                  @after-enter="finishProfileRestore"
-                  @before-leave="positionProfileMinimize"
-               >
-                  <ProfileSettings
-                     v-if="profileWindowState !== 'closed'"
-                     v-show="profileWindowState === 'open'"
-                     :minimized="profileWindowState === 'minimized'"
-                     :close-request="profileCloseRequest"
-                     @close="closeProfileSettings"
-                     @minimize="minimizeProfileSettings"
-                  />
-               </Transition>
+            <div class="main-content__sidebar">
+               <SidebarLayout v-model:collapsed="collapsed" />
             </div>
 
-            <aside class="quick-access" aria-label="Быстрый доступ">
-               <div class="quick-access__group">
-                  <button
-                     type="button"
-                     class="button quick-access__item"
-                     aria-label="Уведомления — скоро"
-                     aria-disabled="true"
-                     title="Уведомления — скоро"
+            <div class="main-content__workspace">
+               <div class="workspace">
+                  <div class="workspace__header">
+                     <HeaderLayout
+                        @open-profile-settings="openProfileSettings"
+                     />
+                  </div>
+
+                  <div
+                     class="workspace__body"
+                     :inert="profileWindowState === 'open' || undefined"
                   >
-                     <i class="pi pi-bell" aria-hidden="true"></i>
-                  </button>
-                  <button
-                     type="button"
-                     class="button quick-access__item"
-                     aria-label="Каналы — скоро"
-                     aria-disabled="true"
-                     title="Каналы — скоро"
+                     <div
+                        id="workspace-content"
+                        data-workspace-content
+                        class="workspace__content"
+                        :class="{
+                           'workspace__content--transparent':
+                              route.name === 'tasks',
+                        }"
+                        tabindex="-1"
+                     >
+                        <RouterView v-slot="{ Component, route: viewRoute }">
+                           <Transition name="workspace__page" mode="out-in">
+                              <div
+                                 :key="viewRoute.path"
+                                 class="workspace__page"
+                              >
+                                 <component :is="Component" />
+                              </div>
+                           </Transition>
+                        </RouterView>
+                     </div>
+                  </div>
+
+                  <Transition
+                     :name="
+                        profileWindowState === 'minimized'
+                           ? 'profile-minimize'
+                           : restoringProfile
+                             ? 'profile-restore'
+                             : 'profile-window'
+                     "
+                     @before-enter="positionProfileRestore"
+                     @after-enter="finishProfileRestore"
+                     @before-leave="positionProfileMinimize"
                   >
-                     <i class="pi pi-comments" aria-hidden="true"></i>
-                  </button>
+                     <ProfileSettings
+                        v-if="profileWindowState !== 'closed'"
+                        v-show="profileWindowState === 'open'"
+                        :minimized="profileWindowState === 'minimized'"
+                        :close-request="profileCloseRequest"
+                        @close="closeProfileSettings"
+                        @minimize="minimizeProfileSettings"
+                     />
+                  </Transition>
                </div>
-               <div class="quick-access__separator" aria-hidden="true"></div>
-               <div class="quick-access__group">
-                  <button
-                     type="button"
-                     class="button quick-access__item"
-                     aria-label="Проекты — скоро"
-                     aria-disabled="true"
-                     title="Проекты — скоро"
-                  >
-                     <i class="pi pi-folder" aria-hidden="true"></i>
-                  </button>
-                  <button
-                     type="button"
-                     class="button quick-access__item"
-                     aria-label="Заметки — скоро"
-                     aria-disabled="true"
-                     title="Заметки — скоро"
-                  >
-                     <i class="pi pi-bookmark" aria-hidden="true"></i>
-                  </button>
-                  <button
-                     type="button"
-                     class="button quick-access__item"
-                     aria-label="Новости компании — скоро"
-                     aria-disabled="true"
-                     title="Новости компании — скоро"
-                  >
-                     <i class="pi pi-megaphone" aria-hidden="true"></i>
-                  </button>
-                  <button
-                     type="button"
-                     class="button quick-access__item"
-                     aria-label="Общие чаты — скоро"
-                     aria-disabled="true"
-                     title="Общие чаты — скоро"
-                  >
-                     <i class="pi pi-comment" aria-hidden="true"></i>
-                  </button>
-                  <button
-                     type="button"
-                     class="button quick-access__item"
-                     aria-label="Техподдержка — скоро"
-                     aria-disabled="true"
-                     title="Техподдержка — скоро"
-                  >
-                     <i class="pi pi-question-circle" aria-hidden="true"></i>
-                  </button>
-               </div>
-            </aside>
+            </div>
+            <div class="main-content__quick-access">
+               <aside class="quick-access" aria-label="Быстрый доступ">
+                  <div class="quick-access__group">
+                     <button
+                        type="button"
+                        class="button quick-access__item"
+                        aria-label="Уведомления — скоро"
+                        aria-disabled="true"
+                        title="Уведомления — скоро"
+                     >
+                        <i class="pi pi-bell" aria-hidden="true"></i>
+                     </button>
+                     <button
+                        type="button"
+                        class="button quick-access__item"
+                        aria-label="Каналы — скоро"
+                        aria-disabled="true"
+                        title="Каналы — скоро"
+                     >
+                        <i class="pi pi-comments" aria-hidden="true"></i>
+                     </button>
+                  </div>
+                  <div class="quick-access__separator" aria-hidden="true"></div>
+                  <div class="quick-access__group">
+                     <button
+                        type="button"
+                        class="button quick-access__item"
+                        aria-label="Проекты — скоро"
+                        aria-disabled="true"
+                        title="Проекты — скоро"
+                     >
+                        <i class="pi pi-folder" aria-hidden="true"></i>
+                     </button>
+                     <button
+                        type="button"
+                        class="button quick-access__item"
+                        aria-label="Заметки — скоро"
+                        aria-disabled="true"
+                        title="Заметки — скоро"
+                     >
+                        <i class="pi pi-bookmark" aria-hidden="true"></i>
+                     </button>
+                     <button
+                        type="button"
+                        class="button quick-access__item"
+                        aria-label="Новости компании — скоро"
+                        aria-disabled="true"
+                        title="Новости компании — скоро"
+                     >
+                        <i class="pi pi-megaphone" aria-hidden="true"></i>
+                     </button>
+                     <button
+                        type="button"
+                        class="button quick-access__item"
+                        aria-label="Общие чаты — скоро"
+                        aria-disabled="true"
+                        title="Общие чаты — скоро"
+                     >
+                        <i class="pi pi-comment" aria-hidden="true"></i>
+                     </button>
+                     <button
+                        type="button"
+                        class="button quick-access__item"
+                        aria-label="Техподдержка — скоро"
+                        aria-disabled="true"
+                        title="Техподдержка — скоро"
+                     >
+                        <i class="pi pi-question-circle" aria-hidden="true"></i>
+                     </button>
+                  </div>
+               </aside>
+            </div>
+
+            <div class="main-content__window-taskbar">
+               <WindowTaskbar
+                  :windows="minimizedWindows"
+                  @restore="restoreWindow"
+                  @close="closeWindow"
+               />
+            </div>
          </div>
       </main>
-      <WindowTaskbar
-         :windows="minimizedWindows"
-         @restore="restoreWindow"
-         @close="closeWindow"
-      />
    </div>
 </template>

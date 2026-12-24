@@ -2,10 +2,11 @@ import uuid
 from datetime import date, timedelta
 
 from httpx import AsyncClient
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from app.core.database import get_session_factory
 from app.modules.audit.models import AuditLog
+from app.modules.tasks.models import TaskTag
 from tests.test_auth import REGISTER_PAYLOAD
 
 
@@ -236,3 +237,178 @@ async def test_task_role_and_multiple_status_filters(client: AsyncClient) -> Non
         headers=headers,
     )
     assert invalid.status_code == 404
+
+
+async def test_task_time_pinning_and_mute(client: AsyncClient) -> None:
+    token, tenant_id = await _owner(client)
+    headers = _headers(token, tenant_id)
+
+    first = await client.post("/api/v1/tasks", json={"title": "Альфа"}, headers=headers)
+    assert first.status_code == 201
+    assert first.json()["time_spent_minutes"] == 0
+    assert first.json()["is_pinned"] is False
+    assert first.json()["is_muted"] is False
+
+    second = await client.post(
+        "/api/v1/tasks",
+        json={"title": "Бета", "time_spent_minutes": 125},
+        headers=headers,
+    )
+    assert second.json()["time_spent_minutes"] == 125
+
+    negative = await client.post(
+        "/api/v1/tasks",
+        json={"title": "Минус", "time_spent_minutes": -1},
+        headers=headers,
+    )
+    assert negative.status_code == 422
+
+    pinned = await client.patch(
+        f"/api/v1/tasks/{second.json()['id']}",
+        json={"is_pinned": True, "is_muted": True},
+        headers=headers,
+    )
+    assert pinned.status_code == 200
+    assert pinned.json()["is_pinned"] is True
+    assert pinned.json()["is_muted"] is True
+
+    # Закреплённая задача идёт выше любой сортировки.
+    listing = await client.get("/api/v1/tasks?sort_by=title&order=asc", headers=headers)
+    titles = [item["title"] for item in listing.json()["items"]]
+    assert titles == ["Бета", "Альфа"]
+
+    unpinned = await client.patch(
+        f"/api/v1/tasks/{second.json()['id']}",
+        json={"is_pinned": False, "is_muted": False},
+        headers=headers,
+    )
+    assert unpinned.json()["is_pinned"] is False
+    assert unpinned.json()["is_muted"] is False
+    listing = await client.get("/api/v1/tasks?sort_by=title&order=asc", headers=headers)
+    titles = [item["title"] for item in listing.json()["items"]]
+    assert titles == ["Альфа", "Бета"]
+
+
+async def test_task_project_and_tags(client: AsyncClient) -> None:
+    token, tenant_id = await _owner(client)
+    headers = _headers(token, tenant_id)
+    task = await client.post("/api/v1/tasks", json={"title": "Задача"}, headers=headers)
+    task_id = task.json()["id"]
+    assert task.json()["project_id"] is None
+    assert task.json()["tags"] == []
+
+    # Проект: get-or-create по имени без учёта регистра.
+    with_project = await client.post(
+        f"/api/v1/tasks/{task_id}/project", json={"name": " Сайт "}, headers=headers
+    )
+    assert with_project.status_code == 200
+    assert with_project.json()["project_name"] == "Сайт"
+    project_id = with_project.json()["project_id"]
+
+    second_task = await client.post("/api/v1/tasks", json={"title": "Ещё"}, headers=headers)
+    reuse = await client.post(
+        f"/api/v1/tasks/{second_task.json()['id']}/project",
+        json={"name": "сайт"},
+        headers=headers,
+    )
+    assert reuse.json()["project_id"] == project_id
+
+    empty_name = await client.post(
+        f"/api/v1/tasks/{task_id}/project", json={"name": "   "}, headers=headers
+    )
+    assert empty_name.status_code == 422
+    assert empty_name.json()["error"]["code"] == "project_name_required"
+
+    cleared = await client.delete(f"/api/v1/tasks/{task_id}/project", headers=headers)
+    assert cleared.status_code == 200
+    assert cleared.json()["project_id"] is None
+
+    # Теги: добавление, идемпотентность, удаление.
+    tagged = await client.post(
+        f"/api/v1/tasks/{task_id}/tags", json={"name": "срочно"}, headers=headers
+    )
+    assert tagged.status_code == 201
+    assert [tag["name"] for tag in tagged.json()] == ["срочно"]
+    tag_id = tagged.json()[0]["id"]
+
+    again = await client.post(
+        f"/api/v1/tasks/{task_id}/tags", json={"name": "Срочно"}, headers=headers
+    )
+    assert [tag["name"] for tag in again.json()] == ["срочно"]
+
+    long_tag = await client.post(
+        f"/api/v1/tasks/{task_id}/tags", json={"name": "д" * 101}, headers=headers
+    )
+    assert long_tag.status_code == 422
+    assert long_tag.json()["error"]["code"] == "tag_name_invalid"
+
+    removed = await client.delete(f"/api/v1/tasks/{task_id}/tags/{tag_id}", headers=headers)
+    assert removed.status_code == 200
+    assert removed.json() == []
+    missing = await client.delete(f"/api/v1/tasks/{task_id}/tags/{tag_id}", headers=headers)
+    assert missing.status_code == 404
+    assert missing.json()["error"]["code"] == "task_tag_not_found"
+
+    # Удаление задачи снимает связку тегов (каскад).
+    await client.post(f"/api/v1/tasks/{task_id}/tags", json={"name": "важно"}, headers=headers)
+    assert (await client.delete(f"/api/v1/tasks/{task_id}", headers=headers)).status_code == 204
+    async with get_session_factory()() as session:
+        leftovers = await session.scalar(select(func.count()).select_from(TaskTag))
+    assert leftovers == 0
+
+
+async def test_task_sorting_by_relations(client: AsyncClient) -> None:
+    token, tenant_id = await _owner(client)
+    headers = _headers(token, tenant_id)
+    members = await client.get("/api/v1/organizations/members", headers=headers)
+    owner_id = members.json()[0]["user_id"]
+
+    await client.post(
+        "/api/v1/tasks", json={"title": "Вторая", "owner_id": owner_id}, headers=headers
+    )
+    first = await client.post("/api/v1/tasks", json={"title": "Первая"}, headers=headers)
+    await client.post(
+        f"/api/v1/tasks/{first.json()['id']}/project", json={"name": "Альфа"}, headers=headers
+    )
+
+    by_owner = await client.get("/api/v1/tasks?sort_by=owner_name&order=asc", headers=headers)
+    assert by_owner.status_code == 200
+    owners = [item["owner_name"] for item in by_owner.json()["items"]]
+    # NULLs в PostgreSQL при asc идут последними.
+    assert owners == ["Владелец Организации", None]
+
+    by_project = await client.get("/api/v1/tasks?sort_by=project_name&order=asc", headers=headers)
+    assert by_project.json()["items"][0]["project_name"] == "Альфа"
+
+    by_creator = await client.get("/api/v1/tasks?sort_by=creator_name", headers=headers)
+    assert by_creator.status_code == 200
+
+    # Сортировка по тегам: первый по имени тег; без тегов — NULLs в конце при asc.
+    await client.post(
+        f"/api/v1/tasks/{first.json()['id']}/tags", json={"name": "якорь"}, headers=headers
+    )
+    second_id = (await client.get("/api/v1/tasks?sort_by=title&order=asc", headers=headers)).json()[
+        "items"
+    ][0]["id"]
+    await client.post(f"/api/v1/tasks/{second_id}/tags", json={"name": "анкор"}, headers=headers)
+    by_tag = await client.get("/api/v1/tasks?sort_by=tag_name&order=asc", headers=headers)
+    assert by_tag.status_code == 200
+    tag_order = [item["tags"][0]["name"] for item in by_tag.json()["items"]]
+    assert tag_order[0] == "анкор"
+
+
+async def test_member_avatar_endpoint(client: AsyncClient) -> None:
+    token, tenant_id = await _owner(client)
+    headers = _headers(token, tenant_id)
+    members = await client.get("/api/v1/organizations/members", headers=headers)
+    user_id = members.json()[0]["user_id"]
+
+    # Аватар не загружен — 404.
+    missing = await client.get(f"/api/v1/organizations/members/{user_id}/avatar", headers=headers)
+    assert missing.status_code == 404
+
+    stranger = await client.get(
+        f"/api/v1/organizations/members/{uuid.uuid4()}/avatar", headers=headers
+    )
+    assert stranger.status_code == 404
+    assert stranger.json()["error"]["code"] == "member_not_found"

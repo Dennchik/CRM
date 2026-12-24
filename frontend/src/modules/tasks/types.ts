@@ -33,6 +33,9 @@ export interface Task {
    priority: TaskPriority;
    due_date: string | null;
    completed_at: string | null;
+   time_spent_minutes: number;
+   is_pinned: boolean;
+   is_muted: boolean;
    owner_id: string | null;
    owner_name: string | null;
    creator_id: string | null;
@@ -41,6 +44,9 @@ export interface Task {
    observer_ids: string[];
    deal_id: string | null;
    deal_title: string | null;
+   project_id: string | null;
+   project_name: string | null;
+   tags: TaskTagRef[];
    company_id: string | null;
    company_name: string | null;
    contact_id: string | null;
@@ -58,12 +64,29 @@ export interface TaskList {
    offset: number;
 }
 
+export interface TaskTagRef {
+   id: string;
+   name: string;
+}
+
+export function formatTimeSpent(minutes: number | null | undefined): string {
+   // Старый backend без поля времени или пустое значение — нулевое время, не NaN.
+   const safe = Number.isFinite(Number(minutes)) ? Math.max(0, Math.round(Number(minutes))) : 0;
+   const hours = Math.floor(safe / 60);
+   const rest = safe % 60;
+   return `${String(hours).padStart(2, '0')}:${String(rest).padStart(2, '0')}`;
+}
+
 export interface TaskPayload {
    title: string;
    description: string | null;
    status: TaskStatus;
    priority: TaskPriority;
    due_date: string | null;
+   time_spent_minutes: number;
+   // Флаги управляются из списка; карточка их не отправляет (PATCH частичный).
+   is_pinned?: boolean;
+   is_muted?: boolean;
    owner_id: string | null;
    helper_ids: string[];
    observer_ids: string[];

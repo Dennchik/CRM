@@ -32,7 +32,12 @@ from app.modules.identity_access.errors import (
     TenantAccessDeniedError,
 )
 from app.modules.leads.errors import LeadNotFoundError
-from app.modules.tasks.errors import TaskNotFoundError
+from app.modules.tasks.errors import (
+    ProjectNameRequiredError,
+    TagNameInvalidError,
+    TaskNotFoundError,
+    TaskTagNotFoundError,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -174,6 +179,22 @@ def register_error_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(TaskNotFoundError)
     async def task_not_found_handler(request: Request, exc: TaskNotFoundError) -> JSONResponse:
+        return _error_response(status.HTTP_404_NOT_FOUND, exc.code, exc.message)
+
+    @app.exception_handler(ProjectNameRequiredError)
+    async def project_name_required_handler(
+        request: Request, exc: ProjectNameRequiredError
+    ) -> JSONResponse:
+        return _error_response(status.HTTP_422_UNPROCESSABLE_CONTENT, exc.code, exc.message)
+
+    @app.exception_handler(TagNameInvalidError)
+    async def tag_name_invalid_handler(request: Request, exc: TagNameInvalidError) -> JSONResponse:
+        return _error_response(status.HTTP_422_UNPROCESSABLE_CONTENT, exc.code, exc.message)
+
+    @app.exception_handler(TaskTagNotFoundError)
+    async def task_tag_not_found_handler(
+        request: Request, exc: TaskTagNotFoundError
+    ) -> JSONResponse:
         return _error_response(status.HTTP_404_NOT_FOUND, exc.code, exc.message)
 
     @app.exception_handler(ActivityNotFoundError)

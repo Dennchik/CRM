@@ -64,7 +64,8 @@ async def client() -> AsyncIterator[AsyncClient]:
             text(
                 "TRUNCATE organizations, users, memberships, audit_log, auth_sessions, "
                 "companies, contacts, contact_company_links, leads, deals, "
-                "deal_transitions, deal_participants, tasks, activities, comments, "
+                "deal_transitions, deal_participants, tasks, task_tags, tags, projects, "
+                "task_participants, activities, comments, "
                 "pipeline_stages, pipelines CASCADE"
             )
         )

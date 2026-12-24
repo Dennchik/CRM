@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import InputNumber from 'primevue/inputnumber';
 import InputText from 'primevue/inputtext';
 import CustomSelect from '@/core/CustomSelect.vue';
 import Textarea from 'primevue/textarea';
@@ -23,6 +24,7 @@ const description = ref('');
 const status = ref<TaskStatus>('open');
 const priority = ref<TaskPriority>('normal');
 const dueDate = ref('');
+const timeSpent = ref<number | null>(0);
 const ownerId = ref<string | null>(null);
 const helperIds = ref<string[]>([]);
 const observerIds = ref<string[]>([]);
@@ -36,7 +38,7 @@ const loading = ref(false);
 // Пока карточка не загружена, отправка пустыми полями затёрла бы данные.
 const initialLoading = ref(true);
 const loadError = ref('');
-const currentValues = computed(() => JSON.stringify([title.value, description.value, status.value, priority.value, dueDate.value, ownerId.value, helperIds.value, observerIds.value, dealId.value, companyId.value, contactId.value, leadId.value]));
+const currentValues = computed(() => JSON.stringify([title.value, description.value, status.value, priority.value, dueDate.value, timeSpent.value, ownerId.value, helperIds.value, observerIds.value, dealId.value, companyId.value, contactId.value, leadId.value]));
 const savedValues = ref(currentValues.value);
 useUnsavedChanges(() => !initialLoading.value && !loadError.value && currentValues.value !== savedValues.value);
 
@@ -53,6 +55,7 @@ async function loadCard() {
          status.value = data.status;
          priority.value = data.priority;
          dueDate.value = data.due_date ?? '';
+         timeSpent.value = data.time_spent_minutes;
          ownerId.value = data.owner_id;
          helperIds.value = data.helper_ids;
          observerIds.value = data.observer_ids;
@@ -82,6 +85,7 @@ async function submit() {
       status: status.value,
       priority: priority.value,
       due_date: dueDate.value || null,
+      time_spent_minutes: timeSpent.value ?? 0,
       owner_id: ownerId.value,
       helper_ids: helperIds.value,
       observer_ids: observerIds.value,
@@ -152,18 +156,22 @@ async function submit() {
                <InputText v-model="dueDate" type="date" fluid />
             </label>
             <label class="task-form__field">
-               <span class="task-form__label">Исполнитель</span>
-               <CustomSelect
-                  v-model="ownerId" accessible-label="Исполнитель задачи"
-                  :options="members"
-                  option-label="full_name"
-                  option-value="user_id"
-                  placeholder="Не назначен"
-                  show-clear
-                  fluid
-               />
+               <span class="task-form__label">Затрачено, минут</span>
+               <InputNumber v-model="timeSpent" :min="0" :max="1000000" :show-buttons="true" fluid />
             </label>
          </div>
+         <label class="task-form__field">
+            <span class="task-form__label">Исполнитель</span>
+            <CustomSelect
+               v-model="ownerId" accessible-label="Исполнитель задачи"
+               :options="members"
+               option-label="full_name"
+               option-value="user_id"
+               placeholder="Не назначен"
+               show-clear
+               fluid
+            />
+         </label>
          <div class="task-form__row">
             <fieldset class="task-form__participants">
                <legend class="task-form__label">Помогают</legend>

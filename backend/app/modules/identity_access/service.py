@@ -206,6 +206,13 @@ async def ensure_active_member(session: AsyncSession, tenant_id: UUID, user_id: 
         raise MemberNotFoundError()
 
 
+async def get_member_avatar_key(
+    session: AsyncSession, tenant_id: UUID, user_id: UUID
+) -> str | None:
+    await ensure_active_member(session, tenant_id, user_id)
+    return await session.scalar(select(User.avatar_key).where(User.id == user_id))
+
+
 async def create_session(session: AsyncSession, user: User) -> str:
     token = generate_refresh_token()
     session.add(

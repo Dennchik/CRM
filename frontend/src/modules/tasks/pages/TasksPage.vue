@@ -12,15 +12,24 @@ import type {
    TaskList,
    TaskPriority,
    TaskStatus,
+   TaskTagRef,
 } from '@/modules/tasks/types';
 import {
+   formatTimeSpent,
    TASK_PRIORITY_LABELS,
    TASK_PRIORITY_OPTIONS,
    TASK_STATUS_LABELS,
    TASK_STATUS_OPTIONS,
 } from '@/modules/tasks/types';
 
-type SortMode = 'created_at' | 'due_date';
+type SortField =
+   | 'title'
+   | 'updated_at'
+   | 'due_date'
+   | 'creator_name'
+   | 'owner_name'
+   | 'project_name'
+   | 'tag_name';
 type BulkAction = 'in_progress' | 'done' | 'delete';
 type TaskRole = 'doer' | 'helper' | 'assigner' | 'observer';
 const TASK_ROLE_OPTIONS: { value: TaskRole; label: string }[] = [
@@ -48,13 +57,23 @@ const BULK_ACTION_OPTIONS: { value: BulkAction; label: string }[] = [
 const router = useRouter();
 const items = ref<Task[]>([]);
 const total = ref(0);
-const limit = ref(50);
+const limit = ref(5);
 const offset = ref(0);
 const search = ref('');
 const statusFilters = ref<TaskStatus[]>([]);
 const priorityFilter = ref<TaskPriority | null>(null);
 const dueFilter = ref<'overdue' | 'soon' | null>(null);
-const sortMode = ref<SortMode>('created_at');
+const sortField = ref<SortField>('title');
+const sortDir = ref<'asc' | 'desc'>('asc');
+const SORT_DEFAULT_DIR: Record<SortField, 'asc' | 'desc'> = {
+   title: 'asc',
+   updated_at: 'desc',
+   due_date: 'asc',
+   creator_name: 'asc',
+   owner_name: 'asc',
+   project_name: 'asc',
+   tag_name: 'asc',
+};
 const selectedIds = ref<string[]>([]);
 const bulkAction = ref<BulkAction | null>(null);
 const error = ref('');
@@ -114,6 +133,34 @@ function initialsForName(value: string) {
       .toLocaleUpperCase();
 }
 
+// Аватары сотрудников: <img> не умеет заголовок Authorization, поэтому
+// картинка грузится как blob и кэшируется в object URL на время страницы.
+const avatarUrls = ref<Record<string, string>>({});
+const avatarAttempted = new Set<string>();
+
+async function ensureAvatar(userId: string | null) {
+   if (!userId || avatarAttempted.has(userId)) return;
+   avatarAttempted.add(userId);
+   try {
+      const { data } = await api.get<Blob>(
+         `/organizations/members/${userId}/avatar`,
+         { responseType: 'blob' }
+      );
+      avatarUrls.value = { ...avatarUrls.value, [userId]: URL.createObjectURL(data) };
+   } catch {
+      // Аватара нет — в ячейке остаются инициалы.
+   }
+}
+
+watch(items, (list) => {
+   const ids = new Set<string>();
+   for (const task of list) {
+      if (task.owner_id) ids.add(task.owner_id);
+      if (task.creator_id) ids.add(task.creator_id);
+   }
+   for (const id of ids) void ensureAvatar(id);
+});
+
 let loadSequence = 0;
 
 async function load() {
@@ -131,8 +178,8 @@ async function load() {
       const params = new URLSearchParams({
          limit: String(limit.value),
          offset: String(offset.value),
-         sort_by: sortMode.value,
-         order: sortMode.value === 'due_date' ? 'asc' : 'desc',
+         sort_by: sortField.value,
+         order: sortDir.value,
       });
       if (search.value) params.set('search', search.value);
       if (priorityFilter.value) params.set('priority', priorityFilter.value);
@@ -167,8 +214,9 @@ const { sync } = useListQuery(
       roles: selectedRoles.value.join(','),
       priority: priorityFilter.value,
       due: dueFilter.value,
-      sort: sortMode.value === 'due_date' ? sortMode.value : null,
-      size: limit.value === 50 ? null : String(limit.value),
+      sort: sortParamForUrl(),
+      dir: sortDirParamForUrl(),
+      size: limit.value === 5 ? null : String(limit.value),
    }),
    (query) => {
       search.value = query.search ?? '';
@@ -185,11 +233,26 @@ const { sync } = useListQuery(
       priorityFilter.value = (query.priority as TaskPriority) || null;
       dueFilter.value =
          query.due === 'overdue' || query.due === 'soon' ? query.due : null;
-      sortMode.value = query.sort === 'due_date' ? 'due_date' : 'created_at';
+      const sortValues: SortField[] = [
+         'title',
+         'updated_at',
+         'due_date',
+         'creator_name',
+         'owner_name',
+         'project_name',
+         'tag_name',
+      ];
+      sortField.value = sortValues.includes(query.sort as SortField)
+         ? (query.sort as SortField)
+         : 'title';
+      sortDir.value =
+         query.dir === 'asc' || query.dir === 'desc'
+            ? query.dir
+            : SORT_DEFAULT_DIR[sortField.value];
       const size = Number(query.size);
       limit.value = PAGE_SIZE_OPTIONS.some((option) => option.value === size)
          ? size
-         : 50;
+         : 5;
       syncDraftFromApplied();
    },
    load
@@ -299,13 +362,82 @@ function onSearchOutside(event: PointerEvent) {
 }
 
 onMounted(() => document.addEventListener('pointerdown', onSearchOutside));
-onUnmounted(() => document.removeEventListener('pointerdown', onSearchOutside));
+onUnmounted(() => {
+   document.removeEventListener('pointerdown', onSearchOutside);
+   for (const url of Object.values(avatarUrls.value)) URL.revokeObjectURL(url);
+});
 
-function setSort(mode: SortMode) {
-   if (sortMode.value === mode) return;
-   sortMode.value = mode;
+function isDefaultSort() {
+   return sortField.value === 'title' && sortDir.value === 'asc';
+}
+
+function sortParamForUrl() {
+   return isDefaultSort() ? null : sortField.value;
+}
+
+function sortDirParamForUrl() {
+   return isDefaultSort() ? null : sortDir.value;
+}
+
+// Клик по активной колонке меняет направление, по новой — дефолт колонки.
+function toggleSort(field: SortField) {
+   const nextDir =
+      sortField.value === field
+         ? sortDir.value === 'asc'
+            ? 'desc'
+            : 'asc'
+         : SORT_DEFAULT_DIR[field];
+   if (sortField.value === field && sortDir.value === nextDir) return;
+   sortField.value = field;
+   sortDir.value = nextDir;
    offset.value = 0;
    sync();
+}
+
+function applySortPreset(field: SortField) {
+   if (sortField.value === field && sortDir.value === SORT_DEFAULT_DIR[field])
+      return;
+   sortField.value = field;
+   sortDir.value = SORT_DEFAULT_DIR[field];
+   offset.value = 0;
+   sync();
+}
+
+function ariaSort(field: SortField) {
+   if (sortField.value !== field) return 'none';
+   return sortDir.value === 'asc' ? 'ascending' : 'descending';
+}
+
+function sortIcon(field: SortField) {
+   if (sortField.value !== field) return 'pi-sort-alt';
+   return sortDir.value === 'asc' ? 'pi-arrow-up' : 'pi-arrow-down';
+}
+
+async function toggleTaskFlag(task: Task, flag: 'is_pinned' | 'is_muted') {
+   error.value = '';
+   try {
+      const { data } = await api.patch<Task>(`/tasks/${task.id}`, {
+         [flag]: !task[flag],
+      });
+      Object.assign(task, data);
+      await load();
+   } catch (e) {
+      error.value = extractApiError(e);
+   }
+}
+
+const cellBusy = ref(false);
+
+async function removeTag(task: Task, tagId: string) {
+   cellBusy.value = true;
+   try {
+      const { data } = await api.delete<TaskTagRef[]>(`/tasks/${task.id}/tags/${tagId}`);
+      task.tags = data;
+   } catch (e) {
+      error.value = extractApiError(e);
+   } finally {
+      cellBusy.value = false;
+   }
 }
 
 function changePageSize(value: number) {
@@ -362,22 +494,6 @@ async function applyBulkAction() {
       else bulkAction.value = null;
    } finally {
       bulkBusy.value = false;
-   }
-}
-
-async function remove(task: Task) {
-   if (
-      !(await confirmAction(`Удалить задачу «${task.title}»?`, {
-         confirmLabel: 'Удалить',
-         tone: 'danger',
-      }))
-   )
-      return;
-   try {
-      await api.delete(`/tasks/${task.id}`);
-      await load();
-   } catch (e) {
-      error.value = extractApiError(e);
    }
 }
 </script>
@@ -556,7 +672,7 @@ async function remove(task: Task) {
                <InputText
                   v-model="search"
                   aria-label="Поиск задач по названию"
-                  placeholder="ПОИСК"
+                  placeholder="Поиск"
                   @focus="searchOpen = true"
                   @click="searchOpen = true"
                />
@@ -807,19 +923,19 @@ async function remove(task: Task) {
          <div class="tasks__views" role="group" aria-label="Порядок задач">
             <button
                class="button tasks__view"
-               :class="{ 'tasks__view--active': sortMode === 'created_at' }"
+               :class="{ 'tasks__view--active': sortField === 'title' }"
                type="button"
-               :aria-pressed="sortMode === 'created_at'"
-               @click="setSort('created_at')"
+               :aria-pressed="sortField === 'title'"
+               @click="applySortPreset('title')"
             >
                <span>Список</span>
             </button>
             <button
                class="button tasks__view"
-               :class="{ 'tasks__view--active': sortMode === 'due_date' }"
+               :class="{ 'tasks__view--active': sortField === 'due_date' }"
                type="button"
-               :aria-pressed="sortMode === 'due_date'"
-               @click="setSort('due_date')"
+               :aria-pressed="sortField === 'due_date'"
+               @click="applySortPreset('due_date')"
             >
                <span>Сроки</span>
             </button>
@@ -913,19 +1029,6 @@ async function remove(task: Task) {
          </div>
       </div>
 
-      <p v-if="error" role="alert" class="tasks__error">{{ error }}</p>
-      <button
-         v-if="error"
-         class="button button--primary"
-         type="button"
-         @click="load"
-      >
-         <span>Повторить загрузку</span>
-      </button>
-      <p v-if="error && items.length" role="status">
-         Показаны предыдущие результаты.
-      </p>
-
       <div
          class="tasks__sheet workspace__data"
          :class="{ 'tasks__sheet--loading': loading }"
@@ -958,16 +1061,116 @@ async function remove(task: Task) {
                            <i class="pi pi-cog" aria-hidden="true"></i>
                         </button>
                      </th>
-                     <th scope="col">Название</th>
-                     <th class="tasks__activity-column" scope="col">
-                        Активность
-                        <i class="pi pi-chevron-down" aria-hidden="true"></i>
+                     <th
+                        scope="col"
+                        class="tasks__col tasks__col--sortable"
+                        :class="{ 'tasks__col--active': sortField === 'title' }"
+                        :aria-sort="ariaSort('title')"
+                        @click="toggleSort('title')"
+                     >
+                        Название
+                        <i
+                           class="pi tasks__sort-icon"
+                           :class="sortIcon('title')"
+                           aria-hidden="true"
+                        ></i>
                      </th>
-                     <th scope="col">Крайний срок</th>
-                     <th scope="col">Постановщик</th>
-                     <th scope="col">Исполнитель</th>
-                     <th scope="col">Проект</th>
-                     <th scope="col">Теги</th>
+                     <th
+                        class="tasks__activity-col tasks__col tasks__col--sortable"
+                        scope="col"
+                        :class="{
+                           'tasks__col--active': sortField === 'updated_at',
+                        }"
+                        :aria-sort="ariaSort('updated_at')"
+                        @click="toggleSort('updated_at')"
+                     >
+                        Активность
+                        <i
+                           class="pi tasks__sort-icon"
+                           :class="sortIcon('updated_at')"
+                           aria-hidden="true"
+                        ></i>
+                     </th>
+                     <th
+                        scope="col"
+                        class="tasks__col tasks__col--sortable"
+                        :class="{
+                           'tasks__col--active': sortField === 'due_date',
+                        }"
+                        :aria-sort="ariaSort('due_date')"
+                        @click="toggleSort('due_date')"
+                     >
+                        Крайний срок
+                        <i
+                           class="pi tasks__sort-icon"
+                           :class="sortIcon('due_date')"
+                           aria-hidden="true"
+                        ></i>
+                     </th>
+                     <th
+                        scope="col"
+                        class="tasks__col tasks__col--sortable"
+                        :class="{
+                           'tasks__col--active': sortField === 'creator_name',
+                        }"
+                        :aria-sort="ariaSort('creator_name')"
+                        @click="toggleSort('creator_name')"
+                     >
+                        Постановщик
+                        <i
+                           class="pi tasks__sort-icon"
+                           :class="sortIcon('creator_name')"
+                           aria-hidden="true"
+                        ></i>
+                     </th>
+                     <th
+                        scope="col"
+                        class="tasks__col tasks__col--sortable"
+                        :class="{
+                           'tasks__col--active': sortField === 'owner_name',
+                        }"
+                        :aria-sort="ariaSort('owner_name')"
+                        @click="toggleSort('owner_name')"
+                     >
+                        Исполнитель
+                        <i
+                           class="pi tasks__sort-icon"
+                           :class="sortIcon('owner_name')"
+                           aria-hidden="true"
+                        ></i>
+                     </th>
+                     <th
+                        scope="col"
+                        class="tasks__col tasks__col--sortable"
+                        :class="{
+                           'tasks__col--active': sortField === 'project_name',
+                        }"
+                        :aria-sort="ariaSort('project_name')"
+                        @click="toggleSort('project_name')"
+                     >
+                        Проект
+                        <i
+                           class="pi tasks__sort-icon"
+                           :class="sortIcon('project_name')"
+                           aria-hidden="true"
+                        ></i>
+                     </th>
+                     <th
+                        scope="col"
+                        class="tasks__col tasks__col--sortable"
+                        :class="{
+                           'tasks__col--active': sortField === 'tag_name',
+                        }"
+                        :aria-sort="ariaSort('tag_name')"
+                        @click="toggleSort('tag_name')"
+                     >
+                        Теги
+                        <i
+                           class="pi tasks__sort-icon"
+                           :class="sortIcon('tag_name')"
+                           aria-hidden="true"
+                        ></i>
+                     </th>
                   </tr>
                </thead>
                <tbody>
@@ -981,7 +1184,10 @@ async function remove(task: Task) {
                            :disabled="loading || bulkBusy"
                         />
                      </td>
-                     <td class="tasks__name-cell">
+                     <td
+                        class="tasks__name-cell tasks__col"
+                        :class="{ 'tasks__col--active': sortField === 'title' }"
+                     >
                         <div class="tasks__name-line">
                            <RouterLink
                               class="tasks__link"
@@ -992,62 +1198,152 @@ async function remove(task: Task) {
                            >
                               {{ task.title }}
                            </RouterLink>
-                           <button
-                              class="button tasks__remove"
-                              type="button"
-                              :aria-label="`Удалить задачу ${task.title}`"
-                              :disabled="bulkBusy"
-                              @click="remove(task)"
+                           <span
+                              class="tasks__time"
+                              title="Общее время выполнения задачи"
                            >
-                              <i class="pi pi-trash" aria-hidden="true"></i>
+                              <i class="pi pi-play" aria-hidden="true"></i>
+                              {{ formatTimeSpent(task.time_spent_minutes) }}
+                           </span>
+                           <button
+                              class="button tasks__row-icon tasks__row-icon--pin"
+                              :class="{
+                                 'tasks__row-icon--on': task.is_pinned,
+                              }"
+                              type="button"
+                              :aria-label="`${task.is_pinned ? 'Открепить' : 'Закрепить'} задачу ${task.title}`"
+                              :aria-pressed="task.is_pinned"
+                              :disabled="bulkBusy"
+                              @click="toggleTaskFlag(task, 'is_pinned')"
+                           >
+                              <i class="pi pi-thumbtack" aria-hidden="true"></i>
+                           </button>
+                           <button
+                              class="button tasks__row-icon tasks__row-icon--mute"
+                              :class="{
+                                 'tasks__row-icon--on': task.is_muted,
+                              }"
+                              type="button"
+                              :aria-label="`${task.is_muted ? 'Включить' : 'Выключить'} уведомления о задаче ${task.title}`"
+                              :aria-pressed="task.is_muted"
+                              :disabled="bulkBusy"
+                              @click="toggleTaskFlag(task, 'is_muted')"
+                           >
+                              <i
+                                 class="pi"
+                                 :class="
+                                    task.is_muted
+                                       ? 'pi-volume-off'
+                                       : 'pi-volume-up'
+                                 "
+                                 aria-hidden="true"
+                              ></i>
                            </button>
                         </div>
-                        <div class="tasks__meta">
-                           <span
-                              class="tasks__status"
-                              :class="`tasks__status--${task.status}`"
-                              >{{ TASK_STATUS_LABELS[task.status] }}</span
-                           >
-                           <span
-                              class="tasks__priority"
-                              :class="`tasks__priority--${task.priority}`"
-                              >{{ TASK_PRIORITY_LABELS[task.priority] }}</span
-                           >
-                           <span v-if="task.deal_title">{{
-                              task.deal_title
-                           }}</span>
-                        </div>
                      </td>
-                     <td class="tasks__activity-column">
+                     <td
+                        class="tasks__activity-col tasks__col"
+                        :class="{
+                           'tasks__col--active': sortField === 'updated_at',
+                        }"
+                     >
                         {{ formatActivity(task.updated_at) }}
                      </td>
-                     <td>
+                     <td
+                        class="tasks__col"
+                        :class="{
+                           'tasks__col--active': sortField === 'due_date',
+                        }"
+                     >
                         <span v-if="task.due_date" class="tasks__due">{{
                            task.due_date
                         }}</span><span v-else>—</span>
                      </td>
-                     <td>
-                        <span v-if="task.creator_name" class="tasks__owner"
-                           ><span
+                     <td
+                        class="tasks__col"
+                        :class="{
+                           'tasks__col--active': sortField === 'creator_name',
+                        }"
+                     >
+                        <span v-if="task.creator_name" class="tasks__owner">
+                           <img
+                              v-if="avatarUrls[task.creator_id ?? '']"
+                              class="tasks__owner-avatar tasks__owner-avatar--img"
+                              :src="avatarUrls[task.creator_id ?? '']"
+                              alt=""
+                           /><span
+                              v-else
                               class="tasks__owner-avatar"
                               aria-hidden="true"
                               >{{ initialsForName(task.creator_name) }}</span
                            >{{ task.creator_name }}</span
                         ><span v-else>—</span>
                      </td>
-                     <td>
-                        <span v-if="task.owner_name" class="tasks__owner"
-                           ><span
+                     <td
+                        class="tasks__col"
+                        :class="{
+                           'tasks__col--active': sortField === 'owner_name',
+                        }"
+                     >
+                        <span v-if="task.owner_name" class="tasks__owner">
+                           <img
+                              v-if="avatarUrls[task.owner_id ?? '']"
+                              class="tasks__owner-avatar tasks__owner-avatar--img"
+                              :src="avatarUrls[task.owner_id ?? '']"
+                              alt=""
+                           /><span
+                              v-else
                               class="tasks__owner-avatar"
                               aria-hidden="true"
                               >{{ initialsForName(task.owner_name) }}</span
                            >{{ task.owner_name }}</span
                         ><span v-else>—</span>
                      </td>
-                     <td class="tasks__future-cell">—</td>
-                     <td class="tasks__future-cell">—</td>
+                     <td
+                        class="tasks__project-cell tasks__col"
+                        :class="{
+                           'tasks__col--active': sortField === 'project_name',
+                        }"
+                     >
+                        <span v-if="task.project_name">{{
+                           task.project_name
+                        }}</span><span v-else>—</span>
+                        <button
+                           class="button tasks__cell-add"
+                           type="button"
+                           :aria-label="`Назначить проект задаче ${task.title}`"
+                        >
+                           <i class="pi pi-plus" aria-hidden="true"></i>
+                        </button>
+                     </td>
+                     <td class="tasks__tags-cell">
+                        <div class="tasks__tags">
+                           <span
+                              v-for="tag in task.tags"
+                              :key="tag.id"
+                              class="tasks__tag"
+                              ><span>{{ tag.name }}</span
+                              ><button
+                                 class="tasks__tag-remove"
+                                 type="button"
+                                 :aria-label="`Убрать тег ${tag.name}`"
+                                 :disabled="cellBusy"
+                                 @click="removeTag(task, tag.id)"
+                              >
+                                 ×
+                              </button></span
+                           >
+                           <button
+                              class="button tasks__cell-add"
+                              type="button"
+                              :aria-label="`Добавить тег задаче ${task.title}`"
+                           >
+                              <i class="pi pi-plus" aria-hidden="true"></i>
+                           </button>
+                        </div>
+                     </td>
                   </tr>
-                  <tr v-if="!items.length && !loading && !error">
+                  <tr v-if="!items.length && !loading">
                      <td colspan="8">
                         <div
                            v-if="hasAppliedFilters"
@@ -1055,9 +1351,9 @@ async function remove(task: Task) {
                            role="status"
                         >
                            <span
-                              >Задачи не найдены. Измените условия или
-                              сбросьте фильтры.</span
-                            >
+                              >Задачи не найдены. Измените условия или сбросьте
+                              фильтры.</span
+                           >
                            <button
                               type="button"
                               class="button button--primary workspace__empty-action"
@@ -1083,58 +1379,62 @@ async function remove(task: Task) {
             overlay
             :label="items.length ? 'Обновляем данные…' : 'Загрузка задач…'"
          />
-         <div class="tasks__summary">
-            <span>Отмечено: {{ selectedIds.length }} / {{ items.length }}</span>
-            <span>Всего: {{ total }}</span>
-            <div class="tasks__paging">
-               <button
-                  class="button"
-                  type="button"
-                  :disabled="loading || offset === 0"
-                  @click="prev"
+         <div v-if="items.length" class="tasks__actions">
+            <div class="tasks__summary">
+               <span
+                  >Отмечено: {{ selectedIds.length }} / {{ items.length }}</span
                >
-                  <span>Назад</span>
-               </button>
-               <span>Страница {{ pageNumber }} из {{ pageCount }}</span>
-               <button
-                  class="button"
-                  type="button"
-                  :disabled="loading || offset + limit >= total"
-                  @click="next"
-               >
-                  <span>Вперёд</span>
-               </button>
+               <span>Всего: {{ total }}</span>
+               <div class="tasks__paging">
+                  <button
+                     class="button"
+                     type="button"
+                     :disabled="loading || offset === 0"
+                     @click="prev"
+                  >
+                     <span>Назад</span>
+                  </button>
+                  <span>Страница {{ pageNumber }} из {{ pageCount }}</span>
+                  <button
+                     class="button"
+                     type="button"
+                     :disabled="loading || offset + limit >= total"
+                     @click="next"
+                  >
+                     <span>Вперёд</span>
+                  </button>
+               </div>
+               <div class="tasks__page-size">
+                  <span>На странице:</span>
+                  <CustomSelect
+                     :model-value="limit"
+                     accessible-label="Количество задач на странице"
+                     :options="PAGE_SIZE_OPTIONS"
+                     @update:model-value="changePageSize"
+                  />
+               </div>
             </div>
-            <div class="tasks__page-size">
-               <span>На странице:</span>
+            <div class="tasks__bulk">
                <CustomSelect
-                  :model-value="limit"
-                  accessible-label="Количество задач на странице"
-                  :options="PAGE_SIZE_OPTIONS"
-                  @update:model-value="changePageSize"
+                  v-model="bulkAction"
+                  accessible-label="Действие с выбранными задачами"
+                  :options="BULK_ACTION_OPTIONS"
+                  placeholder="Выберите действие"
+                  :disabled="!selectedIds.length || bulkBusy"
                />
+               <button
+                  class="button button--primary"
+                  type="button"
+                  :disabled="!selectedIds.length || !bulkAction || bulkBusy"
+                  @click="applyBulkAction"
+               >
+                  <span>Применить</span>
+               </button>
+               <label class="tasks__bulk-hint" title="Для всех — скоро">
+                  <input type="checkbox" disabled />
+                  <span>Для всех</span>
+               </label>
             </div>
-         </div>
-         <div class="tasks__bulk">
-            <CustomSelect
-               v-model="bulkAction"
-               accessible-label="Действие с выбранными задачами"
-               :options="BULK_ACTION_OPTIONS"
-               placeholder="Выберите действие"
-               :disabled="!selectedIds.length || bulkBusy"
-            />
-            <button
-               class="button button--primary"
-               type="button"
-               :disabled="!selectedIds.length || !bulkAction || bulkBusy"
-               @click="applyBulkAction"
-            >
-               <span>Применить</span>
-            </button>
-            <label class="tasks__bulk-hint" title="Для всех — скоро">
-               <input type="checkbox" disabled />
-               <span>Для всех</span>
-            </label>
          </div>
       </div>
    </section>

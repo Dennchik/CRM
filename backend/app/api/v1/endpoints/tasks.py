@@ -15,7 +15,9 @@ from app.modules.identity_access.permissions import (
 )
 from app.modules.tasks import service as tasks_service
 from app.modules.tasks.schemas import (
+    TagResponse,
     TaskCreate,
+    TaskNameInput,
     TaskPriority,
     TaskResponse,
     TaskRole,
@@ -35,8 +37,10 @@ def _task_response(row: tasks_service.TaskRow) -> TaskResponse:
         company_name,
         contact_name,
         lead_title,
+        project_name,
         helper_ids,
         observer_ids,
+        tags,
     ) = row
     response = TaskResponse.model_validate(task)
     response.owner_name = owner_name
@@ -45,6 +49,8 @@ def _task_response(row: tasks_service.TaskRow) -> TaskResponse:
     response.company_name = company_name
     response.contact_name = contact_name
     response.lead_title = lead_title
+    response.project_name = project_name
+    response.tags = [TagResponse.model_validate(tag) for tag in tags]
     response.helper_ids = helper_ids
     response.observer_ids = observer_ids
     return response
@@ -140,3 +146,63 @@ async def delete_task(
     session: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> None:
     await tasks_service.delete_task(session, context, task_id)
+
+
+@router.post(
+    "/{task_id}/project",
+    response_model=TaskResponse,
+    summary="Назначение проекта (get-or-create по имени)",
+)
+async def set_task_project(
+    task_id: UUID,
+    data: TaskNameInput,
+    context: Annotated[TenantContext, Depends(require_permission(PERMISSION_TASK_MANAGE))],
+    session: Annotated[AsyncSession, Depends(get_db_session)],
+) -> TaskResponse:
+    row = await tasks_service.set_project(session, context, task_id, data.name)
+    return _task_response(row)
+
+
+@router.delete(
+    "/{task_id}/project",
+    response_model=TaskResponse,
+    summary="Снятие проекта с задачи",
+)
+async def clear_task_project(
+    task_id: UUID,
+    context: Annotated[TenantContext, Depends(require_permission(PERMISSION_TASK_MANAGE))],
+    session: Annotated[AsyncSession, Depends(get_db_session)],
+) -> TaskResponse:
+    row = await tasks_service.clear_project(session, context, task_id)
+    return _task_response(row)
+
+
+@router.post(
+    "/{task_id}/tags",
+    response_model=list[TagResponse],
+    status_code=status.HTTP_201_CREATED,
+    summary="Добавление тега к задаче (get-or-create по имени)",
+)
+async def add_task_tag(
+    task_id: UUID,
+    data: TaskNameInput,
+    context: Annotated[TenantContext, Depends(require_permission(PERMISSION_TASK_MANAGE))],
+    session: Annotated[AsyncSession, Depends(get_db_session)],
+) -> list[TagResponse]:
+    tags = await tasks_service.add_tag(session, context, task_id, data.name)
+    return [TagResponse.model_validate(tag) for tag in tags]
+
+
+@router.delete(
+    "/{task_id}/tags/{tag_id}",
+    response_model=list[TagResponse],
+    summary="Удаление тега из задачи",
+)
+async def remove_task_tag(
+    task_id: UUID,
+    tag_id: UUID,
+    context: Annotated[TenantContext, Depends(require_permission(PERMISSION_TASK_MANAGE))],
+    session: Annotated[AsyncSession, Depends(get_db_session)],
+) -> list[TagResponse]:
+    tags = await tasks_service.remove_tag(session, context, task_id, tag_id)
+    return [TagResponse.model_validate(tag) for tag in tags]

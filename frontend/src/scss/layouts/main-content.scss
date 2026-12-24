@@ -5,6 +5,9 @@
    // .main-content__content
    &__content {
       display: grid;
+
+      //      grid-template-areas: 'sidebar workspace quick-access';
+
       grid-template-columns: auto minmax(0, 1fr) auto;
 
       @include screen-960 {
@@ -14,5 +17,25 @@
       @include screen-620 {
          grid-template-columns: 6.4rem minmax(0, 1fr);
       }
+   }
+
+   // .main-content__sidebar
+   &__sidebar {
+      //      grid-area: sidebar;
+   }
+
+   // .main-content__workspace
+   &__workspace {
+      //      grid-area: workspace;
+   }
+
+   // .main-content__quick-access
+   &__quick-access {
+      //      grid-area: quick-access;
+   }
+
+   // .main-content__window-taskbar
+   &__window-taskbar {
+      //      grid-area: sidebar workspace quick-access;
    }
 }

@@ -2,12 +2,14 @@ from datetime import date, datetime
 from uuid import UUID
 
 from sqlalchemy import (
+    Boolean,
     CheckConstraint,
     Date,
     DateTime,
     ForeignKey,
     ForeignKeyConstraint,
     Index,
+    Integer,
     String,
     Text,
     UniqueConstraint,
@@ -22,6 +24,43 @@ TASK_STATUSES = ("open", "in_progress", "review", "deferred", "done", "canceled"
 TASK_PRIORITIES = ("low", "normal", "high")
 
 
+class Project(TenantEntityMixin, Base):
+    """Проект задачи: одна задача — не более одного проекта (MVP)."""
+
+    __tablename__ = "projects"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "name", name="uq_projects_tenant_name"),
+        Index("ix_projects_tenant_id_name", "tenant_id", "name"),
+    )
+
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+
+
+class Tag(TenantEntityMixin, Base):
+    __tablename__ = "tags"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "name", name="uq_tags_tenant_name"),
+        Index("ix_tags_tenant_id_name", "tenant_id", "name"),
+    )
+
+    name: Mapped[str] = mapped_column(String(100), nullable=False)
+
+
+class TaskTag(TenantEntityMixin, Base):
+    __tablename__ = "task_tags"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "task_id", "tag_id", name="uq_task_tags_task_tag"),
+        Index("ix_task_tags_tenant_id_task", "tenant_id", "task_id"),
+    )
+
+    task_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("tasks.id", ondelete="CASCADE"), nullable=False
+    )
+    tag_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("tags.id", ondelete="CASCADE"), nullable=False
+    )
+
+
 class Task(TenantEntityMixin, Base):
     __tablename__ = "tasks"
     __table_args__ = (
@@ -34,6 +73,7 @@ class Task(TenantEntityMixin, Base):
             "priority IN ('low', 'normal', 'high')",
             name="ck_tasks_priority",
         ),
+        CheckConstraint("time_spent_minutes >= 0", name="ck_tasks_time_spent_minutes"),
         Index("ix_tasks_tenant_id_status", "tenant_id", "status"),
         Index("ix_tasks_tenant_id_due_date", "tenant_id", "due_date"),
         Index("ix_tasks_tenant_id_deal_id", "tenant_id", "deal_id"),
@@ -45,6 +85,11 @@ class Task(TenantEntityMixin, Base):
     priority: Mapped[str] = mapped_column(String(10), nullable=False, default="normal")
     due_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Общее затраченное время (минуты): вносится вручную, трекинг — позже.
+    time_spent_minutes: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    # Закреплённые задачи поднимаются наверх списка; mute — флаг для будущих уведомлений.
+    is_pinned: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    is_muted: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     # Исполнитель — активный сотрудник организации (проверяется в сервисе).
     owner_id: Mapped[UUID | None] = mapped_column(
         Uuid(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
@@ -54,6 +99,9 @@ class Task(TenantEntityMixin, Base):
     )
     deal_id: Mapped[UUID | None] = mapped_column(
         Uuid(as_uuid=True), ForeignKey("deals.id", ondelete="SET NULL"), nullable=True
+    )
+    project_id: Mapped[UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("projects.id", ondelete="SET NULL"), nullable=True
     )
     company_id: Mapped[UUID | None] = mapped_column(
         Uuid(as_uuid=True), ForeignKey("companies.id", ondelete="SET NULL"), nullable=True

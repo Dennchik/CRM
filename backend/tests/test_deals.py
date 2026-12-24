@@ -60,8 +60,12 @@ async def test_default_pipeline_created_on_register(client: AsyncClient) -> None
     assert pipeline["name"] == "Воронка продаж"
     names = [stage["name"] for stage in pipeline["stages"]]
     assert names == [
-        "Новый", "В работе", "Предложение", "Переговоры",
-        "Закрыта успешно", "Закрыта без сделки",
+        "Новый",
+        "В работе",
+        "Предложение",
+        "Переговоры",
+        "Закрыта успешно",
+        "Закрыта без сделки",
     ]
     assert _stage(pipeline, "Закрыта успешно")["outcome"] == "won"
     assert _stage(pipeline, "Закрыта без сделки")["outcome"] == "lost"

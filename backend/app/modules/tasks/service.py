@@ -1,5 +1,6 @@
 from collections.abc import Sequence
 from datetime import UTC, date, datetime, timedelta
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import Select, func, or_, select
@@ -20,11 +21,18 @@ from app.modules.identity_access import service as identity_service
 from app.modules.identity_access.models import User
 from app.modules.leads import service as leads_service
 from app.modules.leads.models import Lead
-from app.modules.tasks.errors import TaskNotFoundError
-from app.modules.tasks.models import Task, TaskParticipant
+from app.modules.tasks.errors import (
+    ProjectNameRequiredError,
+    TagNameInvalidError,
+    TaskNotFoundError,
+    TaskTagNotFoundError,
+)
+from app.modules.tasks.models import Project, Tag, Task, TaskParticipant, TaskTag
 from app.modules.tasks.schemas import TaskCreate, TaskUpdate
 
-BaseTaskRow = tuple[Task, str | None, str | None, str | None, str | None, str | None, str | None]
+BaseTaskRow = tuple[
+    Task, str | None, str | None, str | None, str | None, str | None, str | None, str | None
+]
 TaskRow = tuple[
     Task,
     str | None,
@@ -33,8 +41,10 @@ TaskRow = tuple[
     str | None,
     str | None,
     str | None,
+    str | None,
     list[UUID],
     list[UUID],
+    list[Tag],
 ]
 
 
@@ -44,6 +54,7 @@ async def _with_participants(
     base_rows = [_row_to_tuple(row) for row in rows]
     task_ids = [row[0].id for row in base_rows]
     participants: dict[UUID, dict[str, list[UUID]]] = {}
+    tags: dict[UUID, list[Tag]] = {}
     if task_ids:
         result = await session.execute(
             select(TaskParticipant.task_id, TaskParticipant.user_id, TaskParticipant.role).where(
@@ -52,11 +63,20 @@ async def _with_participants(
         )
         for task_id, user_id, role in result:
             participants.setdefault(task_id, {"helper": [], "observer": []})[role].append(user_id)
+        tag_rows = await session.execute(
+            select(TaskTag.task_id, Tag)
+            .join(Tag, Tag.id == TaskTag.tag_id)
+            .where(TaskTag.tenant_id == tenant_id, TaskTag.task_id.in_(task_ids))
+            .order_by(Tag.name, Tag.id)
+        )
+        for task_id, tag in tag_rows:
+            tags.setdefault(task_id, []).append(tag)
     return [
         (
             *row,
             participants.get(row[0].id, {}).get("helper", []),
             participants.get(row[0].id, {}).get("observer", []),
+            tags.get(row[0].id, []),
         )
         for row in base_rows
     ]
@@ -113,7 +133,7 @@ async def _validate_refs(
 
 def _row_statement(
     task_id: UUID | None, tenant_id: UUID
-) -> Select[Task, str, str, str, str, str, str]:
+) -> tuple[Select[Task, str, str, str, str, str, str, str], dict[str, Any]]:
     creator = aliased(User)
     statement = (
         select(
@@ -124,10 +144,12 @@ def _row_statement(
             Company.name,
             Contact.full_name,
             Lead.title,
+            Project.name,
         )
         .outerjoin(User, User.id == Task.owner_id)
         .outerjoin(creator, creator.id == Task.creator_id)
         .outerjoin(Deal, Deal.id == Task.deal_id)
+        .outerjoin(Project, Project.id == Task.project_id)
         .outerjoin(Company, Company.id == Task.company_id)
         .outerjoin(Contact, Contact.id == Task.contact_id)
         .outerjoin(Lead, Lead.id == Task.lead_id)
@@ -135,11 +157,28 @@ def _row_statement(
     )
     if task_id is not None:
         statement = statement.where(Task.id == task_id)
-    return statement
+    # Первый по алфавиту тег задачи: сортировка колонки «Теги» без join,
+    # чтобы строки не дублировались при нескольких тегах.
+    first_tag = (
+        select(Tag.name)
+        .join(TaskTag, TaskTag.tag_id == Tag.id)
+        .where(TaskTag.task_id == Task.id, TaskTag.tenant_id == tenant_id)
+        .order_by(Tag.name, Tag.id)
+        .limit(1)
+        .correlate(Task)
+        .scalar_subquery()
+    )
+    # Сортировка по связям — те же выражения, что и в выборке.
+    return statement, {
+        "owner_name": User.full_name,
+        "creator_name": creator.full_name,
+        "project_name": Project.name,
+        "tag_name": first_tag,
+    }
 
 
 def _row_to_tuple(row: object) -> BaseTaskRow:
-    return (row[0], row[1], row[2], row[3], row[4], row[5], row[6])  # type: ignore[index]
+    return (row[0], row[1], row[2], row[3], row[4], row[5], row[6], row[7])  # type: ignore[index]
 
 
 async def create_task(session: AsyncSession, context: TenantContext, data: TaskCreate) -> TaskRow:
@@ -171,7 +210,8 @@ async def create_task(session: AsyncSession, context: TenantContext, data: TaskC
 
 
 async def get_task(session: AsyncSession, tenant_id: UUID, task_id: UUID) -> TaskRow:
-    row = (await session.execute(_row_statement(task_id, tenant_id))).first()
+    statement, _ = _row_statement(task_id, tenant_id)
+    row = (await session.execute(statement)).first()
     if row is None:
         raise TaskNotFoundError()
     return (await _with_participants(session, tenant_id, [row]))[0]
@@ -223,12 +263,26 @@ async def list_tasks(
                     )
                 )
         conditions.append(or_(*role_conditions))
+    base_statement, sort_expressions = _row_statement(None, tenant_id)
     statement = apply_list_options(
-        _row_statement(None, tenant_id).where(*conditions),
+        # order_by добавляется: закреплённые задачи идут выше любой сортировки.
+        base_statement.where(*conditions).order_by(Task.is_pinned.desc()),
         Task,
         query,
-        allowed_sort={"title", "status", "priority", "due_date", "created_at", "updated_at"},
+        allowed_sort={
+            "title",
+            "status",
+            "priority",
+            "due_date",
+            "created_at",
+            "updated_at",
+            "owner_name",
+            "creator_name",
+            "project_name",
+            "tag_name",
+        },
         default_sort="created_at",
+        sort_expressions=sort_expressions,
     )
     rows = (await session.execute(statement)).all()
     total = await session.scalar(select(func.count()).select_from(Task).where(*conditions))
@@ -264,8 +318,8 @@ async def update_task(
             session,
             context,
             task_id,
-            helper_ids if helper_ids is not None else task_row[7],
-            observer_ids if observer_ids is not None else task_row[8],
+            helper_ids if helper_ids is not None else task_row[8],
+            observer_ids if observer_ids is not None else task_row[9],
         )
     await audit_service.record(
         session,
@@ -291,3 +345,123 @@ async def delete_task(session: AsyncSession, context: TenantContext, task_id: UU
     )
     await session.delete(task)
     await session.commit()
+
+
+async def _get_task_entity(session: AsyncSession, tenant_id: UUID, task_id: UUID) -> Task:
+    task = await session.scalar(select(Task).where(Task.id == task_id, Task.tenant_id == tenant_id))
+    if task is None:
+        raise TaskNotFoundError()
+    return task
+
+
+async def set_project(
+    session: AsyncSession, context: TenantContext, task_id: UUID, name: str
+) -> TaskRow:
+    task = await _get_task_entity(session, context.tenant_id, task_id)
+    clean = name.strip()
+    if not clean:
+        raise ProjectNameRequiredError()
+    project = await session.scalar(
+        select(Project).where(
+            func.lower(Project.name) == clean.lower(), Project.tenant_id == context.tenant_id
+        )
+    )
+    if project is None:
+        project = Project(tenant_id=context.tenant_id, name=clean)
+        session.add(project)
+        await session.flush()
+    task.project_id = project.id
+    await audit_service.record(
+        session,
+        "task.project_set",
+        actor_id=context.user_id,
+        tenant_id=context.tenant_id,
+        details={"task_id": str(task.id), "project_name": project.name},
+    )
+    await session.commit()
+    return await get_task(session, context.tenant_id, task_id)
+
+
+async def clear_project(session: AsyncSession, context: TenantContext, task_id: UUID) -> TaskRow:
+    task = await _get_task_entity(session, context.tenant_id, task_id)
+    task.project_id = None
+    await audit_service.record(
+        session,
+        "task.project_cleared",
+        actor_id=context.user_id,
+        tenant_id=context.tenant_id,
+        details={"task_id": str(task.id)},
+    )
+    await session.commit()
+    return await get_task(session, context.tenant_id, task_id)
+
+
+async def add_tag(
+    session: AsyncSession, context: TenantContext, task_id: UUID, name: str
+) -> list[Tag]:
+    task = await _get_task_entity(session, context.tenant_id, task_id)
+    clean = name.strip()
+    if not clean or len(clean) > 100:
+        raise TagNameInvalidError()
+    tag = await session.scalar(
+        select(Tag).where(func.lower(Tag.name) == clean.lower(), Tag.tenant_id == context.tenant_id)
+    )
+    if tag is None:
+        tag = Tag(tenant_id=context.tenant_id, name=clean)
+        session.add(tag)
+        await session.flush()
+    linked = await session.scalar(
+        select(TaskTag.id).where(
+            TaskTag.task_id == task.id,
+            TaskTag.tag_id == tag.id,
+            TaskTag.tenant_id == context.tenant_id,
+        )
+    )
+    if linked is None:
+        session.add(TaskTag(tenant_id=context.tenant_id, task_id=task.id, tag_id=tag.id))
+        await audit_service.record(
+            session,
+            "task.tag_added",
+            actor_id=context.user_id,
+            tenant_id=context.tenant_id,
+            details={"task_id": str(task.id), "tag_name": tag.name},
+        )
+    await session.commit()
+    rows = await session.execute(
+        select(Tag)
+        .join(TaskTag, TaskTag.tag_id == Tag.id)
+        .where(TaskTag.task_id == task.id, TaskTag.tenant_id == context.tenant_id)
+        .order_by(Tag.name, Tag.id)
+    )
+    return list(rows.scalars())
+
+
+async def remove_tag(
+    session: AsyncSession, context: TenantContext, task_id: UUID, tag_id: UUID
+) -> list[Tag]:
+    task = await _get_task_entity(session, context.tenant_id, task_id)
+    link = await session.scalar(
+        select(TaskTag).where(
+            TaskTag.task_id == task.id,
+            TaskTag.tag_id == tag_id,
+            TaskTag.tenant_id == context.tenant_id,
+        )
+    )
+    if link is None:
+        raise TaskTagNotFoundError()
+    await session.delete(link)
+    await audit_service.record(
+        session,
+        "task.tag_removed",
+        actor_id=context.user_id,
+        tenant_id=context.tenant_id,
+        details={"task_id": str(task.id), "tag_id": str(tag_id)},
+    )
+    await session.commit()
+    rows = await session.execute(
+        select(Tag)
+        .join(TaskTag, TaskTag.tag_id == Tag.id)
+        .where(TaskTag.task_id == task.id, TaskTag.tenant_id == context.tenant_id)
+        .order_by(Tag.name, Tag.id)
+    )
+    return list(rows.scalars())
