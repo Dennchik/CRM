@@ -846,6 +846,8 @@
 
    // .tasks__row-icon
    &__row-icon {
+      cursor: pointer;
+
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -856,10 +858,10 @@
       border: 0;
 
       color: $color-muted;
-      background: transparent;
-      cursor: pointer;
 
       opacity: 0;
+      background: transparent;
+
       transition: opacity 0.15s ease;
 
       .pi {
@@ -931,15 +933,15 @@
 
    // .tasks__col
    &__col {
-     // .tasks__col--sortable
-     &--sortable {
-        cursor: pointer;
-        user-select: none;
+      // .tasks__col--sortable
+      &--sortable {
+         cursor: pointer;
+         user-select: none;
       }
 
-     // .tasks__col--active
+      // .tasks__col--active
       &--active {
-         background: $color-info-soft;
+         background: $color-surface-subtle;
       }
    }
 
@@ -951,6 +953,7 @@
       color: $color-muted;
 
       opacity: 0;
+
       transition: opacity 0.15s ease;
    }
 
@@ -961,8 +964,8 @@
 
    // .tasks__col--active .tasks__sort-icon
    &__col--active &__sort-icon {
-      opacity: 1;
       color: $color-info;
+      opacity: 1;
    }
 
    // .tasks__actions
@@ -975,6 +978,8 @@
 
    // .tasks__cell-add
    &__cell-add {
+      cursor: pointer;
+
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -986,10 +991,10 @@
       border-radius: 50%;
 
       color: $color-muted;
-      background: $color-surface;
-      cursor: pointer;
 
       opacity: 0;
+      background: $color-surface;
+
       transition: opacity 0.15s ease;
 
       .pi {
@@ -1005,6 +1010,11 @@
    // .tasks__project-cell
    &__project-cell {
       white-space: nowrap;
+   }
+
+   // .tasks__table tbody tr:hover .tasks__project-placeholder
+   .tasks__table tbody tr:hover &__project-placeholder {
+      visibility: hidden;
    }
 
    // .tasks__tags-cell
@@ -1037,14 +1047,16 @@
 
    // .tasks__tag-remove
    &__tag-remove {
+      cursor: pointer;
+
       padding: 0;
       border: 0;
 
       font-size: 1.3rem;
       line-height: 1;
       color: inherit;
+
       background: transparent;
-      cursor: pointer;
    }
 
    // .tasks__summary

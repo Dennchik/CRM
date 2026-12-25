@@ -8,7 +8,7 @@
    // . &--collapsed
    // .workspace--collapsed
    &--collapsed {
-      --workspace-sidebar-width: 5.6rem;
+      --workspace-sidebar-width: 5.2rem;
 
       .workspace__collapse-btn {
          .icon {
@@ -39,36 +39,10 @@
    // .workspace__sidebar — боковая панель на высоту окна, остаётся видимой при прокрутке.
    // .workspace__sidebar
    &__sidebar {
-      position: sticky;
-      z-index: 9;
-      top: 0;
-
-      overflow: hidden auto;
       display: flex;
       flex-direction: column;
       gap: 2rem;
       align-self: start;
-
-      width: var(--workspace-sidebar-width);
-      min-width: 0;
-      height: 100dvh;
-      padding: 0 1rem 1rem;
-      border-right: 1px solid $color-sidebar-border;
-
-      color: var(--crystal-text-inverse-muted);
-
-      background: linear-gradient(
-         160deg,
-         var(--crystal-sidebar-start) 20%,
-         var(--crystal-sidebar-end) 100%
-      );
-
-      transition: width 0.2s ease;
-
-      @include screen-960 {
-         width: 100%;
-         padding: 1rem 0.8rem;
-      }
    }
 
    // .workspace__sidebar-header
@@ -77,12 +51,8 @@
       gap: 12px;
       align-items: center;
 
-      padding: 1.1rem 0;
+      padding: 0.8rem 0;
       border-bottom: 1px solid $color-sidebar-border;
-
-      @include screen-960 {
-         display: none;
-      }
    }
 
    // .workspace__brand
@@ -114,9 +84,9 @@
       align-items: center;
       justify-content: flex-start;
 
-      padding: 0.8rem;
+      padding: 0.8rem 0.6rem;
       border-left: 3px solid transparent;
-      border-radius: 4px $border-radius $border-radius 4px;
+      border-radius: 4px;
 
       font-size: 1.4rem;
       color: $color-on-dark-muted;
@@ -175,7 +145,7 @@
       place-items: center;
 
       width: auto;
-      padding: 6px;
+      padding: 0.6rem;
       border: 1px solid transparent;
       border-radius: $border-radius;
 
@@ -186,16 +156,6 @@
          font-size: 2.2rem;
          color: $color-icon;
          transition: transform 0.3s ease-in-out;
-      }
-
-      // .workspace__collapse-btn:hover
-      &:hover {
-         color: $color-on-dark;
-         background: rgb(255 255 255 / 16%);
-
-         .icon {
-            color: $color-on-dark;
-         }
       }
    }
 

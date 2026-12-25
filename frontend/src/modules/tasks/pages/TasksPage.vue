@@ -1307,7 +1307,8 @@ async function applyBulkAction() {
                      >
                         <span v-if="task.project_name">{{
                            task.project_name
-                        }}</span><span v-else>—</span>
+                        }}</span
+                        ><span v-else class="tasks__project-placeholder">—</span>
                         <button
                            class="button tasks__cell-add"
                            type="button"

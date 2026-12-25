@@ -5,9 +5,7 @@
    // .main-content__content
    &__content {
       display: grid;
-
-      //      grid-template-areas: 'sidebar workspace quick-access';
-
+      grid-template-areas: 'sidebar workspace quick-access' 'window-taskbar window-taskbar window-taskbar';
       grid-template-columns: auto minmax(0, 1fr) auto;
 
       @include screen-960 {
@@ -21,21 +19,86 @@
 
    // .main-content__sidebar
    &__sidebar {
-      //      grid-area: sidebar;
+      position: sticky;
+      z-index: 9;
+      top: 0;
+
+      overflow: hidden auto;
+      grid-area: sidebar;
+
+      width: var(--workspace-sidebar-width);
+      min-width: 0;
+      height: calc(100lvh - $window-taskbar-height);
+      padding: 0 0.8rem 1rem;
+      border-right: 1px solid $color-sidebar-border;
+
+      color: var(--crystal-text-inverse-muted);
+
+      background: linear-gradient(
+         160deg,
+         var(--crystal-sidebar-start) 20%,
+         var(--crystal-sidebar-end) 100%
+      );
+
+      transition: width 0.2s ease;
+
+      @include screen-960 {
+         width: 100%;
+      }
    }
 
    // .main-content__workspace
    &__workspace {
-      //      grid-area: workspace;
+      grid-area: workspace;
    }
 
    // .main-content__quick-access
    &__quick-access {
-      //      grid-area: quick-access;
+      position: sticky;
+      top: 0;
+
+      overflow-y: auto;
+      display: flex;
+      grid-area: quick-access;
+      flex-direction: column;
+      align-items: center;
+      align-self: start;
+
+      width: 6.4rem;
+      height: calc(100lvh - $window-taskbar-height);
+      padding: 1.6rem 0.8rem;
+      border-left: 1px solid $color-sidebar-border;
+
+      background: linear-gradient(
+         160deg,
+         var(--crystal-sidebar-start) 20%,
+         var(--crystal-sidebar-end) 100%
+      );
+
+      @include screen-620 {
+         display: none;
+      }
    }
 
    // .main-content__window-taskbar
    &__window-taskbar {
-      //      grid-area: sidebar workspace quick-access;
+      position: relative;
+      z-index: 10;
+      right: 0;
+      bottom: 0;
+      left: 0;
+
+      grid-area: window-taskbar;
+
+      height: $window-taskbar-height;
+      padding: 0 0.8rem;
+      border-top: 1px solid var(--color-border);
+
+      background: linear-gradient(
+         160deg,
+         var(--crystal-sidebar-start),
+         var(--crystal-sidebar-end)
+      );
+      box-shadow: 0 -0.5rem 2rem rgb(5 8 25 / 25%);
    }
 }

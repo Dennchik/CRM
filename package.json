@@ -3,8 +3,8 @@
    "private": true,
    "description": "Монорепозиторий: backend (FastAPI) + frontend (Vue 3/Vite)",
    "scripts": {
-      "dev": "concurrently -k -n api,web -c blue.bold,green.bold \"cd backend && .venv\\Scripts\\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8001\" \"cd frontend && npm run dev:web\"",
-      "dev:api": "cd backend && .venv\\Scripts\\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8001",
+      "dev": "concurrently -k -n api,web -c blue.bold,green.bold \"cd backend && .venv\\Scripts\\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8001 --reload\" \"cd frontend && npm run dev:web\"",
+      "dev:api": "cd backend && .venv\\Scripts\\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8001 --reload",
       "dev:web": "cd frontend && npm run dev:web",
       "migrate": "cd backend && .venv\\Scripts\\python.exe -m alembic upgrade head",
       "test": "cd backend && .venv\\Scripts\\python.exe -m pytest -q",

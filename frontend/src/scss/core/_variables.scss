@@ -93,6 +93,7 @@ $shadow-custom:
 $padding-12-16: 1.2rem 1.6rem;
 $padding-16: 1.6rem;
 $padding-block-16-32: 1.6rem 3.2rem;
+$window-taskbar-height: 33px;
 
 // * -------------------------------- Fonts ------------------------------------
 $font-path: '/fonts';
@@ -118,7 +119,7 @@ $font-color-secondary: $color-text-secondary;
    --color-focus: var(--crystal-focus);
    --color-selected: var(--crystal-selection);
    --workspace-sidebar-width: 195px;
-   --workspace-header-height: 59px;
+   --workspace-header-height: 53px;
 
    font-synthesis: none;
    color: var(--crystal-text);

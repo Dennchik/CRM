@@ -79,10 +79,6 @@ table {
             overflow: hidden;
             border-top-left-radius: $border-radius;
          }
-
-         td {
-            border-top-right-radius: $border-radius;
-         }
       }
 
       tr:last-child {
@@ -93,7 +89,6 @@ table {
 
          td {
             border-bottom: 0;
-            border-bottom-right-radius: $border-radius;
          }
       }
    }
