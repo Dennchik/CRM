@@ -24,7 +24,7 @@ let profileDrag: {
    startY: number;
    x: number;
    y: number;
-   bounds: { minX: number; maxX: number; minY: number; maxY: number };
+   bounds: { minX: number; maxX: number; minY: number };
 } | null = null;
 
 function getProfileBounds() {
@@ -47,13 +47,10 @@ function getProfileBounds() {
          document.documentElement.clientWidth -
          Math.max(rect.right, toolbar.right),
       minY: y + topBoundary - Math.min(rect.top, toolbar.top),
-      maxY:
-         y +
-         document.documentElement.clientHeight -
-         Math.max(rect.bottom, toolbar.bottom),
    };
 }
 
+// По низу окно не ограничиваем: его можно перемещать ниже границы viewport.
 function setProfilePosition(
    x: number,
    y: number,
@@ -61,7 +58,7 @@ function setProfilePosition(
 ) {
    profilePosition.value = {
       x: Math.max(bounds.minX, Math.min(x, bounds.maxX)),
-      y: Math.max(bounds.minY, Math.min(y, bounds.maxY)),
+      y: Math.max(bounds.minY, y),
    };
 }
 
