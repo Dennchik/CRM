@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import InputText from 'primevue/inputtext';
+import Collapse from '@/assets/collapse';
 import CustomSelect from '@/core/CustomSelect.vue';
 import { api, extractApiError } from '@/core/api';
 import { confirmAction } from '@/core/confirmation';
@@ -96,6 +97,8 @@ const templatesError = ref('');
 let templateLoadSequence = 0;
 let templateSearchTimer: number | undefined;
 let resettingTemplateSearch = false;
+let createMenuCollapse: Collapse | undefined;
+let createSubmenuCollapse: Collapse | undefined;
 const selectedRoles = ref<TaskRole[]>([]);
 // Черновик условий фильтра: в строку поиска и в запрос попадает только после «Найти».
 const draftStatuses = ref<TaskStatus[]>([]);
@@ -383,7 +386,13 @@ watch(searchOpen, (open) => {
 });
 
 watch(createMenuOpen, (open) => {
-   if (!open) createSubMenuOpen.value = false;
+   if (open) {
+      createMenuCollapse?.show();
+      return;
+   }
+   createSubMenuOpen.value = false;
+   createMenuCollapse?.hide();
+   createSubmenuCollapse?.hide();
 });
 
 async function loadTemplates() {
@@ -416,7 +425,15 @@ watch(createSubMenuOpen, (open) => {
    if (!open) {
       templateLoadSequence += 1;
       templatesLoading.value = false;
+      if (createMenuOpen.value) {
+         createSubmenuCollapse?.hide();
+         createMenuCollapse?.show();
+      }
       return;
+   }
+   if (createMenuOpen.value) {
+      createMenuCollapse?.hide();
+      createSubmenuCollapse?.show();
    }
    if (templateSearch.value) {
       resettingTemplateSearch = true;
@@ -598,9 +615,19 @@ function onSearchOutside(event: PointerEvent) {
    searchOpen.value = false;
 }
 
-onMounted(() => document.addEventListener('pointerdown', onSearchOutside));
+onMounted(() => {
+   document.addEventListener('pointerdown', onSearchOutside);
+   const menu = document.querySelector<HTMLElement>('[data-task-create-menu]');
+   const submenu = document.querySelector<HTMLElement>(
+      '[data-task-create-submenu]'
+   );
+   if (menu) createMenuCollapse = new Collapse(menu);
+   if (submenu) createSubmenuCollapse = new Collapse(submenu);
+});
 onUnmounted(() => {
    document.removeEventListener('pointerdown', onSearchOutside);
+   createMenuCollapse?.destroy();
+   createSubmenuCollapse?.destroy();
    window.clearTimeout(templateSearchTimer);
    templateLoadSequence += 1;
    for (const url of Object.values(avatarUrls.value)) URL.revokeObjectURL(url);
@@ -777,148 +804,131 @@ async function applyBulkAction() {
                   >
                      <i class="pi pi-chevron-down" aria-hidden="true"></i>
                   </button>
-                  <Transition name="tasks__role-options">
-                     <div
-                        v-if="createMenuOpen"
-                        class="tasks__create-menu"
-                        role="menu"
-                        aria-label="Способы создания задачи"
+                  <div
+                     data-task-create-menu
+                     class="tasks__create-menu _collapse"
+                     role="menu"
+                     aria-label="Способы создания задачи"
+                     hidden
+                  >
+                     <button
+                        class="button tasks__create-menu-item"
+                        type="button"
+                        role="menuitem"
+                        @click="goToCreateFull"
                      >
-                        <template v-if="!createSubMenuOpen">
-                           <button
-                              class="button tasks__create-menu-item"
-                              type="button"
-                              role="menuitem"
-                              @click="goToCreateFull"
-                           >
-                              <span>В полной форме</span>
-                           </button>
-                           <button
-                              class="button tasks__create-menu-item"
-                              type="button"
-                              role="menuitem"
-                              @click="createSubMenuOpen = true"
-                           >
-                              <span>По шаблону</span>
-                              <i
-                                 class="pi pi-chevron-right"
-                                 aria-hidden="true"
-                              ></i>
-                           </button>
-                        </template>
-                        <div
-                           v-else
-                           class="tasks__create-submenu"
-                           aria-label="Шаблоны задач"
+                        <span>В полной форме</span>
+                     </button>
+                     <button
+                        class="button tasks__create-menu-item"
+                        type="button"
+                        role="menuitem"
+                        @click="createSubMenuOpen = true"
+                     >
+                        <span>По шаблону</span>
+                        <i class="pi pi-chevron-right" aria-hidden="true"></i>
+                     </button>
+                  </div>
+                  <div
+                     data-task-create-submenu
+                     class="tasks__create-submenu _collapse"
+                     aria-label="Шаблоны задач"
+                     hidden
+                  >
+                     <InputText
+                        v-model="templateSearch"
+                        class="tasks__create-submenu-search"
+                        placeholder="поиск"
+                        aria-label="Поиск шаблонов"
+                     />
+                     <div
+                        class="tasks__create-submenu-body"
+                        role="list"
+                        aria-label="Список шаблонов"
+                        :aria-busy="templatesLoading"
+                     >
+                        <p
+                           v-if="templatesLoading && !templates.length"
+                           class="tasks__create-submenu-state"
+                           role="status"
                         >
-                           <InputText
-                              v-model="templateSearch"
-                              class="tasks__create-submenu-search"
-                              placeholder="поиск"
-                              aria-label="Поиск шаблонов"
-                           />
-                           <div
-                              class="tasks__create-submenu-body"
-                              role="list"
-                              aria-label="Список шаблонов"
-                              :aria-busy="templatesLoading"
+                           Загрузка шаблонов…
+                        </p>
+                        <div
+                           v-else-if="templatesError"
+                           class="tasks__create-submenu-state tasks__create-submenu-state--error"
+                           role="alert"
+                        >
+                           <span>{{ templatesError }}</span>
+                           <button
+                              class="button tasks__create-submenu-retry"
+                              type="button"
+                              @click="loadTemplates"
                            >
-                              <p
-                                 v-if="templatesLoading && !templates.length"
-                                 class="tasks__create-submenu-state"
-                                 role="status"
-                              >
-                                 Загрузка шаблонов…
-                              </p>
-                              <div
-                                 v-else-if="templatesError"
-                                 class="tasks__create-submenu-state tasks__create-submenu-state--error"
-                                 role="alert"
-                              >
-                                 <span>{{ templatesError }}</span>
-                                 <button
-                                    class="button tasks__create-submenu-retry"
-                                    type="button"
-                                    @click="loadTemplates"
-                                 >
-                                    <span>Повторить</span>
-                                 </button>
-                              </div>
-                              <template v-else-if="templates.length">
-                                 <div
-                                    v-for="template in templates"
-                                    :key="template.id"
-                                    class="tasks__create-template-item"
-                                    role="listitem"
-                                 >
-                                    <button
-                                       class="button tasks__create-template"
-                                       type="button"
-                                       @click="useTemplate(template)"
-                                    >
-                                       <span
-                                          class="tasks__create-template-name"
-                                          >{{ template.name }}</span
-                                       >
-                                       <span
-                                          class="tasks__create-template-meta"
-                                          >{{ template.title }} ·
-                                          {{
-                                             TASK_PRIORITY_LABELS[
-                                                template.priority
-                                             ]
-                                          }}
-                                          ·
-                                          {{
-                                             TASK_STATUS_LABELS[
-                                                template.status
-                                             ]
-                                          }}</span
-                                       >
-                                    </button>
-                                 </div>
-                              </template>
-                              <p
-                                 v-else
-                                 class="tasks__create-submenu-state"
-                                 role="status"
-                              >
-                                 {{
-                                    templateSearch.trim()
-                                       ? 'Шаблоны не найдены.'
-                                       : 'Шаблонов пока нет.'
-                                 }}
-                              </p>
-                           </div>
-                           <div class="tasks__create-submenu-footer">
-                              <button
-                                 class="button tasks__create-submenu-action"
-                                 type="button"
-                                 @click="goToTemplateCreate"
-                              >
-                                 <span class="tasks__create-submenu-plus">
-                                    <i
-                                       class="pi pi-plus"
-                                       aria-hidden="true"
-                                    ></i>
-                                 </span>
-                                 <span class="tasks__create-submenu-label"
-                                    >Создать шаблон</span
-                                 >
-                              </button>
-                              <button
-                                 class="button tasks__create-submenu-action"
-                                 type="button"
-                                 @click="goToTemplatesList"
-                              >
-                                 <span class="tasks__create-submenu-label"
-                                    >Список всех шаблонов</span
-                                 >
-                              </button>
-                           </div>
+                              <span>Повторить</span>
+                           </button>
                         </div>
+                        <template v-else-if="templates.length">
+                           <div
+                              v-for="template in templates"
+                              :key="template.id"
+                              class="tasks__create-template-item"
+                              role="listitem"
+                           >
+                              <button
+                                 class="button tasks__create-template"
+                                 type="button"
+                                 @click="useTemplate(template)"
+                              >
+                                 <span class="tasks__create-template-name">{{
+                                    template.name
+                                 }}</span>
+                                 <span class="tasks__create-template-meta"
+                                    >{{ template.title }} ·
+                                    {{
+                                       TASK_PRIORITY_LABELS[template.priority]
+                                    }}
+                                    · {{ TASK_STATUS_LABELS[template.status] }}
+                                 </span>
+                              </button>
+                           </div>
+                        </template>
+                        <p
+                           v-else
+                           class="tasks__create-submenu-state"
+                           role="status"
+                        >
+                           {{
+                              templateSearch.trim()
+                                 ? 'Шаблоны не найдены.'
+                                 : 'Шаблонов пока нет.'
+                           }}
+                        </p>
                      </div>
-                  </Transition>
+                     <div class="tasks__create-submenu-footer">
+                        <button
+                           class="button tasks__create-submenu-action"
+                           type="button"
+                           @click="goToTemplateCreate"
+                        >
+                           <span class="tasks__create-submenu-plus">
+                              <i class="pi pi-plus" aria-hidden="true"></i>
+                           </span>
+                           <span class="tasks__create-submenu-label"
+                              >Создать шаблон</span
+                           >
+                        </button>
+                        <button
+                           class="button tasks__create-submenu-action"
+                           type="button"
+                           @click="goToTemplatesList"
+                        >
+                           <span class="tasks__create-submenu-label"
+                              >Список всех шаблонов</span
+                           >
+                        </button>
+                     </div>
+                  </div>
                </div>
             </div>
          </div>

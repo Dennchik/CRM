@@ -68,22 +68,35 @@
       color: $color-on-primary;
    }
 
-   // .tasks__create-menu
-   &__create-menu {
+   // .tasks__create-menu, .tasks__create-submenu
+   &__create-menu,
+   &__create-submenu {
       position: absolute;
       z-index: 9;
       top: calc(100% + 0.6rem);
       left: 0;
 
-      display: flex;
-      flex-direction: column;
-
-      min-width: 22rem;
-      padding: 0.6rem;
       border-radius: $border-radius;
 
       background: #fff;
       box-shadow: 0 1.2rem 2.4rem rgb(0 0 0 / 24%);
+
+      &[hidden] {
+         display: none;
+      }
+
+      &.collapsing {
+         overflow: hidden;
+      }
+   }
+
+   // .tasks__create-menu
+   &__create-menu {
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+
+      min-width: 22rem;
    }
 
    // .tasks__create-submenu
@@ -200,7 +213,6 @@
       align-items: center;
       justify-content: space-between;
 
-      margin: 0 -0.6rem -0.6rem;
       padding: 1.2rem 1.6rem;
       border-radius: 0 0 $border-radius $border-radius;
 
@@ -255,7 +267,8 @@
       align-items: center;
       justify-content: space-between;
 
-      width: 100%;
+      width: calc(100% - 1.2rem);
+      margin: 0 0.6rem;
       padding: 0.8rem 1rem;
       border-radius: 0.6rem;
 
@@ -264,6 +277,14 @@
       text-align: left;
 
       background: transparent;
+
+      &:first-child {
+         margin-top: 0.6rem;
+      }
+
+      &:last-child {
+         margin-bottom: 0.6rem;
+      }
 
       &:hover:not(:disabled) {
          background: #f2f5f9;
