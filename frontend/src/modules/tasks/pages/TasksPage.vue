@@ -281,9 +281,46 @@ function syncDraftFromApplied() {
    draftRoles.value = [...selectedRoles.value];
 }
 
+// Плавное раскрытие/сворачивание строки поиска: ширина анимируется от
+// текущей к целевой (контент или место до кнопок тулбара), после перехода
+// inline-ширина сбрасывается обратно к контентной.
+function animateSearchWidth(open: boolean) {
+   const area = document.querySelector<HTMLElement>('[data-task-search-root]');
+   const actions = document.querySelector<HTMLElement>(
+      '[data-tasks-toolbar-actions]'
+   );
+   const toolbar = area?.closest<HTMLElement>('.tasks__toolbar');
+   if (!area || !actions || !toolbar) return;
+   const from = area.getBoundingClientRect().width;
+   area.style.width = '';
+   const areaRect = area.getBoundingClientRect();
+   const actionsRect = actions.getBoundingClientRect();
+   const content = areaRect.width;
+   // Кнопки тулбара могли перенестись на следующую строку (узкое окно).
+   const limitRight =
+      actionsRect.top > areaRect.top + 4
+         ? toolbar.getBoundingClientRect().right - 8
+         : actionsRect.left - 8;
+   const available = limitRight - areaRect.left;
+   const target = open ? Math.min(780, Math.max(content, available)) : content;
+   area.style.width = `${from}px`;
+   void area.offsetWidth;
+   area.style.width = `${target}px`;
+   const finish = (event?: TransitionEvent) => {
+      if (event && (event.target !== area || event.propertyName !== 'width'))
+         return;
+      // В открытом состоянии целевая ширина сохраняется до сворачивания.
+      if (!open) area.style.width = '';
+      area.removeEventListener('transitionend', finish);
+   };
+   area.addEventListener('transitionend', finish);
+   window.setTimeout(() => finish(), 320);
+}
+
 watch(searchOpen, (open) => {
    if (open) syncDraftFromApplied();
    else roleFieldOpen.value = false;
+   animateSearchWidth(open);
 });
 
 // Меню «Все роли» применяется сразу: открытая панель подхватывает
@@ -1090,7 +1127,7 @@ async function applyBulkAction() {
                </div>
             </Transition>
          </div>
-         <div class="tasks__toolbar-actions">
+         <div data-tasks-toolbar-actions class="tasks__toolbar-actions">
             <button
                data-task-search-toggle
                class="button tasks__tool"

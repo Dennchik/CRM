@@ -6,9 +6,7 @@
    &__toolbar {
       display: flex;
 
-      // Без переноса: при нехватке места сжимается строка поиска,
-      // а не переносится на вторую строку поверх контента.
-      flex-wrap: nowrap;
+      flex-wrap: wrap;
       gap: 0.8rem;
       align-items: center;
 
@@ -153,27 +151,23 @@
 
       // Ширина по содержимому: строка расширяется чипами и сжимается
       // первой при нехватке места, не перекрывая кнопки тулбара справа.
+      // Раскрытие по клику анимируется inline-шириной (animateSearchWidth).
       flex: 0 1 auto;
       min-width: 0;
       height: 3.5rem;
+
+      transition: width 260ms ease;
 
       // .tasks__search-area--open
       &--open {
          z-index: 8;
 
          .tasks__filters {
-            width: min(78rem, calc(100vw - 33rem));
             border-color: rgb(255 255 255 / 45%);
          }
       }
 
       @include screen-1200 {
-         &--open .tasks__filters {
-            right: 0;
-            left: auto;
-            width: min(78rem, calc(100vw - 27rem));
-         }
-
          // Панель прижата к правому краю строки, чтобы не выходить
          // за viewport при сжатой строке поиска.
          &--open .tasks__filter-panel {
@@ -184,12 +178,10 @@
 
       @include media-max-620 {
          flex: 1 1 100%;
+      }
 
-         &--open .tasks__filters {
-            right: auto;
-            left: 0;
-            width: 100%;
-         }
+      @include reduced-motion {
+         transition: none;
       }
    }
 
