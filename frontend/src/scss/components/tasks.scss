@@ -5,7 +5,6 @@
    // .tasks__toolbar
    &__toolbar {
       display: flex;
-
       flex-wrap: wrap;
       gap: 0.8rem;
       align-items: center;
@@ -88,7 +87,7 @@
 
       min-width: 18rem;
       padding: 0.6rem 0;
-      border-radius: 1.6rem;
+      border-radius: $border-radius;
 
       background: #fff;
       box-shadow: 0 0.8rem 2.4rem rgb(0 0 0 / 16%);
@@ -153,6 +152,7 @@
       // первой при нехватке места, не перекрывая кнопки тулбара справа.
       // Раскрытие по клику анимируется inline-шириной (animateSearchWidth).
       flex: 0 1 auto;
+
       min-width: 0;
       height: 3.5rem;
 
@@ -170,7 +170,7 @@
       @include screen-1200 {
          // Панель прижата к правому краю строки, чтобы не выходить
          // за viewport при сжатой строке поиска.
-         &--open .tasks__filter-panel {
+         &--open {
             right: 0;
             left: auto;
          }
@@ -240,12 +240,12 @@
    &__filter-tokens {
       scrollbar-width: none;
 
+      overflow-x: auto;
       display: flex;
       flex: 0 1 auto;
       align-items: center;
 
       min-width: 0;
-      overflow-x: auto;
 
       &::-webkit-scrollbar {
          display: none;
@@ -355,9 +355,9 @@
          left: auto;
       }
 
-      @include screen-960 {
+      @include screen-1440 {
          overflow-y: auto;
-         grid-template-columns: 1fr;
+         grid-template-columns: minmax(0, 1fr);
          max-height: min(70vh, 60rem);
       }
 
@@ -386,7 +386,7 @@
 
       background: #f8fafc;
 
-      @include screen-960 {
+      @include screen-1440 {
          border-right: 0;
          border-bottom: 1px solid #e6e9f0;
          border-radius: 1.2rem 1.2rem 0 0;
@@ -537,9 +537,7 @@
    &__field-clear {
       padding: 0.6rem;
       color: #8e99a9;
-
       opacity: 0;
-
       transition: opacity 0.15s ease;
    }
 
@@ -629,7 +627,6 @@
       margin-left: auto;
       padding: 0.7rem 1rem;
       color: #6d788a;
-
       transition: transform 0.2s ease;
 
       // .tasks__status-toggle--open
@@ -688,7 +685,6 @@
    &__search-submit,
    &__reset {
       flex: 0 0 auto;
-
       padding: 0.6rem;
       color: $color-on-dark-muted;
    }
@@ -1243,7 +1239,6 @@
    // .tasks__empty-query-title
    &__empty-query-title {
       margin: 0 0 2rem;
-
       font-size: 3rem;
       font-weight: 300;
       color: $color-muted;
@@ -1252,7 +1247,6 @@
    // .tasks__empty-query-text
    &__empty-query-text {
       margin: 0;
-
       font-size: 1.4rem;
       color: $color-muted;
    }
