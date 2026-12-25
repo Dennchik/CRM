@@ -81,6 +81,7 @@ const loading = ref(false);
 const bulkBusy = ref(false);
 const hasAppliedFilters = ref(false);
 const searchOpen = ref(false);
+const filterPanelOpen = ref(false);
 const roleMenuOpen = ref(false);
 const statusMenuOpen = ref(false);
 const roleFieldOpen = ref(false);
@@ -281,16 +282,22 @@ function syncDraftFromApplied() {
    draftRoles.value = [...selectedRoles.value];
 }
 
+const SEARCH_WIDTH_TRANSITION_MS = 260;
+let collapseSearchAfterPanel = false;
+
 // Плавное раскрытие/сворачивание строки поиска: ширина анимируется от
 // текущей к целевой (контент или место до кнопок тулбара), после перехода
 // inline-ширина сбрасывается обратно к контентной.
-function animateSearchWidth(open: boolean) {
+function animateSearchWidth(open: boolean, onOpened?: () => void) {
    const area = document.querySelector<HTMLElement>('[data-task-search-root]');
    const actions = document.querySelector<HTMLElement>(
       '[data-tasks-toolbar-actions]'
    );
    const toolbar = area?.closest<HTMLElement>('.tasks__toolbar');
-   if (!area || !actions || !toolbar) return;
+   if (!area || !actions || !toolbar) {
+      onOpened?.();
+      return;
+   }
    const from = area.getBoundingClientRect().width;
    area.style.width = '';
    const areaRect = area.getBoundingClientRect();
@@ -303,24 +310,65 @@ function animateSearchWidth(open: boolean) {
          : actionsRect.left - 8;
    const available = limitRight - areaRect.left;
    const target = open ? Math.min(780, Math.max(content, available)) : content;
+   const changesWidth = Math.abs(target - from) > 1;
+   const reducedMotion = window.matchMedia(
+      '(prefers-reduced-motion: reduce)'
+   ).matches;
    area.style.width = `${from}px`;
    void area.offsetWidth;
    area.style.width = `${target}px`;
+   let finished = false;
+   let timer: number | undefined;
    const finish = (event?: TransitionEvent) => {
+      if (finished) return;
       if (event && (event.target !== area || event.propertyName !== 'width'))
          return;
+      finished = true;
+      window.clearTimeout(timer);
       // В открытом состоянии целевая ширина сохраняется до сворачивания.
       if (!open) area.style.width = '';
       area.removeEventListener('transitionend', finish);
+      onOpened?.();
    };
+   if (!changesWidth || reducedMotion) {
+      finish();
+      return;
+   }
    area.addEventListener('transitionend', finish);
-   window.setTimeout(() => finish(), 320);
+   timer = window.setTimeout(
+      () => finish(),
+      SEARCH_WIDTH_TRANSITION_MS + 20
+   );
+}
+
+function onFilterPanelAfterLeave() {
+   if (!collapseSearchAfterPanel || searchOpen.value) return;
+   collapseSearchAfterPanel = false;
+   animateSearchWidth(false);
 }
 
 watch(searchOpen, (open) => {
-   if (open) syncDraftFromApplied();
-   else roleFieldOpen.value = false;
-   animateSearchWidth(open);
+   if (open) {
+      collapseSearchAfterPanel = false;
+      filterPanelOpen.value = false;
+      syncDraftFromApplied();
+      // Панель фильтра показываем только после раскрытия строки поиска,
+      // чтобы список не перестраивался во время изменения ширины.
+      animateSearchWidth(true, () => {
+         if (searchOpen.value) filterPanelOpen.value = true;
+      });
+      return;
+   }
+   roleFieldOpen.value = false;
+   const hadPanel = filterPanelOpen.value;
+   filterPanelOpen.value = false;
+   // Обратный порядок: сначала панель полностью уходит, затем сворачиваем поиск.
+   if (hadPanel) {
+      collapseSearchAfterPanel = true;
+      return;
+   }
+   collapseSearchAfterPanel = false;
+   animateSearchWidth(false);
 });
 
 // Меню «Все роли» применяется сразу: открытая панель подхватывает
@@ -808,9 +856,12 @@ async function applyBulkAction() {
                   <i class="pi pi-times" aria-hidden="true"></i>
                </button>
             </form>
-            <Transition name="tasks__filter-panel">
+            <Transition
+               name="tasks__filter-panel"
+               @after-leave="onFilterPanelAfterLeave"
+            >
                <div
-                  v-if="searchOpen"
+                  v-if="filterPanelOpen"
                   id="tasks-search-panel"
                   class="tasks__filter-panel"
                >
