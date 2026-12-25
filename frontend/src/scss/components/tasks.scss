@@ -325,7 +325,8 @@
       display: grid;
       grid-template-columns: 25.5rem minmax(0, 1fr);
 
-      width: min(78rem, calc(100vw - 33rem));
+      width: 100%;
+      max-width: 100%;
       min-height: 30rem;
       border-radius: 1.2rem;
 
@@ -352,7 +353,6 @@
       @include screen-1200 {
          right: 0;
          left: auto;
-         width: min(78rem, calc(100vw - 27rem));
       }
 
       @include screen-960 {
