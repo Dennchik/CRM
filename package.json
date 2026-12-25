@@ -13,6 +13,6 @@
       "lint": "cd frontend && npm run lint"
    },
    "devDependencies": {
-      "concurrently": "^9.1.2"
+      "concurrently": "^10.1.0"
    }
 }
