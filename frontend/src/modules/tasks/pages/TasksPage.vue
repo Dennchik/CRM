@@ -83,6 +83,7 @@ const hasAppliedFilters = ref(false);
 const searchOpen = ref(false);
 const roleMenuOpen = ref(false);
 const statusMenuOpen = ref(false);
+const roleFieldOpen = ref(false);
 const selectedRoles = ref<TaskRole[]>([]);
 // Черновик условий фильтра: в строку поиска и в запрос попадает только после «Найти».
 const draftStatuses = ref<TaskStatus[]>([]);
@@ -93,6 +94,14 @@ const selectedRoleLabels = computed(() =>
       selectedRoles.value.includes(option.value)
    )
 );
+// Набор статусов пресета «В работе» в строке поиска показывается одним
+// общим чипом, а не четырьмя токенами статусов.
+const statusGroupLabel = computed(() => {
+   if (statusFilters.value.length !== WORK_STATUSES.length) return null;
+   return WORK_STATUSES.every((status) => statusFilters.value.includes(status))
+      ? 'В работе'
+      : null;
+});
 const roleFilterLabel = computed(() => {
    const count = selectedRoles.value.length;
    if (!count) return 'Все роли';
@@ -146,7 +155,10 @@ async function ensureAvatar(userId: string | null) {
          `/organizations/members/${userId}/avatar`,
          { responseType: 'blob' }
       );
-      avatarUrls.value = { ...avatarUrls.value, [userId]: URL.createObjectURL(data) };
+      avatarUrls.value = {
+         ...avatarUrls.value,
+         [userId]: URL.createObjectURL(data),
+      };
    } catch {
       // Аватара нет — в ячейке остаются инициалы.
    }
@@ -266,6 +278,7 @@ function syncDraftFromApplied() {
 
 watch(searchOpen, (open) => {
    if (open) syncDraftFromApplied();
+   else roleFieldOpen.value = false;
 });
 
 function applyFilters() {
@@ -313,6 +326,10 @@ function clearDraftStatus(status: TaskStatus) {
    );
 }
 
+function clearDraftStatuses() {
+   draftStatuses.value = [];
+}
+
 function clearStatus(status: TaskStatus) {
    statusFilters.value = statusFilters.value.filter(
       (selected) => selected !== status
@@ -320,6 +337,12 @@ function clearStatus(status: TaskStatus) {
    draftStatuses.value = draftStatuses.value.filter(
       (selected) => selected !== status
    );
+   applyFilters();
+}
+
+function clearStatusGroup() {
+   statusFilters.value = [];
+   draftStatuses.value = [];
    applyFilters();
 }
 
@@ -353,6 +376,8 @@ function onSearchOutside(event: PointerEvent) {
    const target = event.target instanceof Element ? event.target : null;
    if (!target || !target.closest('[data-task-role-root]'))
       roleMenuOpen.value = false;
+   if (!target || !target.closest('[data-task-role-field]'))
+      roleFieldOpen.value = false;
    if (!searchOpen.value || !target) return;
    if (!target.closest('[data-task-status-root]')) statusMenuOpen.value = false;
    const root = document.querySelector<HTMLElement>('[data-task-search-root]');
@@ -431,7 +456,9 @@ const cellBusy = ref(false);
 async function removeTag(task: Task, tagId: string) {
    cellBusy.value = true;
    try {
-      const { data } = await api.delete<TaskTagRef[]>(`/tasks/${task.id}/tags/${tagId}`);
+      const { data } = await api.delete<TaskTagRef[]>(
+         `/tasks/${task.id}/tags/${tagId}`
+      );
       task.tags = data;
    } catch (e) {
       error.value = extractApiError(e);
@@ -598,13 +625,14 @@ async function applyBulkAction() {
             data-task-search-root
             class="tasks__search-area"
             :class="{ 'tasks__search-area--open': searchOpen }"
-            @keydown.esc.stop="searchOpen = false"
+            @keydown.esc.stop="searchOpen = false; roleFieldOpen = false"
          >
             <form
                class="tasks__filters"
                role="search"
                @submit.prevent="submitSearch"
             >
+               <div class="tasks__filter-tokens">
                <button
                   v-if="
                      !statusFilters.length &&
@@ -621,18 +649,32 @@ async function applyBulkAction() {
                   <span>Все задачи</span>
                </button>
                <span
-                  v-for="status in statusFilters"
-                  :key="status"
+                  v-if="statusGroupLabel"
                   class="tasks__filter-token"
-                  ><span>{{ TASK_STATUS_LABELS[status] }}</span
+                  ><span>{{ statusGroupLabel }}</span
                   ><button
                      class="button"
                      type="button"
-                     :aria-label="`Убрать статус ${TASK_STATUS_LABELS[status]}`"
-                     @click="clearStatus(status)"
+                     aria-label="Убрать статусы «В работе»"
+                     @click="clearStatusGroup"
                   >
                      <i class="pi pi-times" aria-hidden="true"></i></button
                ></span>
+               <template v-else>
+                  <span
+                     v-for="status in statusFilters"
+                     :key="status"
+                     class="tasks__filter-token"
+                     ><span>{{ TASK_STATUS_LABELS[status] }}</span
+                     ><button
+                        class="button"
+                        type="button"
+                        :aria-label="`Убрать статус ${TASK_STATUS_LABELS[status]}`"
+                        @click="clearStatus(status)"
+                     >
+                        <i class="pi pi-times" aria-hidden="true"></i></button
+                  ></span>
+               </template>
                <span v-if="selectedRoles.length" class="tasks__filter-token"
                   ><span>{{
                      selectedRoleLabels.map((role) => role.label).join(', ')
@@ -669,6 +711,7 @@ async function applyBulkAction() {
                   >
                      <i class="pi pi-times" aria-hidden="true"></i></button
                ></span>
+               </div>
                <InputText
                   v-model="search"
                   aria-label="Поиск задач по названию"
@@ -783,8 +826,101 @@ async function applyBulkAction() {
                   </div>
                   <div class="tasks__filter-fields">
                      <div class="tasks__field-label">
+                        Роль
+                        <div class="tasks__field-row">
+                           <span
+                              class="tasks__field-drag"
+                              title="Перетаскивание полей — скоро"
+                              aria-hidden="true"
+                           >
+                              <i class="pi pi-ellipsis-v"></i>
+                              <i class="pi pi-ellipsis-v"></i>
+                           </span>
+                           <div data-task-role-field class="tasks__role-field">
+                              <div class="tasks__status-control">
+                                 <span
+                                    v-for="role in selectedRoleLabels"
+                                    :key="role.value"
+                                    class="tasks__field-token"
+                                    ><span>{{ role.label }}</span
+                                    ><button
+                                       class="button"
+                                       type="button"
+                                       :aria-label="`Убрать роль ${role.label}`"
+                                       @click="toggleRole(role.value)"
+                                    >
+                                       <i
+                                          class="pi pi-times"
+                                          aria-hidden="true"
+                                       ></i></button
+                                 ></span>
+                                 <span
+                                    v-if="!selectedRoles.length"
+                                    class="tasks__status-placeholder"
+                                    >Любая роль</span
+                                 >
+                                 <button
+                                    class="button tasks__status-toggle"
+                                    type="button"
+                                    aria-label="Показать роли"
+                                    aria-controls="tasks-role-field-options"
+                                    :aria-expanded="roleFieldOpen"
+                                    @click="roleFieldOpen = !roleFieldOpen"
+                                 >
+                                    <i
+                                       class="pi pi-chevron-down"
+                                       aria-hidden="true"
+                                    ></i>
+                                 </button>
+                              </div>
+                              <Transition name="tasks__role-options">
+                                 <div
+                                    v-if="roleFieldOpen"
+                                    id="tasks-role-field-options"
+                                    class="tasks__status-options"
+                                    role="group"
+                                    aria-label="Роли в задачах"
+                                 >
+                                    <label
+                                       v-for="option in TASK_ROLE_OPTIONS"
+                                       :key="option.value"
+                                       class="tasks__role-option"
+                                       ><input
+                                          type="checkbox"
+                                          :checked="
+                                             selectedRoles.includes(
+                                                option.value
+                                             )
+                                          "
+                                          @change="toggleRole(option.value)"
+                                       /><span>{{ option.label }}</span></label
+                                    >
+                                 </div>
+                              </Transition>
+                           </div>
+                           <button
+                              class="button tasks__field-clear"
+                              type="button"
+                              aria-label="Сбросить роли"
+                              :disabled="!selectedRoles.length"
+                              @click="resetRoles"
+                           >
+                              <i class="pi pi-times" aria-hidden="true"></i>
+                           </button>
+                        </div>
+                     </div>
+                     <div class="tasks__field-label">
                         Статус
-                        <div data-task-status-root class="tasks__status-field">
+                        <div class="tasks__field-row">
+                           <span
+                              class="tasks__field-drag"
+                              title="Перетаскивание полей — скоро"
+                              aria-hidden="true"
+                           >
+                              <i class="pi pi-ellipsis-v"></i>
+                              <i class="pi pi-ellipsis-v"></i>
+                           </span>
+                           <div data-task-status-root class="tasks__status-field">
                            <div class="tasks__status-control">
                               <span
                                  v-for="status in draftStatuses"
@@ -843,6 +979,16 @@ async function applyBulkAction() {
                                  >
                               </div>
                            </Transition>
+                           </div>
+                           <button
+                              class="button tasks__field-clear"
+                              type="button"
+                              aria-label="Сбросить статусы"
+                              :disabled="!draftStatuses.length"
+                              @click="clearDraftStatuses"
+                           >
+                              <i class="pi pi-times" aria-hidden="true"></i>
+                           </button>
                         </div>
                      </div>
                      <div class="tasks__field-label">
@@ -1307,8 +1453,10 @@ async function applyBulkAction() {
                      >
                         <span v-if="task.project_name">{{
                            task.project_name
-                        }}</span
-                        ><span v-else class="tasks__project-placeholder">—</span>
+                        }}</span><span
+                           v-else
+                           class="tasks__project-placeholder"
+                        ></span>
                         <button
                            class="button tasks__cell-add"
                            type="button"
@@ -1348,20 +1496,16 @@ async function applyBulkAction() {
                      <td colspan="8">
                         <div
                            v-if="hasAppliedFilters"
-                           class="workspace__empty"
+                           class="tasks__empty-query"
                            role="status"
                         >
-                           <span
-                              >Задачи не найдены. Измените условия или сбросьте
-                              фильтры.</span
-                           >
-                           <button
-                              type="button"
-                              class="button button--primary workspace__empty-action"
-                              @click="resetFilters"
-                           >
-                              <span>Сбросить фильтры</span>
-                           </button>
+                           <h2 class="tasks__empty-query-title">
+                              По вашему запросу ничего не найдено
+                           </h2>
+                           <p class="tasks__empty-query-text">
+                              Попробуйте сбросить значения в фильтре или
+                              изменить запрос поиска
+                           </p>
                         </div>
                         <div v-else class="tasks__empty-hero" role="status">
                            <h2 class="tasks__empty-title">Создайте задачу</h2>

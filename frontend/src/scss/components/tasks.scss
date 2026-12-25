@@ -5,7 +5,10 @@
    // .tasks__toolbar
    &__toolbar {
       display: flex;
-      flex-wrap: wrap;
+
+      // Без переноса: при нехватке места сжимается строка поиска,
+      // а не переносится на вторую строку поверх контента.
+      flex-wrap: nowrap;
       gap: 0.8rem;
       align-items: center;
 
@@ -15,6 +18,7 @@
    // .tasks__heading
    &__heading {
       display: flex;
+      flex: 0 0 auto;
       gap: 0.6rem;
       align-items: center;
    }
@@ -64,6 +68,7 @@
    &__role-picker {
       position: relative;
       z-index: 6;
+      flex: 0 0 auto;
    }
 
    // .tasks__roles
@@ -145,7 +150,11 @@
    &__search-area {
       position: relative;
       z-index: 3;
-      flex: 0 0 35rem;
+
+      // Ширина по содержимому: строка расширяется чипами и сжимается
+      // первой при нехватке места, не перекрывая кнопки тулбара справа.
+      flex: 0 1 auto;
+      min-width: 0;
       height: 3.5rem;
 
       // .tasks__search-area--open
@@ -159,12 +168,17 @@
       }
 
       @include screen-1200 {
-         flex-basis: 30rem;
-
          &--open .tasks__filters {
             right: 0;
             left: auto;
             width: min(78rem, calc(100vw - 27rem));
+         }
+
+         // Панель прижата к правому краю строки, чтобы не выходить
+         // за viewport при сжатой строке поиска.
+         &--open .tasks__filter-panel {
+            right: 0;
+            left: auto;
          }
       }
 
@@ -181,17 +195,11 @@
 
    // .tasks__filters
    &__filters {
-      scrollbar-width: none;
-
-      position: absolute;
-      top: 0;
-      left: 0;
-
-      overflow-x: auto;
       display: flex;
       align-items: center;
 
       width: 100%;
+      max-width: 100%;
       height: 3.5rem;
       border: 1px solid rgb(255 255 255 / 20%);
       border-radius: $border-radius;
@@ -208,9 +216,12 @@
       }
 
       > input {
-         flex: 1 1 auto;
+         // База 0, а не auto: у InputText width:100%, иначе базовый размер
+         // равен всей форме и контейнер чипов сжимается/обрезается без нужды.
+         flex: 1 1 0;
 
-         min-width: 5rem;
+         // Минимум замерен по макету Screenshot_11 (~180px).
+         min-width: 18rem;
          padding: 0.6rem 0.4rem;
          border: 0;
 
@@ -231,6 +242,18 @@
       @include reduced-motion {
          transition: none;
       }
+   }
+
+   // .tasks__filter-tokens
+   &__filter-tokens {
+      scrollbar-width: none;
+
+      display: flex;
+      flex: 0 1 auto;
+      align-items: center;
+
+      min-width: 0;
+      overflow-x: auto;
 
       &::-webkit-scrollbar {
          display: none;
@@ -485,10 +508,65 @@
       }
    }
 
+   // .tasks__field-row
+   &__field-row {
+      display: flex;
+      gap: 0.6rem;
+      align-items: center;
+   }
+
+   // .tasks__role-field
+   &__role-field {
+      position: relative;
+      z-index: 3;
+      flex: 1;
+   }
+
+   // .tasks__field-drag
+   &__field-drag {
+      display: inline-flex;
+      gap: 0.2rem;
+
+      padding: 0.4rem 0.2rem;
+
+      color: #b6bfcc;
+
+      opacity: 0;
+
+      transition: opacity 0.15s ease;
+   }
+
+   // .tasks__field-clear
+   &__field-clear {
+      padding: 0.6rem;
+      color: #8e99a9;
+
+      opacity: 0;
+
+      transition: opacity 0.15s ease;
+   }
+
+   // .tasks__field-row .tasks__field-clear:disabled
+   &__field-row &__field-clear:disabled {
+      opacity: 0;
+   }
+
+   // .tasks__field-row:hover .tasks__field-drag, .tasks__field-row:hover .tasks__field-clear
+   &__field-row:hover &__field-drag,
+   &__field-row:hover &__field-clear {
+      opacity: 1;
+   }
+
+   // .tasks__field-row:hover .tasks__field-clear:disabled
+   &__field-row:hover &__field-clear:disabled {
+      opacity: 0.45;
+   }
+
    // .tasks__status-field
    &__status-field {
       position: relative;
       z-index: 3;
+      flex: 1;
    }
 
    // .tasks__status-control
@@ -594,6 +672,8 @@
    // .tasks__search-submit, .tasks__reset
    &__search-submit,
    &__reset {
+      flex: 0 0 auto;
+
       padding: 0.6rem;
       color: $color-on-dark-muted;
    }
@@ -610,6 +690,7 @@
    // .tasks__toolbar-actions
    &__toolbar-actions {
       display: flex;
+      flex: 0 0 auto;
       gap: 0.6rem;
       margin-left: auto;
    }
@@ -1128,6 +1209,36 @@
 
       font-size: 1.5rem;
       line-height: 1.5;
+      color: $color-muted;
+   }
+
+   // .tasks__empty-query
+   &__empty-query {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+
+      min-height: 60vh;
+      padding: 4rem 2rem;
+
+      text-align: center;
+   }
+
+   // .tasks__empty-query-title
+   &__empty-query-title {
+      margin: 0 0 2rem;
+
+      font-size: 3rem;
+      font-weight: 300;
+      color: $color-muted;
+   }
+
+   // .tasks__empty-query-text
+   &__empty-query-text {
+      margin: 0;
+
+      font-size: 1.4rem;
       color: $color-muted;
    }
 
