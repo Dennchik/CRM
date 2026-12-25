@@ -520,6 +520,11 @@
       position: relative;
       z-index: 3;
       flex: 1;
+
+      // .tasks__role-field--open
+      &--open {
+         z-index: 5;
+      }
    }
 
    // .tasks__field-drag
@@ -567,10 +572,17 @@
       position: relative;
       z-index: 3;
       flex: 1;
+
+      // .tasks__status-field--open
+      &--open {
+         z-index: 5;
+      }
    }
 
    // .tasks__status-control
    &__status-control {
+      cursor: pointer;
+
       display: flex;
       flex-wrap: wrap;
       gap: 0.3rem;
@@ -625,6 +637,17 @@
       margin-left: auto;
       padding: 0.7rem 1rem;
       color: #6d788a;
+
+      transition: transform 0.2s ease;
+
+      // .tasks__status-toggle--open
+      &--open {
+         transform: scale(1, -1);
+      }
+
+      @include reduced-motion {
+         transition: none;
+      }
    }
 
    // .tasks__status-options

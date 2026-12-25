@@ -89,10 +89,14 @@ const selectedRoles = ref<TaskRole[]>([]);
 const draftStatuses = ref<TaskStatus[]>([]);
 const draftPriority = ref<TaskPriority | null>(null);
 const draftDue = ref<'overdue' | 'soon' | null>(null);
+const draftRoles = ref<TaskRole[]>([]);
 const selectedRoleLabels = computed(() =>
    TASK_ROLE_OPTIONS.filter((option) =>
       selectedRoles.value.includes(option.value)
    )
+);
+const draftRoleLabels = computed(() =>
+   TASK_ROLE_OPTIONS.filter((option) => draftRoles.value.includes(option.value))
 );
 // Набор статусов пресета «В работе» в строке поиска показывается одним
 // общим чипом, а не четырьмя токенами статусов.
@@ -274,11 +278,18 @@ function syncDraftFromApplied() {
    draftStatuses.value = [...statusFilters.value];
    draftPriority.value = priorityFilter.value;
    draftDue.value = dueFilter.value;
+   draftRoles.value = [...selectedRoles.value];
 }
 
 watch(searchOpen, (open) => {
    if (open) syncDraftFromApplied();
    else roleFieldOpen.value = false;
+});
+
+// Меню «Все роли» применяется сразу: открытая панель подхватывает
+// его изменения в свой черновик, чтобы «Найти» не откатывал их.
+watch(selectedRoles, (roles) => {
+   if (searchOpen.value) draftRoles.value = [...roles];
 });
 
 function applyFilters() {
@@ -290,6 +301,7 @@ function submitSearch() {
    statusFilters.value = [...draftStatuses.value];
    priorityFilter.value = draftPriority.value;
    dueFilter.value = draftDue.value;
+   selectedRoles.value = [...draftRoles.value];
    statusMenuOpen.value = false;
    searchOpen.value = false;
    applyFilters();
@@ -346,6 +358,16 @@ function clearStatusGroup() {
    applyFilters();
 }
 
+function toggleDraftRole(role: TaskRole) {
+   draftRoles.value = draftRoles.value.includes(role)
+      ? draftRoles.value.filter((selected) => selected !== role)
+      : [...draftRoles.value, role];
+}
+
+function clearDraftRoles() {
+   draftRoles.value = [];
+}
+
 function toggleRole(role: TaskRole) {
    selectedRoles.value = selectedRoles.value.includes(role)
       ? selectedRoles.value.filter((selected) => selected !== role)
@@ -382,7 +404,14 @@ function onSearchOutside(event: PointerEvent) {
    if (!target.closest('[data-task-status-root]')) statusMenuOpen.value = false;
    const root = document.querySelector<HTMLElement>('[data-task-search-root]');
    if (root?.contains(target)) return;
-   if (target.closest('[data-select-panel], [data-task-search-toggle]')) return;
+   // Меню «Все роли» не закрывает панель: её черновик подхватывает
+   // мгновенные изменения ролей из меню.
+   if (
+      target.closest(
+         '[data-select-panel], [data-task-search-toggle], [data-task-role-root]'
+      )
+   )
+      return;
    searchOpen.value = false;
 }
 
@@ -836,10 +865,17 @@ async function applyBulkAction() {
                               <i class="pi pi-ellipsis-v"></i>
                               <i class="pi pi-ellipsis-v"></i>
                            </span>
-                           <div data-task-role-field class="tasks__role-field">
-                              <div class="tasks__status-control">
+                           <div
+                              data-task-role-field
+                              class="tasks__role-field"
+                              :class="{ 'tasks__role-field--open': roleFieldOpen }"
+                           >
+                              <div
+                                 class="tasks__status-control"
+                                 @click="roleFieldOpen = !roleFieldOpen"
+                              >
                                  <span
-                                    v-for="role in selectedRoleLabels"
+                                    v-for="role in draftRoleLabels"
                                     :key="role.value"
                                     class="tasks__field-token"
                                     ><span>{{ role.label }}</span
@@ -847,7 +883,7 @@ async function applyBulkAction() {
                                        class="button"
                                        type="button"
                                        :aria-label="`Убрать роль ${role.label}`"
-                                       @click="toggleRole(role.value)"
+                                       @click.stop="toggleDraftRole(role.value)"
                                     >
                                        <i
                                           class="pi pi-times"
@@ -855,7 +891,7 @@ async function applyBulkAction() {
                                        ></i></button
                                  ></span>
                                  <span
-                                    v-if="!selectedRoles.length"
+                                    v-if="!draftRoles.length"
                                     class="tasks__status-placeholder"
                                     >Любая роль</span
                                  >
@@ -865,7 +901,10 @@ async function applyBulkAction() {
                                     aria-label="Показать роли"
                                     aria-controls="tasks-role-field-options"
                                     :aria-expanded="roleFieldOpen"
-                                    @click="roleFieldOpen = !roleFieldOpen"
+                                    :class="{
+                                       'tasks__status-toggle--open':
+                                          roleFieldOpen,
+                                    }"
                                  >
                                     <i
                                        class="pi pi-chevron-down"
@@ -888,11 +927,9 @@ async function applyBulkAction() {
                                        ><input
                                           type="checkbox"
                                           :checked="
-                                             selectedRoles.includes(
-                                                option.value
-                                             )
+                                             draftRoles.includes(option.value)
                                           "
-                                          @change="toggleRole(option.value)"
+                                          @change="toggleDraftRole(option.value)"
                                        /><span>{{ option.label }}</span></label
                                     >
                                  </div>
@@ -902,8 +939,8 @@ async function applyBulkAction() {
                               class="button tasks__field-clear"
                               type="button"
                               aria-label="Сбросить роли"
-                              :disabled="!selectedRoles.length"
-                              @click="resetRoles"
+                              :disabled="!draftRoles.length"
+                              @click="clearDraftRoles"
                            >
                               <i class="pi pi-times" aria-hidden="true"></i>
                            </button>
@@ -920,8 +957,17 @@ async function applyBulkAction() {
                               <i class="pi pi-ellipsis-v"></i>
                               <i class="pi pi-ellipsis-v"></i>
                            </span>
-                           <div data-task-status-root class="tasks__status-field">
-                           <div class="tasks__status-control">
+                           <div
+                              data-task-status-root
+                              class="tasks__status-field"
+                              :class="{
+                                 'tasks__status-field--open': statusMenuOpen,
+                              }"
+                           >
+                           <div
+                              class="tasks__status-control"
+                              @click="statusMenuOpen = !statusMenuOpen"
+                           >
                               <span
                                  v-for="status in draftStatuses"
                                  :key="status"
@@ -931,7 +977,7 @@ async function applyBulkAction() {
                                     class="button"
                                     type="button"
                                     :aria-label="`Убрать статус ${TASK_STATUS_LABELS[status]}`"
-                                    @click="clearDraftStatus(status)"
+                                    @click.stop="clearDraftStatus(status)"
                                  >
                                     <i
                                        class="pi pi-times"
@@ -949,7 +995,9 @@ async function applyBulkAction() {
                                  aria-label="Показать статусы"
                                  aria-controls="tasks-status-options"
                                  :aria-expanded="statusMenuOpen"
-                                 @click="statusMenuOpen = !statusMenuOpen"
+                                 :class="{
+                                    'tasks__status-toggle--open': statusMenuOpen,
+                                 }"
                               >
                                  <i
                                     class="pi pi-chevron-down"
