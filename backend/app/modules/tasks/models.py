@@ -61,6 +61,30 @@ class TaskTag(TenantEntityMixin, Base):
     )
 
 
+class TaskTemplate(TenantEntityMixin, Base):
+    """Шаблон новой задачи: заранее заданные название, описание, статус и приоритет."""
+
+    __tablename__ = "task_templates"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "name", name="uq_task_templates_tenant_name"),
+        CheckConstraint(
+            "status IN ('open', 'in_progress', 'review', 'deferred', 'done', 'canceled')",
+            name="ck_task_templates_status",
+        ),
+        CheckConstraint(
+            "priority IN ('low', 'normal', 'high')",
+            name="ck_task_templates_priority",
+        ),
+        Index("ix_task_templates_tenant_id_name", "tenant_id", "name"),
+    )
+
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="open")
+    priority: Mapped[str] = mapped_column(String(10), nullable=False, default="normal")
+
+
 class Task(TenantEntityMixin, Base):
     __tablename__ = "tasks"
     __table_args__ = (

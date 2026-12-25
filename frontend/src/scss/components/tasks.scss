@@ -37,7 +37,8 @@
 
    // .tasks__create-group
    &__create-group {
-      overflow: hidden;
+      position: relative;
+
       display: flex;
 
       height: 35px;
@@ -49,16 +50,228 @@
 
    // .tasks__create
    &__create {
-      border-radius: 0;
+      border-radius: $border-radius 0 0 $border-radius;
       white-space: nowrap;
+   }
+
+   // .tasks__create-more-wrap
+   &__create-more-wrap {
+      position: relative;
+      display: flex;
    }
 
    // .tasks__create-more
    &__create-more {
       padding: 0.6rem 1rem;
       border-left: 1px solid rgb(255 255 255 / 20%);
-      border-radius: 0;
+      border-radius: 0 $border-radius $border-radius 0;
       color: $color-on-primary;
+   }
+
+   // .tasks__create-menu
+   &__create-menu {
+      position: absolute;
+      z-index: 9;
+      top: calc(100% + 0.6rem);
+      left: 0;
+
+      display: flex;
+      flex-direction: column;
+
+      min-width: 22rem;
+      padding: 0.6rem;
+      border-radius: $border-radius;
+
+      background: #fff;
+      box-shadow: 0 1.2rem 2.4rem rgb(0 0 0 / 24%);
+   }
+
+   // .tasks__create-submenu
+   &__create-submenu {
+      display: flex;
+      flex-direction: column;
+
+      width: 36rem;
+   }
+
+   // .tasks__create-submenu-search
+   &__create-submenu-search {
+      width: calc(100% - 1.2rem);
+      margin: 0.6rem;
+   }
+
+   // .tasks__create-submenu-body
+   &__create-submenu-body {
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+
+      min-height: 30rem;
+      max-height: 30rem;
+      padding: 0 0.6rem 0.6rem;
+   }
+
+   // .tasks__create-submenu-state
+   &__create-submenu-state {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      gap: 0.8rem;
+      align-items: center;
+      justify-content: center;
+
+      margin: 0;
+      padding: 2rem 1rem;
+
+      font-size: 1.4rem;
+      color: $color-muted;
+      text-align: center;
+
+      // .tasks__create-submenu-state--error
+      &--error {
+         color: $color-danger;
+      }
+   }
+
+   // .tasks__create-submenu-retry
+   &__create-submenu-retry {
+      padding: 0.4rem 1rem;
+      color: $color-primary;
+   }
+
+   // .tasks__create-template-item
+   &__create-template-item {
+      display: flex;
+      min-width: 0;
+   }
+
+   // .tasks__create-template
+   &__create-template {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      gap: 0.3rem;
+      align-items: flex-start;
+
+      min-width: 0;
+      padding: 0.8rem 1rem;
+      border-radius: 0.6rem;
+
+      color: $color-text;
+      text-align: left;
+
+      background: transparent;
+
+      // .tasks__create-template:hover, .tasks__create-template:focus-visible
+      &:hover,
+      &:focus-visible {
+         background: #f2f5f9;
+      }
+   }
+
+   // .tasks__create-template .tasks__create-template-name
+   &__create-template &__create-template-name {
+      max-width: 100%;
+      overflow: hidden;
+
+      font-size: 1.4rem;
+      font-weight: 600;
+      color: $color-text;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+   }
+
+   // .tasks__create-template .tasks__create-template-meta
+   &__create-template &__create-template-meta {
+      max-width: 100%;
+      overflow: hidden;
+
+      font-size: 1.2rem;
+      color: $color-muted;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+   }
+
+   // .tasks__create-submenu-footer
+   &__create-submenu-footer {
+      display: flex;
+      gap: 1rem;
+      align-items: center;
+      justify-content: space-between;
+
+      margin: 0 -0.6rem -0.6rem;
+      padding: 1.2rem 1.6rem;
+      border-radius: 0 0 $border-radius $border-radius;
+
+      background: #e1f0fa;
+   }
+
+   // .tasks__create-submenu-action
+   &__create-submenu-action {
+      display: flex;
+      gap: 0.8rem;
+      align-items: center;
+
+      padding: 0;
+
+      font-size: 1.4rem;
+      color: $color-text;
+
+      background: transparent;
+
+      // .tasks__create-submenu-action:hover, .tasks__create-submenu-action:focus-visible
+      &:hover,
+      &:focus-visible {
+         color: $color-primary;
+      }
+   }
+
+   // .tasks__create-submenu-plus
+   &__create-submenu-plus {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+
+      width: 2.4rem;
+      height: 2.4rem;
+      border-radius: 50%;
+
+      font-size: 1.2rem;
+      color: $color-on-primary;
+
+      background: $color-primary;
+   }
+
+   // .tasks__create-submenu-label
+   &__create-submenu-label {
+      text-decoration: underline;
+   }
+
+   // .tasks__create-menu-item
+   &__create-menu-item {
+      display: flex;
+      gap: 1rem;
+      align-items: center;
+      justify-content: space-between;
+
+      width: 100%;
+      padding: 0.8rem 1rem;
+      border-radius: 0.6rem;
+
+      font-size: 1.4rem;
+      color: $color-text;
+      text-align: left;
+
+      background: transparent;
+
+      &:hover:not(:disabled) {
+         background: #f2f5f9;
+      }
+
+      &:disabled {
+         color: $color-muted;
+      }
    }
 
    // .tasks__role-picker
@@ -1372,7 +1585,188 @@
       color: $color-danger;
    }
 
+   // .task-form__hint
+   &__hint {
+      margin: 0;
+      font-size: 1.3rem;
+      color: $color-muted;
+   }
+
    // .task-form__actions
+   &__actions {
+      display: flex;
+      gap: 1.2rem;
+      align-items: center;
+   }
+}
+
+.task-templates {
+   // .task-templates__header
+   &__header {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1.6rem;
+      align-items: center;
+      justify-content: space-between;
+
+      margin-bottom: 2rem;
+   }
+
+   // .task-templates__title
+   &__title {
+      margin: 0;
+      font-size: 2.8rem;
+      letter-spacing: -0.02em;
+   }
+
+   // .task-templates__search
+   &__search {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1.2rem;
+
+      max-width: 48rem;
+      margin-bottom: 2rem;
+
+      > input {
+         flex: 1 1 160px;
+         min-width: 0;
+      }
+   }
+
+   // .task-templates__error
+   &__error {
+      margin: 0 0 1.2rem;
+      color: $color-danger;
+   }
+
+   // .task-templates__table
+   &__table {
+      border-collapse: collapse;
+      width: 100%;
+      background: $color-surface;
+
+      th,
+      td {
+         padding: $padding-12-16;
+         border-bottom: 1px solid $color-border;
+         font-size: 1.4rem;
+         text-align: left;
+      }
+
+      th {
+         font-size: 1.2rem;
+         font-weight: 700;
+         color: $color-muted;
+         text-transform: uppercase;
+         letter-spacing: 0.06em;
+      }
+   }
+
+   // .task-templates__link
+   &__link {
+      font-weight: 600;
+      color: $color-primary;
+   }
+
+   // .task-templates__actions
+   &__actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.8rem;
+      align-items: center;
+   }
+
+   // .task-templates__pagination
+   &__pagination {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1.2rem;
+      align-items: center;
+
+      margin-top: 1.6rem;
+
+      font-size: 1.4rem;
+      color: $color-muted;
+
+      > span {
+         white-space: nowrap;
+      }
+   }
+}
+
+.task-template-form {
+   max-width: 56rem;
+
+   // .task-template-form__title
+   &__title {
+      margin: 0 0 2rem;
+      font-size: 2.8rem;
+      letter-spacing: -0.02em;
+   }
+
+   // .task-template-form__body
+   &__body {
+      position: relative;
+      min-height: 36rem;
+      border-radius: $border-radius;
+   }
+
+   // .task-template-form__form
+   &__form {
+      display: flex;
+      flex-direction: column;
+      gap: 1.6rem;
+      animation: workspace-reveal 240ms ease backwards;
+
+      @include reduced-motion {
+         animation: none;
+      }
+   }
+
+   // .task-template-form__hint
+   &__hint {
+      margin: 0;
+      font-size: 1.3rem;
+      color: $color-muted;
+   }
+
+   // .task-template-form__field
+   &__field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+   }
+
+   // .task-template-form__row
+   &__row {
+      display: flex;
+      gap: 1.2rem;
+
+      .task-template-form__field {
+         flex: 1;
+         min-width: 0;
+      }
+
+      @include media-max-480 {
+         flex-direction: column;
+      }
+   }
+
+   // .task-template-form__label
+   &__label {
+      font-size: 1.3rem;
+      font-weight: 600;
+      color: $color-muted;
+   }
+
+   // .task-template-form__error
+   &__error {
+      margin: 0;
+      color: $color-danger;
+   }
+
+   // .task-template-form__actions
    &__actions {
       display: flex;
       gap: 1.2rem;

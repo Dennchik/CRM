@@ -37,6 +37,8 @@ from app.modules.tasks.errors import (
     TagNameInvalidError,
     TaskNotFoundError,
     TaskTagNotFoundError,
+    TaskTemplateNameTakenError,
+    TaskTemplateNotFoundError,
 )
 
 logger = logging.getLogger(__name__)
@@ -196,6 +198,18 @@ def register_error_handlers(app: FastAPI) -> None:
         request: Request, exc: TaskTagNotFoundError
     ) -> JSONResponse:
         return _error_response(status.HTTP_404_NOT_FOUND, exc.code, exc.message)
+
+    @app.exception_handler(TaskTemplateNotFoundError)
+    async def task_template_not_found_handler(
+        request: Request, exc: TaskTemplateNotFoundError
+    ) -> JSONResponse:
+        return _error_response(status.HTTP_404_NOT_FOUND, exc.code, exc.message)
+
+    @app.exception_handler(TaskTemplateNameTakenError)
+    async def task_template_name_taken_handler(
+        request: Request, exc: TaskTemplateNameTakenError
+    ) -> JSONResponse:
+        return _error_response(status.HTTP_409_CONFLICT, exc.code, exc.message)
 
     @app.exception_handler(ActivityNotFoundError)
     async def activity_not_found_handler(

@@ -18,6 +18,16 @@ class TagNameInvalidError(Exception):
     message = "Название тега должно быть от 1 до 100 символов."
 
 
+class TaskTemplateNotFoundError(Exception):
+    code = "task_template_not_found"
+    message = "Шаблон задачи не найден."
+
+
+class TaskTemplateNameTakenError(Exception):
+    code = "task_template_name_taken"
+    message = "Шаблон задачи с таким названием уже существует."
+
+
 class TaskTagNotFoundError(Exception):
     code = "task_tag_not_found"
     message = "Такого тега у задачи нет."

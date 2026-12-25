@@ -1,8 +1,8 @@
 from datetime import date, datetime
-from typing import Literal
+from typing import Literal, Self
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 TaskStatus = Literal["open", "in_progress", "review", "deferred", "done", "canceled"]
 TaskPriority = Literal["low", "normal", "high"]
@@ -20,6 +20,75 @@ class TagResponse(BaseModel):
 
     id: UUID
     name: str
+
+
+class TaskTemplateCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
+    title: str = Field(min_length=1, max_length=200)
+    description: str | None = Field(default=None, max_length=4000)
+    status: TaskStatus = "open"
+    priority: TaskPriority = "normal"
+
+    @field_validator("name", "title")
+    @classmethod
+    def _clean_required(cls, value: str) -> str:
+        clean = value.strip()
+        if not clean:
+            raise ValueError("Поле не может быть пустым.")
+        return clean
+
+    @field_validator("description")
+    @classmethod
+    def _clean_description(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        return value.strip() or None
+
+
+class TaskTemplateUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=200)
+    title: str | None = Field(default=None, min_length=1, max_length=200)
+    description: str | None = Field(default=None, max_length=4000)
+    status: TaskStatus | None = None
+    priority: TaskPriority | None = None
+
+    @model_validator(mode="after")
+    def _reject_explicit_nulls(self) -> Self:
+        for field in ("name", "title", "status", "priority"):
+            if field in self.model_fields_set and getattr(self, field) is None:
+                raise ValueError(f"Поле {field} не может быть пустым.")
+        return self
+
+    @field_validator("name", "title")
+    @classmethod
+    def _clean_required(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        clean = value.strip()
+        if not clean:
+            raise ValueError("Поле не может быть пустым.")
+        return clean
+
+    @field_validator("description")
+    @classmethod
+    def _clean_description(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        return value.strip() or None
+
+
+class TaskTemplateResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    tenant_id: UUID
+    name: str
+    title: str
+    description: str | None
+    status: str
+    priority: str
+    created_at: datetime
+    updated_at: datetime
 
 
 class TaskCreate(BaseModel):

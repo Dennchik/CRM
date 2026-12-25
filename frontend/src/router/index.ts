@@ -106,6 +106,24 @@ const router = createRouter({
                component: () => import('@/modules/tasks/pages/TaskFormPage.vue'),
             },
             {
+               path: 'tasks/templates',
+               name: 'task-templates',
+               component: () =>
+                  import('@/modules/tasks/pages/TaskTemplatesPage.vue'),
+            },
+            {
+               path: 'tasks/templates/new',
+               name: 'task-template-create',
+               component: () =>
+                  import('@/modules/tasks/pages/TaskTemplateFormPage.vue'),
+            },
+            {
+               path: 'tasks/templates/:id',
+               name: 'task-template-edit',
+               component: () =>
+                  import('@/modules/tasks/pages/TaskTemplateFormPage.vue'),
+            },
+            {
                path: 'tasks/:id',
                name: 'task-edit',
                component: () => import('@/modules/tasks/pages/TaskFormPage.vue'),

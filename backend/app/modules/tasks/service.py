@@ -26,9 +26,23 @@ from app.modules.tasks.errors import (
     TagNameInvalidError,
     TaskNotFoundError,
     TaskTagNotFoundError,
+    TaskTemplateNameTakenError,
+    TaskTemplateNotFoundError,
 )
-from app.modules.tasks.models import Project, Tag, Task, TaskParticipant, TaskTag
-from app.modules.tasks.schemas import TaskCreate, TaskUpdate
+from app.modules.tasks.models import (
+    Project,
+    Tag,
+    Task,
+    TaskParticipant,
+    TaskTag,
+    TaskTemplate,
+)
+from app.modules.tasks.schemas import (
+    TaskCreate,
+    TaskTemplateCreate,
+    TaskTemplateUpdate,
+    TaskUpdate,
+)
 
 BaseTaskRow = tuple[
     Task, str | None, str | None, str | None, str | None, str | None, str | None, str | None
@@ -287,6 +301,118 @@ async def list_tasks(
     rows = (await session.execute(statement)).all()
     total = await session.scalar(select(func.count()).select_from(Task).where(*conditions))
     return await _with_participants(session, tenant_id, list(rows)), total or 0
+
+
+async def list_task_templates(
+    session: AsyncSession,
+    tenant_id: UUID,
+    query: ListQuery,
+    search: str | None = None,
+) -> tuple[list[TaskTemplate], int]:
+    conditions = [TaskTemplate.tenant_id == tenant_id]
+    if search and search.strip():
+        pattern = f"%{search.strip()}%"
+        conditions.append(or_(TaskTemplate.name.ilike(pattern), TaskTemplate.title.ilike(pattern)))
+    statement = apply_list_options(
+        select(TaskTemplate).where(*conditions),
+        TaskTemplate,
+        query,
+        allowed_sort={"name", "title", "status", "priority", "created_at", "updated_at"},
+        default_sort="name",
+    )
+    rows = list((await session.scalars(statement)).all())
+    total = await session.scalar(select(func.count()).select_from(TaskTemplate).where(*conditions))
+    return rows, total or 0
+
+
+async def _get_task_template_entity(
+    session: AsyncSession, tenant_id: UUID, template_id: UUID
+) -> TaskTemplate:
+    template = await session.scalar(
+        select(TaskTemplate).where(
+            TaskTemplate.id == template_id, TaskTemplate.tenant_id == tenant_id
+        )
+    )
+    if template is None:
+        raise TaskTemplateNotFoundError()
+    return template
+
+
+async def get_task_template(
+    session: AsyncSession, tenant_id: UUID, template_id: UUID
+) -> TaskTemplate:
+    return await _get_task_template_entity(session, tenant_id, template_id)
+
+
+async def _ensure_task_template_name_free(
+    session: AsyncSession,
+    tenant_id: UUID,
+    name: str,
+    exclude_id: UUID | None = None,
+) -> None:
+    conditions = [TaskTemplate.tenant_id == tenant_id, TaskTemplate.name == name]
+    if exclude_id is not None:
+        conditions.append(TaskTemplate.id != exclude_id)
+    if await session.scalar(select(TaskTemplate.id).where(*conditions)) is not None:
+        raise TaskTemplateNameTakenError()
+
+
+async def create_task_template(
+    session: AsyncSession, context: TenantContext, data: TaskTemplateCreate
+) -> TaskTemplate:
+    await _ensure_task_template_name_free(session, context.tenant_id, data.name)
+    template = TaskTemplate(tenant_id=context.tenant_id, **data.model_dump())
+    session.add(template)
+    await audit_service.record(
+        session,
+        "task_template.created",
+        actor_id=context.user_id,
+        tenant_id=context.tenant_id,
+        details={"name": template.name, "title": template.title},
+    )
+    await session.commit()
+    await session.refresh(template)
+    return template
+
+
+async def update_task_template(
+    session: AsyncSession,
+    context: TenantContext,
+    template_id: UUID,
+    data: TaskTemplateUpdate,
+) -> TaskTemplate:
+    template = await _get_task_template_entity(session, context.tenant_id, template_id)
+    changes = data.model_dump(exclude_unset=True)
+    new_name = changes.get("name")
+    if new_name is not None and new_name != template.name:
+        await _ensure_task_template_name_free(session, context.tenant_id, new_name, template.id)
+    for field, value in changes.items():
+        setattr(template, field, value)
+    await audit_service.record(
+        session,
+        "task_template.updated",
+        actor_id=context.user_id,
+        tenant_id=context.tenant_id,
+        details={"template_id": str(template.id), "fields": sorted(changes)},
+    )
+    await session.commit()
+    await session.refresh(template)
+    return template
+
+
+async def delete_task_template(
+    session: AsyncSession, context: TenantContext, template_id: UUID
+) -> None:
+    template = await _get_task_template_entity(session, context.tenant_id, template_id)
+    await audit_service.record(
+        session,
+        "task_template.deleted",
+        actor_id=context.user_id,
+        tenant_id=context.tenant_id,
+        details={"template_id": str(template.id), "name": template.name},
+    )
+    await session.delete(template)
+    await session.commit()
 
 
 async def update_task(

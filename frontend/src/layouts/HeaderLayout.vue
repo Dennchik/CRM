@@ -56,16 +56,16 @@ const sectionLabel = computed(() => {
 const sectionKey = computed(() => route.path.split('/')[1] ?? '');
 const sectionMenus: Record<string, { label: string; route?: string; section?: string }[]> = {
    tasks: [
-   { label: 'Задачи', route: 'tasks', section: 'tasks' },
-   { label: 'Проекты' },
-   { label: 'Потоки' },
-   { label: 'Скрам' },
-   { label: 'Руковожу' },
-   { label: 'Эффективность' },
-   { label: 'Аналитика' },
-   { label: 'Шаблоны' },
-   { label: 'Корзина' },
-   { label: 'Ещё' },
+      { label: 'Задачи', route: 'tasks', section: 'tasks' },
+      { label: 'Проекты' },
+      { label: 'Потоки' },
+      { label: 'Скрам' },
+      { label: 'Руковожу' },
+      { label: 'Эффективность' },
+      { label: 'Аналитика' },
+      { label: 'Шаблоны', route: 'task-templates', section: 'task-templates' },
+      { label: 'Корзина' },
+      { label: 'Ещё' },
    ],
    deals: [
       { label: 'Сделки', route: 'deals', section: 'deals' },
@@ -109,6 +109,19 @@ const sectionMenus: Record<string, { label: string; route?: string; section?: st
 const sectionNavigation = computed(() => sectionMenus[sectionKey.value] ?? [
    { label: sectionLabel.value },
 ]);
+
+function isSectionNavActive(item: { route?: string; section?: string }) {
+   const name = typeof route.name === 'string' ? route.name : '';
+   if (
+      name === 'task-templates' ||
+      name === 'task-template-create' ||
+      name === 'task-template-edit'
+   )
+      return item.route === 'task-templates';
+   if (name === 'tasks' || name === 'task-create' || name === 'task-edit')
+      return item.route === 'tasks';
+   return item.section === sectionKey.value;
+}
 
 function closeProfile(restoreFocus = false) {
    profileOpen.value = false;
@@ -200,7 +213,7 @@ async function logout() {
    <header class="header" :class="{ 'header--tasks': sectionKey === 'tasks' }">
       <nav class="header__section-nav" :aria-label="`Навигация: ${sectionLabel}`">
          <template v-for="item in sectionNavigation" :key="item.label">
-            <RouterLink v-if="item.route" class="header__section-link" :class="{ 'header__section-link--active': item.section === sectionKey }" :to="{ name: item.route }">{{ item.label }}</RouterLink>
+            <RouterLink v-if="item.route" class="header__section-link" :class="{ 'header__section-link--active': isSectionNavActive(item) }" :to="{ name: item.route }">{{ item.label }}</RouterLink>
             <button v-else class="button header__section-link" type="button" disabled :title="`${item.label} — скоро`"><span>{{ item.label }}</span></button>
          </template>
       </nav>

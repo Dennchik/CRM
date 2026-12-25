@@ -64,6 +64,33 @@ export interface TaskList {
    offset: number;
 }
 
+export interface TaskTemplate {
+   id: string;
+   tenant_id: string;
+   name: string;
+   title: string;
+   description: string | null;
+   status: TaskStatus;
+   priority: TaskPriority;
+   created_at: string;
+   updated_at: string;
+}
+
+export interface TaskTemplateList {
+   items: TaskTemplate[];
+   total: number;
+   limit: number;
+   offset: number;
+}
+
+export interface TaskTemplatePayload {
+   name: string;
+   title: string;
+   description: string | null;
+   status: TaskStatus;
+   priority: TaskPriority;
+}
+
 export interface TaskTagRef {
    id: string;
    name: string;

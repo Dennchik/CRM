@@ -11,13 +11,18 @@ import ContentPreloader from '@/core/ContentPreloader.vue';
 import EntitySelect from '@/core/EntitySelect.vue';
 import { useUnsavedChanges } from '@/core/useUnsavedChanges';
 import type { OrganizationMember } from '@/modules/deals/types';
-import type { Task, TaskPayload, TaskPriority, TaskStatus } from '@/modules/tasks/types';
+import type { Task, TaskPayload, TaskPriority, TaskStatus, TaskTemplate } from '@/modules/tasks/types';
 import { TASK_PRIORITY_OPTIONS, TASK_STATUS_OPTIONS } from '@/modules/tasks/types';
 
 const route = useRoute();
 const router = useRouter();
 const taskId = computed(() => route.params.id as string | undefined);
 const isEdit = computed(() => Boolean(taskId.value));
+const templateId = computed(() => {
+   const value = route.query.template;
+   return typeof value === 'string' && value ? value : undefined;
+});
+const templateName = ref('');
 
 const title = ref('');
 const description = ref('');
@@ -63,6 +68,15 @@ async function loadCard() {
          companyId.value = data.company_id;
          contactId.value = data.contact_id;
          leadId.value = data.lead_id;
+      } else if (templateId.value) {
+         const { data } = await api.get<TaskTemplate>(
+            `/task-templates/${templateId.value}`
+         );
+         title.value = data.title;
+         description.value = data.description ?? '';
+         status.value = data.status;
+         priority.value = data.priority;
+         templateName.value = data.name;
       }
       savedValues.value = currentValues.value;
    } catch (e) {
@@ -120,6 +134,9 @@ async function submit() {
          </div>
          <form v-else-if="!initialLoading" class="task-form__form" @submit.prevent="submit">
          <p v-if="error" role="alert" class="task-form__error">{{ error }}</p>
+         <p v-if="templateName" class="task-form__hint" role="status">
+            Поля заполнены по шаблону «{{ templateName }}».
+         </p>
          <label class="task-form__field">
             <span class="task-form__label">Название *</span>
             <InputText v-model="title" required fluid />

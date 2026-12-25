@@ -22,4 +22,4 @@ def test_migrations_downgrade_and_upgrade_roundtrip() -> None:
     _alembic("upgrade", "head")
 
     current = _alembic("current")
-    assert "0017_task_projects_tags (head)" in current.stdout
+    assert "0018_task_templates (head)" in current.stdout
