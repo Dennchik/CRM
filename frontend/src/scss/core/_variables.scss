@@ -82,18 +82,18 @@ $color-auth-welcome-light: #f8faff;
 
 // * -------------------------------- Container --------------------------------
 $max-width-container: 1920px;
-$border-radius: 8px;
-$border-radius-16: 16px;
-$border-radius-32: 32px;
 
 // * Custom - Глобальные переменные
-$shadow-custom:
-   0 0px 2px rgb(11 23 56 / 6%),
-   0 0px 16px rgb(11 23 56 / 30%);
+$border-radius: 0.8rem;
+$border-radius-16: 1.6rem;
+$border-radius-32: 3.2rem;
 $padding-12-16: 1.2rem 1.6rem;
 $padding-16: 1.6rem;
 $padding-block-16-32: 1.6rem 3.2rem;
 $window-taskbar-height: 33px;
+$shadow-custom:
+   0 0px 2px rgb(11 23 56 / 6%),
+   0 0px 16px rgb(11 23 56 / 30%);
 
 // * -------------------------------- Fonts ------------------------------------
 $font-path: '/fonts';

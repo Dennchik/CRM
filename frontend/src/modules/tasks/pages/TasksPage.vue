@@ -691,7 +691,10 @@ async function applyBulkAction() {
             data-task-search-root
             class="tasks__search-area"
             :class="{ 'tasks__search-area--open': searchOpen }"
-            @keydown.esc.stop="searchOpen = false; roleFieldOpen = false"
+            @keydown.esc.stop="
+               searchOpen = false;
+               roleFieldOpen = false;
+            "
          >
             <form
                class="tasks__filters"
@@ -699,84 +702,87 @@ async function applyBulkAction() {
                @submit.prevent="submitSearch"
             >
                <div class="tasks__filter-tokens">
-               <button
-                  v-if="
-                     !statusFilters.length &&
-                     !selectedRoles.length &&
-                     !priorityFilter &&
-                     !dueFilter
-                  "
-                  class="button tasks__filter-chip"
-                  type="button"
-                  aria-controls="tasks-search-panel"
-                  :aria-expanded="searchOpen"
-                  @click="searchOpen = true"
-               >
-                  <span>Все задачи</span>
-               </button>
-               <span
-                  v-if="statusGroupLabel"
-                  class="tasks__filter-token"
-                  ><span>{{ statusGroupLabel }}</span
-                  ><button
-                     class="button"
+                  <button
+                     v-if="
+                        !statusFilters.length &&
+                        !selectedRoles.length &&
+                        !priorityFilter &&
+                        !dueFilter
+                     "
+                     class="button tasks__filter-chip"
                      type="button"
-                     aria-label="Убрать статусы «В работе»"
-                     @click="clearStatusGroup"
+                     aria-controls="tasks-search-panel"
+                     :aria-expanded="searchOpen"
+                     @click="searchOpen = true"
                   >
-                     <i class="pi pi-times" aria-hidden="true"></i></button
-               ></span>
-               <template v-else>
-                  <span
-                     v-for="status in statusFilters"
-                     :key="status"
-                     class="tasks__filter-token"
-                     ><span>{{ TASK_STATUS_LABELS[status] }}</span
+                     <span>Все задачи</span>
+                  </button>
+                  <span v-if="statusGroupLabel" class="tasks__filter-token"
+                     ><span>{{ statusGroupLabel }}</span
                      ><button
                         class="button"
                         type="button"
-                        :aria-label="`Убрать статус ${TASK_STATUS_LABELS[status]}`"
-                        @click="clearStatus(status)"
+                        aria-label="Убрать статусы «В работе»"
+                        @click="clearStatusGroup"
                      >
                         <i class="pi pi-times" aria-hidden="true"></i></button
                   ></span>
-               </template>
-               <span v-if="selectedRoles.length" class="tasks__filter-token"
-                  ><span>{{
-                     selectedRoleLabels.map((role) => role.label).join(', ')
-                  }}</span
-                  ><button
-                     class="button"
-                     type="button"
-                     aria-label="Убрать роли"
-                     @click="resetRoles"
-                  >
-                     <i class="pi pi-times" aria-hidden="true"></i></button
-               ></span>
-               <span v-if="priorityFilter" class="tasks__filter-token"
-                  ><span
-                     >Приоритет:
-                     {{ TASK_PRIORITY_LABELS[priorityFilter] }}</span
-                  ><button
-                     class="button"
-                     type="button"
-                     aria-label="Убрать приоритет"
-                     @click="clearPriority"
-                  >
-                     <i class="pi pi-times" aria-hidden="true"></i></button
-               ></span>
-               <span v-if="dueFilter" class="tasks__filter-token"
-                  ><span>{{
-                     dueFilter === 'overdue' ? 'Просрочены' : 'Почти просрочены'
-                  }}</span
-                  ><button
-                     class="button"
-                     type="button"
-                     aria-label="Убрать срок"
-                     @click="clearDue"
-                  >
-                     <i class="pi pi-times" aria-hidden="true"></i></button
-               ></span>
+                  <template v-else>
+                     <span
+                        v-for="status in statusFilters"
+                        :key="status"
+                        class="tasks__filter-token"
+                        ><span>{{ TASK_STATUS_LABELS[status] }}</span
+                        ><button
+                           class="button"
+                           type="button"
+                           :aria-label="`Убрать статус ${TASK_STATUS_LABELS[status]}`"
+                           @click="clearStatus(status)"
+                        >
+                           <i
+                              class="pi pi-times"
+                              aria-hidden="true"
+                           ></i></button
+                     ></span>
+                  </template>
+                  <span v-if="selectedRoles.length" class="tasks__filter-token"
+                     ><span>{{
+                        selectedRoleLabels.map((role) => role.label).join(', ')
+                     }}</span
+                     ><button
+                        class="button"
+                        type="button"
+                        aria-label="Убрать роли"
+                        @click="resetRoles"
+                     >
+                        <i class="pi pi-times" aria-hidden="true"></i></button
+                  ></span>
+                  <span v-if="priorityFilter" class="tasks__filter-token"
+                     ><span
+                        >Приоритет:
+                        {{ TASK_PRIORITY_LABELS[priorityFilter] }}</span
+                     ><button
+                        class="button"
+                        type="button"
+                        aria-label="Убрать приоритет"
+                        @click="clearPriority"
+                     >
+                        <i class="pi pi-times" aria-hidden="true"></i></button
+                  ></span>
+                  <span v-if="dueFilter" class="tasks__filter-token"
+                     ><span>{{
+                        dueFilter === 'overdue'
+                           ? 'Просрочены'
+                           : 'Почти просрочены'
+                     }}</span
+                     ><button
+                        class="button"
+                        type="button"
+                        aria-label="Убрать срок"
+                        @click="clearDue"
+                     >
+                        <i class="pi pi-times" aria-hidden="true"></i></button
+                  ></span>
                </div>
                <InputText
                   v-model="search"
@@ -905,7 +911,9 @@ async function applyBulkAction() {
                            <div
                               data-task-role-field
                               class="tasks__role-field"
-                              :class="{ 'tasks__role-field--open': roleFieldOpen }"
+                              :class="{
+                                 'tasks__role-field--open': roleFieldOpen,
+                              }"
                            >
                               <div
                                  class="tasks__status-control"
@@ -966,7 +974,9 @@ async function applyBulkAction() {
                                           :checked="
                                              draftRoles.includes(option.value)
                                           "
-                                          @change="toggleDraftRole(option.value)"
+                                          @change="
+                                             toggleDraftRole(option.value)
+                                          "
                                        /><span>{{ option.label }}</span></label
                                     >
                                  </div>
@@ -1001,69 +1011,76 @@ async function applyBulkAction() {
                                  'tasks__status-field--open': statusMenuOpen,
                               }"
                            >
-                           <div
-                              class="tasks__status-control"
-                              @click="statusMenuOpen = !statusMenuOpen"
-                           >
-                              <span
-                                 v-for="status in draftStatuses"
-                                 :key="status"
-                                 class="tasks__field-token"
-                                 ><span>{{ TASK_STATUS_LABELS[status] }}</span
-                                 ><button
-                                    class="button"
+                              <div
+                                 class="tasks__status-control"
+                                 @click="statusMenuOpen = !statusMenuOpen"
+                              >
+                                 <span
+                                    v-for="status in draftStatuses"
+                                    :key="status"
+                                    class="tasks__field-token"
+                                    ><span>{{
+                                       TASK_STATUS_LABELS[status]
+                                    }}</span
+                                    ><button
+                                       class="button"
+                                       type="button"
+                                       :aria-label="`Убрать статус ${TASK_STATUS_LABELS[status]}`"
+                                       @click.stop="clearDraftStatus(status)"
+                                    >
+                                       <i
+                                          class="pi pi-times"
+                                          aria-hidden="true"
+                                       ></i></button
+                                 ></span>
+                                 <span
+                                    v-if="!draftStatuses.length"
+                                    class="tasks__status-placeholder"
+                                    >Любой статус</span
+                                 >
+                                 <button
+                                    class="button tasks__status-toggle"
                                     type="button"
-                                    :aria-label="`Убрать статус ${TASK_STATUS_LABELS[status]}`"
-                                    @click.stop="clearDraftStatus(status)"
+                                    aria-label="Показать статусы"
+                                    aria-controls="tasks-status-options"
+                                    :aria-expanded="statusMenuOpen"
+                                    :class="{
+                                       'tasks__status-toggle--open':
+                                          statusMenuOpen,
+                                    }"
                                  >
                                     <i
-                                       class="pi pi-times"
+                                       class="pi pi-chevron-down"
                                        aria-hidden="true"
-                                    ></i></button
-                              ></span>
-                              <span
-                                 v-if="!draftStatuses.length"
-                                 class="tasks__status-placeholder"
-                                 >Любой статус</span
-                              >
-                              <button
-                                 class="button tasks__status-toggle"
-                                 type="button"
-                                 aria-label="Показать статусы"
-                                 aria-controls="tasks-status-options"
-                                 :aria-expanded="statusMenuOpen"
-                                 :class="{
-                                    'tasks__status-toggle--open': statusMenuOpen,
-                                 }"
-                              >
-                                 <i
-                                    class="pi pi-chevron-down"
-                                    aria-hidden="true"
-                                 ></i>
-                              </button>
-                           </div>
-                           <Transition name="tasks__role-options">
-                              <div
-                                 v-if="statusMenuOpen"
-                                 id="tasks-status-options"
-                                 class="tasks__status-options"
-                                 role="group"
-                                 aria-label="Статусы задач"
-                              >
-                                 <label
-                                    v-for="option in TASK_STATUS_OPTIONS"
-                                    :key="option.value"
-                                    class="tasks__role-option"
-                                    ><input
-                                       type="checkbox"
-                                       :checked="
-                                          draftStatuses.includes(option.value)
-                                       "
-                                       @change="toggleDraftStatus(option.value)"
-                                    /><span>{{ option.label }}</span></label
-                                 >
+                                    ></i>
+                                 </button>
                               </div>
-                           </Transition>
+                              <Transition name="tasks__role-options">
+                                 <div
+                                    v-if="statusMenuOpen"
+                                    id="tasks-status-options"
+                                    class="tasks__status-options"
+                                    role="group"
+                                    aria-label="Статусы задач"
+                                 >
+                                    <label
+                                       v-for="option in TASK_STATUS_OPTIONS"
+                                       :key="option.value"
+                                       class="tasks__role-option"
+                                       ><input
+                                          type="checkbox"
+                                          :checked="
+                                             draftStatuses.includes(
+                                                option.value
+                                             )
+                                          "
+                                          @change="
+                                             toggleDraftStatus(option.value)
+                                          "
+                                       /><span>{{ option.label }}</span></label
+                                    >
+                                 </div>
+                              </Transition>
                            </div>
                            <button
                               class="button tasks__field-clear"
@@ -1421,7 +1438,7 @@ async function applyBulkAction() {
                      >
                         <div class="tasks__name-line">
                            <RouterLink
-                              class="tasks__link"
+                              class="tasks__link link-underline-center"
                               :to="{
                                  name: 'task-edit',
                                  params: { id: task.id },
