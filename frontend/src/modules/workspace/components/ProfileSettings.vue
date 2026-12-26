@@ -1,5 +1,13 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
+import {
+   computed,
+   nextTick,
+   onMounted,
+   onUnmounted,
+   reactive,
+   ref,
+   watch,
+} from 'vue';
 import { extractApiError } from '@/core/api';
 import { confirmAction } from '@/core/confirmation';
 import CustomSelect from '@/core/CustomSelect.vue';
@@ -230,7 +238,12 @@ async function requestClose() {
    emit('close');
 }
 
-watch(() => closeRequest, () => { void requestClose(); });
+watch(
+   () => closeRequest,
+   () => {
+      void requestClose();
+   }
+);
 
 async function saveProfile() {
    if (saving.value) return;
@@ -398,7 +411,7 @@ onUnmounted(() => {
                @lostpointercapture="endProfileDrag"
                @keydown="moveProfileByKey"
             >
-               <span aria-hidden="true"></span>
+               <i class="icon icon-ellipsis" aria-hidden="true"></i>
             </button>
             <button
                ref="closeButton"

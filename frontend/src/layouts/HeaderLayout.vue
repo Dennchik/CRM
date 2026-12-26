@@ -54,7 +54,10 @@ const sectionLabel = computed(() => {
    return labels[section ?? ''] ?? 'Рабочее пространство';
 });
 const sectionKey = computed(() => route.path.split('/')[1] ?? '');
-const sectionMenus: Record<string, { label: string; route?: string; section?: string }[]> = {
+const sectionMenus: Record<
+   string,
+   { label: string; route?: string; section?: string }[]
+> = {
    tasks: [
       { label: 'Задачи', route: 'tasks', section: 'tasks' },
       { label: 'Проекты' },
@@ -106,9 +109,9 @@ const sectionMenus: Record<string, { label: string; route?: string; section?: st
       { label: 'Обзор', route: 'overview', section: 'overview' },
    ],
 };
-const sectionNavigation = computed(() => sectionMenus[sectionKey.value] ?? [
-   { label: sectionLabel.value },
-]);
+const sectionNavigation = computed(
+   () => sectionMenus[sectionKey.value] ?? [{ label: sectionLabel.value }]
+);
 
 function isSectionNavActive(item: { route?: string; section?: string }) {
    const name = typeof route.name === 'string' ? route.name : '';
@@ -211,17 +214,57 @@ async function logout() {
 
 <template>
    <header class="header" :class="{ 'header--tasks': sectionKey === 'tasks' }">
-      <nav class="header__section-nav" :aria-label="`Навигация: ${sectionLabel}`">
+      <nav
+         class="header__section-nav"
+         :aria-label="`Навигация: ${sectionLabel}`"
+      >
          <template v-for="item in sectionNavigation" :key="item.label">
-            <RouterLink v-if="item.route" class="header__section-link" :class="{ 'header__section-link--active': isSectionNavActive(item) }" :to="{ name: item.route }">{{ item.label }}</RouterLink>
-            <button v-else class="button header__section-link" type="button" disabled :title="`${item.label} — скоро`"><span>{{ item.label }}</span></button>
+            <RouterLink
+               v-if="item.route"
+               class="header__section-link"
+               :class="{
+                  'header__section-link--active': isSectionNavActive(item),
+               }"
+               :to="{ name: item.route }"
+               >{{ item.label }}</RouterLink
+            >
+            <button
+               v-else
+               class="button header__section-link"
+               type="button"
+               disabled
+               :title="`${item.label} — скоро`"
+            >
+               <span>{{ item.label }}</span>
+            </button>
          </template>
       </nav>
       <div class="header__section-tools">
          <span class="header__section-brand">Crystal CRM</span>
-         <button class="button header__section-tool" type="button" disabled title="Пригласить — скоро"><span>Пригласить</span></button>
-         <button class="button header__section-tool" type="button" disabled title="Тариф — скоро"><span>Тариф</span></button>
-         <button class="button header__section-tool" type="button" disabled title="Помощь — скоро"><span>Помощь</span></button>
+         <button
+            class="button header__section-tool"
+            type="button"
+            disabled
+            title="Пригласить — скоро"
+         >
+            <span>Пригласить</span>
+         </button>
+         <button
+            class="button button--danger header__section-tool"
+            type="button"
+            disabled
+            title="Тариф — скоро"
+         >
+            <span>Обновить тариф</span>
+         </button>
+         <button
+            class="button header__section-tool"
+            type="button"
+            disabled
+            title="Помощь — скоро"
+         >
+            <span>Помощь</span>
+         </button>
       </div>
 
       <div
@@ -248,7 +291,13 @@ async function logout() {
             aria-label="Открыть меню пользователя"
             @click="profileOpen = !profileOpen"
          >
-            <span class="header__avatar" aria-hidden="true"><img v-if="authStore.avatarUrl" :src="authStore.avatarUrl" alt="" /><template v-else>{{ initials }}</template></span>
+            <span class="header__avatar" aria-hidden="true"
+               ><img
+                  v-if="authStore.avatarUrl"
+                  :src="authStore.avatarUrl"
+                  alt=""
+               /><template v-else>{{ initials }}</template></span
+            >
          </button>
 
          <Transition
@@ -264,7 +313,13 @@ async function logout() {
                aria-label="Профиль пользователя"
             >
                <div class="header__identity">
-                  <span class="header__identity-avatar" aria-hidden="true"><img v-if="authStore.avatarUrl" :src="authStore.avatarUrl" alt="" /><template v-else>{{ initials }}</template></span>
+                  <span class="header__identity-avatar" aria-hidden="true"
+                     ><img
+                        v-if="authStore.avatarUrl"
+                        :src="authStore.avatarUrl"
+                        alt=""
+                     /><template v-else>{{ initials }}</template></span
+                  >
                   <strong class="header__identity-name">{{
                      authStore.user.full_name
                   }}</strong>

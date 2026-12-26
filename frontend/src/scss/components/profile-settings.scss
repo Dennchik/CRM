@@ -110,12 +110,14 @@
       display: grid;
       place-items: center;
 
-      padding-block: 1rem;
-
       outline: none !important;
 
       &:active {
          cursor: grabbing;
+      }
+
+      .icon {
+         font-size: 1.8rem;
       }
 
       span {
@@ -640,6 +642,7 @@
 
          .profile-settings__avatar-back {
             transform: scale(1);
+            color: var(--crystal-primary-soft);
             opacity: 1;
          }
       }

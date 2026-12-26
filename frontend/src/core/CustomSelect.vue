@@ -1,34 +1,45 @@
 <script setup lang="ts" generic="T extends string | number | null | undefined">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue';
+import {
+   computed,
+   nextTick,
+   onBeforeUnmount,
+   onMounted,
+   ref,
+   useId,
+   watch,
+} from 'vue';
 import { CustomSelect as SelectController } from '@/assets/select';
 import '../scss/components/select.scss';
 
 defineOptions({ inheritAttrs: false });
-const props = withDefaults(defineProps<{
-   modelValue: T;
-   options: readonly object[];
-   optionLabel?: string;
-   optionValue?: string;
-   accessibleLabel: string;
-   placeholder?: string;
-   showClear?: boolean;
-   disabled?: boolean;
-   required?: boolean;
-   fluid?: boolean;
-   filter?: boolean;
-   remoteFilter?: boolean;
-   loading?: boolean;
-   filterPlaceholder?: string;
-   emptyMessage?: string;
-   emptyFilterMessage?: string;
-}>(), {
-   optionLabel: 'label',
-   optionValue: 'value',
-   placeholder: 'Выберите значение',
-   filterPlaceholder: 'Поиск…',
-   emptyMessage: 'Нет доступных вариантов',
-   emptyFilterMessage: 'Ничего не найдено',
-});
+const props = withDefaults(
+   defineProps<{
+      modelValue: T;
+      options: readonly object[];
+      optionLabel?: string;
+      optionValue?: string;
+      accessibleLabel: string;
+      placeholder?: string;
+      showClear?: boolean;
+      disabled?: boolean;
+      required?: boolean;
+      fluid?: boolean;
+      filter?: boolean;
+      remoteFilter?: boolean;
+      loading?: boolean;
+      filterPlaceholder?: string;
+      emptyMessage?: string;
+      emptyFilterMessage?: string;
+   }>(),
+   {
+      optionLabel: 'label',
+      optionValue: 'value',
+      placeholder: 'Выберите значение',
+      filterPlaceholder: 'Поиск…',
+      emptyMessage: 'Нет доступных вариантов',
+      emptyFilterMessage: 'Ничего не найдено',
+   }
+);
 const emit = defineEmits<{
    'update:modelValue': [value: T];
    show: [];
@@ -43,37 +54,59 @@ const query = ref('');
 const activeIndex = ref(-1);
 let controller: SelectController | undefined;
 
-const normalized = computed(() => props.options.map((option) => ({
-   value: Reflect.get(option, props.optionValue) as T,
-   label: String(Reflect.get(option, props.optionLabel) ?? ''),
-   disabled: Reflect.get(option, 'disabled') === true,
-})));
-const selected = computed(() => normalized.value.find((option) => Object.is(option.value, props.modelValue)));
+const normalized = computed(() =>
+   props.options.map((option) => ({
+      value: Reflect.get(option, props.optionValue) as T,
+      label: String(Reflect.get(option, props.optionLabel) ?? ''),
+      disabled: Reflect.get(option, 'disabled') === true,
+   }))
+);
+const selected = computed(() =>
+   normalized.value.find((option) => Object.is(option.value, props.modelValue))
+);
 const visibleOptions = computed(() => {
    if (props.remoteFilter || !query.value.trim()) return normalized.value;
    const parts = query.value.toLocaleLowerCase().trim().split(/\s+/);
-   return normalized.value.filter((option) => parts.every((part) => option.label.toLocaleLowerCase().includes(part)));
+   return normalized.value.filter((option) =>
+      parts.every((part) => option.label.toLocaleLowerCase().includes(part))
+   );
 });
-const activeId = computed(() => open.value && activeIndex.value >= 0 ? `${id}-option-${activeIndex.value}` : undefined);
+const activeId = computed(() =>
+   open.value && activeIndex.value >= 0
+      ? `${id}-option-${activeIndex.value}`
+      : undefined
+);
 
 function getElement<E extends HTMLElement>(attribute: string) {
    return document.querySelector<E>(`[data-${attribute}="${CSS.escape(id)}"]`);
 }
 
 function focusButton() {
-   getElement<HTMLButtonElement>('select-trigger')?.focus({ preventScroll: true });
+   getElement<HTMLButtonElement>('select-trigger')?.focus({
+      preventScroll: true,
+   });
 }
 
 function setActive(index: number) {
    activeIndex.value = index;
-   if (index >= 0) void nextTick(() => {
-      document.querySelector<HTMLElement>(`[data-select-option="${CSS.escape(id)}-${index}"]`)?.scrollIntoView({ block: 'nearest' });
-   });
+   if (index >= 0)
+      void nextTick(() => {
+         document
+            .querySelector<HTMLElement>(
+               `[data-select-option="${CSS.escape(id)}-${index}"]`
+            )
+            ?.scrollIntoView({ block: 'nearest' });
+      });
 }
 
 function resetActive() {
-   const index = visibleOptions.value.findIndex((option) => Object.is(option.value, props.modelValue) && !option.disabled);
-   activeIndex.value = index >= 0 ? index : visibleOptions.value.findIndex((option) => !option.disabled);
+   const index = visibleOptions.value.findIndex(
+      (option) => Object.is(option.value, props.modelValue) && !option.disabled
+   );
+   activeIndex.value =
+      index >= 0
+         ? index
+         : visibleOptions.value.findIndex((option) => !option.disabled);
 }
 
 function onOpenChange(value: boolean) {
@@ -81,7 +114,12 @@ function onOpenChange(value: boolean) {
    if (value) {
       resetActive();
       emit('show');
-      if (props.filter) void nextTick(() => getElement<HTMLInputElement>('select-search')?.focus({ preventScroll: true }));
+      if (props.filter)
+         void nextTick(() =>
+            getElement<HTMLInputElement>('select-search')?.focus({
+               preventScroll: true,
+            })
+         );
    } else {
       query.value = '';
       activeIndex.value = -1;
@@ -142,14 +180,24 @@ function handleKey(event: KeyboardEvent) {
    }
 }
 
-watch(visibleOptions, () => { if (open.value) resetActive(); });
-watch(() => props.disabled, (disabled) => { if (disabled) controller?.hide(); });
+watch(visibleOptions, () => {
+   if (open.value) resetActive();
+});
+watch(
+   () => props.disabled,
+   (disabled) => {
+      if (disabled) controller?.hide();
+   }
+);
 
 onMounted(() => {
    const root = getElement<HTMLElement>('select-root');
    const button = getElement<HTMLButtonElement>('select-trigger');
    const dropdown = getElement<HTMLElement>('select-panel');
-   if (root && button && dropdown) controller = new SelectController(root, button, dropdown, { onOpenChange });
+   if (root && button && dropdown)
+      controller = new SelectController(root, button, dropdown, {
+         onOpenChange,
+      });
 });
 onBeforeUnmount(() => controller?.destroy());
 </script>
@@ -177,10 +225,16 @@ onBeforeUnmount(() => controller?.destroy());
             @click="controller?.toggle()"
             @keydown="handleKey"
          >
-            <span class="select__button-text" :class="{ 'select__button-text--placeholder': !selected }">
+            <span
+               class="select__button-text"
+               :class="{ 'select__button-text--placeholder': !selected }"
+            >
                {{ selected?.label ?? placeholder }}
             </span>
-            <i :class="['pi', open ? 'pi-chevron-up' : 'pi-chevron-down']" aria-hidden="true"></i>
+            <i
+               :class="['pi', open ? 'pi-chevron-up' : 'pi-chevron-down']"
+               aria-hidden="true"
+            ></i>
          </button>
          <button
             v-if="showClear && modelValue != null"
@@ -190,7 +244,7 @@ onBeforeUnmount(() => controller?.destroy());
             :aria-label="`Очистить: ${accessibleLabel}`"
             @click="clear"
          >
-            <i class="pi pi-times" aria-hidden="true"></i>
+            <i class="icon icon-close" aria-hidden="true"></i>
          </button>
       </div>
       <Teleport to="body">
@@ -211,14 +265,23 @@ onBeforeUnmount(() => controller?.destroy());
                   @keydown="handleKey"
                />
             </div>
-            <div :id="listId" class="select__list" role="listbox" :aria-label="accessibleLabel" :aria-busy="loading">
+            <div
+               :id="listId"
+               class="select__list"
+               role="listbox"
+               :aria-label="accessibleLabel"
+               :aria-busy="loading"
+            >
                <button
                   v-for="(option, index) in visibleOptions"
                   :id="`${id}-option-${index}`"
                   :key="index"
                   :data-select-option="`${id}-${index}`"
                   class="button select__item"
-                  :class="{ '_selected': Object.is(option.value, modelValue), 'select__item--active': activeIndex === index }"
+                  :class="{
+                     _selected: Object.is(option.value, modelValue),
+                     'select__item--active': activeIndex === index,
+                  }"
                   type="button"
                   role="option"
                   tabindex="-1"
@@ -226,11 +289,22 @@ onBeforeUnmount(() => controller?.destroy());
                   :disabled="option.disabled"
                   @mousedown.prevent
                   @click="choose(index)"
-               ><span>{{ option.label }}</span></button>
+               >
+                  <span>{{ option.label }}</span>
+               </button>
             </div>
             <p v-if="loading" class="select__empty" role="status">Загрузка…</p>
-            <p v-else-if="!visibleOptions.length" class="select__empty">{{ query ? emptyFilterMessage : emptyMessage }}</p>
-            <div v-if="$slots.footer" class="select__footer" @keydown.esc.stop.prevent="controller?.hide(); focusButton()">
+            <p v-else-if="!visibleOptions.length" class="select__empty">
+               {{ query ? emptyFilterMessage : emptyMessage }}
+            </p>
+            <div
+               v-if="$slots.footer"
+               class="select__footer"
+               @keydown.esc.stop.prevent="
+                  controller?.hide();
+                  focusButton();
+               "
+            >
                <slot name="footer" />
             </div>
          </div>

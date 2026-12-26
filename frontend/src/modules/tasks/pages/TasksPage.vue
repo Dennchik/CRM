@@ -349,10 +349,7 @@ function animateSearchWidth(open: boolean, onOpened?: () => void) {
       return;
    }
    area.addEventListener('transitionend', finish);
-   timer = window.setTimeout(
-      () => finish(),
-      SEARCH_WIDTH_TRANSITION_MS + 20
-   );
+   timer = window.setTimeout(() => finish(), SEARCH_WIDTH_TRANSITION_MS + 20);
 }
 
 function onFilterPanelAfterLeave() {
@@ -414,7 +411,8 @@ async function loadTemplates() {
       if (request !== templateLoadSequence) return;
       templates.value = data.items;
    } catch (e) {
-      if (request === templateLoadSequence) templatesError.value = extractApiError(e);
+      if (request === templateLoadSequence)
+         templatesError.value = extractApiError(e);
    } finally {
       if (request === templateLoadSequence) templatesLoading.value = false;
    }
@@ -778,7 +776,7 @@ async function applyBulkAction() {
                title="Закрепить страницу — скоро"
                aria-label="Закрепить страницу — скоро"
             >
-               <i class="pi pi-thumbtack" aria-hidden="true"></i>
+               <i class="icon icon-pin" aria-hidden="true"></i>
             </button>
             <div
                data-task-create-root
@@ -802,7 +800,7 @@ async function applyBulkAction() {
                      :aria-expanded="createMenuOpen"
                      @click="createMenuOpen = !createMenuOpen"
                   >
-                     <i class="pi pi-chevron-down" aria-hidden="true"></i>
+                     <i class="icon icon-angle-down" aria-hidden="true"></i>
                   </button>
                   <div
                      data-task-create-menu
@@ -912,7 +910,7 @@ async function applyBulkAction() {
                            @click="goToTemplateCreate"
                         >
                            <span class="tasks__create-submenu-plus">
-                              <i class="pi pi-plus" aria-hidden="true"></i>
+                              <i class="icon icon-plus" aria-hidden="true"></i>
                            </span>
                            <span class="tasks__create-submenu-label"
                               >Создать шаблон</span
@@ -946,7 +944,7 @@ async function applyBulkAction() {
                @click="roleMenuOpen = !roleMenuOpen"
             >
                <span>{{ roleFilterLabel }}</span>
-               <i class="pi pi-chevron-down" aria-hidden="true"></i>
+               <i class="icon icon-angle-down" aria-hidden="true"></i>
             </button>
             <Transition name="tasks__role-menu">
                <div
@@ -1032,7 +1030,10 @@ async function applyBulkAction() {
                         aria-label="Убрать статусы «В работе»"
                         @click="clearStatusGroup"
                      >
-                        <i class="pi pi-times" aria-hidden="true"></i></button
+                        <i
+                           class="icon icon-close"
+                           aria-hidden="true"
+                        ></i></button
                   ></span>
                   <template v-else>
                      <span
@@ -1047,7 +1048,7 @@ async function applyBulkAction() {
                            @click="clearStatus(status)"
                         >
                            <i
-                              class="pi pi-times"
+                              class="icon icon-close"
                               aria-hidden="true"
                            ></i></button
                      ></span>
@@ -1062,7 +1063,10 @@ async function applyBulkAction() {
                         aria-label="Убрать роли"
                         @click="resetRoles"
                      >
-                        <i class="pi pi-times" aria-hidden="true"></i></button
+                        <i
+                           class="icon icon-close"
+                           aria-hidden="true"
+                        ></i></button
                   ></span>
                   <span v-if="priorityFilter" class="tasks__filter-token"
                      ><span
@@ -1074,7 +1078,10 @@ async function applyBulkAction() {
                         aria-label="Убрать приоритет"
                         @click="clearPriority"
                      >
-                        <i class="pi pi-times" aria-hidden="true"></i></button
+                        <i
+                           class="icon icon-close"
+                           aria-hidden="true"
+                        ></i></button
                   ></span>
                   <span v-if="dueFilter" class="tasks__filter-token"
                      ><span>{{
@@ -1088,7 +1095,10 @@ async function applyBulkAction() {
                         aria-label="Убрать срок"
                         @click="clearDue"
                      >
-                        <i class="pi pi-times" aria-hidden="true"></i></button
+                        <i
+                           class="icon icon-close"
+                           aria-hidden="true"
+                        ></i></button
                   ></span>
                </div>
                <InputText
@@ -1112,7 +1122,7 @@ async function applyBulkAction() {
                   aria-label="Сбросить фильтры"
                   @click="resetFilters"
                >
-                  <i class="pi pi-times" aria-hidden="true"></i>
+                  <i class="icon icon-close" aria-hidden="true"></i>
                </button>
             </form>
             <Transition
@@ -1190,10 +1200,9 @@ async function applyBulkAction() {
                            disabled
                            title="Сохранение фильтров — скоро"
                         >
-                           <span
-                              ><i class="pi pi-plus" aria-hidden="true"></i>
-                              Сохранить фильтр</span
-                           >
+                           <i class="icon icon-plus" aria-hidden="true"></i>
+                           <span>Сохранить фильтр</span>
+                           <i class="icon icon-angle-right"></i>
                         </button>
                         <button
                            class="button tasks__preset-settings tasks__future"
@@ -1210,14 +1219,12 @@ async function applyBulkAction() {
                      <div class="tasks__field-label">
                         Роль
                         <div class="tasks__field-row">
-                           <span
-                              class="tasks__field-drag"
+                           <i
+                              class="icon icon-ellipsis"
                               title="Перетаскивание полей — скоро"
                               aria-hidden="true"
                            >
-                              <i class="pi pi-ellipsis-v"></i>
-                              <i class="pi pi-ellipsis-v"></i>
-                           </span>
+                           </i>
                            <div
                               data-task-role-field
                               class="tasks__role-field"
@@ -1241,7 +1248,7 @@ async function applyBulkAction() {
                                        @click.stop="toggleDraftRole(role.value)"
                                     >
                                        <i
-                                          class="pi pi-times"
+                                          class="icon icon-close"
                                           aria-hidden="true"
                                        ></i></button
                                  ></span>
@@ -1262,7 +1269,7 @@ async function applyBulkAction() {
                                     }"
                                  >
                                     <i
-                                       class="pi pi-chevron-down"
+                                       class="icon icon-angle-down"
                                        aria-hidden="true"
                                     ></i>
                                  </button>
@@ -1299,21 +1306,19 @@ async function applyBulkAction() {
                               :disabled="!draftRoles.length"
                               @click="clearDraftRoles"
                            >
-                              <i class="pi pi-times" aria-hidden="true"></i>
+                              <i class="icon icon-close" aria-hidden="true"></i>
                            </button>
                         </div>
                      </div>
                      <div class="tasks__field-label">
                         Статус
                         <div class="tasks__field-row">
-                           <span
-                              class="tasks__field-drag"
+                           <i
+                              class="icon icon-ellipsis tasks__field-drag"
                               title="Перетаскивание полей — скоро"
                               aria-hidden="true"
                            >
-                              <i class="pi pi-ellipsis-v"></i>
-                              <i class="pi pi-ellipsis-v"></i>
-                           </span>
+                           </i>
                            <div
                               data-task-status-root
                               class="tasks__status-field"
@@ -1339,7 +1344,7 @@ async function applyBulkAction() {
                                        @click.stop="clearDraftStatus(status)"
                                     >
                                        <i
-                                          class="pi pi-times"
+                                          class="icon icon-close"
                                           aria-hidden="true"
                                        ></i></button
                                  ></span>
@@ -1360,7 +1365,7 @@ async function applyBulkAction() {
                                     }"
                                  >
                                     <i
-                                       class="pi pi-chevron-down"
+                                       class="icon icon-angle-down"
                                        aria-hidden="true"
                                     ></i>
                                  </button>
@@ -1399,7 +1404,7 @@ async function applyBulkAction() {
                               :disabled="!draftStatuses.length"
                               @click="clearDraftStatuses"
                            >
-                              <i class="pi pi-times" aria-hidden="true"></i>
+                              <i class="icon icon-close" aria-hidden="true"></i>
                            </button>
                         </div>
                      </div>
@@ -1464,7 +1469,7 @@ async function applyBulkAction() {
                aria-label="Дополнительные фильтры"
                @click="searchOpen = !searchOpen"
             >
-               <i class="pi pi-cog" aria-hidden="true"></i>
+               <i class="icon icon-settings" aria-hidden="true"></i>
             </button>
             <button
                class="button tasks__tool tasks__future"
@@ -1581,8 +1586,8 @@ async function applyBulkAction() {
             >
                <span
                   >Расширения
-                  <i class="pi pi-chevron-down" aria-hidden="true"></i
-               ></span>
+                  <i class="icon icon-angle-down" aria-hidden="true"></i>
+               </span>
             </button>
          </div>
       </div>
@@ -1616,7 +1621,7 @@ async function applyBulkAction() {
                            title="Настройка колонок — скоро"
                            aria-label="Настройка колонок — скоро"
                         >
-                           <i class="pi pi-cog" aria-hidden="true"></i>
+                           <i class="icon icon-settings" aria-hidden="true"></i>
                         </button>
                      </th>
                      <th
@@ -1734,13 +1739,16 @@ async function applyBulkAction() {
                <tbody>
                   <tr v-for="task in items" :key="task.id">
                      <td class="tasks__check-cell">
-                        <input
-                           v-model="selectedIds"
-                           type="checkbox"
-                           :value="task.id"
-                           :aria-label="`Выбрать задачу ${task.title}`"
-                           :disabled="loading || bulkBusy"
-                        />
+                        <div class="tasks__check-icons">
+                           <input
+                              v-model="selectedIds"
+                              type="checkbox"
+                              :value="task.id"
+                              :aria-label="`Выбрать задачу ${task.title}`"
+                              :disabled="loading || bulkBusy"
+                           />
+                           <i class="icon icon-vertical-dots"></i>
+                        </div>
                      </td>
                      <td
                         class="tasks__name-cell tasks__col"
@@ -1774,7 +1782,7 @@ async function applyBulkAction() {
                               :disabled="bulkBusy"
                               @click="toggleTaskFlag(task, 'is_pinned')"
                            >
-                              <i class="pi pi-thumbtack" aria-hidden="true"></i>
+                              <i class="icon icon-pin" aria-hidden="true"></i>
                            </button>
                            <button
                               class="button tasks__row-icon tasks__row-icon--mute"
@@ -1874,7 +1882,7 @@ async function applyBulkAction() {
                            type="button"
                            :aria-label="`Назначить проект задаче ${task.title}`"
                         >
-                           <i class="pi pi-plus" aria-hidden="true"></i>
+                           <i class="icon icon-plus" aria-hidden="true"></i>
                         </button>
                      </td>
                      <td class="tasks__tags-cell">
@@ -1899,7 +1907,7 @@ async function applyBulkAction() {
                               type="button"
                               :aria-label="`Добавить тег задаче ${task.title}`"
                            >
-                              <i class="pi pi-plus" aria-hidden="true"></i>
+                              <i class="icon icon-plus" aria-hidden="true"></i>
                            </button>
                         </div>
                      </td>
@@ -1987,10 +1995,6 @@ async function applyBulkAction() {
                >
                   <span>Применить</span>
                </button>
-               <label class="tasks__bulk-hint" title="Для всех — скоро">
-                  <input type="checkbox" disabled />
-                  <span>Для всех</span>
-               </label>
             </div>
          </div>
       </div>

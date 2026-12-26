@@ -25,13 +25,7 @@ storage/avatars/
 backend/storage/avatars/
 
 # Локальные файлы с паролями и данными инструментов
-tools/.md
-tools/password.md
-tools/pg_password.txt
-tools/demo_accounts.md
-tools/pgdata/
-tools/redis/
-tools/redis.zip
+tools/
 
 # IDE
 .idea/

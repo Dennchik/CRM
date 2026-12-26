@@ -16,6 +16,10 @@
    --color-button-secondary: #{$color-surface-600};
    --color-button-secondary-hover: #{$color-surface-hover-400};
 
+   // * window-taskbar панель
+   --window-taskbar-start: rgb(27 39 110 / 90%);
+   --window-taskbar-end: rgb(40 48 147 / 90%);
+
    // * Бренд и действия
    --crystal-primary: #{$color-primary};
    --crystal-primary-hover: #{$color-primary-hover};

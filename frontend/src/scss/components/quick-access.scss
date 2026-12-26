@@ -70,18 +70,22 @@
       display: grid;
       place-items: center;
 
-      width: 4rem;
-      height: 4rem;
+      width: 3rem;
+      height: 3rem;
       padding: 0;
       border: 0;
-      border-radius: $border-radius;
+      border-radius: 0.4rem;
 
       color: $color-on-dark-muted;
 
       background: rgb(255 255 255 / 10%);
 
+      .pi-bell {
+         color: rgb(255 164 32);
+      }
+
       i {
-         font-size: 1.8rem;
+         font-size: 1.4rem;
       }
    }
 }

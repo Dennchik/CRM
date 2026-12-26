@@ -55,34 +55,55 @@ async function loadOverview() {
    loading.value = true;
    hasError.value = false;
 
-   const [openDealResult, wonDealResult, lostDealResult, leadResult, taskResult, activeTaskResult] =
-      await Promise.allSettled([
-         api.get<DealList>('/deals', { params: { status: 'open', limit: 1 } }),
-         api.get<DealList>('/deals', { params: { status: 'won', limit: 1 } }),
-         api.get<DealList>('/deals', { params: { status: 'lost', limit: 1 } }),
-         api.get<LeadList>('/leads', { params: { status: 'new', limit: 1 } }),
-         api.get<TaskList>('/tasks', {
-            params: {
-               status: 'open',
-               sort_by: 'due_date',
-               order: 'asc',
-               limit: 5,
-            },
-         }),
-         api.get<TaskList>('/tasks', {
-            params: { status: 'in_progress', limit: 1 },
-         }),
-      ]);
+   const [
+      openDealResult,
+      wonDealResult,
+      lostDealResult,
+      leadResult,
+      taskResult,
+      activeTaskResult,
+   ] = await Promise.allSettled([
+      api.get<DealList>('/deals', { params: { status: 'open', limit: 1 } }),
+      api.get<DealList>('/deals', { params: { status: 'won', limit: 1 } }),
+      api.get<DealList>('/deals', { params: { status: 'lost', limit: 1 } }),
+      api.get<LeadList>('/leads', { params: { status: 'new', limit: 1 } }),
+      api.get<TaskList>('/tasks', {
+         params: {
+            status: 'open',
+            sort_by: 'due_date',
+            order: 'asc',
+            limit: 5,
+         },
+      }),
+      api.get<TaskList>('/tasks', {
+         params: { status: 'in_progress', limit: 1 },
+      }),
+   ]);
 
-   openDeals.value = openDealResult.status === 'fulfilled' ? openDealResult.value.data.total : null;
-   wonDeals.value = wonDealResult.status === 'fulfilled' ? wonDealResult.value.data.total : null;
-   lostDeals.value = lostDealResult.status === 'fulfilled' ? lostDealResult.value.data.total : null;
-   newLeads.value = leadResult.status === 'fulfilled' ? leadResult.value.data.total : null;
-   openTasks.value = taskResult.status === 'fulfilled' ? taskResult.value.data.total : null;
-   activeTasks.value = activeTaskResult.status === 'fulfilled' ? activeTaskResult.value.data.total : null;
-   upcomingTasks.value = taskResult.status === 'fulfilled'
-      ? taskResult.value.data.items.filter((task) => task.due_date !== null)
-      : [];
+   openDeals.value =
+      openDealResult.status === 'fulfilled'
+         ? openDealResult.value.data.total
+         : null;
+   wonDeals.value =
+      wonDealResult.status === 'fulfilled'
+         ? wonDealResult.value.data.total
+         : null;
+   lostDeals.value =
+      lostDealResult.status === 'fulfilled'
+         ? lostDealResult.value.data.total
+         : null;
+   newLeads.value =
+      leadResult.status === 'fulfilled' ? leadResult.value.data.total : null;
+   openTasks.value =
+      taskResult.status === 'fulfilled' ? taskResult.value.data.total : null;
+   activeTasks.value =
+      activeTaskResult.status === 'fulfilled'
+         ? activeTaskResult.value.data.total
+         : null;
+   upcomingTasks.value =
+      taskResult.status === 'fulfilled'
+         ? taskResult.value.data.items.filter((task) => task.due_date !== null)
+         : [];
    hasError.value = [
       openDealResult,
       wonDealResult,
@@ -102,39 +123,57 @@ onMounted(() => void loadOverview());
       <header class="overview__hero">
          <div class="overview__hero-copy">
             <p class="overview__kicker">
-               {{ authStore.currentMembership?.organization_name ?? 'Ваша организация' }}
+               {{
+                  authStore.currentMembership?.organization_name ??
+                  'Ваша организация'
+               }}
             </p>
             <h1 id="overview-title" class="overview__title">Обзор продаж</h1>
             <p class="overview__intro">
                Сделки, задачи и новые обращения на одном экране.
             </p>
             <RouterLink class="overview__create" :to="{ name: 'deal-create' }">
-               <i class="pi pi-plus" aria-hidden="true" />
+               <i class="icon icon-plus" aria-hidden="true" />
                <span>Новая сделка</span>
             </RouterLink>
          </div>
          <div class="overview__hero-stats" aria-label="Ключевые показатели">
             <div class="overview__hero-stat">
                <span class="overview__hero-label">Сделки в работе</span>
-               <strong class="overview__hero-value">{{ displayCount(openDeals) }}</strong>
-               <span class="overview__hero-detail">Требуют следующего шага</span>
+               <strong class="overview__hero-value">{{
+                  displayCount(openDeals)
+               }}</strong>
+               <span class="overview__hero-detail"
+                  >Требуют следующего шага</span
+               >
             </div>
             <div class="overview__hero-stat">
                <span class="overview__hero-label">Закрыто успешно</span>
-               <strong class="overview__hero-value">{{ displayCount(wonDeals) }}</strong>
+               <strong class="overview__hero-value">{{
+                  displayCount(wonDeals)
+               }}</strong>
                <span class="overview__hero-detail">Завершённые сделки</span>
             </div>
             <div class="overview__hero-stat">
                <span class="overview__hero-label">Новые лиды</span>
-               <strong class="overview__hero-value">{{ displayCount(newLeads) }}</strong>
+               <strong class="overview__hero-value">{{
+                  displayCount(newLeads)
+               }}</strong>
                <span class="overview__hero-detail">Ожидают обработки</span>
             </div>
          </div>
       </header>
 
       <div v-if="hasError" class="overview__notice" role="alert">
-         <span>Часть данных не загрузилась. Показаны доступные показатели.</span>
-         <button class="button button--primary" type="button" :disabled="loading" @click="loadOverview">
+         <span
+            >Часть данных не загрузилась. Показаны доступные показатели.</span
+         >
+         <button
+            class="button button--primary"
+            type="button"
+            :disabled="loading"
+            @click="loadOverview"
+         >
             <span>Повторить</span>
          </button>
       </div>
@@ -142,34 +181,55 @@ onMounted(() => void loadOverview());
       <div class="overview__metrics" aria-label="Показатели CRM">
          <RouterLink class="overview__metric" :to="{ name: 'leads' }">
             <span class="overview__metric-label">Новые лиды</span>
-            <strong class="overview__metric-value">{{ displayCount(newLeads) }}</strong>
+            <strong class="overview__metric-value">{{
+               displayCount(newLeads)
+            }}</strong>
             <span class="overview__metric-detail">Перейти к обращениям</span>
          </RouterLink>
-         <RouterLink class="overview__metric overview__metric--urgent" :to="{ name: 'tasks' }">
+         <RouterLink
+            class="overview__metric overview__metric--urgent"
+            :to="{ name: 'tasks' }"
+         >
             <span class="overview__metric-label">Открытые задачи</span>
-            <strong class="overview__metric-value">{{ displayCount(openTasks) }}</strong>
+            <strong class="overview__metric-value">{{
+               displayCount(openTasks)
+            }}</strong>
             <span class="overview__metric-detail">Нужны действия</span>
          </RouterLink>
          <RouterLink class="overview__metric" :to="{ name: 'tasks' }">
             <span class="overview__metric-label">Задачи в работе</span>
-            <strong class="overview__metric-value">{{ displayCount(activeTasks) }}</strong>
+            <strong class="overview__metric-value">{{
+               displayCount(activeTasks)
+            }}</strong>
             <span class="overview__metric-detail">Уже выполняются</span>
          </RouterLink>
-         <RouterLink class="overview__metric overview__metric--success" :to="{ name: 'deals' }">
+         <RouterLink
+            class="overview__metric overview__metric--success"
+            :to="{ name: 'deals' }"
+         >
             <span class="overview__metric-label">Всего сделок</span>
-            <strong class="overview__metric-value">{{ displayCount(totalDeals) }}</strong>
+            <strong class="overview__metric-value">{{
+               displayCount(totalDeals)
+            }}</strong>
             <span class="overview__metric-detail">Во всех статусах</span>
          </RouterLink>
       </div>
 
       <div class="overview__details">
-         <section class="overview__panel" aria-labelledby="overview-tasks-title">
+         <section
+            class="overview__panel"
+            aria-labelledby="overview-tasks-title"
+         >
             <header class="overview__panel-header">
                <div>
                   <p class="overview__panel-kicker">На повестке</p>
-                  <h2 id="overview-tasks-title" class="overview__panel-title">Ближайшие задачи</h2>
+                  <h2 id="overview-tasks-title" class="overview__panel-title">
+                     Ближайшие задачи
+                  </h2>
                </div>
-               <RouterLink class="overview__panel-link" :to="{ name: 'tasks' }">Все задачи</RouterLink>
+               <RouterLink class="overview__panel-link" :to="{ name: 'tasks' }"
+                  >Все задачи</RouterLink
+               >
             </header>
             <div
                class="overview__panel-body"
@@ -177,38 +237,78 @@ onMounted(() => void loadOverview());
                :aria-busy="loading"
             >
                <ul v-if="upcomingTasks.length" class="overview__task-list">
-                  <li v-for="task in upcomingTasks" :key="task.id" class="overview__task">
+                  <li
+                     v-for="task in upcomingTasks"
+                     :key="task.id"
+                     class="overview__task"
+                  >
                      <div class="overview__task-copy">
-                        <RouterLink class="overview__task-title" :to="{ name: 'task-edit', params: { id: task.id } }">
+                        <RouterLink
+                           class="overview__task-title"
+                           :to="{ name: 'task-edit', params: { id: task.id } }"
+                        >
                            {{ task.title }}
                         </RouterLink>
-                        <span class="overview__task-meta">{{ task.company_name ?? task.deal_title ?? 'Без привязки' }}</span>
+                        <span class="overview__task-meta">{{
+                           task.company_name ??
+                           task.deal_title ??
+                           'Без привязки'
+                        }}</span>
                      </div>
-                     <time class="overview__task-date" :datetime="task.due_date ?? undefined">
+                     <time
+                        class="overview__task-date"
+                        :datetime="task.due_date ?? undefined"
+                     >
                         {{ formatDueDate(task.due_date) }}
                      </time>
                   </li>
                </ul>
-               <p v-else-if="!loading" class="overview__empty">Задач с назначенным сроком пока нет.</p>
-               <ContentPreloader :loading="loading" overlay label="Загрузка задач…" />
+               <p v-else-if="!loading" class="overview__empty">
+                  Задач с назначенным сроком пока нет.
+               </p>
+               <ContentPreloader
+                  :loading="loading"
+                  overlay
+                  label="Загрузка задач…"
+               />
             </div>
          </section>
 
-         <section class="overview__panel" aria-labelledby="overview-deals-title">
+         <section
+            class="overview__panel"
+            aria-labelledby="overview-deals-title"
+         >
             <header class="overview__panel-header">
                <div>
                   <p class="overview__panel-kicker">Продажи</p>
-                  <h2 id="overview-deals-title" class="overview__panel-title">Состояние сделок</h2>
+                  <h2 id="overview-deals-title" class="overview__panel-title">
+                     Состояние сделок
+                  </h2>
                </div>
-               <RouterLink class="overview__panel-link" :to="{ name: 'deals' }">Все сделки</RouterLink>
+               <RouterLink class="overview__panel-link" :to="{ name: 'deals' }"
+                  >Все сделки</RouterLink
+               >
             </header>
-            <div class="overview__stage-list" aria-label="Количество сделок по статусам">
-               <div v-for="stage in dealStages" :key="stage.tone" class="overview__stage">
+            <div
+               class="overview__stage-list"
+               aria-label="Количество сделок по статусам"
+            >
+               <div
+                  v-for="stage in dealStages"
+                  :key="stage.tone"
+                  class="overview__stage"
+               >
                   <span class="overview__stage-label">{{ stage.label }}</span>
                   <span class="overview__stage-track" aria-hidden="true">
-                     <span class="overview__stage-fill" :class="`overview__stage-fill--${stage.tone}`" :style="{ width: stageWidth(stage.count) }" />
+                     <span
+                        class="overview__stage-fill"
+                        :class="`overview__stage-fill--${stage.tone}`"
+                        :style="{ width: stageWidth(stage.count) }"
+                     />
                   </span>
-                  <strong class="overview__stage-count">{{ displayCount(stage.count) }}</strong>
+                  <strong class="overview__stage-count">{{
+                     displayCount(stage.count)
+                  }}</strong>
                </div>
             </div>
             <p class="overview__panel-note">

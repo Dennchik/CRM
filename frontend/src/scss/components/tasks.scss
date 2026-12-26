@@ -41,8 +41,9 @@
 
       display: flex;
 
-      height: 35px;
+      height: 3.2rem;
       margin-left: 1rem;
+      border: 1px solid rgb(255 255 255 / 20%);
       border-radius: $border-radius;
 
       background: $color-primary;
@@ -50,7 +51,6 @@
 
    // .tasks__create
    &__create {
-      border-radius: $border-radius 0 0 $border-radius;
       white-space: nowrap;
    }
 
@@ -95,7 +95,6 @@
       display: flex;
       flex-direction: column;
       gap: 0.2rem;
-
       min-width: 22rem;
    }
 
@@ -103,7 +102,6 @@
    &__create-submenu {
       display: flex;
       flex-direction: column;
-
       width: 36rem;
    }
 
@@ -185,8 +183,9 @@
 
    // .tasks__create-template .tasks__create-template-name
    &__create-template &__create-template-name {
-      max-width: 100%;
       overflow: hidden;
+
+      max-width: 100%;
 
       font-size: 1.4rem;
       font-weight: 600;
@@ -197,8 +196,9 @@
 
    // .tasks__create-template .tasks__create-template-meta
    &__create-template &__create-template-meta {
-      max-width: 100%;
       overflow: hidden;
+
+      max-width: 100%;
 
       font-size: 1.2rem;
       color: $color-muted;
@@ -253,6 +253,10 @@
       color: $color-on-primary;
 
       background: $color-primary;
+
+      .icon {
+         color: var(--crystal-primary-soft);
+      }
    }
 
    // .tasks__create-submenu-label
@@ -304,9 +308,12 @@
 
    // .tasks__roles
    &__roles {
-      height: 35px;
+      height: 3.2rem;
+      border: 1px solid rgb(255 255 255 / 20%);
+
       color: $color-on-dark;
       white-space: nowrap;
+
       background: rgb(255 255 255 / 16%);
    }
 
@@ -388,7 +395,7 @@
       flex: 0 1 auto;
 
       min-width: 0;
-      height: 3.5rem;
+      height: 3.2rem;
 
       transition: width 260ms ease;
 
@@ -426,7 +433,8 @@
 
       width: 100%;
       max-width: 100%;
-      height: 3.5rem;
+      height: 3.2rem;
+      padding: 0.3rem 0.2rem;
       border: 1px solid rgb(255 255 255 / 20%);
       border-radius: $border-radius;
 
@@ -490,15 +498,20 @@
    &__filter-chip {
       align-self: stretch;
 
-      margin: 0.2rem;
-      padding: 0.4rem 1rem;
+      padding: 0.4rem 0.8rem;
+      border-radius: 0.5rem;
 
       color: $color-on-dark;
       white-space: nowrap;
 
-      background: rgb(255 255 255 / 16%);
+      background: rgb(255 255 255 / 18%);
 
       animation: tasks-chip-in 200ms ease backwards;
+
+      span {
+         height: 100%;
+         line-height: 1.2;
+      }
 
       @include reduced-motion {
          animation: none;
@@ -510,10 +523,9 @@
       display: inline-flex;
       flex: 0 0 auto;
       gap: 0.4rem;
-      align-items: center;
+      align-items: flex-end;
 
       max-width: 20rem;
-      margin: 0.2rem;
       padding: 0.3rem 0.4rem 0.3rem 0.8rem;
       border-radius: 0.5rem;
 
@@ -540,6 +552,11 @@
       .button {
          padding: 0.2rem;
          color: $color-on-dark-muted;
+
+         .icon {
+            font-size: 1.2rem;
+            font-weight: 400;
+         }
       }
    }
 
@@ -739,6 +756,21 @@
       display: flex;
       gap: 0.6rem;
       align-items: center;
+
+      .icon-ellipsis {
+         margin-left: -1.1rem;
+      }
+
+      .icon {
+         opacity: 0;
+         transition: opacity 0.3s ease;
+      }
+
+      &:hover {
+         .icon {
+            opacity: 1;
+         }
+      }
    }
 
    // .tasks__role-field
@@ -762,8 +794,6 @@
 
       color: #b6bfcc;
 
-      opacity: 0;
-
       transition: opacity 0.15s ease;
    }
 
@@ -773,6 +803,10 @@
       color: #8e99a9;
       opacity: 0;
       transition: opacity 0.15s ease;
+
+      .icon {
+         font-size: 1.4rem;
+      }
    }
 
    // .tasks__field-row .tasks__field-clear:disabled
@@ -815,6 +849,7 @@
       width: 100%;
       min-height: 3.7rem;
       border: 1px solid #e3e7ed;
+      border-radius: $border-radius;
 
       color: $color-text;
 
@@ -846,6 +881,10 @@
       .button {
          padding: 0.2rem;
          color: #8cbbea;
+
+         .icon {
+            font-size: 1.2rem;
+         }
       }
    }
 
@@ -926,6 +965,10 @@
    // .tasks__reset
    &__reset {
       animation: tasks-chip-in 200ms ease backwards;
+
+      .icon {
+         font-size: 1.6rem;
+      }
 
       @include reduced-motion {
          animation: none;
@@ -1028,6 +1071,9 @@
 
    // .tasks__future
    &__future {
+      display: flex;
+      align-items: center;
+
       &:disabled {
          cursor: default;
          opacity: 1;
@@ -1090,12 +1136,19 @@
       min-width: 112rem;
       background: $color-surface;
 
+      thead {
+         .tasks__check-cell {
+            display: flex;
+            gap: 0.5rem;
+            align-items: center;
+         }
+      }
+
       th,
       td {
          padding: $padding-12-16;
          border-bottom: 1px solid $color-border;
          font-size: 1.4rem;
-         text-align: left;
       }
 
       th {
@@ -1116,8 +1169,7 @@
 
    // .tasks__check-cell
    &__check-cell {
-      width: 6rem;
-      text-align: center !important;
+      width: min-content;
 
       input {
          cursor: pointer;
@@ -1126,10 +1178,27 @@
       }
    }
 
+   // .tasks__check-icons
+   &__check-icons {
+      display: flex;
+      gap: 0.8rem;
+      align-items: center;
+      padding-left: 0.5rem;
+
+      .icon {
+         font-size: 1.8rem;
+         color: $color-muted;
+      }
+   }
+
    // .tasks__column-settings
    &__column-settings {
       padding: 0 0 0 0.5rem;
       color: $color-muted;
+
+      .icon {
+         font-size: 1.6rem;
+      }
    }
 
    // .tasks__activity-column
@@ -1188,16 +1257,18 @@
       opacity: 0;
       background: transparent;
 
-      transition: opacity 0.15s ease;
-
-      .pi {
-         font-size: 1.3rem;
-      }
+      transition:
+         transform 0.3s,
+         opacity 0.3s ease;
 
       // .tasks__row-icon--on
       &--on {
          color: $color-warning;
          opacity: 1;
+
+         .icon-pin {
+            transform: rotate(-30deg);
+         }
       }
    }
 
@@ -1255,6 +1326,7 @@
    &__link {
       font-weight: 600;
       color: $color-primary;
+      white-space: nowrap;
    }
 
    // .tasks__col
@@ -1323,7 +1395,7 @@
 
       transition: opacity 0.15s ease;
 
-      .pi {
+      .icon {
          font-size: 1.2rem;
       }
    }
