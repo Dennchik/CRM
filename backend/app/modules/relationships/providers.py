@@ -50,6 +50,10 @@ class EntityProvider(Protocol):
         self, session: AsyncSession, tenant_id: UUID, reference: EntityReference
     ) -> EntityPreview: ...
 
+    async def lock(
+        self, session: AsyncSession, tenant_id: UUID, reference: EntityReference
+    ) -> None: ...
+
     async def list_typed_relationships(
         self,
         session: AsyncSession,
@@ -104,6 +108,14 @@ def _not_found() -> HTTPException:
 class TaskProvider:
     product_code = "tasks"
     entity_type = "task"
+
+    async def lock(
+        self, session: AsyncSession, tenant_id: UUID, reference: EntityReference
+    ) -> None:
+        try:
+            await tasks_service.lock_task_for_lifecycle(session, tenant_id, reference.entity_id)
+        except TaskNotFoundError as exc:
+            raise _not_found() from exc
 
     async def get_preview(
         self, session: AsyncSession, tenant_id: UUID, reference: EntityReference
@@ -173,6 +185,14 @@ class TaskProvider:
 class DealProvider:
     product_code = "crm"
     entity_type = "deal"
+
+    async def lock(
+        self, session: AsyncSession, tenant_id: UUID, reference: EntityReference
+    ) -> None:
+        try:
+            await deals_service.lock_deal_for_lifecycle(session, tenant_id, reference.entity_id)
+        except DealNotFoundError as exc:
+            raise _not_found() from exc
 
     async def get_preview(
         self, session: AsyncSession, tenant_id: UUID, reference: EntityReference
@@ -245,6 +265,16 @@ class DealProvider:
 class CompanyProvider:
     product_code = "crm"
     entity_type = "company"
+
+    async def lock(
+        self, session: AsyncSession, tenant_id: UUID, reference: EntityReference
+    ) -> None:
+        try:
+            await companies_service.lock_company_for_lifecycle(
+                session, tenant_id, reference.entity_id
+            )
+        except CompanyNotFoundError as exc:
+            raise _not_found() from exc
 
     async def get_preview(
         self, session: AsyncSession, tenant_id: UUID, reference: EntityReference
@@ -334,6 +364,16 @@ class ContactProvider:
     product_code = "crm"
     entity_type = "contact"
 
+    async def lock(
+        self, session: AsyncSession, tenant_id: UUID, reference: EntityReference
+    ) -> None:
+        try:
+            await contacts_service.lock_contact_for_lifecycle(
+                session, tenant_id, reference.entity_id
+            )
+        except ContactNotFoundError as exc:
+            raise _not_found() from exc
+
     async def get_preview(
         self, session: AsyncSession, tenant_id: UUID, reference: EntityReference
     ) -> EntityPreview:
@@ -422,6 +462,14 @@ class ContactProvider:
 class LeadProvider:
     product_code = "crm"
     entity_type = "lead"
+
+    async def lock(
+        self, session: AsyncSession, tenant_id: UUID, reference: EntityReference
+    ) -> None:
+        try:
+            await leads_service.lock_lead_for_lifecycle(session, tenant_id, reference.entity_id)
+        except LeadNotFoundError as exc:
+            raise _not_found() from exc
 
     async def get_preview(
         self, session: AsyncSession, tenant_id: UUID, reference: EntityReference

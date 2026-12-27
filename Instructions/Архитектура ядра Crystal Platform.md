@@ -684,7 +684,7 @@ CRM не изменяет таблицы складских остатков н�
 
 Текущая Crystal — мультитенантное модульное приложение с CRM-функциональностью и общей авторизацией. Это хорошая стартовая база, но подключение независимых продуктов пока требует проектирования и реализации платформенного слоя.
 
-### 10.4. Актуализация локальной реализации на 27.12.2026
+### 10.4. Актуализация локальной реализации на 28.12.2026
 
 После исторического Graphify snapshot в локальном рабочем дереве создан первый вертикальный срез универсальных межпродуктовых отношений. Его наличие подтверждено прямым чтением файлов; эти новые и изменённые файлы ещё не входят в Graphify snapshot.
 
@@ -692,20 +692,21 @@ CRM не изменяет таблицы складских остатков н�
 
 - добавлен модуль `backend/app/modules/relationships/` с definitions, ORM-моделями, provider contracts, схемами и сервисом;
 - добавлен API `/relationships` и endpoints каталога definitions/policies;
-- создана миграция `0024_product_relationships.py` поверх ревизии `0023_membership_notices`;
-- реализованы typed provider `tasks.task_deal_context` на основе существующего `Task.deal_id` и generic relation `tasks.task_related_to_deal` в `product_relationships`;
+- созданы миграции `0024_product_relationships.py`, `0025_typed_relationship_policies.py` и `0026_relationship_lifecycle.py`; Alembic head — `0026_relationship_lifecycle`;
+- реализованы typed providers для Deal↔Company/Contact/Lead, Task↔Company/Contact/Lead, Company↔Contact через `ContactCompanyLink`, Lead↔Company/Contact и Task↔Deal; generic relation `tasks.task_related_to_deal` хранится отдельно в `product_relationships`;
 - добавлена панель отношений на карточки Deal и Task;
 - generic-выборка фильтрует relation codes по доверенным definitions, типу объекта и направлению.
 
 Ограничения текущего среза:
 
-- миграция 0024 существует в коде, но в рамках последней проверки не применялась; фактическое состояние схемы рабочей или тестовой БД не подтверждалось;
-- providers остальных связей CRM и Tasks пока не подключены;
-- lifecycle endpoint, snapshots/tombstones, Transactional Outbox/Inbox и worker не реализованы;
+- миграции 0024–0026 и автоматическая очистка применялись только в изолированной `crystal_crm_test`; основная `crystal_crm` не проверялась и не изменялась;
+- lifecycle физического удаления Company, Contact, Lead, Deal и Task реализован частично: source/target policies, typed/generic lifecycle events, generic tombstones, allowlist snapshots и endpoint locks;
+- archive/restore endpoints, отключение продуктов, публичное чтение typed lifecycle history, Transactional Outbox/Inbox и worker ещё не реализованы;
 - Product Registry, manifest и динамический Workspace ещё не реализованы;
-- текущий Backend по-прежнему использует одно подключение PostgreSQL через `CRYSTAL_DATABASE_URL`; Tenant Database Manager и маршрутизация по базам организаций отсутствуют.
+- текущий Backend по-прежнему использует одно подключение PostgreSQL через `CRYSTAL_DATABASE_URL`; Tenant Database Manager и маршрутизация по базам организаций отсутствуют;
+- полный последовательный backend suite: 118 passed, 1 warning; `tests/test_relationships.py` — 18 passed; `tests/test_migrations.py` — 4 passed.
 
-Graphify snapshot `df5ad76c0a97036c6ad7932a5d654e2da15b5c61` совпадает с локальным Git HEAD, но не содержит незакоммиченные и новые relationship-файлы. Поэтому Graphify остаётся основным инструментом анализа индексированной архитектуры, а новые локальные компоненты до обновления индекса проверяются чтением исходников и целевыми тестами.
+Graphify snapshot `df5ad76c0a97036c6ad7932a5d654e2da15b5c61` совпадает с локальным Git HEAD, но не содержит незакоммиченные и новые relationship-файлы, включая миграцию 0026 и lifecycle module. Поэтому Graphify остаётся основным инструментом анализа индексированной архитектуры, а новые локальные компоненты до обновления индекса проверяются чтением исходников и целевыми тестами.
 
 ---
 

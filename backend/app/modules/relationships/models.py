@@ -169,3 +169,69 @@ class TenantRelationshipPolicy(Base):
         server_default=func.now(),
         onupdate=func.now(),
     )
+
+
+class RelationshipLifecycleEvent(Base):
+    """Неизменяемая история lifecycle-события typed или generic отношения."""
+
+    __tablename__ = "relationship_lifecycle_events"
+    __table_args__ = (
+        CheckConstraint(
+            "endpoint_side IN ('source', 'target')",
+            name="ck_relationship_lifecycle_events_endpoint_side",
+        ),
+        CheckConstraint(
+            "policy IN ('restrict', 'preserve_tombstone', 'detach')",
+            name="ck_relationship_lifecycle_events_policy",
+        ),
+        CheckConstraint(
+            "snapshot_schema_version > 0",
+            name="ck_relationship_lifecycle_events_snapshot_version",
+        ),
+        CheckConstraint(
+            "jsonb_typeof(endpoint_snapshot) = 'object'",
+            name="ck_relationship_lifecycle_events_snapshot_object",
+        ),
+        Index(
+            "ix_relationship_lifecycle_events_source",
+            "tenant_id",
+            "source_product",
+            "source_type",
+            "source_id",
+        ),
+        Index(
+            "ix_relationship_lifecycle_events_target",
+            "tenant_id",
+            "target_product",
+            "target_type",
+            "target_id",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    operation_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False
+    )
+    relation_code: Mapped[str] = mapped_column(String(100), nullable=False)
+    definition_version: Mapped[int] = mapped_column(Integer, nullable=False)
+    source_product: Mapped[str] = mapped_column(String(64), nullable=False)
+    source_type: Mapped[str] = mapped_column(String(64), nullable=False)
+    source_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    target_product: Mapped[str] = mapped_column(String(64), nullable=False)
+    target_type: Mapped[str] = mapped_column(String(64), nullable=False)
+    target_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    endpoint_side: Mapped[str] = mapped_column(String(6), nullable=False)
+    policy: Mapped[str] = mapped_column(String(24), nullable=False)
+    snapshot_schema_version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    endpoint_snapshot: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    metadata_json: Mapped[dict[str, Any]] = mapped_column(
+        "metadata", JSONB, nullable=False, server_default=text("'{}'::jsonb")
+    )
+    reason: Mapped[str] = mapped_column(String(80), nullable=False)
+    actor_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    occurred_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )

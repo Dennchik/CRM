@@ -24,7 +24,7 @@ def test_migrations_downgrade_and_upgrade_roundtrip() -> None:
     _alembic("upgrade", "head")
 
     current = _alembic("current")
-    assert "0025_typed_relationship_policies (head)" in current.stdout
+    assert "0026_relationship_lifecycle (head)" in current.stdout
 
 
 async def test_migrations_snapshot_downgrade_guard(client: AsyncClient) -> None:
@@ -44,10 +44,6 @@ async def test_migrations_snapshot_downgrade_guard(client: AsyncClient) -> None:
     tenant_id = me.json()["memberships"][0]["tenant_id"]
     headers["X-Tenant-ID"] = tenant_id
 
-    # Создаём организацию до отката 0024/0023: после отката приложение не должно
-    # пытаться писать в таблицы более новых миграций.
-    _alembic("downgrade", "0022_history_snapshots")
-
     pipelines = await client.get("/api/v1/pipelines", headers=headers)
     stage_id = pipelines.json()["items"][0]["stages"][0]["id"]
     deal = await client.post(
@@ -65,6 +61,8 @@ async def test_migrations_snapshot_downgrade_guard(client: AsyncClient) -> None:
         await client.delete(f"/api/v1/deals/{deal.json()['id']}", headers=headers)
     ).status_code == 204
 
+    # Удаление выполняется на актуальной схеме; затем проверяется защита истории 0022.
+    _alembic("downgrade", "0022_history_snapshots")
     env = {**os.environ, "CRYSTAL_DATABASE_URL": TEST_DATABASE_URL}
     downgrade = subprocess.run(
         [sys.executable, "-m", "alembic", "downgrade", "0021_crm_tenant_fk"],
@@ -136,5 +134,47 @@ async def test_migrations_notice_downgrade_guard(client: AsyncClient) -> None:
     assert "Нельзя откатить 0023" in downgrade.stderr
     current = _alembic("current")
     # Alembic откатывает транзакцию целиком: 0024 также остаётся на месте.
-    assert "0025_typed_relationship_policies (head)" in current.stdout
+    assert "0026_relationship_lifecycle (head)" in current.stdout
     _alembic("upgrade", "head")
+
+
+async def test_migrations_lifecycle_event_downgrade_guard(client: AsyncClient) -> None:
+    from tests.test_deals import _headers, _owner
+    from tests.test_relationships import _deal, _task
+
+    token, tenant_id = await _owner(client)
+    headers = _headers(token, tenant_id)
+    deal = await _deal(client, headers, "Lifecycle migration guard")
+    task = await _task(client, headers, "Lifecycle migration guard task")
+    enabled = await client.put(
+        "/api/v1/relationship-policies/tasks.task_related_to_deal",
+        json={"is_enabled": True},
+        headers=headers,
+    )
+    assert enabled.status_code == 200
+    created = await client.post(
+        "/api/v1/relationships",
+        json={
+            "relation_code": "tasks.task_related_to_deal",
+            "source": {"product_code": "tasks", "entity_type": "task", "entity_id": task["id"]},
+            "target": {"product_code": "crm", "entity_type": "deal", "entity_id": deal["id"]},
+            "metadata": {},
+        },
+        headers=headers,
+    )
+    assert created.status_code == 201
+    deleted = await client.delete(f"/api/v1/deals/{deal['id']}", headers=headers)
+    assert deleted.status_code == 204
+
+    env = {**os.environ, "CRYSTAL_DATABASE_URL": TEST_DATABASE_URL}
+    downgrade = subprocess.run(
+        [sys.executable, "-m", "alembic", "downgrade", "0025_typed_relationship_policies"],
+        cwd=BACKEND_DIR,
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+    assert downgrade.returncode != 0
+    assert "Нельзя откатить 0026" in downgrade.stderr
+    current = _alembic("current")
+    assert "0026_relationship_lifecycle (head)" in current.stdout

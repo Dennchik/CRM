@@ -17,6 +17,8 @@ from app.modules.contacts.errors import (
 )
 from app.modules.contacts.models import Contact, ContactCompanyLink
 from app.modules.contacts.schemas import ContactCompanyLinkCreate, ContactCreate, ContactUpdate
+from app.modules.relationships.lifecycle import prepare_endpoint_deletion
+from app.modules.relationships.schemas import EntityReference
 
 
 async def create_contact(
@@ -87,6 +89,11 @@ async def update_contact(
 
 async def delete_contact(session: AsyncSession, context: TenantContext, contact_id: UUID) -> None:
     contact = await get_contact(session, context.tenant_id, contact_id)
+    await prepare_endpoint_deletion(
+        session,
+        context,
+        EntityReference(product_code="crm", entity_type="contact", entity_id=contact.id),
+    )
     await detach_target_history(
         session, context.tenant_id, "contact", contact.id, contact.full_name
     )
@@ -239,3 +246,15 @@ async def list_contact_relationship_records_for_company(
             .order_by(ContactCompanyLink.created_at.desc(), ContactCompanyLink.id)
         )
     )
+
+
+async def lock_contact_for_lifecycle(
+    session: AsyncSession, tenant_id: UUID, contact_id: UUID
+) -> None:
+    contact = await session.scalar(
+        select(Contact)
+        .where(Contact.id == contact_id, Contact.tenant_id == tenant_id)
+        .with_for_update()
+    )
+    if contact is None:
+        raise ContactNotFoundError()

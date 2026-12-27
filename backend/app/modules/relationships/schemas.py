@@ -55,6 +55,8 @@ class RelationshipDefinitionResponse(BaseModel):
     storage: str
     source_max: int | None
     target_max: int | None
+    source_delete_policy: Literal["restrict", "preserve_tombstone", "detach"]
+    target_delete_policy: Literal["restrict", "preserve_tombstone", "detach"]
     enabled: bool
 
 

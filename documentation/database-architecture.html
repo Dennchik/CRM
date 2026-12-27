@@ -208,7 +208,7 @@ updated_at</code></pre>
                   <li>Внутри одной tenant DB физические FK допустимы там, где это соответствует владению данными и жизненному циклу сущностей.</li>
                   <li>При удалении или архивировании объекта используются lifecycle-контракты, tombstones и snapshots, чтобы история отношений оставалась интерпретируемой.</li>
                 </ul>
-                <div class="db-callout db-callout-accent"><b>Текущее состояние реализации</b>Backend поддерживает typed providers для текущих CRM/Tasks-связей: Deal/Task с Company, Contact и Lead, Company↔Contact через ContactCompanyLink, Lead↔Company/Contact, а также Task↔Deal. Providers используют публичные query-функции доменных сервисов; typed FK и link-table остаются источниками истины, а generic-хранилище предназначено только для дополнительных отношений. Полный backend Pytest: 112 passed. Lifecycle, Outbox/Inbox, Product Registry и динамический UI-каталог ещё предстоит реализовать. Сама схема Platform Core DB + Tenant DB и маршрутизация по разным базам пока остаются целевой архитектурой.</div>
+                <div class="db-callout db-callout-accent"><b>Текущее состояние реализации</b>Backend поддерживает typed providers для текущих CRM/Tasks-связей: Deal/Task с Company, Contact и Lead, Company↔Contact через ContactCompanyLink, Lead↔Company/Contact, а также Task↔Deal. Providers используют публичные query-функции доменных сервисов; typed FK и link-table остаются источниками истины, а generic-хранилище предназначено только для дополнительных отношений. Lifecycle физического удаления Company, Contact, Lead, Deal и Task частично реализован: source/target policies, lifecycle events, generic tombstones, allowlist snapshots и endpoint locks. Полный backend Pytest: 118 passed, 1 warning. Archive/restore, публичное чтение typed lifecycle history, Outbox/Inbox, Product Registry и динамический UI-каталог ещё предстоит реализовать. Сама схема Platform Core DB + Tenant DB и маршрутизация по разным базам пока остаются целевой архитектурой.</div>
                 <h3>8.1. События и согласованность</h3>
                 <p>Для надёжного обмена изменениями каждый источник публикует событие через Transactional Outbox в той же транзакции, что и изменение собственных данных. Получатель фиксирует обработку через Inbox и обеспечивает идемпотентность.</p>
                 <div class="db-event-flow"><span>Tenant DB A<br/><b>Outbox</b></span><i>→</i><span>Event transport<br/><b>Delivery</b></span><i>→</i><span>Tenant DB B<br/><b>Inbox</b></span></div>
@@ -307,7 +307,7 @@ updated_at</code></pre>
 
               <footer class="footer">
                 <div><b>Crystal Platform · Архитектура данных</b><span>Документ является целевой архитектурной спецификацией и актуализируется вместе с платформой.</span></div>
-                <span>Версия 1.0 · 27 декабря 2026</span>
+                <span>Версия 1.1 · 28 декабря 2026</span>
               </footer>
             </div>
 

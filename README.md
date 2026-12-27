@@ -211,16 +211,17 @@ npm run build
 
 ## 7. Текущий статус
 
-**Статус актуализирован: 27.12.2026.**
+**Статус актуализирован: 28.12.2026.**
 
 - Проект развивается как Crystal Platform; CRM является одним из самостоятельных продуктов.
 - Backend и Frontend работают в рамках модульного монолита.
 - Текущая база данных одна; целевая модель Platform Core DB + Tenant DB организаций ещё не реализована.
 - Реализован backend-срез межпродуктовых отношений для текущих CRM/Tasks-связей: typed providers для Deal/Task/Company/Contact/Lead, дополнительная generic-связь, API и Vue-панель на карточках Deal и Task.
 - Typed-связи читаются через публичные query-функции продуктовых сервисов; существующие FK и `ContactCompanyLink` остаются источниками истины и не дублируются в generic-хранилище.
-- Alembic head — `0025_typed_relationship_policies`; миграции 0024/0025 и автоматическая очистка применены только в `crystal_crm_test`. Основная `crystal_crm` не изменялась.
-- Полный последовательный backend Pytest: **112 passed, 1 warning**; Relationship Service: **13 passed**.
-- Product Registry, Tenant Database Manager, lifecycle отношений, Outbox/Inbox и динамический UI-каталог остаются задачами дальнейших этапов.
+- Lifecycle физического удаления Company, Contact, Lead, Deal и Task реализован частично: source/target policies, typed/generic lifecycle events, generic tombstones, snapshots по allowlist и блокировки endpoints.
+- Alembic head — `0026_relationship_lifecycle`; миграции 0024–0026 и автоматическая очистка применялись только в `crystal_crm_test`. Основная `crystal_crm` не изменялась.
+- Полный последовательный backend Pytest: **118 passed, 1 warning**; Relationship Service: **18 passed**; migrations: **4 passed**.
+- Archive/restore, публичное чтение typed lifecycle history, Outbox/Inbox, Product Registry, Tenant Database Manager и динамический UI-каталог остаются задачами дальнейших этапов.
 
 Подробный актуальный статус и порядок работ: [Актуальные документы и план работ](Instructions/Актуальные%20документы%20и%20план%20работ%20Crystal%20Platform.md).
 

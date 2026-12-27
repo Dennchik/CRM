@@ -32,6 +32,8 @@ from app.modules.identity_access import service as identity_service
 from app.modules.identity_access.models import User
 from app.modules.leads import service as leads_service
 from app.modules.leads.models import Lead
+from app.modules.relationships.lifecycle import prepare_endpoint_deletion
+from app.modules.relationships.schemas import EntityReference
 
 DEFAULT_PIPELINE_NAME = "Воронка продаж"
 DEFAULT_STAGES: tuple[tuple[str, str | None], ...] = (
@@ -462,6 +464,9 @@ async def update_deal(
 
 async def delete_deal(session: AsyncSession, context: TenantContext, deal_id: UUID) -> None:
     deal, _, _, _, _, _, _, _ = await get_deal(session, context.tenant_id, deal_id)
+    await prepare_endpoint_deletion(
+        session, context, EntityReference(product_code="crm", entity_type="deal", entity_id=deal.id)
+    )
     await detach_target_history(session, context.tenant_id, "deal", deal.id, deal.title)
     await audit_service.record(
         session,
@@ -611,3 +616,11 @@ async def list_relationship_records_for_lead(
             .order_by(Deal.created_at.desc(), Deal.id)
         )
     )
+
+
+async def lock_deal_for_lifecycle(session: AsyncSession, tenant_id: UUID, deal_id: UUID) -> None:
+    deal = await session.scalar(
+        select(Deal).where(Deal.id == deal_id, Deal.tenant_id == tenant_id).with_for_update()
+    )
+    if deal is None:
+        raise DealNotFoundError()

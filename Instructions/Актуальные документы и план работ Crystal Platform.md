@@ -1,6 +1,6 @@
 # Актуальные документы и план работ Crystal Platform
 
-**Дата актуализации:** 27.12.2026  
+**Дата актуализации:** 28.12.2026
 **Назначение:** единая точка входа в утверждённую архитектуру, фактическое состояние проекта и актуальную последовательность инженерных работ.
 
 ## 1. Как пользоваться документами
@@ -25,7 +25,8 @@
 8. `Отчёт реализации межпродуктовых связей — 2026-12-27.md` — историческая запись о реализации relationship vertical slice.
    `Отчёт защиты тестовой инфраструктуры — 2026-12-27.md` — отчёт о защите тестового окружения и URL guard.
    `Отчёт завершения тестирования и усиления Relationship Service — 2026-12-27.md` — фактические результаты полного backend-прогона и исправления relationship service.
-  `Отчёт реализации typed providers Crystal Platform — 2026-12-27.md` — результаты подключения typed relations CRM/Tasks и миграции tenant policies. Все отчёты являются историческими записями; актуальный статус и план фиксируются в разделах 3–4 настоящего документа.
+  `Отчёт реализации typed providers Crystal Platform — 2026-12-27.md` — результаты подключения typed relations CRM/Tasks и миграции tenant policies.
+   `Отчёт реализации Lifecycle отношений Crystal Platform — 2026-12-28.md` — текущая реализация lifecycle hooks, tombstones, typed history events и тестовые результаты этапа 4. Все отчёты являются историческими записями; актуальный статус и план фиксируются в разделах 3–4 настоящего документа.
 
 ### Продуктовые требования и документация
 
@@ -60,7 +61,7 @@ Crystal — единая взаимосвязанная бизнес-экоси�
 
 Подробности находятся в разделе 5.4 `Архитектура ядра Crystal Platform.md` и в пользовательской статье «Архитектура БД платформы».
 
-## 3. Подтверждённое состояние на 27.12.2026
+## 3. Подтверждённое состояние на 28.12.2026
 
 ### 3.1. Платформенная основа
 
@@ -79,7 +80,7 @@ Crystal — единая взаимосвязанная бизнес-экоси�
 
 - модуль `backend/app/modules/relationships/` с definitions, моделями, provider contracts, схемами и сервисом;
 - API `/relationships`, каталог definitions и управление tenant policy;
-- миграции `0024_product_relationships.py` и `0025_typed_relationship_policies.py`; текущий Alembic head — `0025_typed_relationship_policies`;
+- миграции `0024_product_relationships.py`, `0025_typed_relationship_policies.py` и `0026_relationship_lifecycle.py`; текущий Alembic head — `0026_relationship_lifecycle`;
 - typed providers для `tasks.task_deal_context`, Deal↔Company/Contact/Lead, Task↔Company/Contact/Lead, Company↔Contact через `ContactCompanyLink`, а также Lead↔Company/Contact;
 - typed-провайдеры используют публичные query-функции продуктовых сервисов; relationship service не выполняет JOIN чужих продуктовых таблиц;
 - typed FK и `ContactCompanyLink` остаются источниками истины; эти отношения не копируются в `product_relationships`;
@@ -90,8 +91,9 @@ Crystal — единая взаимосвязанная бизнес-экоси�
 
 **Важные ограничения:**
 
-- миграции 0024 и 0025 применены полным Pytest только к изолированной `crystal_crm_test`; основная `crystal_crm` не проверялась и не изменялась;
-- lifecycle удаления/архивации endpoints, snapshots/tombstones, Outbox/Inbox и worker ещё не реализованы;
+- миграции 0024, 0025 и 0026 применялись тестовой инфраструктурой только к изолированной `crystal_crm_test`; основная `crystal_crm` не проверялась и не изменялась;
+- lifecycle физического удаления Company, Contact, Lead, Deal и Task реализован частично: source/target policies, typed/generic lifecycle events, generic tombstones, allowlist snapshots и endpoint locks;
+- archive/restore endpoints, отключение продуктов, typed lifecycle history API и Outbox/Inbox worker ещё не реализованы;
 - UI пока не отображает динамический каталог отношений на карточках Company, Contact и Lead;
 - Product Registry и динамическая регистрация доверенных providers ещё не реализованы.
 
@@ -99,7 +101,7 @@ Crystal — единая взаимосвязанная бизнес-экоси�
 
 - Git HEAD локального проекта: `df5ad76c0a97036c6ad7932a5d654e2da15b5c61`.
 - Graphify snapshot имеет тот же commit SHA.
-- При этом рабочее дерево содержит незакоммиченные изменения и новые файлы, в том числе весь relationship module, миграции 0024/0025, публичные query-функции продуктовых сервисов, тесты, frontend panel и обновлённые документы. Эти файлы не входят в индекс Graphify snapshot.
+- При этом рабочее дерево содержит незакоммиченные изменения и новые файлы, в том числе весь relationship module, миграции 0024/0025/0026, публичные query-функции продуктовых сервисов, тесты, frontend panel и обновлённые документы. Эти файлы не входят в индекс Graphify snapshot.
 - Поэтому Graphify остаётся основным инструментом архитектурного анализа индексированной части проекта. Для новых/изменённых файлов до обновления индекса требуется прямое чтение исходников и целевые проверки. Не выдавать Graphify snapshot за полное представление текущего рабочего дерева.
 - `node_modules` не анализировать; каталог Vite не изучать без прямого указания.
 
@@ -107,15 +109,12 @@ Crystal — единая взаимосвязанная бизнес-экоси�
 
 - Исторические сбои relationship-тестов (конфликт slug, deadlock cleanup и ошибка отсутствующей таблицы) после защиты тестовой инфраструктуры не воспроизводятся.
 - Полный последовательный backend Pytest после подключения typed providers и миграции 0025: **112 passed, 1 warning in 118.69s**.
-- Изолированный `tests/test_relationships.py`: **13 passed in 16.30s**.
-- Изолированный `tests/test_migrations.py`: **3 passed in 32.85s**.
-- Ruff check и format для всех изменённых backend-модулей и тестов — успешно.
-- compileall для relationships, продуктовых query-сервисов, регистрации организации, миграции и тестов — успешно.
-- mypy — успешно, 11 source files.
-- `git diff --check` — успешно.
-- Единственное предупреждение Pytest: StarletteDeprecationWarning о совместном использовании `httpx` и `starlette.testclient`; тесты завершились успешно.
-- Graphify snapshot не включает текущие незакоммиченные файлы; архитектурные границы и новые реализации проверялись Graphify для индексированной части и прямым чтением локальных исходников/целевыми тестами для рабочего дерева.
-- Git status содержит незакоммиченные и новые файлы из предыдущих этапов. Они сохранены; не перезаписывать и не удалять без необходимости.
+- Изолированный `tests/test_relationships.py` после lifecycle — **18 passed**.
+- Изолированный `tests/test_migrations.py` после миграции 0026 — **4 passed**.
+- Ruff check/format — успешно; mypy — успешно, 12 source files.
+- Полный последовательный backend Pytest после миграции 0026: **118 passed, 1 warning in 162.79s**.
+- Graphify snapshot не включает новые файлы рабочего дерева и миграцию 0026; архитектурные границы индексированной части проверялись Graphify, а незакоммиченные изменения — прямым чтением исходников и целевыми тестами.
+- Git status содержит незакоммиченные изменения. Они сохранены; коммит не выполнялся.
 
 ### 3.5. Защита тестовой инфраструктуры
 
@@ -126,7 +125,7 @@ Crystal — единая взаимосвязанная бизнес-экоси�
 - Очистка после теста находится в `finally`; освобождение Engine и сброс rate limits выполняются даже при ошибке очистки.
 - Ruff, форматирование, compileall, mypy и URL-валидатор прошли.
 - Пользователь разрешил полный последовательный прогон и автоматическую очистку исключительно `crystal_crm_test`.
-- Alembic upgrade до head 0025 и cleanup фикстур успешно отработали в `crystal_crm_test`; полный backend suite завершился результатом **112 passed**.
+- Alembic upgrade до head 0026 и cleanup фикстур успешно отработали в `crystal_crm_test`; после этапа lifecycle изолированные suites завершились результатами **18 passed** и **3 passed**.
 - Основная база `crystal_crm` не очищалась, не пересоздавалась и не изменялась.
 - Межпроцессная блокировка предотвращает пересечение независимых Pytest-процессов, использующих этот `conftest.py`. Внешние ручные процессы Alembic в неё не входят.
 
@@ -136,7 +135,7 @@ Crystal — единая взаимосвязанная бизнес-экоси�
 
 Порядок ниже отражает фактический статус на момент актуализации. Уже существующие компоненты не создавать повторно.
 
-### Этап 1. Восстановить воспроизводимые проверки
+### [x] Этап 1. Восстановить воспроизводимые проверки — выполнен
 
 1. [x] Проверить состояние `crystal_crm_test`: локальная тестовая БД существует; после полного прогона схема обновлена до миграции 0025, fixture-механизм очищает прикладные таблицы между тестами.
 2. [x] Защитить URL: тесты принимают только локальную БД `crystal_crm_test` и только окружение `local` или `test`.
@@ -148,7 +147,7 @@ Crystal — единая взаимосвязанная бизнес-экоси�
 
 **Критерий завершения:** выполнен. Полный последовательный backend suite воспроизводимо проходит с безопасной блокировкой тестовой БД.
 
-### Этап 2. Закрыть пробелы тестирования Relationship Service
+### [x] Этап 2. Закрыть пробелы тестирования Relationship Service — выполнен
 
 - [x] Конкурентная защита от дублей и проверка конечной кратности с advisory transaction locks.
 - [x] Фильтрация по relation_code.
@@ -161,7 +160,7 @@ Crystal — единая взаимосвязанная бизнес-экоси�
 
 **Критерий завершения:** выполнен. Полный backend suite: 112 passed; relationship suite: 13 passed.
 
-### Этап 3. Расширить typed providers
+### [x] Этап 3. Расширить typed providers — выполнен
 
 - [x] Deal ↔ Company, Contact, Lead.
 - [x] Task ↔ Company, Contact, Lead.
@@ -173,16 +172,23 @@ Crystal — единая взаимосвязанная бизнес-экоси�
 
 **Критерий завершения:** выполнен. `tests/test_relationships.py` — 13 passed; полный backend suite — 112 passed.
 
-### Этап 4. Lifecycle отношений и объектов
+### [ ] Этап 4. Lifecycle отношений и объектов — выполняется
 
-Спроектировать и реализовать правила удаления/архивации endpoints:
-- RESTRICT;
-- PRESERVE_TOMBSTONE;
-- DETACH;
-- snapshots по разрешённому набору полей;
-- сохранение истории при отключении продукта.
+- [x] Добавить отдельные `source_delete_policy` и `target_delete_policy` в trusted definitions.
+- [x] Реализовать `RESTRICT`, `PRESERVE_TOMBSTONE` и `DETACH` для generic relations; typed FK/link relations сохраняют lifecycle history через provider contract.
+- [x] Добавить `relationship_lifecycle_events` с версией snapshot, allowlist, reason, actor, timestamp и endpoint identities.
+- [x] Реализовать snapshot allowlist версии 1: идентичность endpoint и `display_name`, без PII/секретных полей.
+- [x] Подключить lifecycle перед физическим удалением Company, Contact, Lead, Deal и Task.
+- [x] Сериализовать конкурентное создание generic relationship и физическое удаление endpoint через provider locks.
+- [x] Добавить tombstone preview для generic `PRESERVE_TOMBSTONE`.
+- [x] Проверить RESTRICT rollback, PRESERVE_TOMBSTONE, DETACH, typed history, allowlist и гонку создания/удаления.
+- [ ] Согласовать и реализовать archive/restore контракт сущностей; не имитировать архив через физическое удаление.
+- [ ] Добавить публичное чтение typed lifecycle history и правила отображения tombstones в API/UI.
+- [ ] Определить retention/purge и безопасное восстановление endpoint.
 
-Проверить все варианты тестами до применения миграций к постоянным базам.
+**Текущая проверка:** `tests/test_relationships.py` — 18 passed; `tests/test_migrations.py` — 4 passed; полный backend suite — **118 passed, 1 warning in 162.79s**; Ruff и mypy прошли. Основная БД `crystal_crm` не изменялась.
+
+**Критерий завершения:** archive/restore, typed history API и retention/purge должны иметь утверждённые контракты и тесты. До этого этап 4 остаётся незавершённым.
 
 ### Этап 5. Transactional Outbox/Inbox
 

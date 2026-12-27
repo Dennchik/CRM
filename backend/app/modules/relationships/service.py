@@ -22,6 +22,33 @@ from app.modules.relationships.schemas import (
 )
 
 
+def _tombstone_preview(context: TenantContext, snapshot: dict[str, object] | None) -> EntityPreview:
+    if snapshot is None or snapshot.get("schema_version") != 1:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={"code": "relationship_endpoint_not_found", "message": "Объект недоступен."},
+        )
+    reference = EntityReference(
+        product_code=str(snapshot.get("product_code", "")),
+        entity_type=str(snapshot.get("entity_type", "")),
+        entity_id=UUID(str(snapshot.get("entity_id", ""))),
+    )
+    provider = get_provider(reference)
+    if provider is None or not provider.can_view(context.role_code):
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={"code": "relationship_endpoint_not_found", "message": "Объект недоступен."},
+        )
+    return EntityPreview(
+        product_code=reference.product_code,
+        entity_type=reference.entity_type,
+        entity_id=reference.entity_id,
+        display_name=str(snapshot.get("display_name", "Удалённый объект")),
+        route_key="",
+        lifecycle_state="deleted",
+    )
+
+
 def _relationship_response(
     row: ProductRelationship, source: EntityPreview, target: EntityPreview
 ) -> RelationshipResponse:
@@ -193,10 +220,18 @@ async def list_relationships(
                 entity_id=row.target_id,
             )
             try:
-                source = await _resolve_preview(session, context, source_ref, manage=False)
-                target = await _resolve_preview(session, context, target_ref, manage=False)
-            except HTTPException:
-                # Не раскрываем даже факт связи с endpoint, который пользователь не вправе видеть.
+                source = (
+                    _tombstone_preview(context, row.source_snapshot)
+                    if row.source_deleted_at is not None
+                    else await _resolve_preview(session, context, source_ref, manage=False)
+                )
+                target = (
+                    _tombstone_preview(context, row.target_snapshot)
+                    if row.target_deleted_at is not None
+                    else await _resolve_preview(session, context, target_ref, manage=False)
+                )
+            except (HTTPException, ValueError):
+                # Не раскрываем факт связи, если endpoint или его snapshot недоступен.
                 continue
             generic_items.append(_relationship_response(row, source, target))
         generic_total = len(generic_items)
@@ -288,6 +323,27 @@ async def create_relationship(
                 "message": "Переданы недопустимые атрибуты отношения.",
             },
         )
+
+    # Блокируем endpoints в стабильном порядке: delete и create используют один контракт.
+    for reference in sorted(
+        (data.source, data.target),
+        key=lambda item: (
+            item.product_code,
+            item.entity_type,
+            str(item.entity_id),
+        ),
+    ):
+        endpoint_provider = get_provider(reference)
+        if endpoint_provider is not None:
+            if not endpoint_provider.can_manage(context.role_code):
+                raise HTTPException(
+                    status_code=status.HTTP_404_NOT_FOUND,
+                    detail={
+                        "code": "relationship_endpoint_forbidden",
+                        "message": "Объект недоступен.",
+                    },
+                )
+            await endpoint_provider.lock(session, context.tenant_id, reference)
 
     source = await _resolve_preview(session, context, data.source, manage=True)
     target = await _resolve_preview(session, context, data.target, manage=True)
@@ -490,6 +546,8 @@ async def list_relationship_definitions(
                 storage=definition.storage,
                 source_max=definition.source_max,
                 target_max=definition.target_max,
+                source_delete_policy=definition.source_delete_policy,
+                target_delete_policy=definition.target_delete_policy,
                 enabled=await _policy_enabled(session, context.tenant_id, definition.relation_code),
             )
         )

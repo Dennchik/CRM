@@ -8,7 +8,11 @@ from sqlalchemy import delete, func, select
 
 from app.core.database import get_session_factory
 from app.modules.relationships.definitions import DEFINITIONS
-from app.modules.relationships.models import ProductRelationship, TenantRelationshipPolicy
+from app.modules.relationships.models import (
+    ProductRelationship,
+    RelationshipLifecycleEvent,
+    TenantRelationshipPolicy,
+)
 from app.modules.relationships.providers import PROVIDERS
 from tests.test_auth import REGISTER_PAYLOAD
 from tests.test_deals import _headers, _owner
@@ -910,3 +914,310 @@ async def test_typed_crm_task_relationships_use_existing_domain_storage(
             .where(ProductRelationship.tenant_id == uuid.UUID(tenant_id))
         )
     assert generic_count == 0
+
+
+async def test_generic_relationship_preserves_tombstone_when_deal_is_deleted(
+    client: AsyncClient,
+) -> None:
+    token, tenant_id = await _owner(client)
+    headers = _headers(token, tenant_id)
+    deal = await _deal(client, headers, "Сделка с tombstone")
+    task = await _task(client, headers, "Задача с tombstone")
+
+    enabled = await client.put(
+        "/api/v1/relationship-policies/tasks.task_related_to_deal",
+        json={"is_enabled": True},
+        headers=headers,
+    )
+    assert enabled.status_code == 200
+    created = await client.post(
+        "/api/v1/relationships",
+        json={
+            "relation_code": "tasks.task_related_to_deal",
+            "source": {"product_code": "tasks", "entity_type": "task", "entity_id": task["id"]},
+            "target": {"product_code": "crm", "entity_type": "deal", "entity_id": deal["id"]},
+            "metadata": {},
+        },
+        headers=headers,
+    )
+    assert created.status_code == 201
+
+    deleted = await client.delete(f"/api/v1/deals/{deal['id']}", headers=headers)
+    assert deleted.status_code == 204
+
+    listed = await client.get(
+        "/api/v1/relationships",
+        params={
+            "product_code": "tasks",
+            "entity_type": "task",
+            "entity_id": task["id"],
+        },
+        headers=headers,
+    )
+    assert listed.status_code == 200
+    relationship = next(
+        item
+        for item in listed.json()["items"]
+        if item["relation_code"] == "tasks.task_related_to_deal"
+    )
+    assert relationship["target"]["lifecycle_state"] == "deleted"
+    assert relationship["target"]["display_name"] == "Сделка с tombstone"
+    assert relationship["target"]["route_key"] == ""
+
+    async with get_session_factory()() as session:
+        row = await session.get(ProductRelationship, uuid.UUID(created.json()["id"]))
+        event = await session.scalar(
+            select(RelationshipLifecycleEvent).where(
+                RelationshipLifecycleEvent.tenant_id == uuid.UUID(tenant_id),
+                RelationshipLifecycleEvent.relation_code == "tasks.task_related_to_deal",
+                RelationshipLifecycleEvent.target_id == uuid.UUID(deal["id"]),
+            )
+        )
+    assert row is not None
+    assert row.deleted_at is None
+    assert row.target_deleted_at is not None
+    assert row.target_snapshot == {
+        "schema_version": 1,
+        "product_code": "crm",
+        "entity_type": "deal",
+        "entity_id": deal["id"],
+        "display_name": "Сделка с tombstone",
+    }
+    assert event is not None
+    assert event.policy == "preserve_tombstone"
+    assert event.snapshot_schema_version == 1
+    assert set(event.endpoint_snapshot) == {
+        "schema_version",
+        "product_code",
+        "entity_type",
+        "entity_id",
+        "display_name",
+    }
+
+
+async def test_relationship_restrict_policy_blocks_endpoint_delete_atomically(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    token, tenant_id = await _owner(client)
+    headers = _headers(token, tenant_id)
+    deal = await _deal(client, headers, "RESTRICT сделка")
+    task = await _task(client, headers, "RESTRICT задача")
+    await client.put(
+        "/api/v1/relationship-policies/tasks.task_related_to_deal",
+        json={"is_enabled": True},
+        headers=headers,
+    )
+    created = await client.post(
+        "/api/v1/relationships",
+        json={
+            "relation_code": "tasks.task_related_to_deal",
+            "source": {"product_code": "tasks", "entity_type": "task", "entity_id": task["id"]},
+            "target": {"product_code": "crm", "entity_type": "deal", "entity_id": deal["id"]},
+            "metadata": {},
+        },
+        headers=headers,
+    )
+    assert created.status_code == 201
+
+    original = DEFINITIONS["tasks.task_related_to_deal"]
+    monkeypatch.setitem(
+        DEFINITIONS,
+        "tasks.task_related_to_deal",
+        replace(original, target_delete_policy="restrict"),
+    )
+    response = await client.delete(f"/api/v1/deals/{deal['id']}", headers=headers)
+    assert response.status_code == 409
+    assert response.json()["error"]["code"] == "relationship_lifecycle_restricted"
+    assert (await client.get(f"/api/v1/deals/{deal['id']}", headers=headers)).status_code == 200
+
+    async with get_session_factory()() as session:
+        row = await session.get(ProductRelationship, uuid.UUID(created.json()["id"]))
+        event_count = await session.scalar(
+            select(func.count())
+            .select_from(RelationshipLifecycleEvent)
+            .where(
+                RelationshipLifecycleEvent.tenant_id == uuid.UUID(tenant_id),
+                RelationshipLifecycleEvent.relation_code == "tasks.task_related_to_deal",
+            )
+        )
+    assert row is not None and row.deleted_at is None and row.target_deleted_at is None
+    assert event_count == 0
+
+
+async def test_typed_relationships_keep_lifecycle_history_when_company_is_deleted(
+    client: AsyncClient,
+) -> None:
+    token, tenant_id = await _owner(client)
+    headers = _headers(token, tenant_id)
+    company_response = await client.post(
+        "/api/v1/companies", json={"name": "Компания lifecycle"}, headers=headers
+    )
+    contact_response = await client.post(
+        "/api/v1/contacts", json={"full_name": "Контакт lifecycle"}, headers=headers
+    )
+    assert company_response.status_code == contact_response.status_code == 201
+    company = company_response.json()
+    contact = contact_response.json()
+
+    link = await client.post(
+        f"/api/v1/contacts/{contact['id']}/companies",
+        json={"company_id": company["id"], "role": "Директор"},
+        headers=headers,
+    )
+    lead = await client.post(
+        "/api/v1/leads",
+        json={"title": "Лид lifecycle", "company_id": company["id"]},
+        headers=headers,
+    )
+    deal = await _deal(client, headers, "Сделка lifecycle")
+    deal_updated = await client.patch(
+        f"/api/v1/deals/{deal['id']}",
+        json={"company_id": company["id"]},
+        headers=headers,
+    )
+    task = await client.post(
+        "/api/v1/tasks",
+        json={"title": "Задача lifecycle", "company_id": company["id"]},
+        headers=headers,
+    )
+    assert link.status_code == 201
+    assert lead.status_code == 201
+    assert deal_updated.status_code == 200
+    assert task.status_code == 201
+
+    deleted = await client.delete(f"/api/v1/companies/{company['id']}", headers=headers)
+    assert deleted.status_code == 204
+
+    async with get_session_factory()() as session:
+        events = list(
+            await session.scalars(
+                select(RelationshipLifecycleEvent).where(
+                    RelationshipLifecycleEvent.tenant_id == uuid.UUID(tenant_id),
+                    RelationshipLifecycleEvent.source_id.in_(
+                        [
+                            uuid.UUID(contact["id"]),
+                            uuid.UUID(lead.json()["id"]),
+                            uuid.UUID(task.json()["id"]),
+                        ]
+                    )
+                    | (RelationshipLifecycleEvent.target_id == uuid.UUID(company["id"])),
+                )
+            )
+        )
+    codes = {event.relation_code for event in events}
+    assert {
+        "crm.contact_company",
+        "crm.lead_company",
+        "crm.deal_company",
+        "tasks.task_company",
+    }.issubset(codes)
+    assert all(event.policy == "detach" for event in events)
+    assert all(event.endpoint_snapshot["display_name"] == "Компания lifecycle" for event in events)
+    assert all(
+        set(event.endpoint_snapshot)
+        == {"schema_version", "product_code", "entity_type", "entity_id", "display_name"}
+        for event in events
+    )
+
+
+async def test_generic_detach_policy_soft_deletes_relationship_history(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    token, tenant_id = await _owner(client)
+    headers = _headers(token, tenant_id)
+    deal = await _deal(client, headers, "DETACH сделка")
+    task = await _task(client, headers, "DETACH задача")
+    await client.put(
+        "/api/v1/relationship-policies/tasks.task_related_to_deal",
+        json={"is_enabled": True},
+        headers=headers,
+    )
+    created = await client.post(
+        "/api/v1/relationships",
+        json={
+            "relation_code": "tasks.task_related_to_deal",
+            "source": {"product_code": "tasks", "entity_type": "task", "entity_id": task["id"]},
+            "target": {"product_code": "crm", "entity_type": "deal", "entity_id": deal["id"]},
+            "metadata": {},
+        },
+        headers=headers,
+    )
+    assert created.status_code == 201
+
+    original = DEFINITIONS["tasks.task_related_to_deal"]
+    monkeypatch.setitem(
+        DEFINITIONS,
+        "tasks.task_related_to_deal",
+        replace(original, source_delete_policy="detach"),
+    )
+    deleted = await client.delete(f"/api/v1/tasks/{task['id']}", headers=headers)
+    assert deleted.status_code == 204
+
+    async with get_session_factory()() as session:
+        row = await session.get(ProductRelationship, uuid.UUID(created.json()["id"]))
+        event = await session.scalar(
+            select(RelationshipLifecycleEvent).where(
+                RelationshipLifecycleEvent.tenant_id == uuid.UUID(tenant_id),
+                RelationshipLifecycleEvent.relation_code == "tasks.task_related_to_deal",
+            )
+        )
+    assert row is not None and row.deleted_at is not None
+    assert row.source_deleted_at is not None and row.source_snapshot is not None
+    assert event is not None and event.policy == "detach"
+
+
+async def test_concurrent_generic_link_creation_and_endpoint_delete_are_serialized(
+    client: AsyncClient,
+) -> None:
+    token, tenant_id = await _owner(client)
+    headers = _headers(token, tenant_id)
+    deal = await _deal(client, headers, "Гонка создания и удаления")
+    task = await _task(client, headers, "Задача для гонки")
+    await client.put(
+        "/api/v1/relationship-policies/tasks.task_related_to_deal",
+        json={"is_enabled": True},
+        headers=headers,
+    )
+    payload = {
+        "relation_code": "tasks.task_related_to_deal",
+        "source": {"product_code": "tasks", "entity_type": "task", "entity_id": task["id"]},
+        "target": {"product_code": "crm", "entity_type": "deal", "entity_id": deal["id"]},
+        "metadata": {},
+    }
+
+    created, deleted = await asyncio.gather(
+        client.post("/api/v1/relationships", json=payload, headers=headers),
+        client.delete(f"/api/v1/deals/{deal['id']}", headers=headers),
+    )
+    assert deleted.status_code == 204
+    assert created.status_code in {201, 404}
+
+    async with get_session_factory()() as session:
+        active_rows = await session.scalar(
+            select(func.count())
+            .select_from(ProductRelationship)
+            .where(
+                ProductRelationship.tenant_id == uuid.UUID(tenant_id),
+                ProductRelationship.target_id == uuid.UUID(deal["id"]),
+                ProductRelationship.deleted_at.is_(None),
+                ProductRelationship.target_deleted_at.is_(None),
+            )
+        )
+    assert active_rows == 0
+
+    if created.status_code == 201:
+        listed = await client.get(
+            "/api/v1/relationships",
+            params={
+                "product_code": "tasks",
+                "entity_type": "task",
+                "entity_id": task["id"],
+            },
+            headers=headers,
+        )
+        tombstone = next(
+            item
+            for item in listed.json()["items"]
+            if item["relation_code"] == "tasks.task_related_to_deal"
+        )
+        assert tombstone["target"]["lifecycle_state"] == "deleted"

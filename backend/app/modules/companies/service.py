@@ -11,6 +11,8 @@ from app.modules.audit import service as audit_service
 from app.modules.companies.errors import CompanyNotFoundError
 from app.modules.companies.models import Company
 from app.modules.companies.schemas import CompanyCreate, CompanyUpdate
+from app.modules.relationships.lifecycle import prepare_endpoint_deletion
+from app.modules.relationships.schemas import EntityReference
 
 
 async def create_company(
@@ -81,6 +83,11 @@ async def update_company(
 
 async def delete_company(session: AsyncSession, context: TenantContext, company_id: UUID) -> None:
     company = await get_company(session, context.tenant_id, company_id)
+    await prepare_endpoint_deletion(
+        session,
+        context,
+        EntityReference(product_code="crm", entity_type="company", entity_id=company.id),
+    )
     await detach_target_history(session, context.tenant_id, "company", company.id, company.name)
     await audit_service.record(
         session,
@@ -91,3 +98,15 @@ async def delete_company(session: AsyncSession, context: TenantContext, company_
     )
     await session.delete(company)
     await session.commit()
+
+
+async def lock_company_for_lifecycle(
+    session: AsyncSession, tenant_id: UUID, company_id: UUID
+) -> None:
+    company = await session.scalar(
+        select(Company)
+        .where(Company.id == company_id, Company.tenant_id == tenant_id)
+        .with_for_update()
+    )
+    if company is None:
+        raise CompanyNotFoundError()

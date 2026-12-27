@@ -149,8 +149,8 @@
             <h2 data-article-heading>8. Статус архитектуры</h2>
             <div class="platform-status-grid">
               <div><span class="platform-status-label status-approved">УТВЕРЖДЕНО</span><b>Целевая архитектура</b><p>Общее ядро, самостоятельные продукты, модульный монолит, публичные контракты, единая идентичность и взаимосвязанная экосистема.</p></div>
-              <div><span class="platform-status-label status-current">ТЕКУЩАЯ РЕАЛИЗАЦИЯ</span><b>Typed providers CRM ↔ Tasks</b><p>Подключены typed-связи Deal/Task с Company, Contact и Lead, Company↔Contact через ContactCompanyLink и Lead↔Company/Contact. Typed FK остаются источниками истины; generic-хранилище используется только для дополнительных отношений. Полный backend Pytest: 112 passed. Миграции 0024/0025 применены только в crystal_crm_test; основная база не изменялась.</p></div>
-              <div><span class="platform-status-label status-next">СЛЕДУЮЩИЕ ПОДСИСТЕМЫ</span><b>Lifecycle и платформенные контракты</b><p>Следующий этап — lifecycle удаления/архивации и snapshots/tombstones, затем Outbox/Inbox, Product Registry adapter, динамический UI-каталог и проверка на третьем продукте. Tenant Database Manager остаётся отдельным направлением.</p></div>
+              <div><span class="platform-status-label status-current">ТЕКУЩАЯ РЕАЛИЗАЦИЯ</span><b>Typed providers CRM ↔ Tasks</b><p>Подключены typed-связи Deal/Task с Company, Contact и Lead, Company↔Contact через ContactCompanyLink и Lead↔Company/Contact. Typed FK остаются источниками истины; generic-хранилище используется только для дополнительных отношений. Lifecycle физического удаления Company, Contact, Lead, Deal и Task частично реализован: policies, lifecycle events, tombstones, allowlist snapshots и endpoint locks. Полный backend Pytest: 118 passed, 1 warning. Миграции 0024–0026 применялись только в crystal_crm_test; основная база не изменялась.</p></div>
+              <div><span class="platform-status-label status-next">СЛЕДУЮЩИЕ ПОДСИСТЕМЫ</span><b>Lifecycle и платформенные контракты</b><p>Остаются archive/restore контракт сущностей и публичное чтение typed lifecycle history; далее — Outbox/Inbox, Product Registry adapter, динамический UI-каталог и проверка на третьем продукте. Tenant Database Manager остаётся отдельным направлением.</p></div>
             </div>
             <div class="platform-doc-links">
               <a href="database-architecture.html"><span>01</span><div><b>Архитектура БД</b><small>Core DB, Tenant DB, маршрутизация и масштабирование</small></div><em>→</em></a>
@@ -162,7 +162,7 @@
 
           <footer class="footer">
             <div><b>Crystal Platform · Архитектура</b><span>Обзорная страница целевой архитектуры платформы.</span></div>
-            <span>Версия 1.0 · 27 декабря 2026</span>
+            <span>Версия 1.1 · 28 декабря 2026</span>
           </footer>
         </div>
         <aside class="article-toc" aria-label="Содержание статьи">

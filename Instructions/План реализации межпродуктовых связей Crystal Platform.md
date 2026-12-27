@@ -1,8 +1,8 @@
 # План реализации универсальных межпродуктовых связей Crystal Platform
 
-**Дата актуализации:** 27.12.2026  
-**Основание:** утверждённая архитектура ядра и техническая спецификация универсальных межпродуктовых связей версии 0.2.  
-**Статус:** этапы 1–3 завершены; typed providers текущих CRM/Tasks-связей подключены, полный backend suite — 112 passed. Далее — lifecycle отношений и endpoints, Outbox/Inbox, Product Registry, динамический UI-каталог и проверка на третьем продукте.
+**Дата актуализации:** 28.12.2026
+**Основание:** утверждённая архитектура ядра и техническая спецификация универсальных межпродуктовых связей версии 0.3.
+**Статус:** этапы 1–3 завершены; первая часть этапа 4 (delete lifecycle, policies, snapshots/tombstones, typed lifecycle events) реализована. Полный backend suite — 118 passed, 1 warning. Этап 4 остаётся открытым до archive/restore, typed history API и retention/purge.
 
 ## 1. Цель и границы
 
@@ -35,6 +35,7 @@
 | ORM | Реализован | ProductRelationship, TenantRelationshipPolicy |
 | Миграция 0024 | Реализована и проверена | Применена только в crystal_crm_test |
 | Миграция 0025 | Реализована и проверена | Seed typed policies для существующих организаций; downgrade guard |
+| Миграция 0026 | Реализована и проверена | Журнал lifecycle-событий; downgrade guard при наличии истории |
 | Typed provider Task↔Deal | Реализован | Читает существующий Task.deal_id |
 | Typed providers Deal/Task↔Company/Contact/Lead | Реализованы | Читают существующие FK через публичные query-функции продуктовых сервисов |
 | Typed provider Company↔Contact | Реализован | Использует ContactCompanyLink |
@@ -44,13 +45,13 @@
 | Проверка tenant и permissions | Реализована | Проверяются обе стороны отношения; отсутствующая policy означает DENY |
 | RelationshipPanel | Реализована | Подключена к карточкам Deal и Task |
 | Generic relation filtering | Реализовано | Коды выбираются из definitions с учётом объекта и направления |
-| Lifecycle endpoints | Не реализован | Требуются правила удаления и архивирования |
+| Lifecycle endpoints | Частично реализован | Физическое удаление Company/Contact/Lead/Deal/Task; policies, tombstones, snapshots, typed lifecycle events и endpoint locks. Archive/restore и typed history API ещё не готовы |
 | Outbox/Inbox и worker | Не реализованы | Отдельная платформенная подсистема |
 | Product Registry adapter | Не реализован | Зависит от появления Product Registry |
 | Динамический UI-каталог | Не реализован | Текущая панель ориентирована на Task↔Deal |
 | Provider третьего продукта | Не реализован | Планируется проверка на WMS |
 
-Точные локальные пути реализованных компонентов и результаты последней проверки указаны в отчётах `Отчёт реализации межпродуктовых связей — 2026-12-27.md`, `Отчёт завершения тестирования и усиления Relationship Service — 2026-12-27.md`, `Отчёт реализации typed providers Crystal Platform — 2026-12-27.md` и в разделе 17 технической спецификации.
+Точные локальные пути реализованных компонентов и результаты последней проверки указаны в отчётах `Отчёт реализации межпродуктовых связей — 2026-12-27.md`, `Отчёт завершения тестирования и усиления Relationship Service — 2026-12-27.md`, `Отчёт реализации typed providers Crystal Platform — 2026-12-27.md`, `Отчёт реализации Lifecycle отношений Crystal Platform — 2026-12-28.md` и в разделах 17–18 технической спецификации.
 
 ## 3. Предварительные проверки перед следующими изменениями
 
@@ -130,21 +131,28 @@ UI пока подключён к карточкам Deal и Task; динами�
 
 ## 7. Этап 4 — lifecycle отношений и endpoints
 
-Спроектировать и реализовать lifecycle до включения физического удаления связанных сущностей:
+**Статус: первая часть реализована; этап остаётся открытым.**
 
-- `RESTRICT` — запретить удаление endpoint, если существуют отношения, которые должны сохраняться;
-- `PRESERVE_TOMBSTONE` — сохранить отношение и минимальный snapshot разрешённых данных;
-- `DETACH` — завершить активную связь, сохранив историю согласно политике типа отношения.
+Реализовано:
+- `RESTRICT` — блокирует удаление endpoint при активных защищённых generic relations и возвращает 409 без частичных изменений;
+- `PRESERVE_TOMBSTONE` — сохраняет generic relation, помечает удалённую сторону и сохраняет минимальный snapshot;
+- `DETACH` — soft-deletes generic relation, сохраняя исходную строку и lifecycle event;
+- отдельные `source_delete_policy` и `target_delete_policy` в trusted definitions;
+- `relationship_lifecycle_events` с relation code/version, endpoint identities, стороной удаления, policy, snapshot version, allowlist, reason, actor, timestamp и operation ID;
+- lifecycle hooks до физического удаления Company, Contact, Lead, Deal и Task;
+- typed FK и `ContactCompanyLink` остаются источниками истины; provider сохраняет typed lifecycle event до FK `SET NULL/CASCADE`;
+- provider locks сериализуют удаление endpoint с созданием generic relationship;
+- migration 0026 с downgrade guard, который запрещает потерю сохранённых lifecycle events.
 
-Дополнительно:
-- определить отдельное поведение для archive, soft delete и физического удаления;
-- формировать snapshot до удаления endpoint по allowlist;
-- не сохранять запрещённые или избыточные персональные данные;
-- сохранять историю при отключении продукта;
-- предусмотреть повторное подключение и восстановление разрешённого preview;
-- обеспечить транзакционность lifecycle-изменений там, где это возможно.
+Проверено: `tests/test_relationships.py` — **18 passed**; `tests/test_migrations.py` — **4 passed**; полный последовательный backend suite — **118 passed, 1 warning in 162.79s**. Ruff, format, compileall, mypy и `git diff --check` прошли. Миграции и cleanup выполнялись только в `crystal_crm_test`; основная `crystal_crm` не изменялась.
 
-Сначала утвердить правила для каждого relation_code, затем вносить изменения в команды удаления/архивации и миграции.
+Остаётся:
+- утвердить и реализовать archive/restore контракт сущностей; не имитировать архив через физическое удаление;
+- добавить публичное чтение typed lifecycle history и отображение tombstones в API/UI;
+- определить retention/purge, сроки хранения и безопасное восстановление endpoint;
+- расширить тестовую матрицу archive/restore, typed history API и retention/purge.
+
+Не переходить к Outbox/Inbox, пока критерии завершения lifecycle не закрыты.
 
 ## 8. Этап 5 — Transactional Outbox/Inbox
 
@@ -217,11 +225,11 @@ Outbox/Inbox — отдельная инфраструктура Platform Core, 
 - Relationship Service не выполняет прямые JOIN чужих продуктовых таблиц;
 - все операции учитывают tenant, policy и права на оба endpoints;
 - soft delete generic-отношений сохраняет историю;
-- миграции 0024/0025 проверены в изолированной `crystal_crm_test`; основная база не изменялась;
-- полный backend suite: 112 passed, 1 warning; relationship suite: 13 passed; migration suite: 3 passed;
+- миграции 0024–0026 проверены в изолированной `crystal_crm_test`; основная база не изменялась;
+- полный backend suite: 118 passed, 1 warning; relationship suite: 18 passed; migration suite: 4 passed;
 - документация отражает фактические пути, ограничения и результаты.
 
-Полная универсальная подсистема дополнительно требует lifecycle, Outbox/Inbox, Product Registry adapter, динамического UI-каталога и проверки на третьем продукте. Эти задачи остаются в следующих этапах.
+Полная универсальная подсистема дополнительно требует завершения archive/restore и typed lifecycle history API в рамках этапа 4, затем Outbox/Inbox, Product Registry adapter, динамического UI-каталога и проверки на третьем продукте.
 
 ## 14. Правило актуализации плана
 

@@ -21,6 +21,8 @@ from app.modules.identity_access import service as identity_service
 from app.modules.identity_access.models import User
 from app.modules.leads import service as leads_service
 from app.modules.leads.models import Lead
+from app.modules.relationships.lifecycle import prepare_endpoint_deletion
+from app.modules.relationships.schemas import EntityReference
 from app.modules.tasks.errors import (
     ProjectNameRequiredError,
     TagNameInvalidError,
@@ -462,6 +464,11 @@ async def update_task(
 
 async def delete_task(session: AsyncSession, context: TenantContext, task_id: UUID) -> None:
     task = (await get_task(session, context.tenant_id, task_id))[0]
+    await prepare_endpoint_deletion(
+        session,
+        context,
+        EntityReference(product_code="tasks", entity_type="task", entity_id=task.id),
+    )
     await audit_service.record(
         session,
         "task.deleted",
@@ -643,3 +650,11 @@ async def list_relationship_records_for_lead(
             .order_by(Task.created_at.desc(), Task.id)
         )
     )
+
+
+async def lock_task_for_lifecycle(session: AsyncSession, tenant_id: UUID, task_id: UUID) -> None:
+    task = await session.scalar(
+        select(Task).where(Task.id == task_id, Task.tenant_id == tenant_id).with_for_update()
+    )
+    if task is None:
+        raise TaskNotFoundError()

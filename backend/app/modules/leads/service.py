@@ -15,6 +15,8 @@ from app.modules.contacts.models import Contact
 from app.modules.leads.errors import LeadNotFoundError
 from app.modules.leads.models import Lead
 from app.modules.leads.schemas import LeadCreate, LeadUpdate
+from app.modules.relationships.lifecycle import prepare_endpoint_deletion
+from app.modules.relationships.schemas import EntityReference
 
 LeadRow = tuple[Lead, str | None, str | None]
 
@@ -111,6 +113,9 @@ async def update_lead(
 
 async def delete_lead(session: AsyncSession, context: TenantContext, lead_id: UUID) -> None:
     lead, _, _ = await get_lead(session, context.tenant_id, lead_id)
+    await prepare_endpoint_deletion(
+        session, context, EntityReference(product_code="crm", entity_type="lead", entity_id=lead.id)
+    )
     await detach_target_history(session, context.tenant_id, "lead", lead.id, lead.title)
     await audit_service.record(
         session,
@@ -147,3 +152,11 @@ async def list_relationship_records_for_contact(
             .order_by(Lead.created_at.desc(), Lead.id)
         )
     )
+
+
+async def lock_lead_for_lifecycle(session: AsyncSession, tenant_id: UUID, lead_id: UUID) -> None:
+    lead = await session.scalar(
+        select(Lead).where(Lead.id == lead_id, Lead.tenant_id == tenant_id).with_for_update()
+    )
+    if lead is None:
+        raise LeadNotFoundError()

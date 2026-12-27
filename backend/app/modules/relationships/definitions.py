@@ -1,4 +1,7 @@
 from dataclasses import dataclass
+from typing import Literal
+
+LifecyclePolicy = Literal["restrict", "preserve_tombstone", "detach"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -18,6 +21,8 @@ class RelationshipDefinition:
     allow_duplicates: bool = False
     allow_self_reference: bool = False
     metadata_fields: frozenset[str] = frozenset()
+    source_delete_policy: LifecyclePolicy = "detach"
+    target_delete_policy: LifecyclePolicy = "detach"
 
 
 DEFINITIONS: dict[str, RelationshipDefinition] = {
@@ -175,6 +180,8 @@ DEFINITIONS: dict[str, RelationshipDefinition] = {
         storage="generic",
         source_max=None,
         target_max=None,
+        source_delete_policy="preserve_tombstone",
+        target_delete_policy="preserve_tombstone",
     ),
 }
 
