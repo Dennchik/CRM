@@ -9,6 +9,7 @@ import Textarea from 'primevue/textarea';
 import { api, extractApiError } from '@/core/api';
 import ContentPreloader from '@/core/ContentPreloader.vue';
 import EntitySelect from '@/core/EntitySelect.vue';
+import RelationshipPanel from '@/modules/relationships/components/RelationshipPanel.vue';
 import { useUnsavedChanges } from '@/core/useUnsavedChanges';
 import type { OrganizationMember } from '@/modules/deals/types';
 import type { Task, TaskPayload, TaskPriority, TaskStatus, TaskTemplate } from '@/modules/tasks/types';
@@ -215,6 +216,12 @@ async function submit() {
             <span class="task-form__label">Лид</span>
             <EntitySelect v-model="leadId" endpoint="/leads" label-field="title" sort-by="created_at" accessible-label="Связанный лид" placeholder="Не выбран" show-clear />
          </label>
+         <RelationshipPanel
+            v-if="taskId"
+            product-code="tasks"
+            entity-type="task"
+            :entity-id="taskId"
+         />
          <div class="task-form__actions">
             <button class="button button--primary" type="submit" :disabled="(loading || initialLoading)" :aria-busy="loading || initialLoading"><span>{{ isEdit ? 'Сохранить' : 'Создать' }}</span> <i v-if="loading || initialLoading" class="pi pi-spin pi-spinner" aria-hidden="true"></i></button>
             <button class="button button--primary" type="button" @click="router.push({ name: 'tasks' })"><span>Отмена</span></button>

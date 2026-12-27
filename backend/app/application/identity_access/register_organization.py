@@ -13,6 +13,8 @@ from app.modules.identity_access.models import Membership, Organization, User
 from app.modules.identity_access.permissions import ROLE_OWNER
 from app.modules.identity_access.schemas import RegisterRequest
 from app.modules.identity_access.service import create_session
+from app.modules.relationships.definitions import list_definitions
+from app.modules.relationships.models import TenantRelationshipPolicy
 
 
 async def register_organization(session: AsyncSession, data: RegisterRequest) -> tuple[User, str]:
@@ -37,6 +39,17 @@ async def register_organization(session: AsyncSession, data: RegisterRequest) ->
     await session.flush()
 
     session.add(Membership(tenant_id=organization.id, user_id=user.id, role_code=ROLE_OWNER))
+    session.add_all(
+        [
+            TenantRelationshipPolicy(
+                tenant_id=organization.id,
+                relation_code=definition.relation_code,
+                is_enabled=True,
+            )
+            for definition in list_definitions()
+            if definition.storage == "typed"
+        ]
+    )
     await deals_service.seed_default_pipeline(session, organization.id)
     await audit_service.record(
         session,

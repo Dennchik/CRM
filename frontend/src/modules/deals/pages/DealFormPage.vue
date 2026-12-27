@@ -9,6 +9,7 @@ import Textarea from 'primevue/textarea';
 import { api, extractApiError } from '@/core/api';
 import ContentPreloader from '@/core/ContentPreloader.vue';
 import EntitySelect from '@/core/EntitySelect.vue';
+import RelationshipPanel from '@/modules/relationships/components/RelationshipPanel.vue';
 import { useUnsavedChanges } from '@/core/useUnsavedChanges';
 import { confirmAction } from '@/core/confirmation';
 import type { Comment, CommentList } from '@/modules/activities/types';
@@ -395,6 +396,12 @@ async function submit() {
             <button class="button button--primary" type="button" @click="addComment" :disabled="(!newCommentBody.trim() || commentSaving) || (commentSaving)" :aria-busy="commentSaving"><span>Отправить</span> <i v-if="commentSaving" class="pi pi-spin pi-spinner" aria-hidden="true"></i></button>
          </div>
       </section>
+      <RelationshipPanel
+         v-if="isEdit && !initialLoading && !loadError"
+         product-code="crm"
+         entity-type="deal"
+         :entity-id="dealId"
+      />
       <section v-if="isEdit && !initialLoading && !loadError && history.length" class="deal-history">
          <h2 class="deal-history__title">История переходов</h2>
          <ol class="deal-history__list">

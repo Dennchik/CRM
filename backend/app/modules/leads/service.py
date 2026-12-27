@@ -121,3 +121,29 @@ async def delete_lead(session: AsyncSession, context: TenantContext, lead_id: UU
     )
     await session.delete(lead)
     await session.commit()
+
+
+async def list_relationship_records_for_company(
+    session: AsyncSession, tenant_id: UUID, company_id: UUID
+) -> list[Lead]:
+    """Публичная выборка лидов, связанных с указанной компанией."""
+    return list(
+        await session.scalars(
+            select(Lead)
+            .where(Lead.tenant_id == tenant_id, Lead.company_id == company_id)
+            .order_by(Lead.created_at.desc(), Lead.id)
+        )
+    )
+
+
+async def list_relationship_records_for_contact(
+    session: AsyncSession, tenant_id: UUID, contact_id: UUID
+) -> list[Lead]:
+    """Публичная выборка лидов, связанных с указанным контактом."""
+    return list(
+        await session.scalars(
+            select(Lead)
+            .where(Lead.tenant_id == tenant_id, Lead.contact_id == contact_id)
+            .order_by(Lead.created_at.desc(), Lead.id)
+        )
+    )

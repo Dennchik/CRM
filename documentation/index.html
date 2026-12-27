@@ -5,10 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       name="description"
-      content="CRM — самостоятельная платформа для управления клиентами, процессами и взаимодействием команды."
+      content="Crystal Platform — единая бизнес-платформа с подключаемыми продуктами, общим ядром и межпродуктовыми процессами."
     />
     <meta name="theme-color" content="#111827" />
-    <title>Crystal — CRM-платформа</title>
+    <title>Crystal Platform — бизнес-платформа</title>
     <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="assets/css/style.css" />
     <script type="module" src="assets/js/main.js"></script>
@@ -18,14 +18,15 @@
       <aside class="sidebar" id="sidebar" data-sidebar>
         <a class="brand" href="index.html">
           <img class="brand-icon" src="assets/logo.svg" alt="" />
-          <span><b>Crystal CRM</b><small>CRM-платформа</small></span>
+          <span><b>Crystal</b><small>Бизнес-платформа</small></span>
         </a>
         <div class="caption">ДОКУМЕНТАЦИЯ</div>
         <nav aria-label="Основная навигация">
           <a class="nav-link" data-sidebar-link href="architecture.html">Архитектура платформы</a>
+          <a class="nav-link" data-sidebar-link href="database-architecture.html">Архитектура БД</a>
           <a class="nav-link" data-sidebar-link href="strategy.html">Стратегия продукта</a>
         </nav>
-        <div class="sidebar-footer"><i></i> Проектирование · v0.1</div>
+        <div class="sidebar-footer"><i></i> Crystal Platform · v1.0</div>
       </aside>
 
       <main class="main">
@@ -39,17 +40,17 @@
           >
             <span>☰</span>
           </button>
-          <div class="crumb">CRM <span>/</span> Главная</div>
-          <div class="top-label">CRYSTAL · CRM-платформа</div>
+          <div class="crumb">Crystal <span>/</span> Главная</div>
+          <div class="top-label">CRYSTAL PLATFORM · BUSINESS ECOSYSTEM</div>
         </header>
 
         <article class="article home-article">
           <section class="home-hero">
             <div class="home-hero__column">
-              <h1 class="eyebrow">CRYSTAL · CRM · ПЛАТФОРМА</h1>
+              <h1 class="eyebrow">CRYSTAL · BUSINESS PLATFORM</h1>
               <div>
-                CRM — единое пространство для работы с клиентами и
-                бизнес-процессами
+                Единая платформа для управления бизнесом, данными и
+                взаимосвязанными процессами
               </div>
               <p class="lead">
                 Создаём гибкую и производительную платформу, в которой данные,
@@ -61,6 +62,9 @@
               <a class="primary-link" href="architecture.html"
                 >Архитектура платформы <span>→</span></a
               >
+              <a class="secondary-link" href="database-architecture.html"
+                >Архитектура БД</a
+              >
               <a class="secondary-link" href="strategy.html"
                 >Стратегия продукта</a
               >
@@ -69,7 +73,7 @@
             <div class="hero-visual" aria-hidden="true">
               <div class="visual-orbit orbit-one"></div>
               <div class="visual-orbit orbit-two"></div>
-              <div class="visual-core">CRM</div>
+              <div class="visual-core">CORE</div>
               <span class="visual-node node-one">Клиенты</span>
               <span class="visual-node node-two">Процессы</span>
               <span class="visual-node node-three">Данные</span>
@@ -81,9 +85,9 @@
               <div class="eyebrow">КРАТКО О ПРОЕКТЕ</div>
               <h2>Что мы создаём</h2>
               <p>
-                CRM разрабатывается с нуля как самостоятельный продукт. В основе
-                — понятная архитектура, единая модель данных и возможность
-                адаптировать систему под разные сценарии бизнеса.
+                Crystal развивается как единая бизнес-платформа с общим ядром и самостоятельными
+                продуктами. Организации подключают необходимые направления и
+                настраивают взаимодействие между ними.
               </p>
             </div>
             <div class="home-grid home-grid-three">
@@ -139,8 +143,9 @@
                 <div>
                   <h3>Задачи и совместная работа</h3>
                   <p>
-                    Задачи, проекты, сроки, ответственные и командные
-                    коммуникации.
+                    Самостоятельный продукт «Задачи и проекты»: задачи, проекты,
+                    сроки, ответственные и командные коммуникации. Он взаимодействует
+                    с CRM через публичные контракты и межпродуктовые связи.
                   </p>
                 </div>
               </div>
@@ -179,7 +184,7 @@
               <div class="stack-card">
                 <div class="stack-label">BACKEND</div>
                 <h3>Python · FastAPI</h3>
-                <p>PostgreSQL · SQLAlchemy · Alembic · Redis · Celery</p>
+                <p>PostgreSQL · SQLAlchemy · Alembic · Redis · Celery (по мере подключения фоновых сценариев)</p>
               </div>
               <div class="stack-card">
                 <div class="stack-label">FRONTEND</div>
@@ -202,9 +207,9 @@
               <div class="eyebrow">ТЕХНИЧЕСКАЯ ДОКУМЕНТАЦИЯ</div>
               <h2>Архитектура платформы</h2>
               <p>
-                Принципы, слои приложения, функциональные модули, модель данных,
-                безопасность, API, автоматизация и план развития собраны в одном
-                архитектурном документе.
+                Общая модель Crystal Platform, границы Platform Core и бизнес-продуктов,
+                межпродуктовые контракты и принципы развёртывания. Детали хранения
+                и изоляции данных вынесены в отдельный раздел архитектуры БД.
               </p>
               <a class="primary-link" href="architecture.html"
                 >Перейти к архитектуре <span>→</span></a
@@ -220,25 +225,26 @@
 
           <section class="status-section">
             <div class="section-heading">
-              <div class="eyebrow">ТЕКУЩИЙ ЭТАП</div>
-              <h2>Этап 0. Технический фундамент</h2>
+              <div class="eyebrow">ТЕКУЩЕЕ СОСТОЯНИЕ · 27.12.2026</div>
+              <h2>Crystal Platform развивается поэтапно</h2>
               <p>
-                Верхнеуровневая архитектура, физическая стратегия tenant isolation
-                и модель пользовательских полей утверждены. Начинается создание
-                технического фундамента: backend-окружение, конфигурация, база
-                данных, миграции, API, логирование и тестовая инфраструктура.
+                Создана основа модульного монолита и реализован первый вертикальный
+                сценарий межпродуктовых отношений CRM и Задач. Целевая модель
+                отдельных баз организаций, Product Registry и полноценная
+                событийная инфраструктура пока не реализованы. Проверки и
+                ближайшие инженерные этапы ведутся отдельно от целевой архитектуры.
               </p>
             </div>
             <div class="status-line">
-              <span class="status-dot"></span><b>Этап:</b> 0 — технический
-              фундамент
-              <span class="status-version">Версия концепции 0.1</span>
+              <span class="status-dot"></span><b>Ближайшая работа:</b>
+              воспроизводимые тесты Relationship Service
+              <span class="status-version"><a href="../Instructions/Актуальные%20документы%20и%20план%20работ%20Crystal%20Platform.md">Актуальный план работ →</a></span>
             </div>
           </section>
 
           <footer class="footer">
             <div>
-              <b>CRM · Документация проекта</b
+              <b>Crystal Platform · Документация проекта</b
               ><span
                 >Документация актуализируется по мере развития проекта.</span
               >

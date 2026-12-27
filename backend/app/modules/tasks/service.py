@@ -591,3 +591,55 @@ async def remove_tag(
         .order_by(Tag.name, Tag.id)
     )
     return list(rows.scalars())
+
+
+async def list_relationship_records_for_deal(
+    session: AsyncSession, tenant_id: UUID, deal_id: UUID
+) -> list[Task]:
+    """Публичная выборка задач, связанных с указанной сделкой."""
+    return list(
+        await session.scalars(
+            select(Task)
+            .where(Task.tenant_id == tenant_id, Task.deal_id == deal_id)
+            .order_by(Task.created_at.desc(), Task.id)
+        )
+    )
+
+
+async def list_relationship_records_for_company(
+    session: AsyncSession, tenant_id: UUID, company_id: UUID
+) -> list[Task]:
+    """Публичная выборка задач, связанных с указанной компанией."""
+    return list(
+        await session.scalars(
+            select(Task)
+            .where(Task.tenant_id == tenant_id, Task.company_id == company_id)
+            .order_by(Task.created_at.desc(), Task.id)
+        )
+    )
+
+
+async def list_relationship_records_for_contact(
+    session: AsyncSession, tenant_id: UUID, contact_id: UUID
+) -> list[Task]:
+    """Публичная выборка задач, связанных с указанным контактом."""
+    return list(
+        await session.scalars(
+            select(Task)
+            .where(Task.tenant_id == tenant_id, Task.contact_id == contact_id)
+            .order_by(Task.created_at.desc(), Task.id)
+        )
+    )
+
+
+async def list_relationship_records_for_lead(
+    session: AsyncSession, tenant_id: UUID, lead_id: UUID
+) -> list[Task]:
+    """Публичная выборка задач, связанных с указанным лидом."""
+    return list(
+        await session.scalars(
+            select(Task)
+            .where(Task.tenant_id == tenant_id, Task.lead_id == lead_id)
+            .order_by(Task.created_at.desc(), Task.id)
+        )
+    )

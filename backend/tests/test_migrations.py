@@ -24,12 +24,10 @@ def test_migrations_downgrade_and_upgrade_roundtrip() -> None:
     _alembic("upgrade", "head")
 
     current = _alembic("current")
-    assert "0023_membership_notices (head)" in current.stdout
+    assert "0025_typed_relationship_policies (head)" in current.stdout
 
 
 async def test_migrations_snapshot_downgrade_guard(client: AsyncClient) -> None:
-    _alembic("downgrade", "0022_history_snapshots")
-
     from tests.test_auth import REGISTER_PAYLOAD
 
     registration = await client.post(
@@ -45,6 +43,10 @@ async def test_migrations_snapshot_downgrade_guard(client: AsyncClient) -> None:
     me = await client.get("/api/v1/auth/me", headers=headers)
     tenant_id = me.json()["memberships"][0]["tenant_id"]
     headers["X-Tenant-ID"] = tenant_id
+
+    # Создаём организацию до отката 0024/0023: после отката приложение не должно
+    # пытаться писать в таблицы более новых миграций.
+    _alembic("downgrade", "0022_history_snapshots")
 
     pipelines = await client.get("/api/v1/pipelines", headers=headers)
     stage_id = pipelines.json()["items"][0]["stages"][0]["id"]
@@ -133,4 +135,6 @@ async def test_migrations_notice_downgrade_guard(client: AsyncClient) -> None:
     assert downgrade.returncode != 0
     assert "Нельзя откатить 0023" in downgrade.stderr
     current = _alembic("current")
-    assert "0023_membership_notices (head)" in current.stdout
+    # Alembic откатывает транзакцию целиком: 0024 также остаётся на месте.
+    assert "0025_typed_relationship_policies (head)" in current.stdout
+    _alembic("upgrade", "head")

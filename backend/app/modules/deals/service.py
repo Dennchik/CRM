@@ -572,3 +572,42 @@ async def remove_participant(
     )
     await session.delete(participant)
     await session.commit()
+
+
+async def list_relationship_records_for_company(
+    session: AsyncSession, tenant_id: UUID, company_id: UUID
+) -> list[Deal]:
+    """Публичная выборка сделок, связанных с указанной компанией."""
+    return list(
+        await session.scalars(
+            select(Deal)
+            .where(Deal.tenant_id == tenant_id, Deal.company_id == company_id)
+            .order_by(Deal.created_at.desc(), Deal.id)
+        )
+    )
+
+
+async def list_relationship_records_for_contact(
+    session: AsyncSession, tenant_id: UUID, contact_id: UUID
+) -> list[Deal]:
+    """Публичная выборка сделок, связанных с указанным контактом."""
+    return list(
+        await session.scalars(
+            select(Deal)
+            .where(Deal.tenant_id == tenant_id, Deal.contact_id == contact_id)
+            .order_by(Deal.created_at.desc(), Deal.id)
+        )
+    )
+
+
+async def list_relationship_records_for_lead(
+    session: AsyncSession, tenant_id: UUID, lead_id: UUID
+) -> list[Deal]:
+    """Публичная выборка сделок, связанных с указанным лидом."""
+    return list(
+        await session.scalars(
+            select(Deal)
+            .where(Deal.tenant_id == tenant_id, Deal.lead_id == lead_id)
+            .order_by(Deal.created_at.desc(), Deal.id)
+        )
+    )

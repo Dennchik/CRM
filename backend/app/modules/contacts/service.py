@@ -207,3 +207,35 @@ async def remove_company_link(
     )
     await session.delete(link)
     await session.commit()
+
+
+async def list_company_relationship_records_for_contact(
+    session: AsyncSession, tenant_id: UUID, contact_id: UUID
+) -> list[ContactCompanyLink]:
+    """Публичная выборка связей ContactCompanyLink для карточки контакта."""
+    return list(
+        await session.scalars(
+            select(ContactCompanyLink)
+            .where(
+                ContactCompanyLink.tenant_id == tenant_id,
+                ContactCompanyLink.contact_id == contact_id,
+            )
+            .order_by(ContactCompanyLink.created_at.desc(), ContactCompanyLink.id)
+        )
+    )
+
+
+async def list_contact_relationship_records_for_company(
+    session: AsyncSession, tenant_id: UUID, company_id: UUID
+) -> list[ContactCompanyLink]:
+    """Публичная выборка связей ContactCompanyLink для карточки компании."""
+    return list(
+        await session.scalars(
+            select(ContactCompanyLink)
+            .where(
+                ContactCompanyLink.tenant_id == tenant_id,
+                ContactCompanyLink.company_id == company_id,
+            )
+            .order_by(ContactCompanyLink.created_at.desc(), ContactCompanyLink.id)
+        )
+    )

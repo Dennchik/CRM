@@ -1,0 +1,912 @@
+import asyncio
+import uuid
+from dataclasses import replace
+
+import pytest
+from httpx import AsyncClient
+from sqlalchemy import delete, func, select
+
+from app.core.database import get_session_factory
+from app.modules.relationships.definitions import DEFINITIONS
+from app.modules.relationships.models import ProductRelationship, TenantRelationshipPolicy
+from app.modules.relationships.providers import PROVIDERS
+from tests.test_auth import REGISTER_PAYLOAD
+from tests.test_deals import _headers, _owner
+
+
+async def _deal(client: AsyncClient, headers: dict[str, str], title: str) -> dict:
+    pipelines = await client.get("/api/v1/pipelines", headers=headers)
+    stage_id = pipelines.json()["items"][0]["stages"][0]["id"]
+    response = await client.post(
+        "/api/v1/deals",
+        json={"title": title, "stage_id": stage_id},
+        headers=headers,
+    )
+    assert response.status_code == 201
+    return response.json()
+
+
+async def _task(client: AsyncClient, headers: dict[str, str], title: str) -> dict:
+    response = await client.post(
+        "/api/v1/tasks",
+        json={"title": title},
+        headers=headers,
+    )
+    assert response.status_code == 201
+    return response.json()
+
+
+async def test_relationship_policy_defaults_and_owner_can_enable(client: AsyncClient) -> None:
+    token, tenant_id = await _owner(client)
+    headers = _headers(token, tenant_id)
+
+    policies = await client.get("/api/v1/relationship-policies", headers=headers)
+    assert policies.status_code == 200
+    values = {item["relation_code"]: item["is_enabled"] for item in policies.json()}
+    assert values["tasks.task_deal_context"] is True
+    assert values["tasks.task_related_to_deal"] is False
+
+    enabled = await client.put(
+        "/api/v1/relationship-policies/tasks.task_related_to_deal",
+        json={"is_enabled": True},
+        headers=headers,
+    )
+    assert enabled.status_code == 200
+    assert enabled.json() == {
+        "relation_code": "tasks.task_related_to_deal",
+        "is_enabled": True,
+    }
+
+    disabled = await client.put(
+        "/api/v1/relationship-policies/tasks.task_related_to_deal",
+        json={"is_enabled": False},
+        headers=headers,
+    )
+    assert disabled.status_code == 200
+    assert disabled.json()["is_enabled"] is False
+
+
+async def test_member_cannot_change_relationship_policy(client: AsyncClient) -> None:
+    from tests.test_deals import _member_token
+
+    token, tenant_id = await _owner(client)
+    member_token = await _member_token(tenant_id, "relationship-member@example.com", "member")
+    member_headers = _headers(member_token, tenant_id)
+
+    response = await client.put(
+        "/api/v1/relationship-policies/tasks.task_related_to_deal",
+        json={"is_enabled": True},
+        headers=member_headers,
+    )
+    assert response.status_code == 403
+    assert response.json()["error"]["code"] == "permission_denied"
+
+
+async def test_generic_relationship_is_bidirectionally_readable_and_soft_deleted(
+    client: AsyncClient,
+) -> None:
+    token, tenant_id = await _owner(client)
+    headers = _headers(token, tenant_id)
+    task = await _task(client, headers, "Подготовить предложение")
+    deal = await _deal(client, headers, "Поставка оборудования")
+
+    disabled_create = await client.post(
+        "/api/v1/relationships",
+        json={
+            "relation_code": "tasks.task_related_to_deal",
+            "source": {
+                "product_code": "tasks",
+                "entity_type": "task",
+                "entity_id": task["id"],
+            },
+            "target": {
+                "product_code": "crm",
+                "entity_type": "deal",
+                "entity_id": deal["id"],
+            },
+        },
+        headers=headers,
+    )
+    assert disabled_create.status_code == 403
+    assert disabled_create.json()["error"]["code"] == "relationship_policy_denied"
+
+    enabled = await client.put(
+        "/api/v1/relationship-policies/tasks.task_related_to_deal",
+        json={"is_enabled": True},
+        headers=headers,
+    )
+    assert enabled.status_code == 200
+
+    payload = {
+        "relation_code": "tasks.task_related_to_deal",
+        "source": {
+            "product_code": "tasks",
+            "entity_type": "task",
+            "entity_id": task["id"],
+        },
+        "target": {
+            "product_code": "crm",
+            "entity_type": "deal",
+            "entity_id": deal["id"],
+        },
+    }
+    created = await client.post("/api/v1/relationships", json=payload, headers=headers)
+    assert created.status_code == 201
+    relationship = created.json()
+    assert relationship["source"]["display_name"] == task["title"]
+    assert relationship["target"]["display_name"] == deal["title"]
+    assert relationship["relation_code"] == "tasks.task_related_to_deal"
+
+    by_task = await client.get(
+        "/api/v1/relationships",
+        params={
+            "product_code": "tasks",
+            "entity_type": "task",
+            "entity_id": task["id"],
+        },
+        headers=headers,
+    )
+    assert by_task.status_code == 200
+    assert by_task.json()["total"] == 1
+    assert by_task.json()["items"][0]["id"] == relationship["id"]
+
+    by_deal = await client.get(
+        "/api/v1/relationships",
+        params={
+            "product_code": "crm",
+            "entity_type": "deal",
+            "entity_id": deal["id"],
+            "direction": "incoming",
+        },
+        headers=headers,
+    )
+    assert by_deal.status_code == 200
+    assert by_deal.json()["total"] == 1
+    assert by_deal.json()["items"][0]["id"] == relationship["id"]
+
+    disabled = await client.put(
+        "/api/v1/relationship-policies/tasks.task_related_to_deal",
+        json={"is_enabled": False},
+        headers=headers,
+    )
+    assert disabled.status_code == 200
+    hidden = await client.get(
+        "/api/v1/relationships",
+        params={
+            "product_code": "tasks",
+            "entity_type": "task",
+            "entity_id": task["id"],
+        },
+        headers=headers,
+    )
+    assert hidden.status_code == 200
+    assert hidden.json()["total"] == 0
+
+    reenabled = await client.put(
+        "/api/v1/relationship-policies/tasks.task_related_to_deal",
+        json={"is_enabled": True},
+        headers=headers,
+    )
+    assert reenabled.status_code == 200
+
+    duplicate = await client.post("/api/v1/relationships", json=payload, headers=headers)
+    assert duplicate.status_code == 409
+    assert duplicate.json()["error"]["code"] == "relationship_duplicate"
+
+    deleted = await client.delete(
+        f"/api/v1/relationships/{relationship['id']}",
+        headers=headers,
+    )
+    assert deleted.status_code == 204
+
+    empty = await client.get(
+        "/api/v1/relationships",
+        params={
+            "product_code": "tasks",
+            "entity_type": "task",
+            "entity_id": task["id"],
+        },
+        headers=headers,
+    )
+    assert empty.status_code == 200
+    assert empty.json()["total"] == 0
+
+    recreated = await client.post("/api/v1/relationships", json=payload, headers=headers)
+    assert recreated.status_code == 201
+    assert recreated.json()["id"] != relationship["id"]
+
+
+async def test_relationship_rejects_cross_tenant_endpoint_and_unknown_type(
+    client: AsyncClient,
+) -> None:
+    token_a, tenant_a = await _owner(client)
+    headers_a = _headers(token_a, tenant_a)
+    task = await _task(client, headers_a, "Задача организации A")
+
+    other = await client.post(
+        "/api/v1/auth/register",
+        json={
+            **REGISTER_PAYLOAD,
+            "organization_slug": "relationship-other-org",
+            "email": "relationship-other@example.com",
+        },
+    )
+    token_b = other.json()["access_token"]
+    me_b = await client.get(
+        "/api/v1/auth/me",
+        headers={"Authorization": f"Bearer {token_b}"},
+    )
+    tenant_b = me_b.json()["memberships"][0]["tenant_id"]
+    headers_b = _headers(token_b, tenant_b)
+    deal_b = await _deal(client, headers_b, "Сделка организации B")
+
+    await client.put(
+        "/api/v1/relationship-policies/tasks.task_related_to_deal",
+        json={"is_enabled": True},
+        headers=headers_a,
+    )
+    cross_tenant = await client.post(
+        "/api/v1/relationships",
+        json={
+            "relation_code": "tasks.task_related_to_deal",
+            "source": {
+                "product_code": "tasks",
+                "entity_type": "task",
+                "entity_id": task["id"],
+            },
+            "target": {
+                "product_code": "crm",
+                "entity_type": "deal",
+                "entity_id": deal_b["id"],
+            },
+        },
+        headers=headers_a,
+    )
+    assert cross_tenant.status_code == 404
+    assert cross_tenant.json()["error"]["code"] == "relationship_endpoint_not_found"
+
+    foreign_read = await client.get(
+        "/api/v1/relationships",
+        params={
+            "product_code": "tasks",
+            "entity_type": "task",
+            "entity_id": task["id"],
+        },
+        headers=headers_b,
+    )
+    assert foreign_read.status_code == 404
+    assert foreign_read.json()["error"]["code"] == "relationship_endpoint_not_found"
+
+    unknown = await client.post(
+        "/api/v1/relationships",
+        json={
+            "relation_code": "unknown.link",
+            "source": {
+                "product_code": "tasks",
+                "entity_type": "task",
+                "entity_id": task["id"],
+            },
+            "target": {
+                "product_code": "crm",
+                "entity_type": "deal",
+                "entity_id": str(uuid.uuid4()),
+            },
+        },
+        headers=headers_a,
+    )
+    assert unknown.status_code == 404
+    assert unknown.json()["error"]["code"] == "relationship_definition_not_found"
+
+
+async def test_relationship_metadata_is_restricted_by_definition(client: AsyncClient) -> None:
+    token, tenant_id = await _owner(client)
+    headers = _headers(token, tenant_id)
+    task = await _task(client, headers, "Задача")
+    deal = await _deal(client, headers, "Сделка")
+    await client.put(
+        "/api/v1/relationship-policies/tasks.task_related_to_deal",
+        json={"is_enabled": True},
+        headers=headers,
+    )
+
+    response = await client.post(
+        "/api/v1/relationships",
+        json={
+            "relation_code": "tasks.task_related_to_deal",
+            "source": {
+                "product_code": "tasks",
+                "entity_type": "task",
+                "entity_id": task["id"],
+            },
+            "target": {
+                "product_code": "crm",
+                "entity_type": "deal",
+                "entity_id": deal["id"],
+            },
+            "metadata": {"arbitrary": "value"},
+        },
+        headers=headers,
+    )
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "relationship_metadata_invalid"
+
+
+async def test_typed_task_deal_relationship_uses_existing_fk_and_is_bidirectional(
+    client: AsyncClient,
+) -> None:
+    token, tenant_id = await _owner(client)
+    headers = _headers(token, tenant_id)
+    deal = await _deal(client, headers, "Сделка-контекст")
+    task_response = await client.post(
+        "/api/v1/tasks",
+        json={"title": "Основная задача", "deal_id": deal["id"]},
+        headers=headers,
+    )
+    assert task_response.status_code == 201
+    task = task_response.json()
+
+    by_deal = await client.get(
+        "/api/v1/relationships",
+        params={
+            "product_code": "crm",
+            "entity_type": "deal",
+            "entity_id": deal["id"],
+        },
+        headers=headers,
+    )
+    assert by_deal.status_code == 200
+    assert by_deal.json()["total"] == 1
+    relation = by_deal.json()["items"][0]
+    assert relation["id"] is None
+    assert relation["storage"] == "typed"
+    assert relation["relation_code"] == "tasks.task_deal_context"
+    assert relation["source"]["entity_id"] == deal["id"]
+    assert relation["target"]["entity_id"] == task["id"]
+
+    by_task = await client.get(
+        "/api/v1/relationships",
+        params={
+            "product_code": "tasks",
+            "entity_type": "task",
+            "entity_id": task["id"],
+            "direction": "incoming",
+        },
+        headers=headers,
+    )
+    assert by_task.status_code == 200
+    assert by_task.json()["total"] == 1
+    assert by_task.json()["items"][0]["relation_code"] == "tasks.task_deal_context"
+
+    definitions = await client.get(
+        "/api/v1/relationship-definitions",
+        params={
+            "product_code": "tasks",
+            "entity_type": "task",
+            "entity_id": task["id"],
+        },
+        headers=headers,
+    )
+    assert definitions.status_code == 200
+    codes = {item["relation_code"] for item in definitions.json()}
+    assert "tasks.task_deal_context" in codes
+    assert "tasks.task_related_to_deal" in codes
+
+
+async def test_relationship_list_filters_relation_code_and_paginates_mixed_storage(
+    client: AsyncClient,
+) -> None:
+    token, tenant_id = await _owner(client)
+    headers = _headers(token, tenant_id)
+    deal = await _deal(client, headers, "Сделка для смешанной выборки")
+    tasks = []
+    for title in ("Первая задача", "Вторая задача"):
+        response = await client.post(
+            "/api/v1/tasks",
+            json={"title": title, "deal_id": deal["id"]},
+            headers=headers,
+        )
+        assert response.status_code == 201
+        tasks.append(response.json())
+
+    enabled = await client.put(
+        "/api/v1/relationship-policies/tasks.task_related_to_deal",
+        json={"is_enabled": True},
+        headers=headers,
+    )
+    assert enabled.status_code == 200
+    generic = await client.post(
+        "/api/v1/relationships",
+        json={
+            "relation_code": "tasks.task_related_to_deal",
+            "source": {
+                "product_code": "tasks",
+                "entity_type": "task",
+                "entity_id": tasks[0]["id"],
+            },
+            "target": {
+                "product_code": "crm",
+                "entity_type": "deal",
+                "entity_id": deal["id"],
+            },
+        },
+        headers=headers,
+    )
+    assert generic.status_code == 201
+
+    params = {
+        "product_code": "crm",
+        "entity_type": "deal",
+        "entity_id": deal["id"],
+        "direction": "both",
+    }
+    all_relations = await client.get(
+        "/api/v1/relationships",
+        params=params,
+        headers=headers,
+    )
+    assert all_relations.status_code == 200
+    assert all_relations.json()["total"] == 3
+    assert {item["storage"] for item in all_relations.json()["items"]} == {"typed", "generic"}
+
+    typed = await client.get(
+        "/api/v1/relationships",
+        params={**params, "relation_code": "tasks.task_deal_context"},
+        headers=headers,
+    )
+    assert typed.status_code == 200
+    assert typed.json()["total"] == 2
+    assert all(item["storage"] == "typed" for item in typed.json()["items"])
+
+    generic_only = await client.get(
+        "/api/v1/relationships",
+        params={**params, "relation_code": "tasks.task_related_to_deal"},
+        headers=headers,
+    )
+    assert generic_only.status_code == 200
+    assert generic_only.json()["total"] == 1
+    assert all(item["storage"] == "generic" for item in generic_only.json()["items"])
+
+    first_page = await client.get(
+        "/api/v1/relationships",
+        params={**params, "limit": 2, "offset": 0},
+        headers=headers,
+    )
+    second_page = await client.get(
+        "/api/v1/relationships",
+        params={**params, "limit": 2, "offset": 2},
+        headers=headers,
+    )
+    assert first_page.status_code == second_page.status_code == 200
+    assert first_page.json()["total"] == second_page.json()["total"] == 3
+    assert len(first_page.json()["items"]) == 2
+    assert len(second_page.json()["items"]) == 1
+    first_ids = {
+        (item["relation_code"], item["source"]["entity_id"], item["target"]["entity_id"])
+        for item in first_page.json()["items"]
+    }
+    second_ids = {
+        (item["relation_code"], item["source"]["entity_id"], item["target"]["entity_id"])
+        for item in second_page.json()["items"]
+    }
+    assert first_ids.isdisjoint(second_ids)
+
+
+async def test_concurrent_duplicate_relationship_creation_returns_conflict(
+    client: AsyncClient,
+) -> None:
+    token, tenant_id = await _owner(client)
+    headers = _headers(token, tenant_id)
+    task = await _task(client, headers, "Одна задача")
+    deal = await _deal(client, headers, "Одна сделка")
+    await client.put(
+        "/api/v1/relationship-policies/tasks.task_related_to_deal",
+        json={"is_enabled": True},
+        headers=headers,
+    )
+    payload = {
+        "relation_code": "tasks.task_related_to_deal",
+        "source": {
+            "product_code": "tasks",
+            "entity_type": "task",
+            "entity_id": task["id"],
+        },
+        "target": {
+            "product_code": "crm",
+            "entity_type": "deal",
+            "entity_id": deal["id"],
+        },
+    }
+
+    responses = await asyncio.gather(
+        client.post("/api/v1/relationships", json=payload, headers=headers),
+        client.post("/api/v1/relationships", json=payload, headers=headers),
+    )
+
+    assert sorted(response.status_code for response in responses) == [201, 409]
+    conflict = next(response for response in responses if response.status_code == 409)
+    assert conflict.json()["error"]["code"] == "relationship_duplicate"
+
+    listed = await client.get(
+        "/api/v1/relationships",
+        params={
+            "product_code": "tasks",
+            "entity_type": "task",
+            "entity_id": task["id"],
+        },
+        headers=headers,
+    )
+    assert listed.status_code == 200
+    assert listed.json()["total"] == 1
+
+
+async def test_relationship_cardinality_is_enforced_under_concurrency(
+    client: AsyncClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    token, tenant_id = await _owner(client)
+    headers = _headers(token, tenant_id)
+    deal = await _deal(client, headers, "Сделка с ограниченной кратностью")
+    first_task = await _task(client, headers, "Первый источник")
+    second_task = await _task(client, headers, "Второй источник")
+    await client.put(
+        "/api/v1/relationship-policies/tasks.task_related_to_deal",
+        json={"is_enabled": True},
+        headers=headers,
+    )
+
+    code = "tasks.task_related_to_deal"
+    monkeypatch.setitem(DEFINITIONS, code, replace(DEFINITIONS[code], target_max=1))
+
+    def payload(task_id: str) -> dict:
+        return {
+            "relation_code": code,
+            "source": {
+                "product_code": "tasks",
+                "entity_type": "task",
+                "entity_id": task_id,
+            },
+            "target": {
+                "product_code": "crm",
+                "entity_type": "deal",
+                "entity_id": deal["id"],
+            },
+        }
+
+    responses = await asyncio.gather(
+        client.post(
+            "/api/v1/relationships",
+            json=payload(first_task["id"]),
+            headers=headers,
+        ),
+        client.post(
+            "/api/v1/relationships",
+            json=payload(second_task["id"]),
+            headers=headers,
+        ),
+    )
+
+    assert sorted(response.status_code for response in responses) == [201, 409]
+    conflict = next(response for response in responses if response.status_code == 409)
+    assert conflict.json()["error"]["code"] == "relationship_cardinality_exceeded"
+
+
+async def test_relationship_create_rolls_back_when_audit_recording_fails(
+    client: AsyncClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    token, tenant_id = await _owner(client)
+    headers = _headers(token, tenant_id)
+    task = await _task(client, headers, "Задача для rollback")
+    deal = await _deal(client, headers, "Сделка для rollback")
+    await client.put(
+        "/api/v1/relationship-policies/tasks.task_related_to_deal",
+        json={"is_enabled": True},
+        headers=headers,
+    )
+
+    async def fail_audit(*args: object, **kwargs: object) -> None:
+        raise RuntimeError("Искусственная ошибка аудита для проверки rollback.")
+
+    monkeypatch.setattr("app.modules.relationships.service.audit_service.record", fail_audit)
+    with pytest.raises(RuntimeError, match="проверки rollback"):
+        await client.post(
+            "/api/v1/relationships",
+            json={
+                "relation_code": "tasks.task_related_to_deal",
+                "source": {
+                    "product_code": "tasks",
+                    "entity_type": "task",
+                    "entity_id": task["id"],
+                },
+                "target": {
+                    "product_code": "crm",
+                    "entity_type": "deal",
+                    "entity_id": deal["id"],
+                },
+            },
+            headers=headers,
+        )
+
+    monkeypatch.undo()
+    listed = await client.get(
+        "/api/v1/relationships",
+        params={
+            "product_code": "tasks",
+            "entity_type": "task",
+            "entity_id": task["id"],
+        },
+        headers=headers,
+    )
+    assert listed.status_code == 200
+    assert listed.json()["total"] == 0
+
+
+async def test_relationship_access_checks_view_and_manage_for_both_endpoints(
+    client: AsyncClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    token, tenant_id = await _owner(client)
+    headers = _headers(token, tenant_id)
+    task = await _task(client, headers, "Задача с проверкой доступа")
+    deal = await _deal(client, headers, "Сделка с проверкой доступа")
+    await client.put(
+        "/api/v1/relationship-policies/tasks.task_related_to_deal",
+        json={"is_enabled": True},
+        headers=headers,
+    )
+    payload = {
+        "relation_code": "tasks.task_related_to_deal",
+        "source": {
+            "product_code": "tasks",
+            "entity_type": "task",
+            "entity_id": task["id"],
+        },
+        "target": {
+            "product_code": "crm",
+            "entity_type": "deal",
+            "entity_id": deal["id"],
+        },
+    }
+
+    for endpoint in (("tasks", "task"), ("crm", "deal")):
+        provider = PROVIDERS[endpoint]
+        monkeypatch.setattr(provider, "can_manage", lambda _role_code: False)
+        response = await client.post("/api/v1/relationships", json=payload, headers=headers)
+        assert response.status_code == 404
+        assert response.json()["error"]["code"] == "relationship_endpoint_forbidden"
+        monkeypatch.undo()
+
+    created = await client.post("/api/v1/relationships", json=payload, headers=headers)
+    assert created.status_code == 201
+
+    for endpoint, root in (
+        (("tasks", "task"), ("crm", "deal", deal["id"])),
+        (("crm", "deal"), ("tasks", "task", task["id"])),
+    ):
+        provider = PROVIDERS[endpoint]
+        monkeypatch.setattr(provider, "can_view", lambda _role_code: False)
+        response = await client.get(
+            "/api/v1/relationships",
+            params={
+                "product_code": root[0],
+                "entity_type": root[1],
+                "entity_id": root[2],
+            },
+            headers=headers,
+        )
+        assert response.status_code == 200
+        assert response.json()["total"] == 0
+        monkeypatch.undo()
+
+
+async def test_missing_relationship_policy_defaults_to_deny(client: AsyncClient) -> None:
+    token, tenant_id = await _owner(client)
+    headers = _headers(token, tenant_id)
+    task = await _task(client, headers, "Задача без политики")
+    deal = await _deal(client, headers, "Сделка без политики")
+
+    async with get_session_factory()() as session:
+        await session.execute(
+            delete(TenantRelationshipPolicy).where(
+                TenantRelationshipPolicy.tenant_id == uuid.UUID(tenant_id),
+                TenantRelationshipPolicy.relation_code == "tasks.task_related_to_deal",
+            )
+        )
+        await session.commit()
+
+    response = await client.post(
+        "/api/v1/relationships",
+        json={
+            "relation_code": "tasks.task_related_to_deal",
+            "source": {
+                "product_code": "tasks",
+                "entity_type": "task",
+                "entity_id": task["id"],
+            },
+            "target": {
+                "product_code": "crm",
+                "entity_type": "deal",
+                "entity_id": deal["id"],
+            },
+        },
+        headers=headers,
+    )
+    assert response.status_code == 403
+    assert response.json()["error"]["code"] == "relationship_policy_denied"
+
+
+async def test_typed_crm_task_relationships_use_existing_domain_storage(
+    client: AsyncClient,
+) -> None:
+    token, tenant_id = await _owner(client)
+    headers = _headers(token, tenant_id)
+
+    company_response = await client.post(
+        "/api/v1/companies", json={"name": "Компания typed"}, headers=headers
+    )
+    contact_response = await client.post(
+        "/api/v1/contacts", json={"full_name": "Контакт typed"}, headers=headers
+    )
+    assert company_response.status_code == contact_response.status_code == 201
+    company = company_response.json()
+    contact = contact_response.json()
+
+    lead_response = await client.post(
+        "/api/v1/leads",
+        json={
+            "title": "Лид typed",
+            "company_id": company["id"],
+            "contact_id": contact["id"],
+        },
+        headers=headers,
+    )
+    assert lead_response.status_code == 201
+    lead = lead_response.json()
+
+    deal_response = await client.post(
+        "/api/v1/deals",
+        json={
+            "title": "Сделка typed",
+            "stage_id": (await client.get("/api/v1/pipelines", headers=headers)).json()["items"][0][
+                "stages"
+            ][0]["id"],
+            "company_id": company["id"],
+            "contact_id": contact["id"],
+            "lead_id": lead["id"],
+        },
+        headers=headers,
+    )
+    assert deal_response.status_code == 201
+    deal = deal_response.json()
+
+    task_response = await client.post(
+        "/api/v1/tasks",
+        json={
+            "title": "Задача typed",
+            "deal_id": deal["id"],
+            "company_id": company["id"],
+            "contact_id": contact["id"],
+            "lead_id": lead["id"],
+        },
+        headers=headers,
+    )
+    assert task_response.status_code == 201
+    task = task_response.json()
+
+    link_response = await client.post(
+        f"/api/v1/contacts/{contact['id']}/companies",
+        json={"company_id": company["id"], "role": "Директор"},
+        headers=headers,
+    )
+    assert link_response.status_code == 201
+
+    expected_codes = {
+        "crm": {
+            "deal": {
+                "crm.deal_company",
+                "crm.deal_contact",
+                "crm.deal_lead",
+                "tasks.task_deal_context",
+            },
+            "company": {
+                "crm.deal_company",
+                "tasks.task_company",
+                "crm.lead_company",
+                "crm.contact_company",
+            },
+            "contact": {
+                "crm.deal_contact",
+                "tasks.task_contact",
+                "crm.lead_contact",
+                "crm.contact_company",
+            },
+            "lead": {
+                "crm.deal_lead",
+                "tasks.task_lead",
+                "crm.lead_company",
+                "crm.lead_contact",
+            },
+        },
+        "tasks": {
+            "task": {
+                "tasks.task_deal_context",
+                "tasks.task_company",
+                "tasks.task_contact",
+                "tasks.task_lead",
+            }
+        },
+    }
+    entity_ids = {
+        ("crm", "deal"): deal["id"],
+        ("crm", "company"): company["id"],
+        ("crm", "contact"): contact["id"],
+        ("crm", "lead"): lead["id"],
+        ("tasks", "task"): task["id"],
+    }
+
+    for product_code, entity_types in expected_codes.items():
+        for entity_type, codes in entity_types.items():
+            response = await client.get(
+                "/api/v1/relationships",
+                params={
+                    "product_code": product_code,
+                    "entity_type": entity_type,
+                    "entity_id": entity_ids[(product_code, entity_type)],
+                },
+                headers=headers,
+            )
+            assert response.status_code == 200
+            items = response.json()["items"]
+            assert {item["relation_code"] for item in items} == codes
+            assert all(item["storage"] == "typed" and item["id"] is None for item in items)
+
+    task_outgoing = await client.get(
+        "/api/v1/relationships",
+        params={
+            "product_code": "tasks",
+            "entity_type": "task",
+            "entity_id": task["id"],
+            "direction": "outgoing",
+        },
+        headers=headers,
+    )
+    assert {item["relation_code"] for item in task_outgoing.json()["items"]} == {
+        "tasks.task_company",
+        "tasks.task_contact",
+        "tasks.task_lead",
+    }
+
+    task_incoming = await client.get(
+        "/api/v1/relationships",
+        params={
+            "product_code": "tasks",
+            "entity_type": "task",
+            "entity_id": task["id"],
+            "direction": "incoming",
+        },
+        headers=headers,
+    )
+    assert {item["relation_code"] for item in task_incoming.json()["items"]} == {
+        "tasks.task_deal_context"
+    }
+
+    deal_filtered = await client.get(
+        "/api/v1/relationships",
+        params={
+            "product_code": "crm",
+            "entity_type": "deal",
+            "entity_id": deal["id"],
+            "relation_code": "crm.deal_company",
+        },
+        headers=headers,
+    )
+    assert deal_filtered.status_code == 200
+    assert [item["relation_code"] for item in deal_filtered.json()["items"]] == ["crm.deal_company"]
+
+    async with get_session_factory()() as session:
+        generic_count = await session.scalar(
+            select(func.count())
+            .select_from(ProductRelationship)
+            .where(ProductRelationship.tenant_id == uuid.UUID(tenant_id))
+        )
+    assert generic_count == 0

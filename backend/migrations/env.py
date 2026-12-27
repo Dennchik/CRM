@@ -14,6 +14,7 @@ from app.modules.contacts import models as contacts_models  # noqa: F401
 from app.modules.deals import models as deals_models  # noqa: F401
 from app.modules.identity_access import models  # noqa: F401
 from app.modules.leads import models as leads_models  # noqa: F401
+from app.modules.relationships import models as relationships_models  # noqa: F401
 from app.modules.tasks import models as tasks_models  # noqa: F401
 
 config = context.config

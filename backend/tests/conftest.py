@@ -1,8 +1,11 @@
 import os
 import subprocess
 import sys
-from collections.abc import AsyncIterator
+import tempfile
+import time
+from collections.abc import AsyncIterator, Iterator
 from pathlib import Path
+from typing import Any
 
 import pytest
 from httpx import ASGITransport, AsyncClient
@@ -12,18 +15,46 @@ from sqlalchemy.engine import make_url
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 
 
-def _resolve_test_database_url() -> str:
-    override = os.environ.get("CRYSTAL_TEST_DATABASE_URL")
-    if override:
-        return override
+def _validate_test_database_url(database_url: str) -> str:
+    """Fail-closed проверка адреса до миграций и очистки тестовой БД."""
+    parsed_url = make_url(database_url)
 
+    if parsed_url.drivername != "postgresql+asyncpg":
+        raise RuntimeError("Тесты разрешены только с PostgreSQL через драйвер postgresql+asyncpg.")
+
+    if parsed_url.database != "crystal_crm_test":
+        raise RuntimeError(
+            "Тесты остановлены: CRYSTAL_TEST_DATABASE_URL должен указывать "
+            "строго на базу crystal_crm_test."
+        )
+
+    if parsed_url.host not in {"localhost", "127.0.0.1", "::1"}:
+        raise RuntimeError("Тесты остановлены: тестовая БД должна находиться на локальном хосте.")
+
+    return parsed_url.render_as_string(hide_password=False)
+
+
+def _resolve_test_database_url() -> str:
     from app.core.config import get_settings
 
-    base = get_settings().database_url
+    settings = get_settings()
+    if settings.environment not in {"local", "test"}:
+        raise RuntimeError(
+            "Запуск тестов запрещён: CRYSTAL_ENVIRONMENT должен быть local или test."
+        )
+
+    override = os.environ.get("CRYSTAL_TEST_DATABASE_URL")
+    if override:
+        return _validate_test_database_url(override)
+
+    base = settings.database_url
     if not base:
         raise RuntimeError("Для тестов задайте CRYSTAL_DATABASE_URL или CRYSTAL_TEST_DATABASE_URL.")
+
+    # Безопасный fallback: имя базы заменяется, исходный URL не используется для записи.
     # str(URL) скрывает пароль; для подключения нужен полный URL.
-    return make_url(base).set(database="crystal_crm_test").render_as_string(hide_password=False)
+    test_url = make_url(base).set(database="crystal_crm_test")
+    return _validate_test_database_url(test_url.render_as_string(hide_password=False))
 
 
 TEST_DATABASE_URL = _resolve_test_database_url()
@@ -41,7 +72,70 @@ from app.main import app  # noqa: E402
 
 
 @pytest.fixture(scope="session", autouse=True)
-def _apply_migrations() -> None:
+def _test_database_lock() -> Iterator[None]:
+    """Не допускает одновременную работу нескольких Pytest-процессов с одной БД."""
+    lock_path = Path(tempfile.gettempdir()) / "crystal_crm_test_database.lock"
+    lock_file = lock_path.open("a+b")
+
+    lock_file.seek(0, os.SEEK_END)
+    if lock_file.tell() == 0:
+        lock_file.write(b"0")
+        lock_file.flush()
+    lock_file.seek(0)
+
+    deadline = time.monotonic() + 300
+    locked = False
+
+    try:
+        if os.name == "nt":
+            import msvcrt
+
+            while time.monotonic() < deadline:
+                try:
+                    lock_file.seek(0)
+                    msvcrt.locking(lock_file.fileno(), msvcrt.LK_NBLCK, 1)
+                    locked = True
+                    break
+                except OSError:
+                    time.sleep(0.25)
+        else:
+            import fcntl
+
+            fcntl_module: Any = fcntl
+            while time.monotonic() < deadline:
+                try:
+                    fcntl_module.flock(
+                        lock_file.fileno(), fcntl_module.LOCK_EX | fcntl_module.LOCK_NB
+                    )
+                    locked = True
+                    break
+                except BlockingIOError:
+                    time.sleep(0.25)
+
+        if not locked:
+            raise TimeoutError(
+                "Не удалось получить блокировку crystal_crm_test за 300 секунд. "
+                "Возможно, другой процесс Pytest ещё использует тестовую БД."
+            )
+
+        yield
+    finally:
+        if locked:
+            lock_file.seek(0)
+            if os.name == "nt":
+                import msvcrt
+
+                msvcrt.locking(lock_file.fileno(), msvcrt.LK_UNLCK, 1)
+            else:
+                import fcntl
+
+                fcntl_release: Any = fcntl
+                fcntl_release.flock(lock_file.fileno(), fcntl_release.LOCK_UN)
+        lock_file.close()
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _apply_migrations(_test_database_lock: None) -> None:
     env = {**os.environ, "CRYSTAL_DATABASE_URL": TEST_DATABASE_URL}
     subprocess.run(
         [sys.executable, "-m", "alembic", "upgrade", "head"],
@@ -56,18 +150,21 @@ def _apply_migrations() -> None:
 @pytest.fixture
 async def client() -> AsyncIterator[AsyncClient]:
     reset_rate_limits()
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
-        yield ac
-
-    async with get_engine().begin() as connection:
-        await connection.execute(
-            text(
-                "TRUNCATE organizations, users, memberships, audit_log, auth_sessions, "
-                "companies, contacts, contact_company_links, leads, deals, "
-                "deal_transitions, deal_participants, tasks, task_tags, tags, projects, "
-                "task_templates, task_participants, activities, comments, "
-                "pipeline_stages, pipelines CASCADE"
-            )
-        )
-    await dispose_database()
-    reset_rate_limits()
+    try:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+            yield ac
+    finally:
+        try:
+            async with get_engine().begin() as connection:
+                await connection.execute(
+                    text(
+                        "TRUNCATE organizations, users, memberships, audit_log, auth_sessions, "
+                        "companies, contacts, contact_company_links, leads, deals, "
+                        "deal_transitions, deal_participants, tasks, task_tags, tags, projects, "
+                        "task_templates, task_participants, activities, comments, "
+                        "pipeline_stages, pipelines CASCADE"
+                    )
+                )
+        finally:
+            await dispose_database()
+            reset_rate_limits()
