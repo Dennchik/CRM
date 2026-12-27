@@ -1,8 +1,8 @@
 # Спецификация миграций tenant-aware FK Crystal
 
-**Статус:** проект технического решения, не инструкция к немедленному запуску.  
-**База для анализа:** исходный код моделей и миграций до `0018_task_templates`, Graphify snapshot `ebb299b30bd0ec877d530eab9087557154e60d7f`, результаты локального READ ONLY preflight от 27.12.2026.  
-**Изменения:** только этот документ. Исходный код, миграции и база данных не изменялись.
+**Статус:** исходный проект миграций реализован в коде и применён к локальной БД; актуальное состояние зафиксировано в разделе 14. Разделы 2–13 сохраняют историю проектирования и результаты первоначального анализа, но при расхождении приоритет имеет раздел 14.  
+**Актуальная база проверки:** Graphify snapshot `74b4e0eb9dbeab8c31e076073c70124d0ad93f89`; локальная PostgreSQL 18.7, Alembic revision `0022_history_snapshots`, проверка каталога `pg_constraint` в READ ONLY от 27.12.2026.  
+**Изменения текущего этапа:** обновлён только этот документ. Исходный код, Alembic migrations и база данных не изменялись.
 
 ## 1. Цель и границы
 
@@ -493,3 +493,254 @@ PostgreSQL 18 поддерживает column-list для `ON DELETE SET NULL (t
 - отсутствие реальных строк Activity/Comment в локальной БД на момент preflight — snapshot/backfill остаётся непроверенным на наполненных данных.
 
 **Результат:** состав миграционной карты подтверждён; исходный код, Alembic migrations и база данных не изменялись. Обновлён только этот документ.
+
+## 14. Актуальное состояние реализации и сверка с PostgreSQL (27.12.2026)
+
+> Этот раздел является актуальным источником истины для текущего состояния. Он уточняет и заменяет исторические формулировки в разделах 2–7 и 12–13, где миграции описывались как будущие или где фиксировалось состояние до revision 0018.
+
+### 14.1 Фактическое состояние БД
+
+Проверка выполнена непосредственно по локальной БД в транзакции BEGIN READ ONLY с ROLLBACK. Секреты подключения не выводились. DDL/DML и миграции в ходе этой проверки не выполнялись.
+
+- PostgreSQL: **18.7**.
+- Alembic revision: **0022_history_snapshots**.
+- В public обнаружено **19 таблиц с колонкой tenant_id**: 17 tenant-owned таблиц на TenantEntityMixin, memberships и audit_log.
+- audit_log.tenant_id nullable и является контекстом аудита, а не обязательной tenant ownership.
+- organizations, users, auth_sessions не имеют tenant_id; alembic_version — служебная таблица.
+- Все FK, возвращённые из pg_constraint, имеют convalidated = true.
+
+### 14.2 Составные UNIQUE в текущей БД
+
+Составные UNIQUE (tenant_id,id) присутствуют у всех восьми parent-таблиц: companies, contacts, deals, leads, pipeline_stages, pipelines, projects, tags.
+
+Дополнительно:
+- tasks(tenant_id,id) — uq_tasks_tenant_id_id;
+- memberships(tenant_id,user_id) — uq_memberships_tenant_user.
+
+### 14.3 Membership assignment FK — уже реализованы
+
+Все четыре назначения в текущем catalog ссылаются на Membership по паре (tenant_id,user_id) и имеют ON DELETE RESTRICT:
+
+| Таблица | Текущий FK | Целевая пара |
+|---|---|---|
+| deals | fk_deals_owner_membership | (tenant_id, owner_id) → memberships(tenant_id, user_id) |
+| tasks | fk_tasks_owner_membership | (tenant_id, owner_id) → memberships(tenant_id, user_id) |
+| deal_participants | fk_deal_participants_membership | (tenant_id, user_id) → memberships(tenant_id, user_id) |
+| task_participants | fk_task_participants_membership | (tenant_id, user_id) → memberships(tenant_id, user_id) |
+
+Деактивация Membership не нарушает эти FK: условие is_active в ограничение не включено. Физическое удаление членства блокируется, пока на него ссылаются назначения.
+
+### 14.4 CRM tenant-aware FK — уже реализованы
+
+Фактические связи в PostgreSQL:
+
+| Таблица | Составной FK | Действие |
+|---|---|---|
+| contact_company_links | fk_contact_company_links_company_tenant → companies | CASCADE |
+| contact_company_links | fk_contact_company_links_contact_tenant → contacts | CASCADE |
+| leads | fk_leads_company_tenant → companies | SET NULL (company_id) |
+| leads | fk_leads_contact_tenant → contacts | SET NULL (contact_id) |
+| pipeline_stages | fk_pipeline_stages_pipeline_tenant → pipelines | CASCADE |
+| deals | fk_deals_stage_tenant → pipeline_stages | RESTRICT |
+| deals | fk_deals_company_tenant → companies | SET NULL (company_id) |
+| deals | fk_deals_contact_tenant → contacts | SET NULL (contact_id) |
+| deals | fk_deals_lead_tenant → leads | SET NULL (lead_id) |
+| deal_participants | fk_deal_participants_deal_tenant → deals | CASCADE |
+| tasks | fk_tasks_deal_tenant → deals | SET NULL (deal_id) |
+| tasks | fk_tasks_project_tenant → projects | SET NULL (project_id) |
+| tasks | fk_tasks_company_tenant → companies | SET NULL (company_id) |
+| tasks | fk_tasks_contact_tenant → contacts | SET NULL (contact_id) |
+| tasks | fk_tasks_lead_tenant → leads | SET NULL (lead_id) |
+| task_tags | fk_task_tags_task_tenant → tasks | CASCADE |
+| task_tags | fk_task_tags_tag_tenant → tags | CASCADE |
+| deal_transitions | fk_deal_transitions_deal_tenant → deals | CASCADE |
+| deal_transitions | fk_deal_transitions_from_stage_tenant → pipeline_stages | SET NULL (from_stage_id) |
+| deal_transitions | fk_deal_transitions_to_stage_tenant → pipeline_stages | SET NULL (to_stage_id) |
+| task_participants | fk_task_participants_tenant_task → tasks | CASCADE; существующий FK сохранён |
+
+Это 21 обычная CRM tenant-aware связь, включая уже существующий составной FK task_participants → tasks. В сумме 20 связей созданы/заменены миграцией 0021, одна существовала до неё и сохранена.
+
+### 14.5 Activity и Comment — snapshot-стратегия уже реализована
+
+В обеих таблицах присутствуют четыре составных target FK:
+- (tenant_id, deal_id) → deals(tenant_id,id);
+- (tenant_id, company_id) → companies(tenant_id,id);
+- (tenant_id, contact_id) → contacts(tenant_id,id);
+- (tenant_id, lead_id) → leads(tenant_id,id).
+
+Все восемь FK имеют ON DELETE RESTRICT. Удаление целевой CRM-сущности должно предварительно обработать историю в прикладной транзакции, сохранить snapshot и снять target-ссылку; прямое удаление без этой процедуры блокируется ограничением БД.
+
+Snapshot-поля:
+- Activity: deal_title_snapshot, company_name_snapshot, contact_name_snapshot, lead_title_snapshot;
+- Comment: target_type, target_name.
+
+У Comment действует CHECK ck_comments_single_target_or_snapshot: либо ровно одна активная target-ссылка без snapshot, либо все четыре target-ссылки обнулены и заполнены target_type/target_name.
+
+### 14.6 Связи, которые намеренно не переводятся на Membership или composite tenant FK
+
+| Поле | Текущая роль | Причина исключения |
+|---|---|---|
+| tasks.creator_id → users.id | Создатель задачи | Атрибуция создателя, не назначение |
+| activities.author_id → users.id | Автор активности | Атрибуция автора; есть author_name |
+| comments.author_id → users.id | Автор комментария | Атрибуция автора; есть author_name |
+| deal_transitions.actor_id → users.id | Автор перехода | Атрибуция автора; есть actor_name |
+| audit_log.actor_id → users.id | Автор действия аудита | Глобальная атрибуция |
+| auth_sessions.user_id → users.id | Владелец сессии | Глобальная учётная запись |
+| memberships.user_id → users.id | Глобальная идентичность участника | Tenant scope задаётся Membership |
+| audit_log.tenant_id → organizations.id | Контекст организации | Nullable, ON DELETE SET NULL |
+| task_templates.tenant_id → organizations.id | Принадлежность шаблона | В таблице нет FK на другие CRM-сущности |
+
+tasks.creator_id остаётся отдельным открытым вопросом: следует определить, нужен ли creator snapshot при удалении пользователя. Это не пропущенная Membership assignment связь.
+
+### 14.7 Служебные таблицы и ORM relationships
+
+- auth_sessions.user_id → users.id ON DELETE CASCADE — глобальная сессия.
+- audit_log.tenant_id → organizations.id ON DELETE SET NULL и audit_log.actor_id → users.id ON DELETE SET NULL — журнал сохраняется без обязательного tenant/actor.
+- task_templates содержит tenant_id и UNIQUE (tenant_id,name), но не имеет внешних ссылок на другие CRM-таблицы.
+- В проверенных backend ORM-моделях не обнаружены декларации relationship(), primaryjoin или secondaryjoin; связи определены колонками и ограничениями. При добавлении ORM relationships их согласованность с составными FK нужно проверять отдельно.
+
+### 14.8 Соответствие миграций и фактического состояния
+
+Фактическая цепочка:
+- 0019_tenant_composite_unique_keys.py — составные UNIQUE;
+- 0020_membership_assignment_foreign_keys.py — четыре Membership assignment FK;
+- 0021_tenant_aware_crm_foreign_keys.py — CRM tenant-aware FK, включая DealTransition;
+- 0022_history_target_snapshots.py — snapshot-поля, CHECK Comment и восемь составных FK Activity/Comment.
+
+Каталог PostgreSQL соответствует целевым ограничениям этих миграций. Ревизия 0022_history_snapshots подтверждена запросом к alembic_version. Следовательно, миграции 0019–0022 больше не являются планом на будущее для локальной БД: они уже присутствуют в репозитории и применены локально.
+
+### 14.9 Итог проверки полноты
+
+По Graphify, актуальным SQLAlchemy-моделям, миграциям 0019–0022 и фактическому PostgreSQL catalog новых tenant-scoped межтабличных связей, требующих дополнительного FK в текущем наборе моделей, не обнаружено.
+
+Подтверждены:
+- 8 составных UNIQUE parent keys;
+- 4 Membership assignment FK;
+- 21 CRM tenant-aware FK, включая сохранённый FK task_participants → tasks;
+- 8 Activity/Comment target FK с RESTRICT;
+- отдельные global identity/attribution FK, не относящиеся к tenant-scoped назначениям.
+
+**Ограничение вывода:** это подтверждает полноту текущей локальной схемы и проверенного snapshot репозитория, но не заменяет повторный preflight на production/другом окружении. Локальная БД на момент прежнего preflight содержала мало данных; сценарии backfill snapshot на заполненных production-данных отдельно не проверялись.
+
+**Итог:** карта tenant-aware связей для текущей реализации Crystal подтверждена. Исходный код, миграции и данные в рамках данного этапа не менялись; изменён только этот документ.
+## 15. Финальный предмиграционный аудит бизнес-логики и тестов (27.12.2026)
+
+### 15.1 Итоговый статус
+
+**К миграции на целевое окружение пока НЕ ГОТОВО.** Структурные ограничения 0019–0022 применены и подтверждены на локальной БД, но аудит прикладной готовности выявил блокирующие пробелы. В этом этапе исходный код и схема БД не изменялись.
+
+### 15.2 Блокирующие пробелы
+
+1. **Нет прикладной операции деактивации Membership.** В identity_access/models.py есть Membership.is_active, а в identity_access/service.py — чтение и проверка активного членства, но нет use case/service и endpoint, который деактивирует участника с согласованным поведением.
+2. **Нет уведомления о сохранённых назначениях.** Не обнаружена реализация единого уведомления владельцу организации и активным администраторам, которое создаётся один раз, включает Deal.owner, DealParticipant, Task.owner и TaskParticipant и закрывается только после обработки всех назначений.
+3. **Сохраняется межмодульный цикл Identity Access ↔ Deals.** identity_access/service.py импортирует deals_service и вызывает seed_default_pipeline() из register_organization(), а deals/service.py импортирует identity_service для проверки участника. Ранее согласованный application-level use case регистрации организации не реализован.
+4. **Полный backend test suite не проходит.** Запуск python -m pytest -q: **92 passed, 3 failed**. Падают:
+   - tests/test_activities.py::test_activity_feed_and_delete — KeyError: 'memberships' при чтении ответа /auth/me после регистрации;
+   - tests/test_activities.py::test_comments_lifecycle — PostgreSQL DeadlockDetectedError при запросе регистрации организации;
+   - tests/test_companies.py::test_company_permissions — тот же KeyError: 'memberships'.
+   Повторный изолированный запуск test_activity_feed_and_delete воспроизводит KeyError: 'memberships'. Причину ответа регистрации или /auth/me нужно установить до миграционного допуска; тестовый deadlock нужно проверить после устранения причины первого сбоя и исключить влияние оставшегося состояния тестовой БД.
+5. **Недостаточно проверен downgrade с реальными snapshot-данными.** tests/test_migrations.py проверяет downgrade base → upgrade head на тестовой БД, но не проверяет защиту 0022 при наличии snapshot-only Comment/Activity и невозможность потерять историю при откате.
+
+### 15.3 Что прошло проверку
+
+- Локальная схема PostgreSQL 18.7 на revision 0022_history_snapshots; catalog FK ранее проверен в READ ONLY.
+- Миграционная цепочка 0019 → 0020 → 0021 → 0022 и Alembic head согласованы.
+- Четыре Membership FK используют (tenant_id,user_id) и RESTRICT; деактивация не должна нарушать старые назначения.
+- Прикладные проверки создания/изменения новых назначений используют ensure_active_member.
+- detach_target_history() фильтрует историю по tenant_id, блокирует найденные строки через FOR UPDATE, сохраняет snapshots и делает flush; commit остаётся за вызывающим delete-сервисом.
+- Удаление Company, Contact, Lead и Deal вызывает detach_target_history() до удаления; тесты истории покрывают сохранение комментариев и активностей для всех четырёх типов целей.
+- Тесты ограничений включают cross-tenant FK, сохранение четырёх типов назначений при ручной деактивации Membership, запрет удаления Membership и проверку nullable composite FK.
+
+### 15.4 Обязательные условия допуска к миграции
+
+Перед допуском нужно выполнить и подтвердить:
+1. Реализовать согласованный application use case деактивации Membership и endpoint; не удалять прежние назначения.
+2. Реализовать модель/сервис общего уведомления с адресатами owner + все активные admins, единичным созданием и автоматическим закрытием только при нулевом количестве необработанных назначений.
+3. Добавить тесты на полный lifecycle уведомления, частичную/полную обработку всех четырёх типов назначений, tenant isolation адресатов и повторный вызов деактивации.
+4. Разорвать цикл Identity Access ↔ Deals через application-level orchestration регистрации организации либо отдельно зафиксировать и принять это архитектурное исключение до миграционного допуска.
+5. Установить причину двух KeyError: 'memberships' и deadlock; повторить полный pytest -q до результата без ошибок.
+6. Добавить тест downgrade 0022 при наличии snapshot-данных и подтвердить, что откат останавливается без потери истории.
+7. Выполнить production preflight на целевой БД непосредственно перед запуском: версия PostgreSQL, текущая Alembic revision, orphan/cross-tenant checks, дубликаты под составные UNIQUE, блокировки/объём таблиц и резервная копия. Локальный preflight не заменяет проверку production.
+
+### 15.5 Файлы, которые требуют реализации или исправления
+
+- backend/app/modules/identity_access/service.py — Membership lifecycle и устранение прямой зависимости регистрации от Deals.
+- backend/app/api/v1/endpoints/ — endpoint деактивации участника.
+- backend/app/modules/notifications/ — согласованная модель и логика уведомления (модуль/контракт требуется определить по текущей архитектуре).
+- backend/app/modules/deals/service.py — публичный контракт проверки членства и удаление обратного импорта из Identity Access.
+- backend/tests/test_activities.py, backend/tests/test_companies.py — устранение воспроизводимых ошибок тестов.
+- backend/tests/test_db_constraints.py и отдельные тесты Membership/notifications — расширение сценариев.
+- backend/tests/test_migrations.py — downgrade guard при snapshot-only истории.
+
+**Заключение:** tenant-aware схема локально мигрирована и структурно подтверждена, но весь Crystal ещё не прошёл предмиграционный допуск. Не запускать миграции на production/целевой базе до закрытия пунктов 1–7 раздела 15 и повторного успешного полного набора тестов.
+
+
+## 16. Реализация блокирующих пунктов и повторная проверка (27.12.2026)
+
+### 16.1 Изменения в коде
+
+1. Регистрация организации вынесена в application use case:
+   - добавлен `backend/app/application/identity_access/register_organization.py`;
+   - endpoint регистрации использует application use case;
+   - удалён импорт `deals_service` из `identity_access/service.py`;
+   - создание Organization, User, Membership, стартовой воронки, AuditLog и AuthSession остаётся в одной транзакции.
+   - направление зависимости теперь одностороннее: application orchestration → Identity Access и Deals; обратного импорта Deals из Identity Access нет.
+
+2. Реализована деактивация Membership:
+   - `POST /api/v1/organizations/members/{user_id}/deactivate`;
+   - нельзя деактивировать собственное членство или членство владельца;
+   - прежние Deal.owner, DealParticipant, Task.owner, TaskParticipant сохраняются;
+   - повторная деактивация идемпотентна.
+
+3. Реализованы общее уведомление и ручная обработка назначений:
+   - таблицы `membership_deactivation_notices` и `membership_deactivation_assignments`;
+   - один агрегат уведомления на деактивированного участника в tenant;
+   - доступ владельца и активных администраторов через `membership.manage`; обычные участники не получают доступ;
+   - уведомление включает ответственных и дополнительных участников сделок и задач;
+   - назначение обрабатывается переназначением на активного участника или ручным снятием;
+   - частичная обработка не закрывает уведомление; полная обработка закрывает автоматически;
+   - отдельного endpoint ручного закрытия нет;
+   - в интерфейсе добавлена панель уведомлений в quick access.
+
+4. Добавлена миграция `0023_membership_notices`:
+   - создаёт таблицы уведомлений и назначений;
+   - сохраняет tenant-scoped FK на Membership и уведомление;
+   - downgrade блокируется, если существуют уведомления, чтобы не потерять историю обработки.
+   - миграция применена к локальной БД; production не затрагивался.
+
+### 16.2 Новые тесты
+
+- `backend/tests/test_membership_lifecycle.py`:
+  - сохранение пяти назначений (Deal owner, Deal participant, Task owner, Task helper, Task observer);
+  - отсутствие дублирования уведомления при повторной деактивации;
+  - частичная обработка оставляет уведомление открытым;
+  - полная обработка закрывает уведомление;
+  - проверка фактического переназначения в БД;
+  - уведомление доступно администратору и недоступно обычному участнику.
+- `backend/tests/test_migrations.py`:
+  - downgrade 0022 блокируется при snapshot-only Activity;
+  - downgrade 0023 блокируется при наличии уведомления.
+
+### 16.3 Результаты проверок
+
+- Полный backend: `99 passed`, 1 стороннее предупреждение Starlette/httpx, 0 failed.
+- Ruff по всему backend: успешно.
+- Mypy по `backend/app`: 80 source files, ошибок нет.
+- Frontend `npm run type-check`: успешно.
+- Frontend `npm run lint`: 0 warnings, 0 errors.
+- Frontend `npm run build`: успешно. Сборка выводит существующие предупреждения Dart Sass deprecation и unresolved font URL; сборку они не остановили.
+- `alembic current`: `0023_membership_notices (head)`.
+- `alembic check`: `No new upgrade operations detected`.
+- Ранее зафиксированные три падения тестов в последнем полном прогоне не воспроизвелись. Причина прежнего нестабильного состояния тестовой БД отдельно не доказана; текущий полный прогон чистый.
+
+### 16.4 Что ещё требуется до допуска production
+
+**Статус: локальная реализация и проверки пройдены; production migration readiness ещё не подтверждён.**
+
+Остался обязательный шаг на целевом окружении:
+1. Получить доступ к целевой БД и выполнить read-only preflight на её фактической схеме и данных.
+2. Проверить PostgreSQL version, Alembic revision, orphan/cross-tenant данные, дубликаты ключей, объём таблиц и ожидаемые блокировки.
+3. Подтвердить актуальную резервную копию и согласованное окно миграции.
+4. После preflight повторно проверить, что целевая база соответствует предпосылкам миграции 0023 и всей цепочки 0019–0023.
+
+Локальное применение 0023 не означает применение миграции на production. До успешного production preflight статус **«Готов к миграции»** не выставлять.

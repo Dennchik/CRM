@@ -2,6 +2,8 @@ import os
 import subprocess
 import sys
 
+from httpx import AsyncClient
+
 from tests.conftest import BACKEND_DIR, TEST_DATABASE_URL
 
 
@@ -22,4 +24,113 @@ def test_migrations_downgrade_and_upgrade_roundtrip() -> None:
     _alembic("upgrade", "head")
 
     current = _alembic("current")
-    assert "0018_task_templates (head)" in current.stdout
+    assert "0023_membership_notices (head)" in current.stdout
+
+
+async def test_migrations_snapshot_downgrade_guard(client: AsyncClient) -> None:
+    _alembic("downgrade", "0022_history_snapshots")
+
+    from tests.test_auth import REGISTER_PAYLOAD
+
+    registration = await client.post(
+        "/api/v1/auth/register",
+        json={
+            **REGISTER_PAYLOAD,
+            "email": "snapshot-guard@example.com",
+            "organization_slug": "snapshot-guard",
+        },
+    )
+    token = registration.json()["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
+    me = await client.get("/api/v1/auth/me", headers=headers)
+    tenant_id = me.json()["memberships"][0]["tenant_id"]
+    headers["X-Tenant-ID"] = tenant_id
+
+    pipelines = await client.get("/api/v1/pipelines", headers=headers)
+    stage_id = pipelines.json()["items"][0]["stages"][0]["id"]
+    deal = await client.post(
+        "/api/v1/deals",
+        json={"title": "Snapshot guard", "stage_id": stage_id},
+        headers=headers,
+    )
+    activity = await client.post(
+        "/api/v1/activities",
+        json={"kind": "note", "description": "Сохранённая история", "deal_id": deal.json()["id"]},
+        headers=headers,
+    )
+    assert activity.status_code == 201
+    assert (
+        await client.delete(f"/api/v1/deals/{deal.json()['id']}", headers=headers)
+    ).status_code == 204
+
+    env = {**os.environ, "CRYSTAL_DATABASE_URL": TEST_DATABASE_URL}
+    downgrade = subprocess.run(
+        [sys.executable, "-m", "alembic", "downgrade", "0021_crm_tenant_fk"],
+        cwd=BACKEND_DIR,
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+    assert downgrade.returncode != 0
+    assert "Нельзя откатить 0022" in downgrade.stderr
+
+    current = _alembic("current")
+    assert "0022_history_snapshots" in current.stdout
+    _alembic("upgrade", "head")
+
+
+async def test_migrations_notice_downgrade_guard(client: AsyncClient) -> None:
+    from sqlalchemy import select
+
+    from app.core.database import get_session_factory
+    from app.modules.identity_access.models import User
+    from tests.test_deals import _member_token
+
+    registration = await client.post(
+        "/api/v1/auth/register",
+        json={
+            "organization_name": "Организация уведомлений",
+            "organization_slug": "notice-rollback",
+            "email": "notice-rollback@example.com",
+            "password": "Secure-password-123",
+            "full_name": "Владелец",
+        },
+    )
+    token = registration.json()["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
+    me = await client.get("/api/v1/auth/me", headers=headers)
+    tenant_id = me.json()["memberships"][0]["tenant_id"]
+    headers["X-Tenant-ID"] = tenant_id
+
+    await _member_token(tenant_id, "notice-rollback-member@example.com", "member")
+    async with get_session_factory()() as session:
+        member_id = str(
+            await session.scalar(
+                select(User.id).where(User.email == "notice-rollback-member@example.com")
+            )
+        )
+
+    pipelines = await client.get("/api/v1/pipelines", headers=headers)
+    stage_id = pipelines.json()["items"][0]["stages"][0]["id"]
+    deal = await client.post(
+        "/api/v1/deals",
+        json={"title": "Сделка с историей назначения", "stage_id": stage_id, "owner_id": member_id},
+        headers=headers,
+    )
+    assert deal.status_code == 201
+    assert (
+        await client.post(f"/api/v1/organizations/members/{member_id}/deactivate", headers=headers)
+    ).status_code == 204
+
+    env = {**os.environ, "CRYSTAL_DATABASE_URL": TEST_DATABASE_URL}
+    downgrade = subprocess.run(
+        [sys.executable, "-m", "alembic", "downgrade", "0022_history_snapshots"],
+        cwd=BACKEND_DIR,
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+    assert downgrade.returncode != 0
+    assert "Нельзя откатить 0023" in downgrade.stderr
+    current = _alembic("current")
+    assert "0023_membership_notices (head)" in current.stdout

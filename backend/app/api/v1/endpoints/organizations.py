@@ -10,9 +10,20 @@ from app.core.database import get_db_session
 from app.core.tenant import TenantContext
 from app.modules.identity_access import service as identity_service
 from app.modules.identity_access.avatar import load_avatar
+from app.modules.identity_access.membership_lifecycle import (
+    deactivate_membership,
+    list_deactivation_notices,
+    process_deactivation_assignment,
+)
 from app.modules.identity_access.models import Organization
-from app.modules.identity_access.permissions import PERMISSION_ORGANIZATION_VIEW
+from app.modules.identity_access.permissions import (
+    PERMISSION_MEMBERSHIP_MANAGE,
+    PERMISSION_ORGANIZATION_VIEW,
+)
 from app.modules.identity_access.schemas import (
+    MembershipAssignmentProcessRequest,
+    MembershipDeactivationAssignmentResponse,
+    MembershipDeactivationNoticeResponse,
     OrganizationMemberResponse,
     OrganizationResponse,
 )
@@ -73,3 +84,84 @@ async def current_organization(
             detail={"code": "organization_not_found", "message": "Организация не найдена."},
         )
     return OrganizationResponse.model_validate(organization)
+
+
+@router.post(
+    "/members/{user_id}/deactivate",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Деактивировать членство с сохранением назначений",
+)
+async def deactivate_organization_member(
+    user_id: UUID,
+    context: Annotated[TenantContext, Depends(require_permission(PERMISSION_MEMBERSHIP_MANAGE))],
+    session: Annotated[AsyncSession, Depends(get_db_session)],
+) -> None:
+    if user_id == context.user_id:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={
+                "code": "self_deactivation_forbidden",
+                "message": "Нельзя деактивировать собственное членство.",
+            },
+        )
+    await deactivate_membership(session, context.tenant_id, context.user_id, user_id)
+
+
+@router.get(
+    "/membership-deactivation-notices",
+    response_model=list[MembershipDeactivationNoticeResponse],
+    summary="Уведомления о назначениях деактивированных сотрудников",
+)
+async def membership_deactivation_notices(
+    context: Annotated[TenantContext, Depends(require_permission(PERMISSION_MEMBERSHIP_MANAGE))],
+    session: Annotated[AsyncSession, Depends(get_db_session)],
+) -> list[MembershipDeactivationNoticeResponse]:
+    rows = await list_deactivation_notices(session, context.tenant_id)
+    return [
+        MembershipDeactivationNoticeResponse(
+            id=notice.id,
+            member_name=notice.member_name,
+            status=notice.status,
+            created_at=notice.created_at,
+            resolved_at=notice.resolved_at,
+            assignments=[
+                MembershipDeactivationAssignmentResponse.model_validate(assignment)
+                for assignment in assignments
+            ],
+        )
+        for notice, assignments in rows
+    ]
+
+
+@router.post(
+    "/membership-deactivation-notices/{notice_id}/assignments/{assignment_id}/process",
+    response_model=MembershipDeactivationNoticeResponse,
+    summary="Переназначить или снять сохранённое назначение",
+)
+async def process_membership_deactivation_assignment(
+    notice_id: UUID,
+    assignment_id: UUID,
+    data: MembershipAssignmentProcessRequest,
+    context: Annotated[TenantContext, Depends(require_permission(PERMISSION_MEMBERSHIP_MANAGE))],
+    session: Annotated[AsyncSession, Depends(get_db_session)],
+) -> MembershipDeactivationNoticeResponse:
+    notice = await process_deactivation_assignment(
+        session,
+        context.tenant_id,
+        context.user_id,
+        notice_id,
+        assignment_id,
+        data.new_assignee_id,
+    )
+    rows = await list_deactivation_notices(session, context.tenant_id)
+    assignments = next(items for item, items in rows if item.id == notice.id)
+    return MembershipDeactivationNoticeResponse(
+        id=notice.id,
+        member_name=notice.member_name,
+        status=notice.status,
+        created_at=notice.created_at,
+        resolved_at=notice.resolved_at,
+        assignments=[
+            MembershipDeactivationAssignmentResponse.model_validate(item) for item in assignments
+        ],
+    )

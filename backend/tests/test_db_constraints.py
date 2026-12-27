@@ -143,9 +143,60 @@ async def test_inactive_membership_keeps_assignments_and_blocks_delete(
         headers=headers,
     )
     assert rejected_deal_participant.status_code == 404
+    rejected_task_owner = await client.patch(
+        f"/api/v1/tasks/{task.json()['id']}",
+        json={"owner_id": member_id},
+        headers=headers,
+    )
+    assert rejected_task_owner.status_code == 404
     rejected_task_assignment = await client.patch(
         f"/api/v1/tasks/{task.json()['id']}",
         json={"helper_ids": [member_id]},
         headers=headers,
     )
     assert rejected_task_assignment.status_code == 404
+
+
+async def test_nullable_composite_fk_nulls_only_target_column(client: AsyncClient) -> None:
+    token, tenant_id = await _owner(client)
+    headers = _headers(token, tenant_id)
+    pipelines = await client.get("/api/v1/pipelines", headers=headers)
+    stage_id = pipelines.json()["items"][0]["stages"][0]["id"]
+
+    company = await client.post(
+        "/api/v1/companies", json={"name": "Удаляемая компания"}, headers=headers
+    )
+    company_id = company.json()["id"]
+    lead = await client.post(
+        "/api/v1/leads",
+        json={"title": "Лид с компанией", "company_id": company_id},
+        headers=headers,
+    )
+    deal = await client.post(
+        "/api/v1/deals",
+        json={
+            "title": "Сделка с компанией",
+            "stage_id": stage_id,
+            "company_id": company_id,
+        },
+        headers=headers,
+    )
+    task = await client.post(
+        "/api/v1/tasks",
+        json={"title": "Задача с компанией", "company_id": company_id},
+        headers=headers,
+    )
+    assert lead.status_code == deal.status_code == task.status_code == 201
+
+    deleted = await client.delete(f"/api/v1/companies/{company_id}", headers=headers)
+    assert deleted.status_code == 204
+
+    async with get_session_factory()() as session:
+        lead_row = await session.get(Lead, uuid.UUID(lead.json()["id"]))
+        deal_row = await session.get(Deal, uuid.UUID(deal.json()["id"]))
+        task_row = await session.get(Task, uuid.UUID(task.json()["id"]))
+        assert lead_row is not None and lead_row.company_id is None
+        assert deal_row is not None and deal_row.company_id is None
+        assert task_row is not None and task_row.company_id is None
+        assert lead_row.tenant_id == deal_row.tenant_id == task_row.tenant_id
+        assert str(lead_row.tenant_id) == tenant_id

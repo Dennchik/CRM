@@ -7,6 +7,7 @@ import SidebarLayout from '@/layouts/SidebarLayout.vue';
 import { useAuthStore } from '@/stores/auth';
 import ProfileSettings from './ProfileSettings.vue';
 import WindowTaskbar from './WindowTaskbar.vue';
+import MembershipDeactivationNotices from './MembershipDeactivationNotices.vue';
 
 const collapsed = ref(false);
 const profileWindowState = ref<'closed' | 'open' | 'minimized'>('closed');
@@ -261,15 +262,7 @@ watch(
             <div class="main-content__quick-access">
                <aside class="quick-access" aria-label="Быстрый доступ">
                   <div class="quick-access__group">
-                     <button
-                        type="button"
-                        class="button quick-access__item"
-                        aria-label="Уведомления — скоро"
-                        aria-disabled="true"
-                        title="Уведомления — скоро"
-                     >
-                        <i class="icon icon-bell" aria-hidden="true"></i>
-                     </button>
+                     <MembershipDeactivationNotices />
                      <button
                         type="button"
                         class="button quick-access__item"

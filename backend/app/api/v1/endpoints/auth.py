@@ -5,6 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.concurrency import run_in_threadpool
 
 from app.api.v1.deps import get_current_user, get_verified_tenant_context
+from app.application.identity_access.register_organization import register_organization
 from app.core.config import get_settings
 from app.core.database import get_db_session
 from app.core.rate_limit import rate_limit
@@ -32,7 +33,6 @@ from app.modules.identity_access.service import (
     get_active_membership,
     is_online,
     list_memberships,
-    register_organization,
     revoke_session,
     rotate_session,
     update_presence,

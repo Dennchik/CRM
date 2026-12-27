@@ -1,3 +1,4 @@
+from datetime import datetime
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, model_validator
@@ -86,3 +87,30 @@ class OrganizationMemberResponse(BaseModel):
     user_id: UUID
     full_name: str | None
     role_code: str
+
+
+class MembershipDeactivationAssignmentResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    assignment_type: str
+    entity_id: UUID
+    role: str | None
+    entity_title: str
+    is_processed: bool
+    new_assignee_id: UUID | None
+
+
+class MembershipDeactivationNoticeResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    member_name: str
+    status: str
+    created_at: datetime
+    resolved_at: datetime | None
+    assignments: list[MembershipDeactivationAssignmentResponse]
+
+
+class MembershipAssignmentProcessRequest(BaseModel):
+    new_assignee_id: UUID | None = None

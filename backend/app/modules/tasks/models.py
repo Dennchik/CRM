@@ -14,6 +14,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     Uuid,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -156,10 +157,16 @@ class Task(TenantEntityMixin, Base):
     due_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     # Общее затраченное время (минуты): вносится вручную, трекинг — позже.
-    time_spent_minutes: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    time_spent_minutes: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default=text("0")
+    )
     # Закреплённые задачи поднимаются наверх списка; mute — флаг для будущих уведомлений.
-    is_pinned: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
-    is_muted: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    is_pinned: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+    is_muted: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
     # Исполнитель — активный сотрудник организации (проверяется в сервисе).
     owner_id: Mapped[UUID | None] = mapped_column(Uuid(as_uuid=True), nullable=True)
     creator_id: Mapped[UUID | None] = mapped_column(
