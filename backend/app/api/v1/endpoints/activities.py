@@ -16,6 +16,7 @@ from app.modules.activities.schemas import (
     ActivityResponse,
     CommentCreate,
     CommentResponse,
+    CommentTargetType,
 )
 from app.modules.identity_access.permissions import (
     PERMISSION_ACTIVITY_DELETE,
@@ -105,12 +106,25 @@ async def list_comments(
     company_id: Annotated[UUID | None, Query()] = None,
     contact_id: Annotated[UUID | None, Query()] = None,
     lead_id: Annotated[UUID | None, Query()] = None,
+    target_type: Annotated[CommentTargetType | None, Query()] = None,
+    target_name: Annotated[str | None, Query(min_length=1, max_length=500)] = None,
 ) -> ListResponse[CommentResponse]:
     selected = sum(1 for value in (deal_id, company_id, contact_id, lead_id) if value is not None)
-    if selected != 1:
+    snapshot_scope = target_type is not None and target_name is not None
+    if (selected == 1 and not snapshot_scope) or (selected == 0 and snapshot_scope):
+        pass
+    else:
         raise CommentScopeError()
     rows, total = await activities_service.list_comments(
-        session, context.tenant_id, page, deal_id, company_id, contact_id, lead_id
+        session,
+        context.tenant_id,
+        page,
+        deal_id,
+        company_id,
+        contact_id,
+        lead_id,
+        target_type,
+        target_name,
     )
     return ListResponse(
         items=[CommentResponse.model_validate(row) for row in rows],

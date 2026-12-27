@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.query import apply_list_options
 from app.core.schemas import ListQuery
 from app.core.tenant import TenantContext
+from app.modules.activities.history import detach_target_history
 from app.modules.audit import service as audit_service
 from app.modules.companies import service as companies_service
 from app.modules.companies.models import Company
@@ -86,6 +87,9 @@ async def update_contact(
 
 async def delete_contact(session: AsyncSession, context: TenantContext, contact_id: UUID) -> None:
     contact = await get_contact(session, context.tenant_id, contact_id)
+    await detach_target_history(
+        session, context.tenant_id, "contact", contact.id, contact.full_name
+    )
     await audit_service.record(
         session,
         "contact.deleted",

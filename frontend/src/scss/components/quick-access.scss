@@ -80,12 +80,14 @@
 
       background: rgb(255 255 255 / 10%);
 
-      .pi-bell {
-         color: rgb(255 164 32);
+      .icon,
+      .pi {
+         font-size: 1.4rem;
       }
 
-      i {
-         font-size: 1.4rem;
+      .icon-bell {
+         font-size: 1.9rem;
+         color: rgb(255 164 32);
       }
    }
 }

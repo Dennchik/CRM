@@ -30,6 +30,7 @@ class Project(TenantEntityMixin, Base):
     __tablename__ = "projects"
     __table_args__ = (
         UniqueConstraint("tenant_id", "name", name="uq_projects_tenant_name"),
+        UniqueConstraint("tenant_id", "id", name="uq_projects_tenant_id_id"),
         Index("ix_projects_tenant_id_name", "tenant_id", "name"),
     )
 
@@ -40,6 +41,7 @@ class Tag(TenantEntityMixin, Base):
     __tablename__ = "tags"
     __table_args__ = (
         UniqueConstraint("tenant_id", "name", name="uq_tags_tenant_name"),
+        UniqueConstraint("tenant_id", "id", name="uq_tags_tenant_id_id"),
         Index("ix_tags_tenant_id_name", "tenant_id", "name"),
     )
 
@@ -49,16 +51,24 @@ class Tag(TenantEntityMixin, Base):
 class TaskTag(TenantEntityMixin, Base):
     __tablename__ = "task_tags"
     __table_args__ = (
+        ForeignKeyConstraint(
+            ["tenant_id", "task_id"],
+            ["tasks.tenant_id", "tasks.id"],
+            ondelete="CASCADE",
+            name="fk_task_tags_task_tenant",
+        ),
+        ForeignKeyConstraint(
+            ["tenant_id", "tag_id"],
+            ["tags.tenant_id", "tags.id"],
+            ondelete="CASCADE",
+            name="fk_task_tags_tag_tenant",
+        ),
         UniqueConstraint("tenant_id", "task_id", "tag_id", name="uq_task_tags_task_tag"),
         Index("ix_task_tags_tenant_id_task", "tenant_id", "task_id"),
     )
 
-    task_id: Mapped[UUID] = mapped_column(
-        Uuid(as_uuid=True), ForeignKey("tasks.id", ondelete="CASCADE"), nullable=False
-    )
-    tag_id: Mapped[UUID] = mapped_column(
-        Uuid(as_uuid=True), ForeignKey("tags.id", ondelete="CASCADE"), nullable=False
-    )
+    task_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    tag_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
 
 
 class TaskTemplate(TenantEntityMixin, Base):
@@ -92,6 +102,42 @@ class Task(TenantEntityMixin, Base):
             "status IN ('open', 'in_progress', 'review', 'deferred', 'done', 'canceled')",
             name="ck_tasks_status",
         ),
+        ForeignKeyConstraint(
+            ["tenant_id", "owner_id"],
+            ["memberships.tenant_id", "memberships.user_id"],
+            ondelete="RESTRICT",
+            name="fk_tasks_owner_membership",
+        ),
+        ForeignKeyConstraint(
+            ["tenant_id", "deal_id"],
+            ["deals.tenant_id", "deals.id"],
+            ondelete="SET NULL (deal_id)",
+            name="fk_tasks_deal_tenant",
+        ),
+        ForeignKeyConstraint(
+            ["tenant_id", "project_id"],
+            ["projects.tenant_id", "projects.id"],
+            ondelete="SET NULL (project_id)",
+            name="fk_tasks_project_tenant",
+        ),
+        ForeignKeyConstraint(
+            ["tenant_id", "company_id"],
+            ["companies.tenant_id", "companies.id"],
+            ondelete="SET NULL (company_id)",
+            name="fk_tasks_company_tenant",
+        ),
+        ForeignKeyConstraint(
+            ["tenant_id", "contact_id"],
+            ["contacts.tenant_id", "contacts.id"],
+            ondelete="SET NULL (contact_id)",
+            name="fk_tasks_contact_tenant",
+        ),
+        ForeignKeyConstraint(
+            ["tenant_id", "lead_id"],
+            ["leads.tenant_id", "leads.id"],
+            ondelete="SET NULL (lead_id)",
+            name="fk_tasks_lead_tenant",
+        ),
         UniqueConstraint("tenant_id", "id", name="uq_tasks_tenant_id_id"),
         CheckConstraint(
             "priority IN ('low', 'normal', 'high')",
@@ -115,27 +161,15 @@ class Task(TenantEntityMixin, Base):
     is_pinned: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     is_muted: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     # Исполнитель — активный сотрудник организации (проверяется в сервисе).
-    owner_id: Mapped[UUID | None] = mapped_column(
-        Uuid(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
-    )
+    owner_id: Mapped[UUID | None] = mapped_column(Uuid(as_uuid=True), nullable=True)
     creator_id: Mapped[UUID | None] = mapped_column(
         Uuid(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
-    deal_id: Mapped[UUID | None] = mapped_column(
-        Uuid(as_uuid=True), ForeignKey("deals.id", ondelete="SET NULL"), nullable=True
-    )
-    project_id: Mapped[UUID | None] = mapped_column(
-        Uuid(as_uuid=True), ForeignKey("projects.id", ondelete="SET NULL"), nullable=True
-    )
-    company_id: Mapped[UUID | None] = mapped_column(
-        Uuid(as_uuid=True), ForeignKey("companies.id", ondelete="SET NULL"), nullable=True
-    )
-    contact_id: Mapped[UUID | None] = mapped_column(
-        Uuid(as_uuid=True), ForeignKey("contacts.id", ondelete="SET NULL"), nullable=True
-    )
-    lead_id: Mapped[UUID | None] = mapped_column(
-        Uuid(as_uuid=True), ForeignKey("leads.id", ondelete="SET NULL"), nullable=True
-    )
+    deal_id: Mapped[UUID | None] = mapped_column(Uuid(as_uuid=True), nullable=True)
+    project_id: Mapped[UUID | None] = mapped_column(Uuid(as_uuid=True), nullable=True)
+    company_id: Mapped[UUID | None] = mapped_column(Uuid(as_uuid=True), nullable=True)
+    contact_id: Mapped[UUID | None] = mapped_column(Uuid(as_uuid=True), nullable=True)
+    lead_id: Mapped[UUID | None] = mapped_column(Uuid(as_uuid=True), nullable=True)
 
 
 class TaskParticipant(TenantEntityMixin, Base):
@@ -149,6 +183,12 @@ class TaskParticipant(TenantEntityMixin, Base):
             ondelete="CASCADE",
             name="fk_task_participants_tenant_task",
         ),
+        ForeignKeyConstraint(
+            ["tenant_id", "user_id"],
+            ["memberships.tenant_id", "memberships.user_id"],
+            ondelete="RESTRICT",
+            name="fk_task_participants_membership",
+        ),
         CheckConstraint("role IN ('helper', 'observer')", name="ck_task_participants_role"),
         UniqueConstraint(
             "tenant_id", "task_id", "user_id", "role", name="uq_task_participants_member_role"
@@ -157,7 +197,5 @@ class TaskParticipant(TenantEntityMixin, Base):
     )
 
     task_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
-    user_id: Mapped[UUID] = mapped_column(
-        Uuid(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
-    )
+    user_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
     role: Mapped[str] = mapped_column(String(20), nullable=False)

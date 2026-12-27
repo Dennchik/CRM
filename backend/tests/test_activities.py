@@ -1,7 +1,6 @@
 import uuid
 
 from httpx import AsyncClient
-from sqlalchemy import func, select
 
 from app.core.database import get_session_factory
 from app.modules.activities.models import Comment
@@ -100,6 +99,25 @@ async def test_comments_lifecycle(client: AsyncClient) -> None:
     )
     assert company_comment.status_code == 201
 
+    retained_deal_comment = await client.post(
+        "/api/v1/comments",
+        json={"body": "Сохранить после удаления сделки", "deal_id": deal_id},
+        headers=headers,
+    )
+    assert retained_deal_comment.status_code == 201
+
+    activity = await client.post(
+        "/api/v1/activities",
+        json={
+            "kind": "note",
+            "description": "Связана со сделкой и компанией",
+            "deal_id": deal_id,
+            "company_id": company_id,
+        },
+        headers=headers,
+    )
+    assert activity.status_code == 201
+
     # Ровно одна сущность: две — 422 (валидация Pydantic), ноль — 422 (область списка).
     two_targets = await client.post(
         "/api/v1/comments",
@@ -118,13 +136,60 @@ async def test_comments_lifecycle(client: AsyncClient) -> None:
     assert again.status_code == 404
     assert again.json()["error"]["code"] == "comment_not_found"
 
-    # Удаление сделки каскадно снимает её комментарии.
+    # Удаление сделки сохраняет комментарии и Activity, снимая только ссылку на сделку.
     assert (await client.delete(f"/api/v1/deals/{deal_id}", headers=headers)).status_code == 204
     async with get_session_factory()() as session:
-        leftovers = await session.scalar(
-            select(func.count()).select_from(Comment).where(Comment.deal_id == uuid.UUID(deal_id))
-        )
-    assert leftovers == 0
+        retained = await session.get(Comment, uuid.UUID(retained_deal_comment.json()["id"]))
+        assert retained is not None
+        assert retained.body == "Сохранить после удаления сделки"
+        assert retained.deal_id is None
+        assert retained.target_type == "deal"
+        assert retained.target_name == "Контракт"
+
+    detached_comments = await client.get(
+        "/api/v1/comments",
+        params={"target_type": "deal", "target_name": "Контракт"},
+        headers=headers,
+    )
+    assert detached_comments.status_code == 200
+    assert detached_comments.json()["total"] == 1
+    assert detached_comments.json()["items"][0]["body"] == "Сохранить после удаления сделки"
+    assert detached_comments.json()["items"][0]["target_name"] == "Контракт"
+
+    activity_after_deal_delete = await client.get(
+        "/api/v1/activities", params={"company_id": company_id}, headers=headers
+    )
+    item = next(
+        item
+        for item in activity_after_deal_delete.json()["items"]
+        if item["description"] == "Связана со сделкой и компанией"
+    )
+    assert item["deal_id"] is None
+    assert item["deal_title"] == "Контракт"
+    assert item["company_id"] == company_id
+
+    # Удаление компании также сохраняет её Comment и вторую связь Activity.
+    assert (
+        await client.delete(f"/api/v1/companies/{company_id}", headers=headers)
+    ).status_code == 204
+    detached_company_comments = await client.get(
+        "/api/v1/comments",
+        params={"target_type": "company", "target_name": "Ромашка"},
+        headers=headers,
+    )
+    assert detached_company_comments.status_code == 200
+    assert detached_company_comments.json()["total"] == 1
+    assert detached_company_comments.json()["items"][0]["body"] == "Звонок из рекламы"
+
+    all_activities = await client.get("/api/v1/activities", headers=headers)
+    item = next(
+        item
+        for item in all_activities.json()["items"]
+        if item["description"] == "Связана со сделкой и компанией"
+    )
+    assert item["company_id"] is None
+    assert item["company_name"] == "Ромашка"
+    assert item["deal_title"] == "Контракт"
 
 
 async def test_comments_tenant_isolation(client: AsyncClient) -> None:
@@ -154,3 +219,74 @@ async def test_comments_tenant_isolation(client: AsyncClient) -> None:
     assert (
         await client.delete(f"/api/v1/comments/{comment_id}", headers=headers_b)
     ).status_code == 404
+
+
+async def test_contact_and_lead_delete_preserve_history(client: AsyncClient) -> None:
+    token, tenant_id = await _owner(client)
+    headers = _headers(token, tenant_id)
+
+    contact = await client.post(
+        "/api/v1/contacts", json={"full_name": "Анна Смирнова"}, headers=headers
+    )
+    lead = await client.post("/api/v1/leads", json={"title": "Заявка на аудит"}, headers=headers)
+    contact_id = contact.json()["id"]
+    lead_id = lead.json()["id"]
+
+    comment_contact = await client.post(
+        "/api/v1/comments",
+        json={"body": "История контакта", "contact_id": contact_id},
+        headers=headers,
+    )
+    comment_lead = await client.post(
+        "/api/v1/comments",
+        json={"body": "История лида", "lead_id": lead_id},
+        headers=headers,
+    )
+    activity = await client.post(
+        "/api/v1/activities",
+        json={
+            "kind": "note",
+            "description": "Активность контакта и лида",
+            "contact_id": contact_id,
+            "lead_id": lead_id,
+        },
+        headers=headers,
+    )
+    assert comment_contact.status_code == 201
+    assert comment_lead.status_code == 201
+    assert activity.status_code == 201
+
+    assert (
+        await client.delete(f"/api/v1/contacts/{contact_id}", headers=headers)
+    ).status_code == 204
+    comments = await client.get(
+        "/api/v1/comments",
+        params={"target_type": "contact", "target_name": "Анна Смирнова"},
+        headers=headers,
+    )
+    assert comments.status_code == 200
+    assert comments.json()["total"] == 1
+    assert comments.json()["items"][0]["body"] == "История контакта"
+    assert comments.json()["items"][0]["contact_id"] is None
+
+    feed = await client.get("/api/v1/activities", headers=headers)
+    item = next(row for row in feed.json()["items"] if row["id"] == activity.json()["id"])
+    assert item["contact_id"] is None
+    assert item["contact_name"] == "Анна Смирнова"
+    assert item["lead_id"] == lead_id
+
+    assert (await client.delete(f"/api/v1/leads/{lead_id}", headers=headers)).status_code == 204
+    comments = await client.get(
+        "/api/v1/comments",
+        params={"target_type": "lead", "target_name": "Заявка на аудит"},
+        headers=headers,
+    )
+    assert comments.status_code == 200
+    assert comments.json()["total"] == 1
+    assert comments.json()["items"][0]["body"] == "История лида"
+
+    feed = await client.get("/api/v1/activities", headers=headers)
+    item = next(row for row in feed.json()["items"] if row["id"] == activity.json()["id"])
+    assert item["lead_id"] is None
+    assert item["lead_title"] == "Заявка на аудит"
+    assert item["contact_name"] == "Анна Смирнова"

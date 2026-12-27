@@ -268,7 +268,7 @@ watch(
                         aria-disabled="true"
                         title="Уведомления — скоро"
                      >
-                        <i class="pi pi-bell" aria-hidden="true"></i>
+                        <i class="icon icon-bell" aria-hidden="true"></i>
                      </button>
                      <button
                         type="button"

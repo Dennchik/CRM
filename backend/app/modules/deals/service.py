@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.query import apply_list_options
 from app.core.schemas import ListQuery
 from app.core.tenant import TenantContext
+from app.modules.activities.history import detach_target_history
 from app.modules.audit import service as audit_service
 from app.modules.companies import service as companies_service
 from app.modules.companies.models import Company
@@ -461,6 +462,7 @@ async def update_deal(
 
 async def delete_deal(session: AsyncSession, context: TenantContext, deal_id: UUID) -> None:
     deal, _, _, _, _, _, _, _ = await get_deal(session, context.tenant_id, deal_id)
+    await detach_target_history(session, context.tenant_id, "deal", deal.id, deal.title)
     await audit_service.record(
         session,
         "deal.deleted",

@@ -31,6 +31,12 @@
    letter-spacing: 0;
 }
 
+.icon-bell {
+   &::before {
+      content: $icon-bell;
+   }
+}
+
 .icon-ellipsis {
    &::before {
       content: $icon-ellipsis;

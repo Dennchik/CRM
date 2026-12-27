@@ -52,15 +52,19 @@ def _activity_statement(
     statement = (
         select(
             Activity,
-            Deal.title,
-            Company.name,
-            Contact.full_name,
-            Lead.title,
+            func.coalesce(Deal.title, Activity.deal_title_snapshot),
+            func.coalesce(Company.name, Activity.company_name_snapshot),
+            func.coalesce(Contact.full_name, Activity.contact_name_snapshot),
+            func.coalesce(Lead.title, Activity.lead_title_snapshot),
         )
-        .outerjoin(Deal, Deal.id == Activity.deal_id)
-        .outerjoin(Company, Company.id == Activity.company_id)
-        .outerjoin(Contact, Contact.id == Activity.contact_id)
-        .outerjoin(Lead, Lead.id == Activity.lead_id)
+        .outerjoin(Deal, (Deal.id == Activity.deal_id) & (Deal.tenant_id == Activity.tenant_id))
+        .outerjoin(
+            Company, (Company.id == Activity.company_id) & (Company.tenant_id == Activity.tenant_id)
+        )
+        .outerjoin(
+            Contact, (Contact.id == Activity.contact_id) & (Contact.tenant_id == Activity.tenant_id)
+        )
+        .outerjoin(Lead, (Lead.id == Activity.lead_id) & (Lead.tenant_id == Activity.tenant_id))
         .where(Activity.tenant_id == tenant_id)
     )
     if activity_id is not None:
@@ -184,6 +188,8 @@ async def list_comments(
     company_id: UUID | None = None,
     contact_id: UUID | None = None,
     lead_id: UUID | None = None,
+    target_type: str | None = None,
+    target_name: str | None = None,
 ) -> tuple[list[Comment], int]:
     conditions = [Comment.tenant_id == tenant_id]
     if deal_id is not None:
@@ -194,6 +200,8 @@ async def list_comments(
         conditions.append(Comment.contact_id == contact_id)
     if lead_id is not None:
         conditions.append(Comment.lead_id == lead_id)
+    if target_type is not None and target_name is not None:
+        conditions.extend((Comment.target_type == target_type, Comment.target_name == target_name))
     statement = apply_list_options(
         select(Comment).where(*conditions),
         Comment,

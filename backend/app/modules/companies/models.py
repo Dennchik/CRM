@@ -1,4 +1,4 @@
-from sqlalchemy import Index, String, Text
+from sqlalchemy import Index, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
@@ -7,7 +7,10 @@ from app.db.mixins import TenantEntityMixin
 
 class Company(TenantEntityMixin, Base):
     __tablename__ = "companies"
-    __table_args__ = (Index("ix_companies_tenant_id_name", "tenant_id", "name"),)
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "id", name="uq_companies_tenant_id_id"),
+        Index("ix_companies_tenant_id_name", "tenant_id", "name"),
+    )
 
     name: Mapped[str] = mapped_column(String(200), nullable=False)
     website: Mapped[str | None] = mapped_column(String(200), nullable=True)

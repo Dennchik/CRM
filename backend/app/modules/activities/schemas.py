@@ -5,6 +5,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 ActivityKind = Literal["call", "email", "meeting", "note", "other"]
+CommentTargetType = Literal["deal", "company", "contact", "lead"]
 
 
 class ActivityCreate(BaseModel):
@@ -29,12 +30,16 @@ class ActivityResponse(BaseModel):
     author_name: str | None = None
     deal_id: UUID | None
     deal_title: str | None = None
+    deal_title_snapshot: str | None = None
     company_id: UUID | None
     company_name: str | None = None
+    company_name_snapshot: str | None = None
     contact_id: UUID | None
     contact_name: str | None = None
+    contact_name_snapshot: str | None = None
     lead_id: UUID | None
     lead_title: str | None = None
+    lead_title_snapshot: str | None = None
     created_at: datetime
     updated_at: datetime
 
@@ -66,5 +71,7 @@ class CommentResponse(BaseModel):
     company_id: UUID | None
     contact_id: UUID | None
     lead_id: UUID | None
+    target_type: CommentTargetType | None = None
+    target_name: str | None = None
     created_at: datetime
     updated_at: datetime
