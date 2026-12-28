@@ -229,12 +229,12 @@ npm run build
 - Worker запускается и корректно останавливается вместе с FastAPI lifespan. Публикуются события завершения сделки, завершения задачи, archive/restore/delete сущностей и создания/удаления generic-связей.
 - Реализован Product Registry с доверенными manifest CRM и Tasks: версии, Platform API compatibility, product/module metadata, dependencies, permissions, capabilities, events, navigation и relationship definitions. Исполняемые providers регистрируются отдельно из кода приложения.
 - Доступность продукта разделена на entitlement, installation и activation. Установка/активация/отключение проверяются на Backend; отключение сохраняет данные. Обязательные зависимости проверяются при активации и каждом запросе к API продукта.
-- Новые организации получают активные CRM и Tasks при регистрации; миграция `0031_product_registry` backfill-ит те же права и установки существующим организациям.
+- Новые организации получают активные CRM и Tasks при регистрации. Миграция `0031_product_registry` выполняет первоначальный backfill; `0033_legacy_product_bootstrap` идемпотентно восстанавливает стартовые права и установки для существовавших организаций, у которых записи Product Registry отсутствовали.
 - Product Registry API: `/api/v1/catalog/products`, `/api/v1/organizations/current/products` и команды `install`, `activate`, `disable`, `configuration`.
-- Alembic head — `0031_product_registry`; миграции и тестовая очистка выполнялись только в `crystal_crm_test`. Основная `crystal_crm` не изменялась.
+- Alembic head — `0033_legacy_product_bootstrap`. Миграции `0032` и `0033` применены к основной `crystal_crm` по запросу на исправление; существующие бизнес-данные не удалялись. Автоматические тесты и тестовая очистка выполняются только в `crystal_crm_test`.
 - Production consumers Outbox/Inbox пока не подключены. Динамический UI-каталог продуктов и независимое управление модулями относятся к следующим этапам. Tenant Database Manager и физическое разделение Platform Core DB + Tenant DB остаются целевой архитектурой.
 
-Подробный актуальный статус и порядок работ: [Актуальные документы и план работ](Instructions/Актуальные%20документы%20и%20план%20работ%20Crystal%20Platform.md). Отчёты: [Этап 5 — Outbox/Inbox](Instructions/Отчёт%20реализации%20этапа%205%20Crystal%20Platform%20—%202026-12-28.md), [Этап 6 — Product Registry](Instructions/Отчёт%20реализации%20этапа%206%20Crystal%20Platform%20—%202026-12-28.md).
+Подробный актуальный статус и порядок работ: [Актуальные документы и план работ](Instructions/Актуальные%20документы%20и%20план%20работ%20Crystal%20Platform.md). Отчёты: [Этап 5 — Outbox/Inbox](Instructions/Отчёт%20реализации%20этапа%205%20Crystal%20Platform%20—%202026-12-28.md), [Этап 6 — Product Registry](Instructions/Отчёт%20реализации%20этапа%206%20Crystal%20Platform%20—%202026-12-28.md), [исправление загрузки данных и Event Worker](Instructions/Отчёт%20исправления%20загрузки%20данных%20и%20Event%20Worker%20—%202026-12-28.md).
 
 ## 8. Принципы разработки
 

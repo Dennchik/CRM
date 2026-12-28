@@ -91,7 +91,7 @@ Backend-срез универсальных межпродуктовых отн�
 - API отношений и интерфейсная панель подключены к карточкам Deal и Task;
 - tenant policies, разрешения организации и права пользователя проверяются отдельно.
 
-Alembic head исходного кода — `0031_product_registry`. Миграции 0024–0031 применялись тестовой инфраструктурой только к `crystal_crm_test`; основная `crystal_crm` не изменялась. Миграция 0031 создаёт entitlement, installation и configuration tables и активирует CRM/Tasks для существующих организаций без изменения их бизнес-данных. Новые организации получают те же стартовые продукты при регистрации.
+Alembic head исходного кода — `0033_legacy_product_bootstrap`. Миграция 0031 создаёт entitlement, installation и configuration tables; `0033` идемпотентно восстанавливает стартовые права и активные установки CRM/Tasks для существующих организаций, у которых записи Product Registry отсутствовали. Миграция `0032_event_schema_repair` восстанавливает отсутствующие `event_deliveries.replay_count` и `event_delivery_attempts`. Миграции `0032` и `0033` применены к основной `crystal_crm` по запросу на исправление; бизнес-данные не удалялись. Автоматические тесты выполняются только в `crystal_crm_test`.
 
 Product Registry использует доверенные code-based manifests; произвольный код и manifest из внешних источников не исполняются. Manifest фиксирует product/module contracts, версии, платформенную совместимость, зависимости, permissions, capabilities, события, navigation, configuration schema и relationship definitions. Runtime providers регистрируются отдельно из trusted application code. `tenant_product_installations` хранит manifest version и SHA-256 digest; несовместимый manifest блокирует активацию и доступ к API.
 
@@ -107,7 +107,8 @@ Entitlement (право использования), installation и activation 
 - `../Instructions/План реализации межпродуктовых связей Crystal Platform.md`;
 - `../Instructions/Актуальные документы и план работ Crystal Platform.md`;
 - `../Instructions/Отчёт реализации этапа 5 Crystal Platform — 2026-12-28.md`;
-- `../Instructions/Отчёт реализации этапа 6 Crystal Platform — 2026-12-28.md`.
+- `../Instructions/Отчёт реализации этапа 6 Crystal Platform — 2026-12-28.md`;
+- `../Instructions/Отчёт исправления загрузки данных и Event Worker — 2026-12-28.md`.
 
 ## 8. Миграции и тесты
 
@@ -126,7 +127,7 @@ Entitlement (право использования), installation и activation 
 
 Тесты должны использовать отдельную базу `crystal_crm_test` либо явно заданную `CRYSTAL_TEST_DATABASE_URL`. Перед тестовым запуском подтвердите адрес тестовой базы. Не очищайте и не пересоздавайте её автоматически при обнаружении ошибок окружения.
 
-На 28.12.2026 полный последовательный backend Pytest после миграции 0030 и Outbox/Inbox завершился результатом **138 passed, 1 warning in 238.76s**. Отдельный events + migrations прогон — **12 passed**. Ruff check: успешно; Ruff format --check: 152 файла; mypy: успешно, 97 source files; compileall: успешно. Единственное предупреждение — StarletteDeprecationWarning об использовании httpx с starlette.testclient. Retention: `CRYSTAL_RELATIONSHIP_HISTORY_RETENTION_DAYS` (2555 дней) и `CRYSTAL_RELATIONSHIP_RETENTION_BATCH_SIZE` (500). Worker запускается из FastAPI lifespan.
+На 28.12.2026 полный последовательный backend Pytest после этапа 5 (Outbox/Inbox) завершился результатом **138 passed, 1 warning in 238.76s**. После этапа 6 полный backend Pytest: **146 passed, 1 warning in 245.57s**. После исправления схемы Event Delivery и backfill Product Registry полный backend Pytest: **147 passed, 1 warning in 239.98s**; дополнительный тест восстановления неполной схемы — **1 passed**. Ruff check и Ruff format --check: успешно; mypy: успешно, 105 source files. Alembic head — `0033_legacy_product_bootstrap`. Единственное предупреждение — StarletteDeprecationWarning об использовании httpx с starlette.testclient. Retention: `CRYSTAL_RELATIONSHIP_HISTORY_RETENTION_DAYS` (2555 дней) и `CRYSTAL_RELATIONSHIP_RETENTION_BATCH_SIZE` (500). Worker запускается из FastAPI lifespan.
 
 ## 9. Дополнительные правила
 

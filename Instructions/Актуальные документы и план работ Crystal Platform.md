@@ -102,10 +102,10 @@ Crystal — единая взаимосвязанная бизнес-экоси�
 
 ### 3.3. Graphify и состояние рабочего дерева
 
-- Graphify проиндексировал `Dennchik/CRM` на commit `f1626df06d3c489e4dcdd4ef305c5ff3f3240589`; snapshot содержит Product Registry и миграцию 0031.
-- Graphify использован для анализа зависимостей relationship service/providers и Product Registry; его граф подтверждает, что relationship service продолжает обращаться к provider registry через `get_provider()`.
-- Локальная команда `git` в текущей удалённой PowerShell-сессии недоступна, поэтому локальный Git HEAD и полный состав рабочего дерева в этом проходе не подтверждены. Commit SHA выше относится к Graphify snapshot, а не заявляется как локальный HEAD.
-- `node_modules` не анализировался; каталог Vite не изучался без прямого указания.
+- Локальный Git HEAD на финальной проверке: `c2c908164a7fb717c3c68ad5ea019626c0e40e9e`, commit message: «Product Registry и управление доступностью продуктов». Этот commit уже существовал; новый commit в рамках проверки не создавался.
+- После обновления Graphify snapshot совпадает с локальным HEAD `c2c908164a7fb717c3c68ad5ea019626c0e40e9e`.
+- Graphify подтвердил call edges `require_product()` из CRM/Tasks API endpoints, обращение Relationship Service к provider registry и наличие migration backfill test. Результаты графа проверены чтением исходников и полным Backend suite.
+- На момент проверки commit `c2c9081` рабочее дерево было чистым. После этого добавлены отчёт этапа 6 и актуализация статусной документации; эти изменения оставлены незакоммиченными.
 
 ### 3.4. Последние проверки межпродуктового среза
 
@@ -114,11 +114,11 @@ Crystal — единая взаимосвязанная бизнес-экоси�
 - Изолированный `tests/test_relationships.py` после lifecycle — **18 passed**.
 - Изолированный `tests/test_migrations.py` после миграции 0027 — **5 passed**; `tests/test_entity_archive.py` — **6 passed**.
 - Ruff check/format — успешно; mypy — успешно, 12 source files.
-- Полный последовательный backend Pytest после миграции 0030 и реализации Outbox/Inbox: **138 passed, 1 warning in 238.76s**.
-- Изолированный events + migrations прогон: **12 passed**.
-- Ruff check/format, compileall и mypy (97 source files): успешно; `git diff --check`: успешно.
-- Graphify snapshot `811671e7d5e4f583a6c5335f2099cea79d381e4e` совпадает с Git HEAD; незакоммиченные hardening-изменения проверялись напрямую и полным тестовым прогоном.
-- Git status содержит незакоммиченные изменения. Они сохранены; коммит не выполнялся.
+- Полный последовательный backend Pytest после миграции 0030 и реализации Outbox/Inbox (этап 5): **138 passed, 1 warning in 238.76s**.
+- Изолированный events + migrations прогон этапа 5: **12 passed**.
+- Полный последовательный backend Pytest после Product Registry и миграции 0031 (этап 6): **146 passed, 1 warning in 245.57s**.
+- Ruff check: успешно; Ruff format --check: 162 files; mypy: успешно, 105 source files; compileall: успешно; Alembic head: `0031_product_registry`; `git diff --check`: успешно.
+- Единственное предупреждение полного прогона этапа 6 — StarletteDeprecationWarning об использовании `httpx` с `starlette.testclient`; оно не относится к Product Registry.
 
 ### 3.5. Защита тестовой инфраструктуры
 
@@ -249,7 +249,7 @@ Crystal — единая взаимосвязанная бизнес-экоси�
 
 **Границы v1:** каталог содержит только поставляемые CRM и Tasks; entitlement управляется внутренним платформенным сервисом, billing/subscription integration не входит в этот этап; modules объявлены в manifest, но отдельное включение модулей пока не предоставляется; UI-каталог будет реализован в этапе 7.
 
-**Проверки:** полный backend suite и статические проверки будут зафиксированы после контрольного прогона этапа 6.
+**Проверки:** полный последовательный backend suite — **146 passed, 1 warning in 245.57s**; Ruff check и format — успешно (162 files); mypy — успешно (105 source files); compileall — успешно; Alembic head — `0031_product_registry`; `git diff --check` — успешно.
 
 Итоговый отчёт: [Отчёт реализации этапа 6 Crystal Platform — 2026-12-28](Отчёт%20реализации%20этапа%206%20Crystal%20Platform%20—%202026-12-28.md).
 

@@ -101,7 +101,7 @@ async def run_worker(
                         result.deliveries_dead,
                     )
             except Exception as exc:
-                logger.error(
+                logger.exception(
                     "event_worker.cycle_failed worker_id=%s error_type=%s",
                     worker_id,
                     type(exc).__name__,
@@ -122,7 +122,7 @@ async def run_worker(
                             retention_result.relationships_deleted,
                         )
                 except Exception as exc:
-                    logger.error(
+                    logger.exception(
                         "event_worker.retention_failed worker_id=%s error_type=%s",
                         worker_id,
                         type(exc).__name__,

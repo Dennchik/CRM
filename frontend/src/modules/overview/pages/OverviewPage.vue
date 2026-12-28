@@ -62,21 +62,26 @@ async function loadOverview() {
       leadResult,
       taskResult,
       activeTaskResult,
+      upcomingTaskResult,
    ] = await Promise.allSettled([
       api.get<DealList>('/deals', { params: { status: 'open', limit: 1 } }),
       api.get<DealList>('/deals', { params: { status: 'won', limit: 1 } }),
       api.get<DealList>('/deals', { params: { status: 'lost', limit: 1 } }),
       api.get<LeadList>('/leads', { params: { status: 'new', limit: 1 } }),
       api.get<TaskList>('/tasks', {
-         params: {
-            status: 'open',
-            sort_by: 'due_date',
-            order: 'asc',
-            limit: 5,
-         },
+         params: { status: 'open', limit: 1 },
       }),
       api.get<TaskList>('/tasks', {
          params: { status: 'in_progress', limit: 1 },
+      }),
+      api.get<TaskList>('/tasks', {
+         params: new URLSearchParams([
+            ['status', 'open'],
+            ['status', 'in_progress'],
+            ['sort_by', 'due_date'],
+            ['order', 'asc'],
+            ['limit', '5'],
+         ]),
       }),
    ]);
 
@@ -101,8 +106,8 @@ async function loadOverview() {
          ? activeTaskResult.value.data.total
          : null;
    upcomingTasks.value =
-      taskResult.status === 'fulfilled'
-         ? taskResult.value.data.items.filter((task) => task.due_date !== null)
+      upcomingTaskResult.status === 'fulfilled'
+         ? upcomingTaskResult.value.data.items.filter((task) => task.due_date !== null)
          : [];
    hasError.value = [
       openDealResult,
@@ -111,6 +116,7 @@ async function loadOverview() {
       leadResult,
       taskResult,
       activeTaskResult,
+      upcomingTaskResult,
    ].some((result) => result.status === 'rejected');
    loading.value = false;
 }
