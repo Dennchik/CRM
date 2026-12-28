@@ -12,7 +12,6 @@ from app.modules.identity_access.errors import (
     EmailAlreadyRegisteredError,
     OrganizationSlugTakenError,
 )
-from app.modules.identity_access.models import Membership, Organization, User
 from app.modules.identity_access.schemas import RegisterRequest
 from app.modules.identity_access.service import create_session
 from app.modules.product_registry.service import provision_default_products
@@ -20,6 +19,7 @@ from app.modules.relationships.definitions import list_definitions
 from app.modules.relationships.models import TenantRelationshipPolicy
 from app.platform_core.authorization.permissions import ROLE_OWNER
 from app.platform_core.database_registry.ports import SecretProvider
+from app.platform_core.identity.models import Membership, Organization, User
 
 
 async def register_organization(session: AsyncSession, data: RegisterRequest) -> tuple[User, str]:
@@ -80,10 +80,19 @@ async def register_organization(session: AsyncSession, data: RegisterRequest) ->
 
 
 async def seed_tenant_registration(
-    session: AsyncSession, tenant_id: UUID, actor_id: UUID
+    session: AsyncSession,
+    tenant_id: UUID,
+    actor_id: UUID,
+    *,
+    schema_ready_product_codes: frozenset[str],
 ) -> None:
     """Create the tenant-owned defaults after the Core registration saga provisions its DB."""
-    await provision_default_products(session, tenant_id, actor_id)
+    await provision_default_products(
+        session,
+        tenant_id,
+        actor_id,
+        schema_ready_product_codes=schema_ready_product_codes,
+    )
     session.add_all(
         [
             TenantRelationshipPolicy(
@@ -93,9 +102,11 @@ async def seed_tenant_registration(
             )
             for definition in list_definitions()
             if definition.storage == "typed"
+            and definition.owner_product in schema_ready_product_codes
         ]
     )
-    await deals_service.seed_default_pipeline(session, tenant_id)
+    if "crm" in schema_ready_product_codes:
+        await deals_service.seed_default_pipeline(session, tenant_id)
     await audit_service.record(
         session,
         "organization.registered",
@@ -122,6 +133,7 @@ async def register_organization_core(
     import secrets
     from uuid import uuid4
 
+    from app.platform_core.audit.service import identity_audit_recorder
     from app.platform_core.database_registry.models import (
         DatabaseCluster,
         TenantDatabasePlacement,
@@ -129,10 +141,9 @@ async def register_organization_core(
     from app.platform_core.database_registry.operations import enqueue_operation
     from app.platform_core.database_registry.ports import DatabaseCredentials
     from app.platform_core.identity.service import create_session as create_core_session
-    from app.platform_core.audit.service import identity_audit_recorder
 
-    if not settings.tdm_worker_enabled:
-        raise RuntimeError("CRYSTAL_TDM_WORKER_ENABLED must be true for Core registration.")
+    if not settings.core_database_url:
+        raise RuntimeError("Core registration requires CRYSTAL_CORE_DATABASE_URL.")
     if not settings.tdm_default_cluster_code:
         raise RuntimeError("CRYSTAL_TDM_DEFAULT_CLUSTER_CODE is required for Core registration.")
 
@@ -191,10 +202,10 @@ async def register_organization_core(
             password_hash=hash_password(data.password),
             full_name=data.full_name,
         )
+        session.add_all([organization, user])
+        await session.flush()
         session.add_all(
             [
-                organization,
-                user,
                 Membership(
                     tenant_id=organization_id,
                     user_id=user_id,

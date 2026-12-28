@@ -137,6 +137,12 @@
       }
    }
 
+   // .auth__error
+   &__error {
+      font-size: 1.8rem;
+      color: red;
+   }
+
    // .auth__field-hint, .auth__field-error
    &__field-hint,
    &__field-error {

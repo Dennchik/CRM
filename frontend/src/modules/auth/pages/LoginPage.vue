@@ -2,7 +2,6 @@
 import { onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 
-
 import Message from 'primevue/message';
 
 import { initPasswordFields } from '@/assets/password-field';
@@ -44,9 +43,13 @@ async function submit() {
 <template>
    <AuthLayout title="Вход">
       <form class="auth__form" @submit.prevent="submit">
-         <Message v-if="error" severity="error" :closable="false">{{
-            error
-         }}</Message>
+         <Message
+            class="auth__error"
+            v-if="error"
+            severity="error"
+            :closable="false"
+            >{{ error }}</Message
+         >
          <label class="auth__field">
             <span class="auth__label">Email</span>
             <input
@@ -72,7 +75,20 @@ async function submit() {
                />
             </span>
          </label>
-         <button class="button button--primary auth__submit" type="submit" :disabled="(loading)" :aria-busy="loading"><span>Войти</span> <i v-if="loading" class="pi pi-spin pi-spinner" aria-hidden="true"></i> <i v-else class="pi pi-refresh" aria-hidden="true"></i></button>
+         <button
+            class="button button--primary auth__submit"
+            type="submit"
+            :disabled="loading"
+            :aria-busy="loading"
+         >
+            <span>Войти</span>
+            <i
+               v-if="loading"
+               class="pi pi-spin pi-spinner"
+               aria-hidden="true"
+            ></i>
+            <i v-else class="pi pi-refresh" aria-hidden="true"></i>
+         </button>
       </form>
       <p class="auth__footer">
          Нет организации?

@@ -1,8 +1,10 @@
 """Standalone process entrypoint for the privileged Tenant Database Manager worker."""
 
+import argparse
 import asyncio
 import signal
 
+from app.bootstrap.product_registry import register_builtin_products
 from app.core.config import get_settings
 from app.core.database import (
     check_core_database_connection,
@@ -16,14 +18,19 @@ from app.platform_core.database_registry.runtime import (
 from app.platform_core.database_registry.worker import run_tdm_worker
 
 
-async def _run() -> None:
+async def _run(*, local: bool = False) -> None:
     settings = get_settings()
+    if local:
+        if settings.environment != "local":
+            raise RuntimeError("Флаг --local разрешён только в локальном окружении.")
+        settings = settings.model_copy(update={"tdm_worker_enabled": True})
     if not settings.core_database_url:
         raise RuntimeError("Изолированный TDM Worker требует CRYSTAL_CORE_DATABASE_URL.")
     if not settings.tdm_worker_enabled:
         raise RuntimeError("Для отдельного TDM Worker установите CRYSTAL_TDM_WORKER_ENABLED=true.")
 
     configure_logging(settings.log_level)
+    register_builtin_products()
     await check_core_database_connection()
     handler = create_tenant_database_provisioning_handler(settings)
 
@@ -54,7 +61,10 @@ async def _run() -> None:
 
 
 def main() -> None:
-    asyncio.run(_run())
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--local", action="store_true", help="Локальный отдельный Worker")
+    arguments = parser.parse_args()
+    asyncio.run(_run(local=arguments.local))
 
 
 if __name__ == "__main__":

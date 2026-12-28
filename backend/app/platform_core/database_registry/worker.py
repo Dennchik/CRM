@@ -26,6 +26,7 @@ from app.platform_core.database_registry.provisioner import (
     TenantDatabaseProvisioner,
     TenantProvisioningError,
 )
+from app.platform_core.database_registry.registration import provision_registration
 from app.platform_core.identity.models import Organization
 
 logger = logging.getLogger(__name__)
@@ -41,13 +42,9 @@ class TDMOperation:
 
 
 class TDMOperationHandler(Protocol):
-    async def execute(self, operation: TDMOperation) -> dict[str, object]:
-        ...
+    async def execute(self, operation: TDMOperation) -> dict[str, object]: ...
 
-    async def on_terminal_failure(
-        self, operation: TDMOperation, error: Exception
-    ) -> None:
-        ...
+    async def on_terminal_failure(self, operation: TDMOperation, error: Exception) -> None: ...
 
 
 class TenantProvisionOperationHandler:
@@ -64,7 +61,14 @@ class TenantProvisionOperationHandler:
 
     async def execute(self, operation: TDMOperation) -> dict[str, object]:
         supported_operations = {
-            "provision", "migrate", "validate", "backup", "restore", "move", "decommission", "deactivate_membership"
+            "provision",
+            "migrate",
+            "validate",
+            "backup",
+            "restore",
+            "move",
+            "decommission",
+            "deactivate_membership",
         }
         if operation.operation_type not in supported_operations:
             raise TenantProvisioningError(
@@ -98,18 +102,15 @@ class TenantProvisionOperationHandler:
                     retryable=False,
                 )
             cluster = await session.get(DatabaseCluster, placement.cluster_id)
-            if cluster is None or (not cluster.is_active and operation.operation_type != "decommission"):
+            if cluster is None or (
+                not cluster.is_active and operation.operation_type != "decommission"
+            ):
                 raise TenantProvisioningError(
                     "cluster_unavailable",
                     "Tenant database cluster is missing or inactive.",
                 )
 
         if operation.operation_type == "provision":
-            result = await self._provisioner.provision(cluster, placement)
-            operation_result: dict[str, object] = {
-                "database_created": result.database_created,
-                "schema_revision": result.schema_revision,
-            }
             registration = operation.payload.get("registration")
             if registration is not None:
                 if not isinstance(registration, dict):
@@ -133,12 +134,18 @@ class TenantProvisionOperationHandler:
                         "Registration owner identifier is invalid.",
                         retryable=False,
                     ) from None
-                operation_result.update(
-                    await self._lifecycle_service.seed_registration(
-                        cluster, placement, owner_user_id=owner_user_id
-                    )
+                return await provision_registration(
+                    self._provisioner,
+                    self._lifecycle_service,
+                    cluster,
+                    placement,
+                    owner_user_id=owner_user_id,
                 )
-            return operation_result
+            result = await self._provisioner.provision(cluster, placement)
+            return {
+                "database_created": result.database_created,
+                "schema_revision": result.schema_revision,
+            }
 
         if operation.operation_type != "migrate":
             return await self._execute_lifecycle(operation, cluster, placement)
@@ -155,8 +162,7 @@ class TenantProvisionOperationHandler:
             "actor_id",
         )
         if any(
-            not isinstance(payload.get(key), str) or not payload[key]
-            for key in required_strings
+            not isinstance(payload.get(key), str) or not payload[key] for key in required_strings
         ):
             raise TenantProvisioningError(
                 "product_migration_payload_invalid",
@@ -212,7 +218,8 @@ class TenantProvisionOperationHandler:
             if not isinstance(backup_id_raw, str) or not isinstance(target_name, str):
                 raise TenantProvisioningError(
                     "restore_payload_invalid",
-                    "Restore operation must reference a completed backup and a target database name.",
+                    "Restore operation must reference a completed backup and a target database "
+                    "name.",
                     retryable=False,
                 )
             try:
@@ -387,9 +394,7 @@ class TenantProvisionOperationHandler:
                     retryable=False,
                 ) from None
             async with self._core_session_factory() as session:
-                backup_operation = await session.get(
-                    TenantDatabaseOperation, backup_operation_id
-                )
+                backup_operation = await session.get(TenantDatabaseOperation, backup_operation_id)
                 if (
                     backup_operation is None
                     or backup_operation.tenant_id != operation.tenant_id
@@ -400,7 +405,8 @@ class TenantProvisionOperationHandler:
                 ):
                     raise TenantProvisioningError(
                         "decommission_backup_not_found",
-                        "Decommission requires a successful backup or move operation for this placement.",
+                        "Decommission requires a successful backup or move operation for this "
+                        "placement.",
                         retryable=False,
                     )
                 backup_result = dict(backup_operation.result)
@@ -442,14 +448,10 @@ class TenantProvisionOperationHandler:
             retryable=False,
         )
 
-    async def on_terminal_failure(
-        self, operation: TDMOperation, error: Exception
-    ) -> None:
+    async def on_terminal_failure(self, operation: TDMOperation, error: Exception) -> None:
         if operation.operation_type in {"move", "restore"}:
             async with self._core_session_factory() as session:
-                placement = await session.get(
-                    TenantDatabasePlacement, operation.placement_id
-                )
+                placement = await session.get(TenantDatabasePlacement, operation.placement_id)
                 if placement is None or placement.tenant_id != operation.tenant_id:
                     return
                 cluster = await session.get(DatabaseCluster, placement.cluster_id)
@@ -620,7 +622,10 @@ async def _process_operation(
                     if placement is not None and placement.status == "provisioning":
                         placement.status = "ready"
                         placement.ready_at = datetime.now(UTC)
-                    if operation.operation_type == "provision" and "registration" in operation.payload:
+                    if (
+                        operation.operation_type == "provision"
+                        and "registration" in operation.payload
+                    ):
                         organization = await session.scalar(
                             select(Organization)
                             .where(Organization.id == operation.tenant_id)
@@ -628,7 +633,8 @@ async def _process_operation(
                         )
                         if organization is None:
                             raise RuntimeError(
-                                "Registration organization disappeared before provisioning completed."
+                                "Registration organization disappeared before provisioning "
+                                "completed."
                             )
                         organization.is_active = True
         if completed:
@@ -659,7 +665,16 @@ async def run_tdm_worker_cycle(
                 worker_id=worker_id,
                 batch_size=batch_size,
                 lease_seconds=lease_seconds,
-                operation_types={"provision", "migrate", "validate", "backup", "restore", "move", "decommission", "deactivate_membership"},
+                operation_types={
+                    "provision",
+                    "migrate",
+                    "validate",
+                    "backup",
+                    "restore",
+                    "move",
+                    "decommission",
+                    "deactivate_membership",
+                },
             )
             operations = [
                 TDMOperation(
@@ -717,9 +732,7 @@ async def run_tdm_worker(
                 )
                 if processed == 0:
                     try:
-                        await asyncio.wait_for(
-                            stop_event.wait(), timeout=poll_interval_seconds
-                        )
+                        await asyncio.wait_for(stop_event.wait(), timeout=poll_interval_seconds)
                     except TimeoutError:
                         continue
             except Exception as exc:

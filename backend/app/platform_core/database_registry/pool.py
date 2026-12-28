@@ -59,10 +59,7 @@ class TenantEnginePoolManager:
             raise ValueError("max_cached_engines должен быть не меньше 1.")
         if self._settings.pool_size < 1 or self._settings.max_overflow < 0:
             raise ValueError("Некорректный размер Tenant DB connection pool.")
-        if (
-            self._settings.pool_timeout_seconds <= 0
-            or self._settings.pool_recycle_seconds < 1
-        ):
+        if self._settings.pool_timeout_seconds <= 0 or self._settings.pool_recycle_seconds < 1:
             raise ValueError("Некорректные timeout/recycle параметры Tenant DB pool.")
         if self._settings.idle_ttl_seconds < 1:
             raise ValueError("idle_ttl_seconds должен быть не меньше 1.")
@@ -77,9 +74,7 @@ class TenantEnginePoolManager:
         database_url: URL,
     ) -> async_sessionmaker[AsyncSession]:
         if context.tenant_id != placement.tenant_id:
-            raise PermissionError(
-                "Tenant DB placement не соответствует verified TenantContext."
-            )
+            raise PermissionError("Tenant DB placement не соответствует verified TenantContext.")
         if placement.status != "ready":
             raise RuntimeError("Tenant DB placement не находится в состоянии ready.")
 
@@ -155,9 +150,5 @@ class TenantEnginePoolManager:
 
     def _evict_idle_locked(self, now: float) -> list[AsyncEngine]:
         ttl = self._settings.idle_ttl_seconds
-        expired = [
-            key
-            for key, entry in self._entries.items()
-            if now - entry.last_used_at >= ttl
-        ]
+        expired = [key for key, entry in self._entries.items() if now - entry.last_used_at >= ttl]
         return [self._entries.pop(key).engine for key in expired]

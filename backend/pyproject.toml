@@ -38,7 +38,7 @@ where = ["."]
 include = ["app*"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+testpaths = ["tests", "tests_unit"]
 pythonpath = ["."]
 asyncio_mode = "auto"
 
@@ -59,3 +59,7 @@ strict = true
 plugins = ["pydantic.mypy"]
 mypy_path = "."
 exclude = ["migrations/versions/"]
+
+[[tool.mypy.overrides]]
+module = ["boto3", "botocore.*"]
+ignore_missing_imports = true

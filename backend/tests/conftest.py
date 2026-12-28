@@ -59,7 +59,8 @@ def _resolve_test_database_url() -> str:
 
 TEST_DATABASE_URL = _resolve_test_database_url()
 os.environ["CRYSTAL_DATABASE_URL"] = TEST_DATABASE_URL
-os.environ.pop("CRYSTAL_CORE_DATABASE_URL", None)
+# Пустое значение перекрывает Core URL из .env: тесты не должны попасть в рабочий Core.
+os.environ["CRYSTAL_CORE_DATABASE_URL"] = ""
 os.environ["CRYSTAL_ENVIRONMENT"] = "test"
 os.environ.setdefault("CRYSTAL_SECRET_KEY", "test-secret-key-0123456789abcdef")
 

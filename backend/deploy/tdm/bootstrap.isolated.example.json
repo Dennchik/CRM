@@ -1,0 +1,20 @@
+{
+  "core_host": "tdm-test-core-db.internal",
+  "cluster_id": "ea601ca8-d469-4a43-88b6-9aa4a36f8f13",
+  "tenant_host": "tdm-test-tenant-db.internal",
+  "tenant_port": 5432,
+  "tenant_ssl_mode": "verify-full",
+  "provisioning_secret_ref": "crystal/tdm-isolated/clusters/default/provisioning",
+  "operators": [
+    {
+      "id": "00000000-0000-0000-0000-000000000001",
+      "email": "operator1@tdm-isolated.example.com",
+      "full_name": "Первый оператор изолированного контура"
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000002",
+      "email": "operator2@tdm-isolated.example.com",
+      "full_name": "Второй оператор изолированного контура"
+    }
+  ]
+}

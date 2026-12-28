@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import os
 import re
+import tempfile
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -59,6 +61,54 @@ class EnvironmentSecretProvider:
         except json.JSONDecodeError:
             raise RuntimeError("Environment secret must be JSON.") from None
         return _credentials_from_payload(payload)
+
+
+class FileSecretProvider:
+    """Общее файловое хранилище credentials только для локального запуска и тестов."""
+
+    def __init__(self, *, root: Path, environment: str) -> None:
+        if environment not in {"local", "test"}:
+            raise RuntimeError("Файловые секреты разрешены только в local/test.")
+        self._root = root.resolve()
+
+    def _path(self, secret_ref: str) -> Path:
+        if not _SECRET_REF_PATTERN.fullmatch(secret_ref):
+            raise ValueError("Некорректная ссылка на локальный секрет.")
+        segments = secret_ref.split("/")
+        if any(segment in {"", ".", ".."} for segment in segments):
+            raise ValueError("Некорректная ссылка на локальный секрет.")
+        candidate = self._root.joinpath(*segments)
+        path = candidate.with_name(candidate.name + ".json").resolve()
+        if not path.is_relative_to(self._root):
+            raise ValueError("Ссылка выходит за границы хранилища секретов.")
+        return path
+
+    def _store(self, path: Path, credentials: DatabaseCredentials) -> None:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        descriptor, temporary = tempfile.mkstemp(dir=path.parent, prefix=".secret-")
+        try:
+            with os.fdopen(descriptor, "w", encoding="utf-8") as target:
+                json.dump(
+                    {"username": credentials.username, "password": credentials.password}, target
+                )
+            os.chmod(temporary, 0o600)
+            os.replace(temporary, path)
+        finally:
+            Path(temporary).unlink(missing_ok=True)
+
+    async def store(self, secret_ref: str, credentials: DatabaseCredentials) -> None:
+        await asyncio.to_thread(self._store, self._path(secret_ref), credentials)
+
+    async def resolve(self, secret_ref: str) -> DatabaseCredentials:
+        path = self._path(secret_ref)
+        try:
+            payload = await asyncio.to_thread(path.read_text, encoding="utf-8")
+            return _credentials_from_payload(json.loads(payload))
+        except (OSError, ValueError):
+            raise RuntimeError("Локальные credentials отсутствуют или повреждены.") from None
+
+    async def delete(self, secret_ref: str) -> None:
+        await asyncio.to_thread(self._path(secret_ref).unlink, missing_ok=True)
 
 
 class VaultSecretProvider:
@@ -134,7 +184,9 @@ class VaultSecretProvider:
                 response = await client.put(
                     url,
                     headers=headers,
-                    json={"data": {"username": credentials.username, "password": credentials.password}},
+                    json={
+                        "data": {"username": credentials.username, "password": credentials.password}
+                    },
                 )
                 response.raise_for_status()
         except httpx.HTTPStatusError as exc:
@@ -160,7 +212,9 @@ class VaultSecretProvider:
                 if response.status_code != 404:
                     response.raise_for_status()
         except httpx.HTTPStatusError:
-            raise RuntimeError("Vault could not remove an incomplete provisioning secret.") from None
+            raise RuntimeError(
+                "Vault could not remove an incomplete provisioning secret."
+            ) from None
         except httpx.HTTPError:
             raise RuntimeError("Vault is unavailable while removing a secret.") from None
 
@@ -182,7 +236,9 @@ class VaultSecretProvider:
         except httpx.HTTPStatusError as exc:
             status_code = exc.response.status_code
             if status_code == 404:
-                raise RuntimeError("Vault secret referenced by the registry was not found.") from None
+                raise RuntimeError(
+                    "Vault secret referenced by the registry was not found."
+                ) from None
             if status_code in {401, 403}:
                 raise RuntimeError("Vault rejected the configured application identity.") from None
             raise RuntimeError("Vault could not resolve the requested secret.") from None

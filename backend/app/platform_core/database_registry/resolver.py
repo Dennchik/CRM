@@ -25,9 +25,7 @@ class TenantDatabaseResolver:
         self._secret_provider = secret_provider
         self._pool_manager = pool_manager
 
-    async def get_session_factory(
-        self, context: TenantContext
-    ) -> async_sessionmaker[AsyncSession]:
+    async def get_session_factory(self, context: TenantContext) -> async_sessionmaker[AsyncSession]:
         # Resolve placement in Core, then release the Core connection before
         # calling the secret provider or opening a Tenant DB pool.
         async with self._core_session_factory() as session:
@@ -44,6 +42,14 @@ class TenantDatabaseResolver:
 
     async def invalidate_tenant(self, tenant_id: UUID) -> int:
         return await self._pool_manager.invalidate_tenant(tenant_id)
+
+    async def get_background_session_factory(
+        self, tenant_id: UUID
+    ) -> async_sessionmaker[AsyncSession]:
+        """Внутренний доступ Worker к ready placement; не используется HTTP-зависимостями."""
+        return await self.get_session_factory(
+            TenantContext(tenant_id=tenant_id, user_id=UUID(int=0), role_code="system")
+        )
 
     async def dispose(self) -> None:
         await self._pool_manager.dispose()

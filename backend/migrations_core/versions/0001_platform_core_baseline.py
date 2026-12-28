@@ -164,7 +164,7 @@ def upgrade() -> None:
         sa.CheckConstraint("max_attempts > 0", name="ck_tenant_database_operations_max_attempts"),
         sa.CheckConstraint("jsonb_typeof(payload) = 'object'", name="ck_tenant_database_operations_payload"),
         sa.ForeignKeyConstraint(["tenant_id"], ["organizations.id"], name="fk_tenant_database_operations_tenant_id_organizations", ondelete="RESTRICT"),
-        sa.ForeignKeyConstraint(["placement_id"], ["tenant_database_placements.id"], name="fk_tenant_database_operations_placement_id_tenant_database_placements", ondelete="RESTRICT"),
+        sa.ForeignKeyConstraint(["placement_id"], ["tenant_database_placements.id"], name="fk_tdm_operations_placement", ondelete="RESTRICT"),
         sa.PrimaryKeyConstraint("id", name="pk_tenant_database_operations"),
         sa.UniqueConstraint("idempotency_key", name="uq_tenant_database_operations_idempotency"),
     )

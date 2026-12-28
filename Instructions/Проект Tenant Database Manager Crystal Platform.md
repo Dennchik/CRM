@@ -810,9 +810,9 @@ Bucket должен иметь включённые versioning и Object Lock; w
 - POST /auth/register в Core/Tenant режиме создаёт Core User, Organization (пока is_active=false), owner Membership, TenantDatabasePlacement и durable provision operation в одной Core transaction.
 - Для tenant создаются уникальные migration/runtime role names и случайные пароли. Secret refs сохраняются в Registry, credentials записываются через SecretProvider.store() в Vault KV v2. При неуспешной Core transaction выполняется best-effort cleanup записанных Vault secrets.
 - Provisioner создаёт PostgreSQL roles с tenant-bound role comments, проверяет их атрибуты, создаёт БД, применяет Tenant baseline и runtime grants.
-- Worker идемпотентно создаёт tenant defaults: Product entitlements, typed Relationship policies, default CRM pipeline и tenant audit marker. Product installation не помечается установленной до соответствующих product migrations.
+- После baseline Worker проверяет релизные manifests и применяет схемы стартовых продуктов в порядке зависимостей. При текущих defaults это CRM и Tasks; Warehouse не устанавливается. Только после этого Worker создаёт tenant defaults: entitlements, installation/configuration уже подготовленных продуктов, typed Relationship policies, CRM pipeline и tenant audit marker. Повторный запуск распознаёт применённые ревизии и их предков, не пытаясь повторно обновлять базу к более раннему baseline.
 - Только после успешного Tenant seed и complete_operation Core transaction переводит placement в ready и Organization в is_active=true. Endpoint возвращает HTTP 202 и provisioning_status=provisioning.
-- Core registration требует CRYSTAL_TDM_WORKER_ENABLED=true, CRYSTAL_TDM_DEFAULT_CLUSTER_CODE, CRYSTAL_TDM_TENANT_SECRET_PREFIX и настроенный Vault и cluster provisioning secret с отдельной PostgreSQL superuser identity, доступной только TDM worker и хранимой в Vault; эта identity нужна для создания/удаления tenant roles/databases и безопасного drain соединений. EnvironmentSecretProvider намеренно не поддерживает сохранение генерируемых credentials; Core registration в local/test без managed secret store остаётся закрытой.
+- Core registration требует CRYSTAL_CORE_DATABASE_URL, CRYSTAL_TDM_DEFAULT_CLUSTER_CODE, CRYSTAL_TDM_TENANT_SECRET_PREFIX и настроенный Vault. В API значение CRYSTAL_TDM_WORKER_ENABLED остаётся false: постановка задания не зависит от запуска Worker в этом процессе. Отдельный Worker запускается с true и получает cluster provisioning secret с отдельной PostgreSQL superuser identity из Vault; эта identity нужна для создания/удаления tenant roles/databases и безопасного drain соединений. API не получает provisioning credentials; для регистрации ему нужны права создания migration/runtime secrets в выделенном tenant prefix и удаления созданных секретов при откате. EnvironmentSecretProvider намеренно не поддерживает сохранение генерируемых credentials; Core registration в local/test без managed secret store остаётся закрытой.
 
 ### 23.4. Core Membership deactivation saga
 
@@ -866,10 +866,13 @@ TDM-4 не переводить в [x] до настройки эксплуат�
 - FastAPI больше не запускает привилегированный TDM Worker внутри lifespan.
 - Отдельная точка запуска: `python -m app.platform_core.database_registry.worker_main`.
 - Для API-процесса требуется `CRYSTAL_TDM_WORKER_ENABLED=false`; для Worker — `true` и явно заданный `CRYSTAL_CORE_DATABASE_URL`.
+- Worker явно регистрирует встроенные продукты до обработки заданий. API может ставить операции в Core-очередь независимо от своего флага запуска Worker; остановленный Worker не выполняет задания, они ожидают обработки.
 - При старте Worker проверяет наличие Core Registry tables и собирает Vault/S3/PostgreSQL adapters. JWT signing secret API ему не требуется.
 - Отдельные конфигурационные шаблоны API, Worker и isolated Worker находятся в `backend/deploy/tdm/`.
 
 ### 24.4. Что остаётся до закрытия TDM-4
+
+Подготовлен [сценарий изолированной приёмки](<../backend/deploy/tdm/ACCEPTANCE.md>) и отдельный контроль конфигурации без подключения к сервисам. Для кода регистрации и предварительных проверок выполнены 26 unit-проверок без БД; все прошли. Сам контур и сценарии с PostgreSQL/Vault/S3 не запускались. Перед началом нужны согласованный шаг начального заполнения Registry/операторов и отдельные разрешения на операции с базами; наличие сценария не закрывает перечисленные ниже задачи.
 
 1. Добавить постоянный реестр legal holds/retention approvals и контролируемый lifecycle согласования; сейчас используются двухстороннее подтверждение и S3 legal-hold metadata.
 2. Добавить lookup/select для tenant и database clusters; текущая форма принимает их UUID напрямую.

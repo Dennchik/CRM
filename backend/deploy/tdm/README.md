@@ -1,5 +1,7 @@
 # Изолированный контур Tenant Database Manager
 
+Пошаговая [приёмка на изолированном контуре](ACCEPTANCE.md) описывает подготовку, предварительную проверку конфигурации, испытания и критерии результата. Сценарий подготовлен, работающая инфраструктура ещё не проверена.
+
 ## Разделение процессов
 
 API и TDM Worker запускаются как разные процессы/сервисы из одного Backend-образа:
@@ -13,12 +15,14 @@ python -m app.platform_core.database_registry.worker_main
 
 Команда для API остаётся штатной командой запуска FastAPI. API намеренно завершает startup с явной ошибкой, если ему передали `CRYSTAL_TDM_WORKER_ENABLED=true`: привилегированный worker нельзя незаметно запустить внутри веб-процесса.
 
+Постановка регистрации организации и установки/обновления продуктовой схемы не требует `CRYSTAL_TDM_WORKER_ENABLED=true` в API. Этот флаг отвечает только за запуск отдельного Worker; API записывает задания в Core DB. Если Worker остановлен, задания ожидают обработки. Перед обработкой Worker явно регистрирует каталог встроенных продуктов.
+
 ## Граница привилегий
 
 - API DB identity имеет доступ к Core Registry и не получает PostgreSQL superuser credentials.
 - TDM Worker получает отдельную Core DB identity и отдельную Vault Agent identity.
 - Cluster provisioning credentials хранятся только в Vault; worker получает их по `DatabaseCluster.provisioning_secret_ref`.
-- Vault policy worker ограничивается TDM secret paths; API identity не должна иметь delete/write на provisioning secrets.
+- Vault policy worker ограничивается TDM secret paths; API identity не должна иметь delete/write на provisioning secrets. Для Core registration API нужны create/update на migration/runtime secrets внутри выделенного tenant prefix и delete для отката созданных им секретов; чтения runtime secrets достаточно только для сценариев уже подготовленных организаций.
 - S3 bucket и KMS key выделяются под TDM backups; включены versioning и Object Lock.
 - API и worker не должны использовать один статический Vault token.
 - В конфигурации не хранить реальные пароли, Vault tokens или AWS credentials. Использовать workload identity/Vault Agent и IAM role.
@@ -32,9 +36,23 @@ python -m app.platform_core.database_registry.worker_main
 3. Отдельный S3 bucket с versioning + Object Lock и отдельный non-production KMS key.
 4. IAM policy только на тестовые bucket/key.
 5. PostgreSQL 15+ и совместимые `pg_dump`/`pg_restore` binaries на worker host.
-6. Отдельные DNS/network policies: worker → Core DB, Vault, S3/KMS, test PostgreSQL; API → Core DB, Vault read-only tenant runtime secrets.
+6. Отдельные DNS/network policies: worker → Core DB, Vault, S3/KMS, test PostgreSQL; API → Core DB и Vault с tenant-secret правами, соответствующими разрешённым сценариям.
 
-API для этого контура настраивается отдельно по `isolated-api.env.example` с тем же Core DB, что и у isolated Worker, но с `CRYSTAL_TDM_WORKER_ENABLED=false` и отдельной read-only Vault identity.
+API для этого контура настраивается отдельно по `isolated-api.env.example` с тем же Core DB, что и у isolated Worker, но с `CRYSTAL_TDM_WORKER_ENABLED=false` и отдельной Vault identity. Для чтения готового tenant достаточно read runtime secret; для проверки регистрации разрешите создание migration/runtime secrets и их удаление при откате только в изолированном tenant prefix.
+
+При регистрации Worker последовательно создаёт общую схему Tenant DB, устанавливает схемы стартовых продуктов по проверенным manifests и создаёт начальные данные. В текущем каталоге стартуют CRM/Tasks, а WMS не подключается автоматически. Организация становится активной только после успешного начального заполнения.
+
+## Проверки без базы данных
+
+Из каталога `backend`:
+
+```powershell
+py -3.13 -B -m unittest discover -s tests_unit -p 'test_tdm_*.py' -v
+```
+
+Набор использует стандартную библиотеку Python и не загружает миграционные фикстуры `tests/conftest.py`. Он проверяет выбор стартовых схем, зависимости, применённые предки ревизий, порядок регистрации и предварительный контроль конфигурации. Это не проверка действующих API, PostgreSQL, Vault или Worker-процесса. Интеграционные тесты, применяющие миграции или очищающие данные, требуют отдельного разрешения.
+
+Скрипт [preflight.py](preflight.py) проверяет только настройки окружения API/Worker, не подключается к сервисам и не выводит секреты. Команды и ограничения приведены в [сценарии приёмки](ACCEPTANCE.md).
 
 ## Порядок подготовки и проверки
 

@@ -11,9 +11,11 @@ from app.core.config import get_settings
 from app.core.database import (
     dispose_core_database,
     dispose_database,
+    get_core_session_factory,
     get_session_factory,
 )
 from app.core.logging import configure_logging
+from app.modules.events.tenant_worker import run_tenant_worker
 from app.modules.events.worker import run_worker
 from app.platform_core.database_registry.runtime import create_tenant_database_resolver
 
@@ -38,21 +40,24 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
     tenant_resolver = None
     if runtime_settings.core_database_url:
-        if runtime_settings.event_worker_enabled:
-            raise RuntimeError(
-                "TDM routing cannot start while the Event Worker still targets the legacy "
-                "shared database. Disable it until TDM-5 worker routing is implemented."
-            )
         tenant_resolver = create_tenant_database_resolver(runtime_settings)
         app.state.tenant_database_resolver = tenant_resolver
 
     worker_stop = asyncio.Event()
     worker_task: asyncio.Task[None] | None = None
     if runtime_settings.event_worker_enabled:
-        worker_task = asyncio.create_task(
-            run_worker(worker_stop, get_session_factory(), runtime_settings),
-            name="crystal-event-worker",
-        )
+        if tenant_resolver is not None:
+            worker_task = asyncio.create_task(
+                run_tenant_worker(
+                    worker_stop, get_core_session_factory(), tenant_resolver, runtime_settings
+                ),
+                name="crystal-tenant-event-worker",
+            )
+        else:
+            worker_task = asyncio.create_task(
+                run_worker(worker_stop, get_session_factory(), runtime_settings),
+                name="crystal-event-worker",
+            )
     try:
         yield
     finally:

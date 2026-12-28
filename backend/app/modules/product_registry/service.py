@@ -16,13 +16,6 @@ from app.modules.product_registry.models import (
     TenantProductInstallation,
 )
 from app.modules.product_registry.schemas import OrganizationProductResponse
-from app.platform_core.product_registry.contracts import ProductManifest
-from app.platform_core.product_registry.registry import (
-    get_product_manifest,
-    manifest_digest,
-    product_installation_order,
-)
-from app.platform_core.product_registry.schemas import ProductCatalogResponse
 from app.platform_core.database_registry.migrations import (
     MigrationManifestError,
     ProductMigrationManifest,
@@ -30,6 +23,14 @@ from app.platform_core.database_registry.migrations import (
 )
 from app.platform_core.database_registry.operations import enqueue_operation
 from app.platform_core.database_registry.service import get_ready_tenant_placement
+from app.platform_core.product_registry.contracts import ProductManifest
+from app.platform_core.product_registry.registry import (
+    get_product_manifest,
+    list_product_manifests,
+    manifest_digest,
+    product_installation_order,
+)
+from app.platform_core.product_registry.schemas import ProductCatalogResponse
 
 
 def _not_found(product_code: str) -> HTTPException:
@@ -294,7 +295,11 @@ async def list_organization_products(
 
 
 async def provision_default_products(
-    session: AsyncSession, tenant_id: UUID, actor_id: UUID
+    session: AsyncSession,
+    tenant_id: UUID,
+    actor_id: UUID,
+    *,
+    schema_ready_product_codes: frozenset[str] = frozenset(),
 ) -> None:
     """Выдаёт права; в legacy DB сохраняет совместимый bootstrap уже существующей схемы."""
     now = datetime.now(UTC)
@@ -312,7 +317,8 @@ async def provision_default_products(
                 changed_by=actor_id,
             )
         )
-        if not legacy_schema_ready or not manifest.default_install:
+        schema_ready = legacy_schema_ready or manifest.product_code in schema_ready_product_codes
+        if not schema_ready or not manifest.default_install:
             continue
         installation = TenantProductInstallation(
             tenant_id=tenant_id,
@@ -326,6 +332,8 @@ async def provision_default_products(
             updated_by=actor_id,
         )
         session.add(installation)
+        # Конфигурация ссылается на составной ключ установки без ORM relationship.
+        await session.flush()
         session.add(
             TenantProductConfiguration(
                 tenant_id=tenant_id,
@@ -340,13 +348,9 @@ async def provision_default_products(
 def _validated_product_migration(
     product_code: str, manifest: ProductManifest
 ) -> ProductMigrationManifest:
-    migration_root = (
-        Path(__file__).resolve().parents[3] / "migrations_tenant" / "versions"
-    )
+    migration_root = Path(__file__).resolve().parents[3] / "migrations_tenant" / "versions"
     try:
-        migration = get_product_migration_manifest(
-            product_code, migration_root=migration_root
-        )
+        migration = get_product_migration_manifest(product_code, migration_root=migration_root)
     except (MigrationManifestError, OSError):
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -389,14 +393,14 @@ async def _enqueue_product_schema_migration(
     is_new_install: bool,
 ) -> UUID:
     settings = get_settings()
-    if not settings.core_database_url or not settings.tdm_worker_enabled:
+    if not settings.core_database_url:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail={
                 "code": "tdm_worker_unavailable",
                 "message": (
-                    "Установка схемы продукта требует включённого TDM worker "
-                    "и отдельной Core DB."
+                    "Установка схемы продукта требует отдельной Core DB; "
+                    "операцию выполняет отдельный TDM Worker."
                 ),
             },
         )

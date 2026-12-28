@@ -59,9 +59,7 @@ class TenantDatabaseLifecycleService:
             )
         return self._artifact_store
 
-    async def _url(
-        self, cluster: DatabaseCluster, database_name: str, secret_ref: str
-    ) -> URL:
+    async def _url(self, cluster: DatabaseCluster, database_name: str, secret_ref: str) -> URL:
         credentials = await self._secret_provider.resolve(secret_ref)
         return URL.create(
             "postgresql+asyncpg",
@@ -73,7 +71,7 @@ class TenantDatabaseLifecycleService:
             query={"ssl": cluster.ssl_mode},
         )
 
-    async def _admin_credentials(self, cluster: DatabaseCluster):
+    async def _admin_credentials(self, cluster: DatabaseCluster) -> DatabaseCredentials:
         return await self._secret_provider.resolve(cluster.provisioning_secret_ref)
 
     async def _verify_identity(
@@ -145,9 +143,7 @@ class TenantDatabaseLifecycleService:
                     )
                 current.status = state
 
-    async def _drain_tenant_connections(
-        self, cluster: DatabaseCluster, database_name: str
-    ) -> None:
+    async def _drain_tenant_connections(self, cluster: DatabaseCluster, database_name: str) -> None:
         admin = await self._admin_credentials(cluster)
         admin_url = URL.create(
             "postgresql+asyncpg",
@@ -158,9 +154,7 @@ class TenantDatabaseLifecycleService:
             database="postgres",
             query={"ssl": cluster.ssl_mode},
         )
-        engine = create_async_engine(
-            admin_url, isolation_level="AUTOCOMMIT", poolclass=NullPool
-        )
+        engine = create_async_engine(admin_url, isolation_level="AUTOCOMMIT", poolclass=NullPool)
         loop = asyncio.get_running_loop()
         deadline = loop.time() + self._connection_drain_seconds
         try:
@@ -181,7 +175,8 @@ class TenantDatabaseLifecycleService:
                     if loop.time() >= deadline:
                         raise TenantProvisioningError(
                             "tenant_connection_drain_timeout",
-                            "Active Tenant DB transactions did not drain before the maintenance deadline.",
+                            "Active Tenant DB transactions did not drain before the maintenance "
+                            "deadline.",
                         )
                     await asyncio.sleep(1)
                 await connection.execute(
@@ -242,19 +237,20 @@ class TenantDatabaseLifecycleService:
         self, cluster: DatabaseCluster, placement: TenantDatabasePlacement
     ) -> dict[str, object]:
         runtime_credentials = await self._secret_provider.resolve(placement.secret_ref)
-        migration_credentials = await self._secret_provider.resolve(
-            placement.migration_secret_ref
-        )
+        migration_credentials = await self._secret_provider.resolve(placement.migration_secret_ref)
         provisioning_credentials = await self._secret_provider.resolve(
             cluster.provisioning_secret_ref
         )
-        if len(
-            {
-                runtime_credentials.username,
-                migration_credentials.username,
-                provisioning_credentials.username,
-            }
-        ) != 3:
+        if (
+            len(
+                {
+                    runtime_credentials.username,
+                    migration_credentials.username,
+                    provisioning_credentials.username,
+                }
+            )
+            != 3
+        ):
             raise TenantProvisioningError(
                 "database_roles_not_separated",
                 "Provisioning, migration and runtime database roles must be distinct.",
@@ -278,7 +274,8 @@ class TenantDatabaseLifecycleService:
                             "pg_roles.rolbypassrls AS bypass_rls, "
                             "pg_roles.rolreplication AS can_replicate, "
                             "current_setting('server_version_num')::int AS server_version_num, "
-                            "has_schema_privilege(current_user, 'public', 'CREATE') AS can_create_schema, "
+                            "has_schema_privilege(current_user, 'public', 'CREATE') AS "
+                            "can_create_schema, "
                             "(SELECT count(*) FROM pg_database d "
                             "WHERE d.datname LIKE 'crystal_%' AND d.datname <> current_database() "
                             "AND has_database_privilege(current_user, d.datname, 'CONNECT')) "
@@ -341,7 +338,8 @@ class TenantDatabaseLifecycleService:
                 if not provisioning_facts.rolsuper:
                     raise TenantProvisioningError(
                         "cluster_provisioning_role_invalid",
-                        "TDM cluster provisioning credentials must use a dedicated PostgreSQL superuser.",
+                        "TDM cluster provisioning credentials must use a dedicated PostgreSQL "
+                        "superuser.",
                         retryable=False,
                     )
         except TenantProvisioningError:
@@ -364,7 +362,8 @@ class TenantDatabaseLifecycleService:
                 facts = (
                     await connection.execute(
                         text(
-                            "SELECT current_database() AS database_name, current_user AS role_name, "
+                            "SELECT current_database() AS database_name, current_user AS "
+                            "role_name, "
                             "current_setting('server_version_num')::integer AS server_version_num, "
                             "pg_roles.rolsuper AS is_superuser, "
                             "pg_roles.rolcreatedb AS can_create_database, "
@@ -373,9 +372,12 @@ class TenantDatabaseLifecycleService:
                             "pg_roles.rolbypassrls AS bypass_rls, "
                             "has_database_privilege(current_user, current_database(), 'CONNECT') "
                             "AS can_connect, "
-                            "has_schema_privilege(current_user, 'public', 'USAGE') AS schema_usage, "
-                            "has_schema_privilege(current_user, 'public', 'CREATE') AS schema_create, "
-                            "has_table_privilege(current_user, 'tenant_database_identity', 'UPDATE') "
+                            "has_schema_privilege(current_user, 'public', 'USAGE') AS "
+                            "schema_usage, "
+                            "has_schema_privilege(current_user, 'public', 'CREATE') AS "
+                            "schema_create, "
+                            "has_table_privilege(current_user, 'tenant_database_identity', "
+                            "'UPDATE') "
                             "AS can_update_identity, "
                             "(SELECT count(*) FROM pg_database d "
                             "WHERE d.datname LIKE 'crystal_%' AND d.datname <> current_database() "
@@ -408,10 +410,13 @@ class TenantDatabaseLifecycleService:
                         "Tenant runtime role can modify the immutable database identity marker.",
                         retryable=False,
                     )
-                revisions = list(
+                revisions: list[str] = list(
                     (
                         await connection.execute(
-                            text("SELECT version_num FROM alembic_version_tenant ORDER BY version_num")
+                            text(
+                                "SELECT version_num FROM alembic_version_tenant ORDER BY "
+                                "version_num"
+                            )
                         )
                     ).scalars()
                 )
@@ -522,9 +527,7 @@ class TenantDatabaseLifecycleService:
             database="postgres",
             query={"ssl": cluster.ssl_mode},
         )
-        engine = create_async_engine(
-            admin_url, isolation_level="AUTOCOMMIT", poolclass=NullPool
-        )
+        engine = create_async_engine(admin_url, isolation_level="AUTOCOMMIT", poolclass=NullPool)
         try:
             async with engine.connect() as connection:
                 for credentials, purpose in (
@@ -561,13 +564,20 @@ class TenantDatabaseLifecycleService:
                     ddl = await connection.scalar(
                         text(
                             "SELECT format('"
-                            + ("ALTER ROLE %I WITH LOGIN PASSWORD %L" if action == "ALTER" else "CREATE ROLE %I LOGIN PASSWORD %L")
-                            + "', :role, :password)"
+                            + (
+                                "ALTER ROLE %I WITH LOGIN PASSWORD %L"
+                                if action == "ALTER"
+                                else "CREATE ROLE %I LOGIN PASSWORD %L"
+                            )
+                            + "', CAST(:role AS text), CAST(:password AS text))"
                         ),
                         {"role": credentials.username, "password": credentials.password},
                     )
                     comment_ddl = await connection.scalar(
-                        text("SELECT format('COMMENT ON ROLE %I IS %L', :role, :comment)"),
+                        text(
+                            "SELECT format('COMMENT ON ROLE %I IS %L', "
+                            "CAST(:role AS text), CAST(:comment AS text))"
+                        ),
                         {"role": credentials.username, "comment": expected_comment},
                     )
                     if not isinstance(ddl, str) or not isinstance(comment_ddl, str):
@@ -615,9 +625,7 @@ class TenantDatabaseLifecycleService:
             database="postgres",
             query={"ssl": cluster.ssl_mode},
         )
-        engine = create_async_engine(
-            admin_url, isolation_level="AUTOCOMMIT", poolclass=NullPool
-        )
+        engine = create_async_engine(admin_url, isolation_level="AUTOCOMMIT", poolclass=NullPool)
         try:
             async with engine.connect() as connection:
                 await connection.execute(
@@ -787,18 +795,22 @@ class TenantDatabaseLifecycleService:
                 verify_engine = create_async_engine(target_url, poolclass=NullPool)
                 try:
                     async with verify_engine.connect() as connection:
-                        revisions = list(
-                            (await connection.execute(
-                                text("SELECT version_num FROM alembic_version_tenant")
-                            )).scalars()
+                        revisions: list[str] = list(
+                            (
+                                await connection.execute(
+                                    text("SELECT version_num FROM alembic_version_tenant")
+                                )
+                            ).scalars()
                         )
                         if not revisions:
                             raise RuntimeError("Restore target has no completed schema revision.")
                 finally:
                     await verify_engine.dispose()
                 await self._grant_restored_runtime_access(
-                    target_url, database_name=target_database_name,
-                    migration_username=migration.username, runtime_username=runtime.username,
+                    target_url,
+                    database_name=target_database_name,
+                    migration_username=migration.username,
+                    runtime_username=runtime.username,
                 )
             except TenantProvisioningError:
                 raise
@@ -1039,7 +1051,7 @@ class TenantDatabaseLifecycleService:
                         retryable=False,
                     )
                 backup_key = self._artifact_store.object_key(
-                    placement.tenant_id, operation_id
+                    str(placement.tenant_id), str(operation_id)
                 )
                 backup_metadata = await self._artifact_store.head(backup_key)
                 if backup_metadata is None:
@@ -1095,14 +1107,20 @@ class TenantDatabaseLifecycleService:
                         "Tenant placement disappeared during move.",
                         retryable=False,
                     )
-                if current.cluster_id == target_cluster.id and current.database_name == target_database_name:
+                if (
+                    current.cluster_id == target_cluster.id
+                    and current.database_name == target_database_name
+                ):
                     return {
                         **result,
                         "source_cluster_id": str(source_cluster.id),
                         "target_cluster_id": str(target_cluster.id),
                         "idempotent_cutover": True,
                     }
-                if current.cluster_id != source_cluster.id or current.database_name != placement.database_name:
+                if (
+                    current.cluster_id != source_cluster.id
+                    or current.database_name != placement.database_name
+                ):
                     raise TenantProvisioningError(
                         "placement_changed_during_move",
                         "Tenant placement changed while move was running.",
@@ -1134,15 +1152,14 @@ class TenantDatabaseLifecycleService:
         placement: TenantDatabasePlacement,
         *,
         owner_user_id: UUID,
+        schema_ready_product_codes: frozenset[str],
     ) -> dict[str, object]:
         from app.application.identity_access.register_organization import (
             seed_tenant_registration,
         )
         from app.modules.audit.models import AuditLog
 
-        tenant_url = await self._url(
-            cluster, placement.database_name, placement.secret_ref
-        )
+        tenant_url = await self._url(cluster, placement.database_name, placement.secret_ref)
         engine = create_async_engine(tenant_url, poolclass=NullPool, pool_pre_ping=True)
         session_factory = async_sessionmaker(engine, expire_on_commit=False)
         try:
@@ -1159,7 +1176,10 @@ class TenantDatabaseLifecycleService:
                     if already_seeded is not None:
                         return {"tenant_seeded": True, "idempotent_reuse": True}
                     await seed_tenant_registration(
-                        session, placement.tenant_id, owner_user_id
+                        session,
+                        placement.tenant_id,
+                        owner_user_id,
+                        schema_ready_product_codes=schema_ready_product_codes,
                     )
             return {"tenant_seeded": True, "idempotent_reuse": False}
         except Exception:
@@ -1183,9 +1203,7 @@ class TenantDatabaseLifecycleService:
             create_deactivation_notice,
         )
 
-        tenant_url = await self._url(
-            cluster, placement.database_name, placement.secret_ref
-        )
+        tenant_url = await self._url(cluster, placement.database_name, placement.secret_ref)
         engine = create_async_engine(tenant_url, poolclass=NullPool, pool_pre_ping=True)
         session_factory = async_sessionmaker(engine, expire_on_commit=False)
         try:
@@ -1199,7 +1217,9 @@ class TenantDatabaseLifecycleService:
                         member_name,
                     )
                     assignment_count = await session.scalar(
-                        select(func.count()).select_from(MembershipDeactivationAssignment).where(
+                        select(func.count())
+                        .select_from(MembershipDeactivationAssignment)
+                        .where(
                             MembershipDeactivationAssignment.tenant_id == placement.tenant_id,
                             MembershipDeactivationAssignment.notice_id == notice.id,
                         )
@@ -1260,7 +1280,8 @@ class TenantDatabaseLifecycleService:
         ):
             raise TenantProvisioningError(
                 "decommission_backup_not_verified",
-                "A verified encrypted backup with Object Lock retention is required before decommission.",
+                "A verified encrypted backup with Object Lock retention is required before "
+                "decommission.",
                 retryable=False,
             )
         try:
@@ -1307,7 +1328,8 @@ class TenantDatabaseLifecycleService:
             ):
                 raise TenantProvisioningError(
                     "decommission_source_credentials_missing",
-                    "Retired source database decommission requires its original migration and runtime secret references.",
+                    "Retired source database decommission requires its original migration and "
+                    "runtime secret references.",
                     retryable=False,
                 )
             if is_current_database and (
@@ -1317,13 +1339,15 @@ class TenantDatabaseLifecycleService:
             ):
                 raise TenantProvisioningError(
                     "decommission_current_database_blocked",
-                    "Current tenant database can be dropped only after organization deactivation and placement retirement.",
+                    "Current tenant database can be dropped only after organization deactivation "
+                    "and placement retirement.",
                     retryable=False,
                 )
             if organization_deactivated and organization.is_active:
                 raise TenantProvisioningError(
                     "decommission_organization_state_mismatch",
-                    "Decommission approval claims an inactive organization, but Core marks it active.",
+                    "Decommission approval claims an inactive organization, but Core marks it "
+                    "active.",
                     retryable=False,
                 )
         migration_ref = source_migration_secret_ref or placement.migration_secret_ref
@@ -1338,9 +1362,7 @@ class TenantDatabaseLifecycleService:
             database="postgres",
             query={"ssl": cluster.ssl_mode},
         )
-        engine = create_async_engine(
-            admin_url, isolation_level="AUTOCOMMIT", poolclass=NullPool
-        )
+        engine = create_async_engine(admin_url, isolation_level="AUTOCOMMIT", poolclass=NullPool)
         database_instance_id: str | None = None
         database_dropped = False
         roles_dropped = 0
@@ -1386,9 +1408,7 @@ class TenantDatabaseLifecycleService:
                         (expected_runtime, "runtime"),
                     ):
                         role_comment = await connection.scalar(
-                            text(
-                                "SELECT shobj_description(to_regrole(:role)::oid, 'pg_authid')"
-                            ),
+                            text("SELECT shobj_description(to_regrole(:role)::oid, 'pg_authid')"),
                             {"role": credentials.username},
                         )
                         if role_comment != f"crystal:tenant:{placement.tenant_id}:{purpose}":
@@ -1417,9 +1437,7 @@ class TenantDatabaseLifecycleService:
                         (runtime_ref, f"crystal_r_{suffix}"),
                     ):
                         try:
-                            resolved_roles.append(
-                                await self._secret_provider.resolve(secret_ref)
-                            )
+                            resolved_roles.append(await self._secret_provider.resolve(secret_ref))
                         except RuntimeError:
                             resolved_roles.append(
                                 DatabaseCredentials(username=fallback_name, password="")
@@ -1443,14 +1461,10 @@ class TenantDatabaseLifecycleService:
                     if not role_exists:
                         continue
                     role_comment = await connection.scalar(
-                        text(
-                            "SELECT shobj_description(to_regrole(:role)::oid, 'pg_authid')"
-                        ),
+                        text("SELECT shobj_description(to_regrole(:role)::oid, 'pg_authid')"),
                         {"role": credentials.username},
                     )
-                    expected_comment = (
-                        f"crystal:tenant:{placement.tenant_id}:{purpose}"
-                    )
+                    expected_comment = f"crystal:tenant:{placement.tenant_id}:{purpose}"
                     if role_comment != expected_comment:
                         raise TenantProvisioningError(
                             "decommission_role_identity_mismatch",
@@ -1458,7 +1472,7 @@ class TenantDatabaseLifecycleService:
                             retryable=False,
                         )
                     drop_role = await connection.scalar(
-                        text("SELECT format('DROP ROLE %I', :role)"),
+                        text("SELECT format('DROP ROLE %I', CAST(:role AS text))"),
                         {"role": credentials.username},
                     )
                     if not isinstance(drop_role, str):

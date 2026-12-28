@@ -9,7 +9,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.platform_core.database_registry.models import TenantDatabaseOperation
 
 _OPERATION_TYPES = frozenset(
-    {"provision", "migrate", "validate", "backup", "restore", "move", "decommission", "deactivate_membership"}
+    {
+        "provision",
+        "migrate",
+        "validate",
+        "backup",
+        "restore",
+        "move",
+        "decommission",
+        "deactivate_membership",
+    }
 )
 
 
@@ -151,8 +160,9 @@ async def heartbeat_operation(
             TenantDatabaseOperation.lease_owner == worker_id,
         )
         .values(lease_expires_at=now + timedelta(seconds=lease_seconds))
+        .returning(TenantDatabaseOperation.id)
     )
-    return result.rowcount == 1
+    return result.scalar_one_or_none() is not None
 
 
 async def complete_operation(
@@ -180,7 +190,9 @@ async def complete_operation(
             error_message=None,
         )
     )
-    return (await session.execute(statement)).rowcount == 1
+    return (
+        await session.execute(statement.returning(TenantDatabaseOperation.id))
+    ).scalar_one_or_none() is not None
 
 
 async def fail_operation(

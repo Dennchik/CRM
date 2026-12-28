@@ -23,6 +23,8 @@ node_modules/
 *.log
 storage/avatars/
 backend/storage/avatars/
+backend/storage/tdm-secrets/
+storage/tdm-secrets/
 
 # Локальные файлы с паролями и данными инструментов
 tools/

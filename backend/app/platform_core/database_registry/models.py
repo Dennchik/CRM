@@ -111,7 +111,6 @@ class TenantDatabasePlacement(CoreBase):
     )
 
 
-
 class TenantDatabaseOperation(CoreBase):
     """Durable, idempotent control-plane work item for tenant database lifecycle."""
 
@@ -151,7 +150,9 @@ class TenantDatabaseOperation(CoreBase):
     )
     placement_id: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True),
-        ForeignKey("tenant_database_placements.id", ondelete="RESTRICT"),
+        ForeignKey(
+            "tenant_database_placements.id", name="fk_tdm_operations_placement", ondelete="RESTRICT"
+        ),
         nullable=False,
     )
     operation_type: Mapped[str] = mapped_column(String(24), nullable=False)
@@ -162,13 +163,19 @@ class TenantDatabaseOperation(CoreBase):
         JSONB, nullable=False, default=dict, server_default=text("'{}'::jsonb")
     )
     result: Mapped[dict[str, object] | None] = mapped_column(JSONB, nullable=True)
-    attempt_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
-    max_attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=8, server_default="8")
+    attempt_count: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
+    )
+    max_attempts: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=8, server_default="8"
+    )
     available_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
     lease_owner: Mapped[str | None] = mapped_column(String(120), nullable=True)
-    lease_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    lease_expires_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     correlation_id: Mapped[uuid.UUID | None] = mapped_column(Uuid(as_uuid=True), nullable=True)
@@ -181,7 +188,6 @@ class TenantDatabaseOperation(CoreBase):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now()
     )
-
 
 
 class TenantDatabaseIdentity(TenantBase):

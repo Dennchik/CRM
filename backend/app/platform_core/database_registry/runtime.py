@@ -14,7 +14,7 @@ from app.platform_core.database_registry.ports import SecretProvider
 from app.platform_core.database_registry.provisioner import TenantDatabaseProvisioner
 from app.platform_core.database_registry.resolver import TenantDatabaseResolver
 from app.platform_core.database_registry.secrets import (
-    EnvironmentSecretProvider,
+    FileSecretProvider,
     VaultSecretProvider,
 )
 from app.platform_core.database_registry.worker import TenantProvisionOperationHandler
@@ -23,7 +23,10 @@ from app.platform_core.database_registry.worker import TenantProvisionOperationH
 def create_secret_provider(settings: Settings) -> SecretProvider:
     """Select the environment-appropriate adapter for the existing SecretProvider port."""
     if settings.environment in {"local", "test"}:
-        return EnvironmentSecretProvider(environment=settings.environment)
+        root = Path(settings.tdm_local_secret_path)
+        if not root.is_absolute():
+            root = Path(__file__).resolve().parents[3] / root
+        return FileSecretProvider(root=root, environment=settings.environment)
     if not settings.vault_address:
         raise RuntimeError("Production TDM requires CRYSTAL_VAULT_ADDRESS.")
     if settings.vault_token is None and not settings.vault_token_file:
@@ -45,9 +48,7 @@ def create_tenant_database_resolver(settings: Settings) -> TenantDatabaseResolve
     return TenantDatabaseResolver(
         core_session_factory=get_core_session_factory(),
         secret_provider=create_secret_provider(settings),
-        pool_manager=TenantEnginePoolManager(
-            TenantEnginePoolSettings.from_settings(settings)
-        ),
+        pool_manager=TenantEnginePoolManager(TenantEnginePoolSettings.from_settings(settings)),
     )
 
 

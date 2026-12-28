@@ -37,6 +37,7 @@ class Settings(BaseSettings):
     relationship_retention_batch_size: int = Field(default=500, ge=1, le=5000)
     relationship_retention_interval_seconds: int = Field(default=3600, ge=60, le=86400)
     event_worker_enabled: bool = True
+    event_worker_shutdown_timeout_seconds: int = Field(default=15, ge=1, le=120)
     tdm_worker_enabled: bool = False
     tdm_platform_admin_user_ids: str | None = None
     tdm_worker_poll_interval_seconds: float = Field(default=2.0, ge=0.1, le=300)
@@ -64,6 +65,7 @@ class Settings(BaseSettings):
     tdm_backup_temp_dir: str | None = None
     tdm_default_cluster_code: str | None = None
     tdm_tenant_secret_prefix: str = "crystal/tenants"
+    tdm_local_secret_path: str = "storage/tdm-secrets"
     event_worker_poll_interval_seconds: float = Field(default=2.0, ge=0.1, le=300)
     event_worker_batch_size: int = Field(default=25, ge=1, le=500)
     event_worker_max_attempts: int = Field(default=8, ge=1, le=100)

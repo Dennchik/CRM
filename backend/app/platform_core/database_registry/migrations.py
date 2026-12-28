@@ -1,10 +1,13 @@
 from __future__ import annotations
 
+import ast
 import hashlib
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Iterable
+
+from app.platform_core.product_registry.contracts import ProductManifest
 
 _PRODUCT_CODE = re.compile(r"^[a-z][a-z0-9_]{1,63}$")
 _REVISION_ID = re.compile(r"^[A-Za-z0-9_]{1,32}$")
@@ -73,13 +76,9 @@ def validate_product_migrations(
             raise MigrationManifestError("Migration source path escapes the trusted migration root")
         migration_file = migration_root / relative_source
         if not migration_file.is_file():
-            raise MigrationManifestError(
-                f"Migration source for {manifest.revision_id} is missing"
-            )
+            raise MigrationManifestError(f"Migration source for {manifest.revision_id} is missing")
         if migration_checksum(migration_file) != manifest.checksum_sha256:
-            raise MigrationManifestError(
-                f"Migration checksum mismatch for {manifest.revision_id}"
-            )
+            raise MigrationManifestError(f"Migration checksum mismatch for {manifest.revision_id}")
         by_product[manifest.product_code] = manifest
 
     ordered: list[ProductMigrationManifest] = []
@@ -108,6 +107,7 @@ def validate_product_migrations(
     for code in sorted(by_product):
         visit(code)
     return tuple(ordered)
+
 
 # Product-owned schema revisions. Paths are relative to migrations_tenant/versions.
 PRODUCT_MIGRATION_MANIFESTS = (
@@ -224,3 +224,90 @@ def get_product_migration_manifest(
         if manifest.product_code == product_code:
             return manifest
     raise MigrationManifestError(f"No schema migration is declared for product {product_code}")
+
+
+def registration_product_migrations(
+    products: Iterable[ProductManifest], *, migration_root: Path
+) -> tuple[ProductMigrationManifest, ...]:
+    """Проверяет схемы стартовых продуктов до выполнения любых миграций."""
+    selected = {
+        product.product_code: product
+        for product in products
+        if product.default_entitlement and product.default_install
+    }
+    if not selected:
+        raise MigrationManifestError("Каталог стартовых продуктов не инициализирован.")
+    migrations = validate_release_product_migrations(migration_root=migration_root)
+    by_code = {item.product_code: item for item in migrations}
+    for code, product in selected.items():
+        migration = by_code.get(code)
+        dependencies = {
+            dependency.code
+            for dependency in product.dependencies
+            if dependency.kind == "product" and dependency.required
+        }
+        if (
+            migration is None
+            or migration.schema_version != product.version
+            or set(migration.dependencies) != dependencies
+            or not dependencies.issubset(selected)
+            or (
+                product.default_activate
+                and any(not selected[dependency].default_activate for dependency in dependencies)
+            )
+        ):
+            raise MigrationManifestError(
+                f"Стартовая схема или зависимости продукта {code} не согласованы с manifest."
+            )
+    return tuple(item for item in migrations if item.product_code in selected)
+
+
+def applied_tenant_revisions(
+    recorded_heads: Iterable[str], *, migration_root: Path
+) -> frozenset[str]:
+    """Восстанавливает применённые предки heads для безопасного повторения provisioning."""
+    parents: dict[str, tuple[str, ...]] = {}
+    for source in migration_root.glob("*.py"):
+        declarations: dict[str, object] = {}
+        for node in ast.parse(source.read_text(encoding="utf-8-sig")).body:
+            if (
+                isinstance(node, ast.AnnAssign)
+                and isinstance(node.target, ast.Name)
+                and node.target.id in {"revision", "down_revision"}
+                and node.value is not None
+            ):
+                declarations[node.target.id] = ast.literal_eval(node.value)
+        revision = declarations.get("revision")
+        if not isinstance(revision, str):
+            continue
+        if revision in parents:
+            raise MigrationManifestError(f"Повтор ревизии в релизе: {revision}")
+        parent = declarations.get("down_revision")
+        if parent is None:
+            parents[revision] = ()
+        elif isinstance(parent, str):
+            parents[revision] = (parent,)
+        elif isinstance(parent, tuple) and all(isinstance(item, str) for item in parent):
+            parents[revision] = parent
+        else:
+            raise MigrationManifestError(f"Некорректный родитель ревизии: {revision}")
+
+    applied: set[str] = set()
+    visiting: set[str] = set()
+
+    def visit(revision: str) -> None:
+        if revision in visiting:
+            raise MigrationManifestError(f"Цикл миграций: {revision}")
+        if revision in applied:
+            return
+        if revision not in parents:
+            raise MigrationManifestError(f"Неизвестная ревизия Tenant DB: {revision}")
+        visiting.add(revision)
+        for parent_revision in parents[revision]:
+            visit(parent_revision)
+        visiting.remove(revision)
+        applied.add(revision)
+
+    for head in recorded_heads:
+        visit(head)
+    return frozenset(applied)

@@ -14,14 +14,19 @@ from sqlalchemy.engine import URL
 from sqlalchemy.ext.asyncio import create_async_engine
 from sqlalchemy.pool import NullPool
 
-from app.platform_core.database_registry.models import DatabaseCluster, TenantDatabasePlacement
-from app.platform_core.database_registry.ports import DatabaseCredentials, SecretProvider
 from app.platform_core.database_registry.migrations import (
     MigrationManifestError,
+    applied_tenant_revisions,
     get_product_migration_manifest,
+    registration_product_migrations,
 )
+from app.platform_core.database_registry.models import DatabaseCluster, TenantDatabasePlacement
+from app.platform_core.database_registry.ports import DatabaseCredentials, SecretProvider
 from app.platform_core.product_registry.registry import (
     get_product_manifest,
+    list_product_manifests,
+)
+from app.platform_core.product_registry.registry import (
     manifest_digest as product_manifest_digest,
 )
 
@@ -78,9 +83,7 @@ class TenantDatabaseProvisioner:
             )
 
         admin_credentials = await self._secret_provider.resolve(cluster.provisioning_secret_ref)
-        migration_credentials = await self._secret_provider.resolve(
-            placement.migration_secret_ref
-        )
+        migration_credentials = await self._secret_provider.resolve(placement.migration_secret_ref)
         runtime_credentials = await self._secret_provider.resolve(placement.secret_ref)
         role_names = {
             admin_credentials.username,
@@ -132,6 +135,44 @@ class TenantDatabaseProvisioner:
             schema_revision=revision,
         )
 
+    async def provision_registration_products(
+        self,
+        cluster: DatabaseCluster,
+        placement: TenantDatabasePlacement,
+    ) -> frozenset[str]:
+        """Устанавливает схемы стартовых продуктов перед записью начальных данных."""
+        try:
+            migrations = registration_product_migrations(
+                list_product_manifests(),
+                migration_root=self._backend_dir / "migrations_tenant" / "versions",
+            )
+        except (MigrationManifestError, OSError, SyntaxError, ValueError):
+            raise TenantProvisioningError(
+                "registration_product_manifest_invalid",
+                "Стартовые продукты не прошли проверку миграционных manifests.",
+                retryable=False,
+            ) from None
+        credentials = await self._secret_provider.resolve(placement.migration_secret_ref)
+        tenant_url = URL.create(
+            "postgresql+asyncpg",
+            username=credentials.username,
+            password=credentials.password,
+            host=cluster.host,
+            port=cluster.port,
+            database=placement.database_name,
+            query={"ssl": cluster.ssl_mode},
+        )
+        await self._verify_tenant_identity(
+            tenant_url, tenant_id=placement.tenant_id, placement_id=placement.id
+        )
+        for migration in migrations:
+            await self._apply_tenant_migrations(
+                tenant_url,
+                target_revision=migration.revision_id,
+                expected_revision=migration.revision_id,
+            )
+        return frozenset(migration.product_code for migration in migrations)
+
     async def migrate_product(
         self,
         cluster: DatabaseCluster,
@@ -151,9 +192,7 @@ class TenantDatabaseProvisioner:
         """Apply one validated product branch and atomically finalize its Tenant Registry row."""
         migration_root = self._backend_dir / "migrations_tenant" / "versions"
         try:
-            migration = get_product_migration_manifest(
-                product_code, migration_root=migration_root
-            )
+            migration = get_product_migration_manifest(product_code, migration_root=migration_root)
         except (MigrationManifestError, OSError):
             raise TenantProvisioningError(
                 "product_migration_manifest_invalid",
@@ -187,9 +226,7 @@ class TenantDatabaseProvisioner:
                 retryable=False,
             )
 
-        migration_credentials = await self._secret_provider.resolve(
-            placement.migration_secret_ref
-        )
+        migration_credentials = await self._secret_provider.resolve(placement.migration_secret_ref)
         runtime_credentials = await self._secret_provider.resolve(placement.secret_ref)
         tenant_url = URL.create(
             drivername="postgresql+asyncpg",
@@ -204,9 +241,7 @@ class TenantDatabaseProvisioner:
             tenant_url, tenant_id=placement.tenant_id, placement_id=placement.id
         )
         target = (
-            migration.revision_id
-            if product_code == "crm"
-            else f"{migration.branch_label}@head"
+            migration.revision_id if product_code == "crm" else f"{migration.branch_label}@head"
         )
         applied_revisions = await self._apply_tenant_migrations(
             tenant_url,
@@ -415,9 +450,7 @@ class TenantDatabaseProvisioner:
                     },
                 )
                 event_type = (
-                    "platform.product.installed"
-                    if is_new_install
-                    else "platform.product.upgraded"
+                    "platform.product.installed" if is_new_install else "platform.product.upgraded"
                 )
                 await connection.execute(
                     text(
@@ -464,9 +497,7 @@ class TenantDatabaseProvisioner:
             database="postgres",
             query={"ssl": cluster.ssl_mode},
         )
-        engine = create_async_engine(
-            admin_url, isolation_level="AUTOCOMMIT", poolclass=NullPool
-        )
+        engine = create_async_engine(admin_url, isolation_level="AUTOCOMMIT", poolclass=NullPool)
         roles = (
             (migration_credentials, "migration"),
             (runtime_credentials, "runtime"),
@@ -480,7 +511,8 @@ class TenantDatabaseProvisioner:
                             text(
                                 "SELECT rolcanlogin, rolsuper, rolcreatedb, rolcreaterole, "
                                 "rolreplication, rolbypassrls, "
-                                "shobj_description(to_regrole(:role)::oid, 'pg_authid') AS role_comment "
+                                "shobj_description(to_regrole(:role)::oid, 'pg_authid') AS "
+                                "role_comment "
                                 "FROM pg_roles WHERE rolname = :role"
                             ),
                             {"role": credentials.username},
@@ -504,7 +536,7 @@ class TenantDatabaseProvisioner:
                         ddl = await connection.scalar(
                             text(
                                 "SELECT format('ALTER ROLE %I WITH LOGIN PASSWORD %L', "
-                                ":role, :password)"
+                                "CAST(:role AS text), CAST(:password AS text))"
                             ),
                             {"role": credentials.username, "password": credentials.password},
                         )
@@ -512,7 +544,7 @@ class TenantDatabaseProvisioner:
                         ddl = await connection.scalar(
                             text(
                                 "SELECT format('CREATE ROLE %I LOGIN PASSWORD %L', "
-                                ":role, :password)"
+                                "CAST(:role AS text), CAST(:password AS text))"
                             ),
                             {"role": credentials.username, "password": credentials.password},
                         )
@@ -523,7 +555,10 @@ class TenantDatabaseProvisioner:
                         )
                     await connection.exec_driver_sql(ddl)
                     comment_ddl = await connection.scalar(
-                        text("SELECT format('COMMENT ON ROLE %I IS %L', :role, :comment)"),
+                        text(
+                            "SELECT format('COMMENT ON ROLE %I IS %L', "
+                            "CAST(:role AS text), CAST(:comment AS text))"
+                        ),
                         {"role": credentials.username, "comment": expected_comment},
                     )
                     if not isinstance(comment_ddl, str):
@@ -718,6 +753,20 @@ class TenantDatabaseProvisioner:
         target_revision: str = "tenant_0001",
         expected_revision: str | None = None,
     ) -> str:
+        required_revision = expected_revision or target_revision
+        migration_root = self._backend_dir / "migrations_tenant" / "versions"
+        recorded_revisions = await self._read_tenant_schema_heads(tenant_url)
+        try:
+            applied = applied_tenant_revisions(recorded_revisions, migration_root=migration_root)
+        except (MigrationManifestError, OSError, SyntaxError, ValueError):
+            raise TenantProvisioningError(
+                "tenant_schema_unknown",
+                "Записанная версия Tenant DB не соответствует известному графу миграций.",
+                retryable=False,
+            ) from None
+        if required_revision in applied:
+            return ",".join(recorded_revisions)
+
         child_environment = os.environ.copy()
         child_environment.pop("CRYSTAL_DATABASE_URL", None)
         child_environment.pop("CRYSTAL_CORE_DATABASE_URL", None)
@@ -772,20 +821,36 @@ class TenantDatabaseProvisioner:
                 "Tenant schema migration failed; inspect protected migration logs.",
             )
 
+        revisions = await self._read_tenant_schema_heads(tenant_url)
+        try:
+            applied = applied_tenant_revisions(revisions, migration_root=migration_root)
+        except (MigrationManifestError, OSError, SyntaxError, ValueError):
+            raise TenantProvisioningError(
+                "tenant_migration_unverified",
+                "Результат миграции не соответствует известному графу ревизий.",
+                retryable=False,
+            ) from None
+        if required_revision not in applied:
+            raise TenantProvisioningError(
+                "tenant_migration_unverified",
+                "Запрошенная ревизия Tenant DB не подтверждена после миграции.",
+            )
+        return ",".join(revisions)
+
+    async def _read_tenant_schema_heads(self, tenant_url: URL) -> tuple[str, ...]:
         verify_engine = create_async_engine(tenant_url, poolclass=NullPool, pool_pre_ping=True)
         try:
             async with verify_engine.connect() as connection:
+                version_table = await connection.scalar(
+                    text("SELECT to_regclass('public.alembic_version_tenant')")
+                )
+                if version_table is None:
+                    return ()
                 result = await connection.execute(
                     text("SELECT version_num FROM alembic_version_tenant ORDER BY version_num")
                 )
-                revisions = tuple(sorted(result.scalars().all()))
-                required_revision = expected_revision or target_revision
-                if required_revision not in revisions:
-                    raise TenantProvisioningError(
-                        "tenant_migration_unverified",
-                        "Requested Tenant schema revision was not recorded after migration.",
-                    )
-                return ",".join(str(revision) for revision in revisions)
+                revisions: list[str] = list(result.scalars().all())
+                return tuple(sorted(revisions))
         except TenantProvisioningError:
             raise
         except Exception:
