@@ -168,7 +168,7 @@ async function restoreHistoryRelationship(item: RelationshipLifecycleHistory) {
    if (!item.relationship_id || !item.can_restore) return;
    if (!await confirmAction('Восстановить связь после восстановления обоих объектов?', {
       confirmLabel: 'Восстановить',
-      tone: 'warning',
+      tone: 'default',
    })) return;
    saving.value = true;
    error.value = '';
