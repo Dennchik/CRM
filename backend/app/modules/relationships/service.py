@@ -10,6 +10,11 @@ from app.core.schemas import ListQuery
 from app.core.tenant import TenantContext
 from app.modules.audit import service as audit_service
 from app.modules.events.service import publish_event
+from app.modules.identity_access.permissions import (
+    PERMISSION_RELATIONSHIP_MANAGE,
+    PERMISSION_RELATIONSHIP_POLICY_MANAGE,
+    has_permission,
+)
 from app.modules.product_registry.service import ensure_product_active
 from app.modules.relationships.definitions import get_definition, list_definitions
 from app.modules.relationships.models import ProductRelationship, TenantRelationshipPolicy
@@ -594,6 +599,34 @@ async def list_relationship_definitions(
                 source_delete_policy=definition.source_delete_policy,
                 target_delete_policy=definition.target_delete_policy,
                 enabled=await _policy_enabled(session, context.tenant_id, definition.relation_code),
+                can_manage=(
+                    has_permission(context.role_code, PERMISSION_RELATIONSHIP_MANAGE)
+                    and (
+                        source_provider := get_provider(
+                            EntityReference(
+                                product_code=definition.source_product,
+                                entity_type=definition.source_type,
+                                entity_id=reference.entity_id,
+                            )
+                        )
+                    )
+                    is not None
+                    and source_provider.can_manage(context.role_code)
+                    and (
+                        target_provider := get_provider(
+                            EntityReference(
+                                product_code=definition.target_product,
+                                entity_type=definition.target_type,
+                                entity_id=reference.entity_id,
+                            )
+                        )
+                    )
+                    is not None
+                    and target_provider.can_manage(context.role_code)
+                ),
+                can_manage_policy=has_permission(
+                    context.role_code, PERMISSION_RELATIONSHIP_POLICY_MANAGE
+                ),
             )
         )
     return result

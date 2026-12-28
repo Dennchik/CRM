@@ -128,6 +128,17 @@ function isCurrentSection(path: string) {
             <i class="pi pi-history" aria-hidden="true" />
             <span v-show="!collapsed">Активности</span>
          </RouterLink>
+         <RouterLink
+            class="workspace__nav-item"
+            :class="{
+               'workspace__nav-item--active': isCurrentSection('/warehouse'),
+            }"
+            :to="{ name: 'warehouse-warehouses' }"
+            aria-label="Складской учёт"
+         >
+            <i class="pi pi-box" aria-hidden="true" />
+            <span v-show="!collapsed">Складской учёт</span>
+         </RouterLink>
       </nav>
    </aside>
 </template>

@@ -1,0 +1,32 @@
+from sqlalchemy import Index, String, Text, UniqueConstraint
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.db.base import Base
+from app.db.mixins import ArchivableMixin, TenantEntityMixin
+
+
+class Warehouse(ArchivableMixin, TenantEntityMixin, Base):
+    __tablename__ = "warehouses"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "id", name="uq_warehouses_tenant_id_id"),
+        UniqueConstraint("tenant_id", "code", name="uq_warehouses_tenant_id_code"),
+        Index("ix_warehouses_tenant_id_name", "tenant_id", "name"),
+    )
+    code: Mapped[str] = mapped_column(String(40), nullable=False)
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    address: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+
+class WarehouseProduct(ArchivableMixin, TenantEntityMixin, Base):
+    __tablename__ = "warehouse_products"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "id", name="uq_warehouse_products_tenant_id_id"),
+        UniqueConstraint("tenant_id", "sku", name="uq_warehouse_products_tenant_id_sku"),
+        Index("ix_warehouse_products_tenant_id_name", "tenant_id", "name"),
+    )
+    sku: Mapped[str] = mapped_column(String(64), nullable=False)
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    unit: Mapped[str] = mapped_column(String(24), nullable=False, default="шт.")
+    barcode: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)

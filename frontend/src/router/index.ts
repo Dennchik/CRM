@@ -133,6 +133,30 @@ const router = createRouter({
                name: 'activities',
                component: () => import('@/modules/activities/pages/ActivitiesPage.vue'),
             },
+            {
+               path: 'warehouse/warehouses',
+               name: 'warehouse-warehouses',
+               component: () => import('@/modules/warehouse/pages/WarehouseListPage.vue'),
+               props: { entityType: 'warehouse' },
+            },
+            {
+               path: 'warehouse/warehouses/:id',
+               name: 'warehouse-edit',
+               component: () => import('@/modules/warehouse/pages/WarehouseFormPage.vue'),
+               props: { entityType: 'warehouse' },
+            },
+            {
+               path: 'warehouse/products',
+               name: 'warehouse-products',
+               component: () => import('@/modules/warehouse/pages/WarehouseListPage.vue'),
+               props: { entityType: 'product' },
+            },
+            {
+               path: 'warehouse/products/:id',
+               name: 'warehouse-product-edit',
+               component: () => import('@/modules/warehouse/pages/WarehouseFormPage.vue'),
+               props: { entityType: 'product' },
+            },
          ],
       },
 

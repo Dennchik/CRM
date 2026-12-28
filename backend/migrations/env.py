@@ -18,6 +18,7 @@ from app.modules.leads import models as leads_models  # noqa: F401
 from app.modules.product_registry import models as product_registry_models  # noqa: F401
 from app.modules.relationships import models as relationships_models  # noqa: F401
 from app.modules.tasks import models as tasks_models  # noqa: F401
+from app.modules.warehouse import models as warehouse_models  # noqa: F401
 
 config = context.config
 

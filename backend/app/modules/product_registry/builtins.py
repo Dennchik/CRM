@@ -1,4 +1,4 @@
-from app.modules.product_registry.manifests import CRM_MANIFEST, TASKS_MANIFEST
+from app.modules.product_registry.manifests import CRM_MANIFEST, TASKS_MANIFEST, WAREHOUSE_MANIFEST
 from app.modules.product_registry.registry import register_product
 from app.modules.relationships.providers import (
     CompanyProvider,
@@ -7,6 +7,7 @@ from app.modules.relationships.providers import (
     LeadProvider,
     TaskProvider,
 )
+from app.modules.warehouse.providers import WarehouseProductProvider, WarehouseProvider
 
 
 def register_builtin_products() -> None:
@@ -16,3 +17,7 @@ def register_builtin_products() -> None:
         providers=(DealProvider(), CompanyProvider(), ContactProvider(), LeadProvider()),
     )
     register_product(TASKS_MANIFEST, providers=(TaskProvider(),))
+    register_product(
+        WAREHOUSE_MANIFEST,
+        providers=(WarehouseProvider(), WarehouseProductProvider()),
+    )

@@ -85,10 +85,10 @@ CRM/
 ├── Instructions/
 │   ├── Instructions.md
 │   ├── Work-Order.md
-│   ├── Актуальные документы и план работ Crystal Platform.md
+│   ├── № 01 — План работ Crystal Platform — 2026-12-28.md
 │   ├── Архитектура ядра Crystal Platform.md
 │   ├── Аудит текущей архитектуры Crystal Platform.md
-│   ├── План реализации межпродуктовых связей Crystal Platform.md
+│   ├── Проект Tenant Database Manager Crystal Platform.md
 │   └── Спецификация универсальных межпродуктовых связей Crystal Platform.md
 ├── backend/
 │   ├── app/
@@ -204,7 +204,7 @@ npm run build
 
 - `AGENTS.md` — обязательные правила работы с проектом.
 - `Work-Order.md` — порядок выполнения инженерных задач.
-- `Актуальные документы и план работ Crystal Platform.md` — подтверждённое состояние и актуальная последовательность работ.
+- `№ 01 — План работ Crystal Platform — 2026-12-28.md` — подтверждённое состояние и актуальная последовательность работ.
 - `Архитектура ядра Crystal Platform.md` — утверждённые архитектурные решения.
 - Спецификации и планы отдельных подсистем — технические детали реализации.
 - `Instructions.md` — требования именно к CRM-продукту.
@@ -227,14 +227,15 @@ npm run build
 - Реализована инфраструктура Transactional Outbox/Inbox: событие фиксируется в той же транзакции, что и бизнес-изменение; доставка адресуется доверенным consumers, использует `SKIP LOCKED`, lease, retry/backoff, журнал попыток и dead-letter.
 - Inbox обеспечивает уникальность `(consumer_code, event_id)`; обработчик, Inbox-маркер и подтверждение доставки фиксируются одной транзакцией. Повторное воспроизведение dead delivery не повторяет уже успешно обработанное событие.
 - Worker запускается и корректно останавливается вместе с FastAPI lifespan. Публикуются события завершения сделки, завершения задачи, archive/restore/delete сущностей и создания/удаления generic-связей.
-- Реализован Product Registry с доверенными manifest CRM и Tasks: версии, Platform API compatibility, product/module metadata, dependencies, permissions, capabilities, events, navigation и relationship definitions. Исполняемые providers регистрируются отдельно из кода приложения.
+- Реализован Product Registry с доверенными manifest CRM, Tasks и WMS. Для продуктов определены версии, Platform API compatibility, product/module metadata, dependencies, permissions, capabilities, events, navigation и relationship definitions; исполняемые providers регистрируются отдельно из кода приложения. WMS зарегистрирован в каталоге, но не предоставляется организациям по умолчанию.
 - Доступность продукта разделена на entitlement, installation и activation. Установка/активация/отключение проверяются на Backend; отключение сохраняет данные. Обязательные зависимости проверяются при активации и каждом запросе к API продукта.
 - Новые организации получают активные CRM и Tasks при регистрации. Миграция `0031_product_registry` выполняет первоначальный backfill; `0033_legacy_product_bootstrap` идемпотентно восстанавливает стартовые права и установки для существовавших организаций, у которых записи Product Registry отсутствовали.
 - Product Registry API: `/api/v1/catalog/products`, `/api/v1/organizations/current/products` и команды `install`, `activate`, `disable`, `configuration`.
-- Alembic head — `0033_legacy_product_bootstrap`. Миграции `0032` и `0033` применены к основной `crystal_crm` по запросу на исправление; существующие бизнес-данные не удалялись. Автоматические тесты и тестовая очистка выполняются только в `crystal_crm_test`.
+- WMS имеет постоянные модели складов и товаров, CRUD API, archive/restore и базовые межпродуктовые связи. Складские документы, движения, ledger и остатки ещё не реализованы.
+- Alembic head — `0034_warehouse_product_entities` (read-only проверка 28.12.2026). Миграции `0032`–`0034` присутствуют в применённой цепочке основной `crystal_crm`; миграцию 0034 применил пользователь. Автоматические тесты и тестовая очистка выполняются только в crystal_crm_test.
 - Production consumers Outbox/Inbox пока не подключены. Динамический UI-каталог продуктов и независимое управление модулями относятся к следующим этапам. Tenant Database Manager и физическое разделение Platform Core DB + Tenant DB остаются целевой архитектурой.
 
-Подробный актуальный статус и порядок работ: [Актуальные документы и план работ](Instructions/Актуальные%20документы%20и%20план%20работ%20Crystal%20Platform.md). Отчёты: [Этап 5 — Outbox/Inbox](Instructions/Отчёт%20реализации%20этапа%205%20Crystal%20Platform%20—%202026-12-28.md), [Этап 6 — Product Registry](Instructions/Отчёт%20реализации%20этапа%206%20Crystal%20Platform%20—%202026-12-28.md), [исправление загрузки данных и Event Worker](Instructions/Отчёт%20исправления%20загрузки%20данных%20и%20Event%20Worker%20—%202026-12-28.md).
+Подробный актуальный статус и порядок работ: [единый план Crystal Platform](Instructions/№%2001%20—%20План%20работ%20Crystal%20Platform%20—%202026-12-28.md). Исторические отчёты: [Этап 5 — Outbox/Inbox](Instructions/_archive/2026-12-28/Отчёт%20реализации%20этапа%205%20Crystal%20Platform%20—%202026-12-28.md), [Этап 6 — Product Registry](Instructions/_archive/2026-12-28/Отчёт%20реализации%20этапа%206%20Crystal%20Platform%20—%202026-12-28.md), [исправление загрузки данных и Event Worker](Instructions/_archive/2026-12-28/Отчёт%20исправления%20загрузки%20данных%20и%20Event%20Worker%20—%202026-12-28.md).
 
 ## 8. Принципы разработки
 

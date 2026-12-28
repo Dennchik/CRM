@@ -16,7 +16,8 @@
 
 3. `Архитектура ядра Crystal Platform.md` — утверждённая целевая архитектура платформы, Platform Core, продуктовых границ, безопасности и взаимодействий.
 4. `Спецификация универсальных межпродуктовых связей Crystal Platform.md` — техническая модель отношений, Entity Reference, definitions/providers, гибридного хранения, API, авторизации, lifecycle, Outbox/Inbox и тестов.
-5. Специализированные технические спецификации — решения в пределах конкретных подсистем. Они не могут противоречить утверждённой архитектуре платформы.
+5. [Проект Tenant Database Manager Crystal Platform.md](Проект%20Tenant%20Database%20Manager%20Crystal%20Platform.md) — проектируемая техническая спецификация целевой модели Platform Core DB + Tenant DB, registry, routing, pools, provisioning, migrations, backup/restore и tenant move. Статус документа — черновик v0.1, не утверждённая реализация.
+6. Специализированные технические спецификации — решения в пределах конкретных подсистем. Они не могут противоречить утверждённой архитектуре платформы.
 
 ### Фактическое состояние и планирование
 
@@ -88,7 +89,7 @@ Crystal — единая взаимосвязанная бизнес-экоси�
 - typed FK и `ContactCompanyLink` остаются источниками истины; эти отношения не копируются в `product_relationships`;
 - generic relation `tasks.task_related_to_deal` хранит только дополнительную связь;
 - новые и существующие организации получают включённые typed policies; generic policy остаётся выключенной до явного включения;
-- Vue `RelationshipPanel` подключён к карточкам Deal и Task и показывает typed/generic связи, lifecycle history, tombstone state и допустимое восстановление generic-связи;
+- Vue `RelationshipPanel` подключён к карточкам Deal, Task, Company, Contact и Lead; показывает typed/generic связи, каталог доступных definitions, lifecycle history, tombstone state и допустимое восстановление generic-связи;
 - список отношений объединяет typed и generic storage, учитывает direction, relation_code, policy и права на обе стороны.
 
 **Важные ограничения:**
@@ -97,8 +98,8 @@ Crystal — единая взаимосвязанная бизнес-экоси�
 - lifecycle физического удаления Company, Contact, Lead, Deal и Task реализован: source/target policies, typed/generic lifecycle events, generic tombstones, allowlist snapshots, endpoint locks, публичная история и retention/purge;
 - Archive/Restore реализован для всех пяти сущностей: archived_at/archived_by, идемпотентные API-команды, аудит, блокировка изменения основных полей и создания новых связей, скрытие из обычных списков, include_archived, сохранение typed/generic связей и восстановление без потери отношений;
 - Публичный typed/generic lifecycle history API, tenant-scoped tombstone previews и UI истории реализованы; bounded retention/purge service подключён к периодическому циклу worker этапа 5; Transactional Outbox/Inbox и worker реализованы;
-- UI пока не отображает динамический каталог отношений на карточках Company, Contact и Lead;
-- Product Registry v1 и регистрация trusted providers реализованы; каталог содержит встроенные CRM и Tasks. Динамический UI-каталог и независимое управление модулями остаются следующими задачами.
+- Динамический `RelationshipPanel` подключён к карточкам Deal, Task, Company, Contact и Lead; каталог строится из definitions активных продуктов, а создание generic-связей и изменение tenant policy учитывают серверные capabilities и права пользователя;
+- Product Registry v1 и регистрация trusted providers реализованы; каталог содержит встроенные CRM и Tasks. Динамический UI-каталог отношений реализован этапом 7. Независимое управление модулями остаётся отдельной последующей задачей.
 
 ### 3.3. Graphify и состояние рабочего дерева
 
@@ -247,23 +248,58 @@ Crystal — единая взаимосвязанная бизнес-экоси�
 - [x] Проверить dependency graph, lifecycle, entitlement revoke/cascade suspension, сохранение данных, member permissions, tenant isolation и migration backfill.
 - [x] Добавить migration `0031_product_registry` с downgrade guard; миграции и тесты выполнялись только на `crystal_crm_test`.
 
-**Границы v1:** каталог содержит только поставляемые CRM и Tasks; entitlement управляется внутренним платформенным сервисом, billing/subscription integration не входит в этот этап; modules объявлены в manifest, но отдельное включение модулей пока не предоставляется; UI-каталог будет реализован в этапе 7.
+**Границы v1:** каталог содержит только поставляемые CRM и Tasks; entitlement управляется внутренним платформенным сервисом, billing/subscription integration не входит в этот этап; modules объявлены в manifest, но отдельное включение модулей пока не предоставляется; динамический UI-каталог отношений реализован этапом 7.
 
 **Проверки:** полный последовательный backend suite — **146 passed, 1 warning in 245.57s**; Ruff check и format — успешно (162 files); mypy — успешно (105 source files); compileall — успешно; Alembic head — `0031_product_registry`; `git diff --check` — успешно.
 
 Итоговый отчёт: [Отчёт реализации этапа 6 Crystal Platform — 2026-12-28](Отчёт%20реализации%20этапа%206%20Crystal%20Platform%20—%202026-12-28.md).
 
-### Этап 7. Динамический каталог отношений в интерфейсе
+### [x] Этап 7. Динамический каталог отношений в интерфейсе — выполнен
 
-Развить текущую RelationshipPanel так, чтобы доступные отношения и действия определялись каталогом definitions, providers, policy и правами пользователя, а не были привязаны к единственной паре Task↔Deal.
+- [x] Перевести `RelationshipPanel` с фиксированной пары Task↔Deal на каталог definitions, получаемый для текущего Entity Reference.
+- [x] Отображать typed и generic отношения раздельно; typed-связи остаются read-only в универсальном каталоге и продолжают изменяться через профильные поля/механизмы продуктов.
+- [x] Для generic definitions показывать доступные действия только при активных продуктах, включённой tenant policy и capability `can_manage` для обеих сторон.
+- [x] Возвращать из API `can_manage` и `can_manage_policy`, вычисленные Backend по правам пользователя и возможностям providers; не дублировать модель авторизации на Frontend.
+- [x] Разрешать включение tenant policy только при `can_manage_policy`; typed policies не предлагают переключение.
+- [x] Подключить динамическую панель к карточкам Company, Contact, Lead, Deal и Task.
+- [x] Сохранить историю lifecycle, tombstone state, archive notice и восстановление generic-связи при доступности операции.
+- [x] Использовать только локальный allowlist route_key и EntitySelect adapters; произвольные URL/маршруты из Backend не исполняются.
+- [x] Сохранить существующие поля карточек, API и специализированное управление typed Contact↔Company.
 
-### Этап 8. Проверка на третьем продукте
+**Проверки:** `tests/test_relationships.py` — 21 passed; Frontend type-check, lint и production build — успешно; Ruff check/format и mypy изменённых Backend-модулей — успешно. Production build сформирован в `backend/dist/`. Полный Backend suite на этом этапе не запускался.
 
-Подключить тестовый provider WMS/склада и проверить межпродуктовый сценарий без импорта внутренних ORM-моделей CRM/Tasks и без изменения чужих таблиц.
+Итоговый отчёт: [Отчёт реализации этапа 7 Crystal Platform — 2026-12-28](Отчёт%20реализации%20этапа%207%20Crystal%20Platform%20—%202026-12-28.md).
 
-### Отдельное архитектурное направление: Tenant Database Manager
+### [x] Этап 8. Проверка на третьем продукте — выполнен
 
-После уточнения границ Platform Core и контрактов продуктов спроектировать переход от единой текущей БД к Platform Core DB + Tenant DB организаций. Это отдельная инфраструктурная задача: реестр размещения, маршрутизация, пулы, provisioning, миграции, резервное копирование и перенос tenant. Не смешивать её с текущей реализацией отношений и не заявлять её выполненной.
+Подключён изолированный тестовый provider WMS/склада. Проверка выполнена без импорта внутренних ORM-моделей CRM/Tasks и без изменения чужих таблиц.
+
+- [x] Зарегистрировать тестовый WMS manifest и два provider-типа: `warehouse` и `product`; регистрация существует только на время теста и удаляется после него.
+- [x] Проверить четыре generic definitions: Склад ↔ Компания, Склад ↔ Сделка, Склад ↔ Контакт, Товар ↔ Сделка.
+- [x] Проверить entitlement, установку и активацию WMS через Product Registry; WMS не предоставляется организациям по умолчанию.
+- [x] Проверить default deny для tenant policy, явное включение политики и вычисление provider capabilities.
+- [x] Проверить создание, двустороннее чтение и удаление generic-связей через общий Relationship Service.
+- [x] Проверить archive/restore состояния endpoint: существующая связь сохраняется, новые связи с архивным endpoint блокируются.
+- [x] Проверить физическое удаление WMS endpoint с PRESERVE_TOMBSTONE, безопасный snapshot и восстановление связи после восстановления endpoint.
+- [x] Проверить изоляцию тестового provider от production runtime: WMS не добавлен в штатную регистрацию встроенных продуктов, отдельные таблицы и миграции не создавались.
+
+**Границы прототипа:** это архитектурный тестовый provider, а не готовый WMS-продукт. Его fixture-хранилище существует только в процессе Pytest; API складского учёта, постоянные WMS-модели, Frontend и production-регистрация не входят в этап 8. Физическая архитектура остаётся модульным монолитом: отдельный Backend-контекст WMS проверяется через независимый provider-контракт, без выделения отдельного процесса или микросервиса.
+
+**Проверки:** `tests/test_warehouse_relationships.py` — 7 passed; полный Backend suite — **155 passed, 1 warning in 263.63s**. Ruff check/format для новых тестовых файлов и mypy для Relationship/Product Registry и WMS test provider — успешно. Единственное предупреждение полного прогона — StarletteDeprecationWarning о связке httpx и starlette.testclient; к WMS provider не относится.
+
+Итоговый отчёт: [Отчёт реализации этапа 8 Crystal Platform — 2026-12-28](Отчёт%20реализации%20этапа%208%20Crystal%20Platform%20—%202026-12-28.md).
+
+### Tenant Database Manager — проектирование начато
+
+- [x] Изучить утверждённую архитектуру (разделы 2.3 и 5.3–5.4), Work-Order и фактическую реализацию Backend.
+- [x] Исследовать через Graphify database/session factories, TenantContext, API dependencies, Product Registry, Alembic, ORM metadata, Event Worker и Membership lifecycle.
+- [x] Подготовить технический проект v0.1: владение Core/Tenant данными, реестр размещения, безопасная маршрутизация, pool manager, provisioning, отдельные migration domains, события, backup/restore, tenant move и переход с legacy DB.
+- [ ] Согласовать таблицу владения сущностями, межбазовые процессы и эксплуатационные параметры.
+- [ ] После согласования приступить к TDM-1: разделение Core/Tenant metadata и migration domains без переноса production данных.
+
+Документ: [Проект Tenant Database Manager Crystal Platform.md](Проект%20Tenant%20Database%20Manager%20Crystal%20Platform.md).
+
+**Статус:** проектирование начато; реализация TDM, изменение схем БД и применение миграций не выполнялись.
 
 ## 5. Архитектурные ограничения
 

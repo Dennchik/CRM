@@ -1,6 +1,6 @@
 # Backend Crystal Platform
 
-Backend — серверная часть Crystal Platform. Сейчас приложение построено как модульный монолит на FastAPI. CRM и задачи реализованы отдельными функциональными модулями внутри общего приложения; целевая архитектура предусматривает самостоятельные бизнес-продукты с публичными контрактами.
+Backend — серверная часть Crystal Platform. Сейчас приложение построено как модульный монолит на FastAPI. CRM, задачи и базовый WMS реализованы отдельными функциональными модулями внутри общего приложения; целевая архитектура предусматривает самостоятельные бизнес-продукты с публичными контрактами.
 
 ## 1. Требования
 
@@ -58,8 +58,9 @@ Copy-Item .env.example .env
 | `relationships` | Общий механизм typed/generic отношений, lifecycle, retention и адаптеры Product Registry |
 | `product_registry` | Доверенные manifest, product/module contracts, entitlement, установка, активация и tenant availability |
 | `events` | Transactional Outbox/Inbox, consumer registry, доставка событий и фоновый worker |
+| `warehouse` | Базовый WMS: склады, каталог товаров и межпродуктовые связи |
 
-Это перечень существующих модулей Backend, а не утверждение, что все подсистемы целевой Crystal Platform уже созданы. Product Registry реализован для текущих встроенных продуктов CRM и Tasks; полное выделение Platform Core, Tenant Database Manager и динамический UI-каталог развиваются по отдельным этапам.
+Это перечень существующих модулей Backend, а не утверждение, что все подсистемы целевой Crystal Platform уже созданы. Product Registry штатно регистрирует CRM, Tasks и WMS. WMS не подключается организациям по умолчанию. Полное выделение Platform Core, Tenant Database Manager и динамический UI-каталог развиваются по отдельным этапам.
 
 ## 5. Архитектурные границы
 
@@ -81,17 +82,17 @@ Copy-Item .env.example .env
 
 ## 7. Межпродуктовые отношения
 
-Backend-срез универсальных межпродуктовых отношений подключён к существующим CRM/Tasks-сущностям:
+Backend-срез универсальных межпродуктовых отношений подключён к CRM/Tasks-сущностям и базовым объектам WMS:
 
 - typed-представление `tasks.task_deal_context` использует существующий `Task.deal_id`;
 - typed providers читают Deal↔Company/Contact/Lead, Task↔Company/Contact/Lead, Company↔Contact через `ContactCompanyLink`, а также Lead↔Company/Contact;
 - providers используют публичные query-функции продуктовых сервисов; relationship service не JOIN-ит внутренние таблицы чужих продуктов;
 - typed FK и `ContactCompanyLink` остаются источниками истины и не дублируются в `product_relationships`;
 - дополнительное generic-отношение `tasks.task_related_to_deal` хранится отдельно в `product_relationships`;
-- API отношений и интерфейсная панель подключены к карточкам Deal и Task;
+- API отношений и RelationshipPanel подключены к карточкам Company, Contact, Lead, Deal и Task; формы WMS используют общий контракт отношений;
 - tenant policies, разрешения организации и права пользователя проверяются отдельно.
 
-Alembic head исходного кода — `0033_legacy_product_bootstrap`. Миграция 0031 создаёт entitlement, installation и configuration tables; `0033` идемпотентно восстанавливает стартовые права и активные установки CRM/Tasks для существующих организаций, у которых записи Product Registry отсутствовали. Миграция `0032_event_schema_repair` восстанавливает отсутствующие `event_deliveries.replay_count` и `event_delivery_attempts`. Миграции `0032` и `0033` применены к основной `crystal_crm` по запросу на исправление; бизнес-данные не удалялись. Автоматические тесты выполняются только в `crystal_crm_test`.
+Read-only проверка Alembic на 28.12.2026 показала revision 0034_warehouse_product_entities (head). Миграция 0031 создаёт entitlement, installation и configuration tables; 0032 восстанавливает Event Delivery schema; 0033 выполняет legacy bootstrap CRM/Tasks; 0034 создаёт постоянные таблицы warehouses и warehouse_products. Миграцию 0034 применил пользователь. Автоматические тесты выполняются только в crystal_crm_test.
 
 Product Registry использует доверенные code-based manifests; произвольный код и manifest из внешних источников не исполняются. Manifest фиксирует product/module contracts, версии, платформенную совместимость, зависимости, permissions, capabilities, события, navigation, configuration schema и relationship definitions. Runtime providers регистрируются отдельно из trusted application code. `tenant_product_installations` хранит manifest version и SHA-256 digest; несовместимый manifest блокирует активацию и доступ к API.
 
@@ -104,11 +105,11 @@ Entitlement (право использования), installation и activation 
 Подробные технические решения и следующие этапы находятся в:
 
 - `../Instructions/Спецификация универсальных межпродуктовых связей Crystal Platform.md`;
-- `../Instructions/План реализации межпродуктовых связей Crystal Platform.md`;
-- `../Instructions/Актуальные документы и план работ Crystal Platform.md`;
-- `../Instructions/Отчёт реализации этапа 5 Crystal Platform — 2026-12-28.md`;
-- `../Instructions/Отчёт реализации этапа 6 Crystal Platform — 2026-12-28.md`;
-- `../Instructions/Отчёт исправления загрузки данных и Event Worker — 2026-12-28.md`.
+- `../Instructions/№ 01 — План работ Crystal Platform — 2026-12-28.md`;
+- `../Instructions/Проект Tenant Database Manager Crystal Platform.md`;
+- `../Instructions/_archive/2026-12-28/Отчёт реализации этапа 5 Crystal Platform — 2026-12-28.md`;
+- `../Instructions/_archive/2026-12-28/Отчёт реализации этапа 6 Crystal Platform — 2026-12-28.md`;
+- `../Instructions/_archive/2026-12-28/Отчёт исправления загрузки данных и Event Worker — 2026-12-28.md`.
 
 ## 8. Миграции и тесты
 
@@ -127,7 +128,7 @@ Entitlement (право использования), installation и activation 
 
 Тесты должны использовать отдельную базу `crystal_crm_test` либо явно заданную `CRYSTAL_TEST_DATABASE_URL`. Перед тестовым запуском подтвердите адрес тестовой базы. Не очищайте и не пересоздавайте её автоматически при обнаружении ошибок окружения.
 
-На 28.12.2026 полный последовательный backend Pytest после этапа 5 (Outbox/Inbox) завершился результатом **138 passed, 1 warning in 238.76s**. После этапа 6 полный backend Pytest: **146 passed, 1 warning in 245.57s**. После исправления схемы Event Delivery и backfill Product Registry полный backend Pytest: **147 passed, 1 warning in 239.98s**; дополнительный тест восстановления неполной схемы — **1 passed**. Ruff check и Ruff format --check: успешно; mypy: успешно, 105 source files. Alembic head — `0033_legacy_product_bootstrap`. Единственное предупреждение — StarletteDeprecationWarning об использовании httpx с starlette.testclient. Retention: `CRYSTAL_RELATIONSHIP_HISTORY_RETENTION_DAYS` (2555 дней) и `CRYSTAL_RELATIONSHIP_RETENTION_BATCH_SIZE` (500). Worker запускается из FastAPI lifespan.
+Исторические результаты полного Backend Pytest: после этапа 5 — 138 passed; после этапа 6 — 146 passed; после исправления Event Delivery schema и legacy bootstrap — 147 passed; дополнительный repair test — 1 passed. Эти результаты предшествуют текущему WMS-коду и не подтверждают его полную регрессию. Alembic head по read-only проверке 28.12.2026 — 0034_warehouse_product_entities. Ruff и mypy проходили в рамках соответствующих исторических прогонов. Worker запускается из FastAPI lifespan; production consumers пока не зарегистрированы.
 
 ## 9. Дополнительные правила
 

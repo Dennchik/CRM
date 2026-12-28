@@ -58,6 +58,8 @@ class RelationshipDefinitionResponse(BaseModel):
     source_delete_policy: Literal["restrict", "preserve_tombstone", "detach"]
     target_delete_policy: Literal["restrict", "preserve_tombstone", "detach"]
     enabled: bool
+    can_manage: bool
+    can_manage_policy: bool
 
 
 class RelationshipPolicyUpdate(BaseModel):

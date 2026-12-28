@@ -684,32 +684,34 @@ CRM не изменяет таблицы складских остатков н�
 
 Текущая Crystal — мультитенантное модульное приложение с CRM-функциональностью и общей авторизацией. Это хорошая стартовая база, но подключение независимых продуктов пока требует проектирования и реализации платформенного слоя.
 
-### 10.4. Актуализация локальной реализации на 28.12.2026
+### 10.4. Фактическое состояние локальной реализации на 28.12.2026
 
-После исторического Graphify snapshot в локальном рабочем дереве создан первый вертикальный срез универсальных межпродуктовых отношений. Его наличие подтверждено прямым чтением файлов; эти новые и изменённые файлы ещё не входят в Graphify snapshot.
+Состояние сверено по локальным Backend/Frontend исходникам, миграциям и read-only проверке Alembic. Тестовые providers и исторические отчёты не считаются доказательством production-функциональности.
 
 Подтверждено:
 
-- добавлен модуль `backend/app/modules/relationships/` с definitions, ORM-моделями, provider contracts, схемами и сервисом;
-- добавлен API `/relationships` и endpoints каталога definitions/policies;
-- созданы миграции `0024_product_relationships.py`–`0030_transactional_outbox_inbox.py`; Alembic head — `0030_transactional_outbox_inbox`;
-- реализованы typed providers для Deal↔Company/Contact/Lead, Task↔Company/Contact/Lead, Company↔Contact через `ContactCompanyLink`, Lead↔Company/Contact и Task↔Deal; generic relation `tasks.task_related_to_deal` хранится отдельно в `product_relationships`;
-- добавлена панель отношений на карточки Deal и Task;
-- generic-выборка фильтрует relation codes по доверенным definitions, типу объекта и направлению.
+- Реализован общий Relationship Service с typed/generic definitions, providers, tenant policies, capabilities и API.
+- Typed providers подключают отношения CRM и Tasks к существующим FK/link tables без дублирования данных в generic storage.
+- Реализованы delete lifecycle policies, tombstones, snapshots, Archive/Restore, публичная lifecycle history и bounded retention/purge для Company, Contact, Lead, Deal и Task.
+- RelationshipPanel подключена к карточкам CRM/Tasks; WMS forms используют общий relationship contract.
+- Product Registry штатно регистрирует CRM, Tasks и Warehouse. Для WMS заданы default_entitlement=false, default_install=false и default_activate=false.
+- Transactional Outbox/Inbox, DB-backed delivery worker, leases, retry/backoff, dead-letter, replay и Inbox deduplication реализованы. Публикация событий встроена в часть бизнес-операций.
+- WMS имеет постоянные модели Warehouse и WarehouseProduct, миграцию 0034, manifest/providers, CRUD API, archive/restore/delete и базовые межпродуктовые связи.
+- Membership deactivation сохраняет назначения Deal/Task, формирует in-app notice и поддерживает ручное переназначение/снятие назначения.
 
-Ограничения текущего среза:
+Текущие ограничения:
 
-- миграции 0024–0030 и автоматическая очистка применялись только в изолированной `crystal_crm_test`; основная `crystal_crm` не проверялась и не изменялась;
-- lifecycle физического удаления Company, Contact, Lead, Deal и Task реализован: source/target policies, typed/generic lifecycle events, generic tombstones, allowlist snapshots, endpoint locks, публичная история и bounded retention/purge;
-- Archive/Restore для Company, Contact, Lead, Deal и Task реализован: archived_at/archived_by, идемпотентные API-команды, аудит, row locks, скрытие из обычных списков, include_archived, сохранение typed/generic relationships и UI-действия;
-- публичное чтение typed/generic lifecycle history, tenant-scoped tombstones, восстановление generic-связей и bounded retention/purge реализованы; периодический purge выполняется worker этапа 5;
-- Transactional Outbox/Inbox реализованы: Outbox пишется в той же транзакции, что и бизнес-изменение; worker использует PostgreSQL SKIP LOCKED, leases, retry/backoff, dead-letter и Inbox-дедупликацию; запускается/останавливается через FastAPI lifespan;
-- production consumers пока не подключены; Product Registry, отключение продуктов и Tenant Database Manager остаются следующими платформенными задачами;
-- Product Registry, manifest и динамический Workspace ещё не реализованы;
-- текущий Backend по-прежнему использует одно подключение PostgreSQL через `CRYSTAL_DATABASE_URL`; Tenant Database Manager и маршрутизация по базам организаций отсутствуют;
-- полный последовательный backend suite после миграции 0030 и реализации Outbox/Inbox: результаты зафиксированы в отчёте этапа 5;
+- Production consumers Outbox/Inbox в штатном приложении не зарегистрированы.
+- WMS пока покрывает склады и каталог товаров. Складские документы, приход/расход/перемещение/корректировка, stock ledger, остатки и резервы не реализованы.
+- Sidebar navigation статическая и не управляется manifest/entitlement/activation продукта.
+- В test_product_registry.py сохранились ожидания состава каталога только из CRM и Tasks; они расходятся с текущим builtin registry, который содержит также WMS.
+- В backend/tests/support/warehouse_provider.py остался неиспользуемый test-only provider; текущие WMS integration tests создают постоянные ORM-сущности.
+- Platform Core не выделен полностью из identity_access.
+- Tenant Database Manager и маршрутизация по отдельным Tenant DB не реализованы. Backend использует один SQLAlchemy Engine/Session factory через CRYSTAL_DATABASE_URL.
+- Read-only проверка основной crystal_crm на 28.12.2026 показала Alembic revision 0034_warehouse_product_entities (head). Миграцию 0034 применил пользователь; в рамках настоящей актуализации схема БД не изменялась.
+- Исторические результаты Pytest/Ruff/mypy/build относятся к датам соответствующих отчётов. Полный Backend suite и Frontend build при этой актуализации не запускались.
 
-Graphify snapshot `811671e7d5e4f583a6c5335f2099cea79d381e4e` совпадает с локальным Git HEAD и содержит relationship/events modules и миграции 0026–0030. Незакоммиченные hardening-изменения worker/service и тестов ещё не входят в индекс; они проверены прямым чтением исходников и целевыми/full тестами.
+Единый актуальный статус, подтверждённые результаты и очередность оставшихся работ приведены в файле «№ 01 — План работ Crystal Platform — 2026-12-28».
 
 ---
 
@@ -783,7 +785,7 @@ frontend/src/
 
 ## 12. Общий план перехода от текущей Crystal к платформе
 
-Этот раздел описывает высокоуровневую последовательность достижения целевой архитектуры, а не текущую очередь инженерных задач. Фактический статус и ближайшие работы определяются разделом 4 файла `Актуальные документы и план работ Crystal Platform.md`. На текущем этапе сначала создаётся универсальный механизм межпродуктовых отношений и его публичные контракты; развитие Product Registry, Workspace, событий и инфраструктуры баз согласуется с зависимостями, выявленными в этих контрактах.
+Этот раздел описывает высокоуровневую последовательность достижения целевой архитектуры, а не текущую очередь инженерных задач. Фактический статус и ближайшие работы определяются разделом 4 файла `№ 01 — План работ Crystal Platform — 2026-12-28.md`. На текущем этапе сначала создаётся универсальный механизм межпродуктовых отношений и его публичные контракты; развитие Product Registry, Workspace, событий и инфраструктуры баз согласуется с зависимостями, выявленными в этих контрактах.
 
 CRM остаётся первым бизнес-продуктом, переписывать её с нуля не требуется.
 

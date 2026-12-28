@@ -32,6 +32,9 @@ PERMISSION_COMMENT_DELETE = "comment.delete"
 PERMISSION_RELATIONSHIP_VIEW = "relationship.view"
 PERMISSION_RELATIONSHIP_MANAGE = "relationship.manage"
 PERMISSION_RELATIONSHIP_POLICY_MANAGE = "relationship.policy_manage"
+PERMISSION_WAREHOUSE_VIEW = "warehouse.view"
+PERMISSION_WAREHOUSE_MANAGE = "warehouse.manage"
+PERMISSION_WAREHOUSE_DELETE = "warehouse.delete"
 
 ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
     ROLE_OWNER: frozenset(
@@ -66,6 +69,9 @@ ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             PERMISSION_RELATIONSHIP_VIEW,
             PERMISSION_RELATIONSHIP_MANAGE,
             PERMISSION_RELATIONSHIP_POLICY_MANAGE,
+            PERMISSION_WAREHOUSE_VIEW,
+            PERMISSION_WAREHOUSE_MANAGE,
+            PERMISSION_WAREHOUSE_DELETE,
         }
     ),
     ROLE_ADMIN: frozenset(
@@ -100,6 +106,9 @@ ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             PERMISSION_RELATIONSHIP_VIEW,
             PERMISSION_RELATIONSHIP_MANAGE,
             PERMISSION_RELATIONSHIP_POLICY_MANAGE,
+            PERMISSION_WAREHOUSE_VIEW,
+            PERMISSION_WAREHOUSE_MANAGE,
+            PERMISSION_WAREHOUSE_DELETE,
         }
     ),
     ROLE_MEMBER: frozenset(
@@ -121,6 +130,8 @@ ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             PERMISSION_COMMENT_MANAGE,
             PERMISSION_RELATIONSHIP_VIEW,
             PERMISSION_RELATIONSHIP_MANAGE,
+            PERMISSION_WAREHOUSE_VIEW,
+            PERMISSION_WAREHOUSE_MANAGE,
         }
     ),
 }

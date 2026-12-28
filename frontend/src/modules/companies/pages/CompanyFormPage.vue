@@ -7,6 +7,7 @@ import Textarea from 'primevue/textarea';
 import { api, extractApiError } from '@/core/api';
 import ContentPreloader from '@/core/ContentPreloader.vue';
 import ArchiveRestoreAction from '@/core/ArchiveRestoreAction.vue';
+import RelationshipPanel from '@/modules/relationships/components/RelationshipPanel.vue';
 import { useUnsavedChanges } from '@/core/useUnsavedChanges';
 import type { Company, CompanyPayload } from '@/modules/companies/types';
 import type { CompanyContactLink } from '@/modules/contacts/types';
@@ -258,5 +259,12 @@ async function submit() {
             </li>
          </ul>
       </section>
+      <RelationshipPanel
+         v-if="isEdit && !initialLoading && !loadError"
+         product-code="crm"
+         entity-type="company"
+         :entity-id="companyId"
+         :is-archived="isArchived"
+      />
    </section>
 </template>

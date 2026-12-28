@@ -53,6 +53,7 @@ export default defineConfig(({ command }) => {
       },
 
       build: {
+         outDir: resolve(__dirname, '../backend/dist'),
          rolldownOptions: {
             output: {
                codeSplitting: {

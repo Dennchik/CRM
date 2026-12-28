@@ -163,7 +163,7 @@ async def client() -> AsyncIterator[AsyncClient]:
                         "companies, contacts, contact_company_links, leads, deals, "
                         "deal_transitions, deal_participants, tasks, task_tags, tags, projects, "
                         "task_templates, task_participants, activities, comments, "
-                        "pipeline_stages, pipelines CASCADE"
+                        "pipeline_stages, pipelines, warehouses, warehouse_products CASCADE"
                     )
                 )
         finally:

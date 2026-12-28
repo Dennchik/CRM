@@ -1,0 +1,528 @@
+# Проект Tenant Database Manager Crystal Platform
+
+**Статус:** проектирование, черновик архитектурного решения v0.1  
+**Дата:** 28.12.2026  
+**Область:** Platform Core, Tenant Database Manager, Backend infrastructure, migrations, operations  
+**Источник архитектурных решений:** `Архитектура ядра Crystal Platform.md`, разделы 2.3 и 5.3–5.4.
+
+> Документ описывает проектируемую целевую подсистему и рекомендуемый путь перехода. Это не утверждение, что маршрутизация, отдельные базы, provisioning или эксплуатационные процедуры уже реализованы. До начала реализации нужно согласовать этот проект и зафиксировать эксплуатационные параметры, перечисленные в разделе 15.
+
+---
+
+## 1. Цель и границы
+
+Tenant Database Manager (TDM) обеспечивает физическое размещение данных организаций в отдельных PostgreSQL databases и безопасную работу Backend с выбранной базой.
+
+Целевая модель уже утверждена на уровне платформы:
+
+- одна Platform Core DB для глобальной идентичности и управления организациями;
+- одна Tenant DB на каждую организацию;
+- несколько управляемых PostgreSQL-кластеров могут обслуживать множество Tenant DB;
+- отдельный PostgreSQL server/instance на каждую организацию не требуется;
+- приложения остаются модульным монолитом;
+- межпродуктовые взаимодействия между разными Tenant DB выполняются через публичные контракты и события, а не через cross-database FK.
+
+TDM — инфраструктурная подсистема Platform Core. Она не владеет бизнес-данными CRM, Tasks, WMS и других продуктов и не реализует их бизнес-операции.
+
+### Не входит в первую реализацию
+
+- переход к микросервисам;
+- отдельный PostgreSQL cluster для каждого клиента по умолчанию;
+- автоматическое горизонтальное шардирование таблиц внутри одной Tenant DB;
+- распределённые транзакции / two-phase commit между Core DB и Tenant DB;
+- автоматическое перемещение баз по нагрузке без управляемой операции;
+- изменение пользовательских бизнес-сценариев CRM/Tasks, не требуемое разделением хранилищ.
+
+## 2. Подтверждённое исходное состояние
+
+### 2.1 Реализовано сейчас
+
+- Backend — FastAPI + SQLAlchemy Async + PostgreSQL + Alembic, модульный монолит.
+- `backend/app/core/database.py` предоставляет кешируемые `get_engine()`, `get_session_factory()` и общий `get_db_session()`.
+- Единственный адрес БД поступает из `CRYSTAL_DATABASE_URL`; создаётся один Engine/pool на процесс.
+- `TenantContext` содержит `tenant_id`, `user_id`, `role_code`.
+- `get_verified_tenant_context()` проверяет активного пользователя и Membership по общей БД после чтения `X-Tenant-ID`.
+- Большинство API dependencies и продуктовых сервисов получают одну и ту же модель `AsyncSession`.
+- `Product Registry` хранит tenant entitlement, installation и configuration в общей БД.
+- Alembic использует один migration chain и один `CRYSTAL_DATABASE_URL`.
+- Event Worker получает один `async_sessionmaker` и работает с общей БД.
+- ORM metadata объединяет модели Identity, Product Registry, CRM, Tasks, Activities, Audit, Events и Relationships в одном `Base`.
+
+### 2.2 Ключевое ограничение текущей реализации
+
+Одна текущая `AsyncSession` может читать и изменять одновременно User/Membership, Product Registry и бизнес-сущности. После физического разделения это станет невозможным без изменения границ сессий и транзакций.
+
+Нельзя заменить `get_engine()` на выбор Engine по tenant_id, оставив текущие зависимости и сервисы без изменений. Такой подход создаст неявные подключения, транзакции на неправильной базе и скрытые cross-database предположения.
+
+## 3. Целевая логическая архитектура
+
+```text
+                         Crystal Backend
+                               |
+                    Authentication / API
+                               |
+                  Platform Core DB Session
+                               |
+          User -> Organization -> Active Membership
+                               |
+                     Verified TenantContext
+                               |
+                   Tenant Database Manager
+                               |
+                  Tenant Placement Registry
+                               |
+                Cluster + Database + Secret Ref
+                               |
+                 Tenant Engine / Session Pool
+                               |
+                       Tenant DB Session
+                               |
+       +-----------------------+-----------------------+
+       |                       |                       |
+      CRM                  Tasks/Projects          Other products
+       |                       |                       |
+       +----------- Tenant-local transaction ----------+
+                               |
+                      Tenant Outbox / Inbox
+
+Platform Core DB:
+- Users, Organizations, Memberships, Auth Sessions
+- Platform authorization and product registry
+- Tenant placement and provisioning operations
+- Platform audit and Core event outbox/inbox
+```
+
+Core DB и Tenant DB имеют отдельные SQLAlchemy Engine, connection pools, metadata ownership и migration lifecycle. Они не объединяются в один ORM Session.
+
+## 4. Владение данными и предварительная классификация
+
+Классификация основана на утверждённой архитектуре и текущих ORM-моделях. Перед физическим переносом она должна быть проверена по каждой таблице и FK.
+
+### 4.1 Platform Core DB
+
+| Область | Сущности / таблицы | Причина |
+|---|---|---|
+| Identity | `users`, `auth_sessions` | Глобальная учётная запись и аутентификация |
+| Organizations | `organizations`, `memberships` | Организация и членство пользователя |
+| Platform authorization | системные роли, permissions и назначения, если они глобальны | Общая модель доступа |
+| Product Registry | `tenant_product_entitlements`, `tenant_product_installations`, `tenant_product_configurations` | Управление доступностью и конфигурацией продуктов |
+| Database Registry | кластеры, размещения, provisioning operations, migration status | Control plane TDM |
+| Platform audit | события входа, безопасности, глобальные административные действия | Аудит ядра |
+| Platform events | Core Outbox/Inbox/Delivery для глобальных операций | События без бизнес-транзакции конкретной Tenant DB |
+| Platform integrations | глобальные API clients, connection metadata и ссылки на секреты | Управление интеграциями платформы |
+
+Секреты подключения не хранятся в таблицах открытым текстом. Core DB хранит только secret reference / идентификатор секрета в Secret Manager.
+
+### 4.2 Tenant DB
+
+В каждой Tenant DB находятся данные одной организации:
+
+- CRM: Company, Contact, ContactCompanyLink, Lead, Deal, Pipeline, PipelineStage, DealParticipant, DealTransition;
+- Tasks & Projects: Task, TaskParticipant и связанные сущности проектов, тегов и шаблонов;
+- Activities и комментарии, принадлежащие бизнес-объектам организации;
+- tenant-local audit trail бизнес-операций;
+- generic relationships, tenant policies и relationship lifecycle history;
+- tenant-local Outbox, Inbox, EventDelivery и попытки доставки для событий бизнес-транзакций;
+- настройки и данные подключённых продуктов, если это продуктовые данные, а не платформенная конфигурация.
+
+Каждый продукт сохраняет владение своими моделями и таблицами. Размещение в одной Tenant DB не разрешает продуктам обращаться к внутренним таблицам друг друга.
+
+### 4.3 Сущности, требующие отдельного разрезания
+
+**MembershipDeactivationNotice / MembershipDeactivationAssignment.** Сейчас они находятся в `identity_access.models.py`, но содержат типы бизнес-назначений Deal/Task и обрабатывают переназначение. После разделения Membership остаётся в Core DB, а разбор и обработка назначений должны выполняться в каждой Tenant DB через продуктовые контракты. Core инициирует процесс событием; Tenant DB сохраняет локальный review/assignment ledger и историю. Существующие назначения не очищаются автоматически. Уведомление администратору организации строится по результатам tenant-local обработки.
+
+**AuditLog.** Текущая таблица смешивает login/security и tenant business actions. Разделить на Platform Audit и Tenant Audit. Не пытаться выполнять единый SQL-запрос между базами; сводный аудит, если он потребуется, будет отдельным read model/проекцией.
+
+**Outbox/Inbox.** Текущий OutboxEvent имеет FK на `organizations.id`, а бизнес-события записываются в транзакции CRM/Tasks. Такие события должны находиться в той же Tenant DB, что и бизнес-изменение; cross-database FK на Organization не сохраняется. `tenant_id` остаётся идентификатором в envelope, но проверяется через реестр/контекст. Для Core-операций нужен отдельный Core Outbox. Граница Inbox/Delivery определяется базой, в которой атомарно фиксируется side effect.
+
+**Product Registry.** Каталог manifest и runtime providers остаются в коде приложения. Entitlement, installation, lifecycle и платформенная конфигурация организации находятся в Core DB. Продуктовые рабочие данные и настройки, непосредственно обслуживающие бизнес-процессы, остаются в Tenant DB.
+
+**Пользовательские ссылки в бизнес-данных.** UUID пользователя и автора могут храниться в Tenant DB как внешние идентификаторы без FK на Core DB. Проверка существования пользователя и активного Membership выполняется через Core-контракт. Cross-database FK запрещены.
+
+## 5. Публичные контракты доступа к базам
+
+### 5.1 Разделение сессий
+
+Целевой Backend предоставляет разные зависимости:
+
+- `get_core_session()` — только Platform Core DB;
+- `get_tenant_session(context)` — Tenant DB, выбранная по проверенному TenantContext;
+- `get_verified_tenant_context(core_session, identity)` — проверка User и активного Membership только через Core DB;
+- `get_tenant_database(tenant_id)` — внутренний resolver, недоступный HTTP-клиенту напрямую.
+
+Названия предварительные; API контракты фиксируются при реализации.
+
+### 5.2 Обязательная последовательность запроса
+
+1. Получить и проверить access token.
+2. Открыть Core DB session.
+3. Найти глобального User и проверить его активность.
+4. Проверить Membership пользователя в запрошенной организации.
+5. Сформировать серверный TenantContext.
+6. По tenant_id получить активное размещение из Database Registry.
+7. Проверить состояние размещения и допустимость бизнес-доступа.
+8. Получить/создать tenant Engine из управляемого pool cache.
+9. Открыть Tenant DB session и выполнить бизнес-операцию.
+10. Закрыть обе сессии; Engine остаётся в ограниченном пуле до idle eviction или shutdown.
+
+До успешной проверки Membership нельзя открывать соединение с Tenant DB. Значения tenant_id, cluster_id, database name и connection URL не принимаются от Frontend как доверенные параметры маршрутизации.
+
+### 5.3 Транзакционные правила
+
+- Одна SQLAlchemy AsyncSession подключена ровно к одной базе.
+- Нельзя передавать Core Session в продуктовый сервис или Tenant Session в Core service.
+- Нельзя рассчитывать на единый commit для Core DB и Tenant DB.
+- Внутри одной базы сохраняются обычные атомарные транзакции.
+- Между базами применяются Outbox/Inbox, saga/process manager, idempotency key и compensating actions.
+- Синхронный API не должен держать транзакцию Core DB открытой на время длительной операции Tenant DB.
+
+Для операций, требующих обеих баз, сначала фиксируется авторитетный переход состояния в одной базе, затем асинхронный процесс доводит вторую сторону до согласованного состояния. Статус процесса и повторная обработка должны быть наблюдаемыми.
+
+## 6. Tenant Database Registry
+
+Registry размещается в Platform Core DB и хранит control-plane метаданные, но не открытые credentials.
+
+Предварительная модель:
+
+### 6.1 DatabaseCluster
+
+- `id`;
+- `code` и display name;
+- provider/type (PostgreSQL);
+- endpoint reference;
+- secret reference для административного и runtime доступа;
+- region / availability zone;
+- capacity limits: database count, connection budget;
+- status: provisioning, active, draining, unavailable, retired;
+- health status и timestamps.
+
+### 6.2 TenantDatabasePlacement
+
+- `tenant_id` — UNIQUE;
+- `cluster_id`;
+- database name (opaque, без email/названия организации);
+- `status`: provisioning, migrating, ready, read_only, moving, restoring, unavailable, deleting, deleted;
+- `placement_version` — монотонная версия для инвалидирования кэшей;
+- `schema_revision`;
+- `credential_secret_ref`;
+- backup policy reference;
+- created/updated timestamps.
+
+На первом этапе допускается одно активное размещение на tenant. История предыдущих размещений хранится отдельно и не перезаписывается.
+
+### 6.3 TenantDatabaseOperation
+
+- operation_id / idempotency key;
+- tenant_id и целевой placement;
+- operation type: provision, migrate, backup, restore, move, validate, decommission;
+- state, attempt, lease owner, lease expiry, heartbeat;
+- started_at, completed_at, retry_after;
+- safe error code и диагностическая ссылка без секретов;
+- инициатор и audit correlation id.
+
+### 6.4 Правила реестра
+
+- UNIQUE(tenant_id) для активного placement.
+- Состояния меняются только через TDM application service.
+- Секреты хранятся в Secret Manager; в БД — только ссылки.
+- Изменение placement увеличивает placement_version.
+- Удалённое/неактивное размещение не выбирается для новых сессий.
+- Ошибки registry трактуются fail-closed: запрос не переключается на произвольную или предыдущую базу.
+
+## 7. Engine и connection pool manager
+
+TDM управляет Engine/sessionmaker отдельно для каждого активного placement.
+
+### 7.1 Ключ кэша
+
+Минимальный ключ: `(tenant_id, placement_version, credential_version)`. Нельзя использовать только tenant_id: после переноса или ротации credentials старый Engine должен быть инвалидирован.
+
+### 7.2 Требования к кэшу
+
+- ограничение максимального числа Engine на процесс;
+- idle TTL и LRU eviction;
+- закрытие Engine через `await engine.dispose()`;
+- защита от одновременного создания нескольких Engine для одного ключа;
+- bounded pool_size и max_overflow;
+- отдельный глобальный лимит соединений процесса и бюджета кластера;
+- connection timeout, pool timeout, pre-ping;
+- метрики pool checkout/overflow/wait/timeout;
+- принудительная инвалидизация по placement_version;
+- корректное закрытие всех пулов при shutdown.
+
+Нельзя создавать неограниченный `lru_cache` по tenant_id и оставлять Engine навсегда. Нельзя держать постоянный пул для каждой организации, если количество организаций может превышать бюджет PostgreSQL.
+
+### 7.3 Масштабирование
+
+Пулы локальны для процесса Backend. При нескольких API/worker процессах суммарный бюджет соединений умножается на число процессов. Поэтому лимиты задаются с учётом deployment topology и PostgreSQL/PgBouncer. PgBouncer рассматривается как инфраструктурный оптимизатор, а не как замена tenant routing и session lifecycle.
+
+## 8. Provisioning организации
+
+Создание Organization в Core DB не должно синхронно создавать базу и выполнять все миграции в HTTP-транзакции.
+
+Предлагаемый процесс:
+
+```text
+REQUESTED
+   -> ALLOCATING
+   -> DATABASE_CREATED
+   -> MIGRATING
+   -> SEEDING
+   -> VALIDATING
+   -> READY
+   -> FAILED_RETRYABLE / FAILED_FINAL
+```
+
+1. В Core DB создаются Organization, Membership владельца, placement intent и Provisioning Operation.
+2. Core Outbox фиксирует `tenant.database.provision_requested` в той же Core-транзакции.
+3. Provisioning worker выбирает кластер по capacity/policy и создаёт database с безопасным именем.
+4. Создаёт runtime credential с минимальными правами и сохраняет secret reference.
+5. Применяет Platform Tenant Base schema и обязательные migrations.
+6. Применяет migrations подключаемых по умолчанию продуктов согласно их manifests.
+7. Создаёт минимальные системные настройки и начальные записи Tenant DB.
+8. Проверяет revision, обязательные таблицы, tenant identity marker и подключение runtime role.
+9. Переводит placement и provisioning operation в READY.
+10. Core API сообщает, что организация готова к работе.
+
+### Идемпотентность и сбои
+
+- Каждый шаг имеет operation_id и идемпотентен.
+- Повторная доставка provisioning event не создаёт вторую базу.
+- Worker использует lease/heartbeat и повторные попытки с backoff.
+- Ошибка миграции не переводит базу в READY.
+- Частично созданная база сохраняется для безопасного retry/diagnostics; автоматическое удаление разрешено только по явной compensating policy.
+- Организация остаётся в состоянии provisioning и не получает доступ к бизнес-API до READY.
+- Ручной retry и безопасное возобновление операции доступны администраторам платформы.
+
+## 9. Миграции и версии схемы
+
+Нужны два независимых migration domains:
+
+1. **Core Alembic chain** — схема Platform Core DB.
+2. **Tenant Alembic chain** — общая tenant base schema и продуктовые миграции.
+
+### 9.1 Tenant migration manifest
+
+Каждый продукт публикует декларативные migration metadata: продукт, версия схемы, минимальная Platform API version, dependencies, revision range и checksum. Выполняемый migration code остаётся trusted code, поставляемым вместе с приложением. Внешний произвольный код не загружается.
+
+### 9.2 Выполнение
+
+- Миграции выполняются deployment/provisioning orchestrator, не в пользовательском запросе.
+- Для каждой Tenant DB используется advisory lock и отдельная connection с NullPool для migration runner.
+- Сохраняются текущая revision, целевая revision, checksum, start/end, результат и safe error.
+- Повторное выполнение проверяет revision и checksum; неизвестное состояние блокирует дальнейшее обновление.
+- Порядок: tenant base → зависимости → миграции активных/устанавливаемых продуктов.
+- Rollback не считается универсальной стратегией; destructive downgrade не запускается автоматически.
+- Новая версия приложения должна поддерживать период совместимости схемы на время rolling deployment.
+
+## 10. Outbox, Inbox и межбазовые процессы
+
+### 10.1 Локальные события
+
+Бизнес-событие CRM/Tasks записывается в Outbox той же Tenant DB и той же транзакцией, что и бизнес-изменение. Core-событие (регистрация организации, provisioning, изменение Membership, изменение placement) записывается в Core Outbox в Core-транзакции.
+
+### 10.2 Доставка
+
+- Worker получает перечень активных размещений через Core Registry.
+- Он не держит один глобальный DB session на всё выполнение.
+- Для каждого tenant открывает ограниченную Tenant DB session только на время конкретного batch.
+- Polling всех Tenant DB по частому общему циклу не должен становиться постоянным решением при большом числе tenants. Предусмотреть scheduler/shard queue и справедливое распределение polling.
+- Cross-database consumer использует Inbox в базе-получателе и idempotent handler.
+- Если source delivery ACK и target inbox commit не могут быть атомарными, допускается повторная доставка; повтор должен безопасно завершаться как duplicate.
+- Core и Tenant event envelopes сохраняют event_id, tenant_id, event_type, schema_version, occurred_at, producer, correlation_id и causation_id.
+
+### 10.3 Membership lifecycle
+
+Деактивация Membership фиксируется в Core DB и публикует событие. Tenant worker для соответствующей организации обрабатывает назначения в Deal/Task и других продуктах через их публичные contracts. Старые назначения остаются на месте. Tenant-local assignment review хранит перечень найденных назначений и результат ручной обработки. Core показывает статус обработки и направляет уведомление руководителю/ответственному администратору.
+
+Поскольку организация имеет одну Tenant DB, fan-out по продуктам выполняется внутри этой базы, но через публичные application contracts, а не прямым чтением чужих таблиц.
+
+## 11. Backup, restore и tenant move
+
+### 11.1 Backup
+
+- Политика backup назначается каждой Tenant DB и Core DB отдельно.
+- Используются PostgreSQL-native backups и WAL/PITR на уровне кластера.
+- Метаданные backup, checksum, timestamp, retention и restore test result фиксируются в Registry/operation ledger.
+- Backup считается пригодным только после проверки целостности и периодического restore drill.
+- Удаление организации не означает немедленное удаление её backup: применяется согласованная retention/legal hold policy.
+
+### 11.2 Restore
+
+- Restore выполняется в изолированное целевое размещение.
+- Проверяются schema revision, tenant identity marker, row counts/consistency checks и доступность runtime role.
+- Переключение Registry на восстановленную базу выполняется только после validation.
+- Старое размещение остаётся read-only/retained до завершения контрольного периода.
+
+### 11.3 Перенос между кластерами
+
+Перенос — управляемая операция, а не простая замена connection string:
+
+1. резервирование target placement;
+2. создание target DB и применение совместимой схемы;
+3. initial copy / snapshot;
+4. синхронизация изменений через PostgreSQL logical replication или контролируемый change log;
+5. короткая фаза read-only/freeze writes;
+6. проверка lag и consistency;
+7. атомарное обновление placement_version и active placement в Core Registry;
+8. инвалидирование старых pools во всех процессах;
+9. smoke tests на новом размещении;
+10. удержание source DB для rollback window, затем архивирование по policy.
+
+До утверждения RPO/RTO и доступности logical replication нельзя обещать zero-downtime move.
+
+## 12. Переход от текущей общей БД
+
+Миграция должна быть поэтапной и обратимой настолько, насколько это практически возможно.
+
+### Фаза A — подготовка control plane
+
+- инвентаризация всех таблиц, FK, unique constraints, indexes, triggers, views и SQL statements;
+- окончательная матрица Core/Tenant ownership;
+- отдельные Core/Tenant metadata и Alembic chains;
+- Registry и TDM contracts;
+- Core/Tenant sessions без переключения production traffic;
+- тестовый provisioning на `crystal_crm_test`.
+
+### Фаза B — совместимость приложения
+
+- разделение Core и Tenant dependencies;
+- перенос Core-only операций на Core session;
+- перенос бизнес-операций на Tenant session;
+- устранение cross-database ORM joins/FKs;
+- замена прямого использования `get_session_factory()` на явные Core/Tenant factories;
+- адаптация worker, audit, event consumers и membership lifecycle;
+- регрессионные тесты tenant isolation.
+
+### Фаза C — перенос данных
+
+- экспорт Core таблиц и tenant-owned данных из legacy DB;
+- перенос Core сущностей в Core DB;
+- разбиение бизнес-таблиц по tenant_id в соответствующие Tenant DB;
+- сохранение UUID и исторических timestamps;
+- преобразование cross-database FK в проверяемые UUID references;
+- перенос/разделение audit и event streams;
+- сверка количества строк, orphan references, уникальности и бизнес-инвариантов.
+
+Для первого production cutover предпочтителен контролируемый maintenance window с запретом записи, финальным delta copy, проверками и переключением registry. Dual-write в две базы не использовать как default: он создаёт частичные записи и требует полноценного reconciliation protocol. Если downtime станет неприемлемым, online migration проектируется отдельным решением с CDC/replication и формальными гарантиями.
+
+### Фаза D — включение маршрутизации
+
+- включение Tenant DB routing для ограниченной тестовой организации;
+- проверка авторизации, чтения/записи, событий, файлов и фоновых задач;
+- постепенное подключение остальных тестовых tenants;
+- production rollout только после согласованного cutover plan и backup/restore drill.
+
+### Фаза E — завершение legacy
+
+- запрет записи в legacy tenant tables;
+- сохранение legacy DB read-only на согласованный срок;
+- сверка отчётов и исторических данных;
+- удаление legacy schema только после отдельного разрешения и завершения retention period.
+
+## 13. Безопасность и отказоустойчивость
+
+- Маршрутизация только по серверному verified TenantContext.
+- Fail closed при отсутствии Registry mapping, неизвестном состоянии placement или недоступном Secret Manager.
+- Runtime DB role не имеет CREATE DATABASE, SUPERUSER и прав миграционного владельца.
+- Provisioning/migration role отделена от runtime role.
+- Секреты не попадают в логи, traces, exceptions, audit details и ответы API.
+- Tenant database name и connection URL не раскрываются клиенту.
+- Pool key включает placement/credential version; stale pool не может продолжать работу после подтверждённого cutover.
+- Таймауты ограничивают ожидание соединения; retry не повторяет неидемпотентную бизнес-операцию без idempotency key.
+- Backup encryption, TLS, rotation и доступы к secret store обязательны.
+- Health/readiness разделяют состояние Core DB, конкретной Tenant DB и общий статус приложения.
+- Недоступность одной Tenant DB не должна останавливать запросы к другим организациям и Core API.
+- Не использовать общий fallback на legacy DB при ошибке tenant routing.
+
+## 14. Тестовая стратегия и критерии готовности
+
+### Unit
+
+- placement resolver: ready/not-ready/missing/moving/restore states;
+- pool cache: reuse, concurrency, LRU/TTL eviction, version invalidation, dispose;
+- secret resolution без утечки значений;
+- provisioning state transitions, retry и idempotency;
+- migration manifest compatibility и checksum validation.
+
+### Integration
+
+- две Tenant DB на одном PostgreSQL cluster;
+- Core DB + две Tenant DB с разными tenants;
+- один пользователь состоит в нескольких организациях;
+- tenant A не может получить данные tenant B через подмену header, ID или cache key;
+- проверка, что до Membership verification tenant pool не создаётся/не используется;
+- Core Session не выполняет запросы к Tenant metadata и наоборот;
+- product migrations запускаются только на нужной Tenant DB;
+- Outbox/Inbox и worker работают на нескольких tenants;
+- отказ одной Tenant DB не блокирует другую;
+- перенос меняет placement_version и закрывает старый pool;
+- restore не публикуется до завершения validation;
+- Membership deactivation сохраняет старые назначения и требует ручной обработки.
+
+### Operational
+
+- connection budget соблюдается при заданном числе API/worker процессов;
+- provisioning можно повторить после сбоя на каждом шаге;
+- backup restore drill проходит на отдельной базе;
+- tenant move имеет проверяемые source/target checksums и rollback procedure;
+- все операции TDM имеют audit trail и correlation id.
+
+### Критерии готовности TDM v1
+
+1. Core DB и Tenant DB имеют независимые migration chains.
+2. Registry однозначно и безопасно определяет active placement.
+3. Все API получают Core/Tenant sessions явно и по назначению.
+4. Нет неявных cross-database ORM joins, FK или shared session.
+5. Pool manager ограничивает ресурсы и корректно инвалидирует Engine.
+6. Provisioning идемпотентен, наблюдаем и восстанавливается после сбоев.
+7. Worker и события поддерживают множество Tenant DB.
+8. Backup/restore и перенос проверены на тестовом контуре.
+9. Существующие tenant isolation, RBAC, Membership и продуктовые тесты проходят.
+10. Данные не теряются, а назначения и история Membership сохраняют утверждённую семантику.
+
+## 15. Решения, которые ещё нужно зафиксировать перед реализацией
+
+Архитектурная форма и направление уже определены утверждённым документом. Следующие параметры не зафиксированы и не должны выдумываться в реализации:
+
+- поддерживаемые среды/провайдеры Secret Manager;
+- стартовое число PostgreSQL clusters и правила размещения регионов;
+- connection budget: максимальное число tenant pools на процесс, pool_size, max_overflow, idle TTL;
+- backup retention, RPO, RTO и период restore drills;
+- допустимое окно недоступности при первом переносе legacy DB;
+- требуется ли zero/near-zero downtime при последующих tenant moves;
+- правила удаления организации и сроки удержания её базы/backups;
+- какие таблицы audit, notification и integration metadata должны быть доступны глобально, а какие tenant-local;
+- способ доставки Core↔Tenant событий при росте количества tenants (polling scheduler, queue или гибрид).
+
+До фиксации этих значений допускается проектировать контракты и тестовый прототип с безопасными лимитами, но нельзя обещать конкретные SLA и производительность.
+
+## 16. Graphify baseline и подтверждённые точки влияния
+
+На момент анализа Graphify snapshot: `3d0536dd6c6bf21cf9f65c7a5d83f87549d3c03e`, freshness около одного часа. Snapshot не гарантированно включает последние незакоммиченные изменения; Graphify использован для навигации по индексированной архитектуре, а ключевые выводы сверены чтением локальных файлов.
+
+Graphify показал:
+
+- `get_engine()` / `get_session_factory()` — центральные database factories, связанные с API, lifespan, worker и большим числом тестов;
+- `TenantContext` — общий контракт, используемый большим числом API endpoints и сервисов;
+- `get_verified_tenant_context()` проверяет Membership через текущую общую сессию;
+- `run_worker()` получает одну session factory и выполняет Event/Retention операции в одном DB scope;
+- `Base` объединяет 34 ORM-модели из Platform, CRM, Tasks и инфраструктурных модулей;
+- Product Registry операции блокируют и изменяют tenant installations в текущей общей базе;
+- Alembic `env.py` строит engine из одного `CRYSTAL_DATABASE_URL`;
+- membership deactivation сейчас напрямую читает Deal/Task и пишет notice/assignments в той же транзакции.
+
+Graphify caller census неполон и помечен `partial`; его списки связей не являются доказательством полного охвата. Поэтому до реализации потребуется обновить индекс и дополнить анализ поиском прямых `get_session_factory()`, `get_db_session()`, `session.commit()`, raw SQL и FK по всей разрешённой области Backend (без `node_modules` и без анализа Vite).
+
+## 17. Предлагаемая последовательность проектирования и реализации
+
+1. **TDM-0 — утвердить спецификацию:** закрыть таблицу ownership, cross-db events, audit, Membership lifecycle и эксплуатационные параметры.
+2. **TDM-1 — Core/Tenant metadata:** разделить ORM metadata и миграционные domains; без переноса production данных.
+3. **TDM-2 — Registry и pool manager:** cluster/placement registry, secret references, bounded Engine cache и тесты.
+4. **TDM-3 — Session boundaries:** Core/Tenant dependencies, TenantContext routing, постепенное разделение API и сервисов.
+5. **TDM-4 — Provisioning и migrations:** idempotent worker, tenant schema lifecycle, product migration manifests.
+6. **TDM-5 — Events и background jobs:** Core/Tenant Outbox, worker scheduling, cross-database Inbox и membership workflow.
+7. **TDM-6 — Data migration rehearsal:** копирование в тестовый контур, reconciliation и проверка восстановления.
+8. **TDM-7 — Cutover readiness:** backup/restore drills, tenant move rehearsal, нагрузочные и security tests, план переключения.
+
+Каждый этап завершается отдельным отчётом и не подразумевает автоматического применения миграций к основной БД. Тестовые миграции и проверки выполняются только на `crystal_crm_test` или отдельной временной тестовой базе. Применение миграций к любой постоянной базе требует отдельного разрешения.

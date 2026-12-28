@@ -9,6 +9,7 @@ import { confirmAction } from '@/core/confirmation';
 import ContentPreloader from '@/core/ContentPreloader.vue';
 import ArchiveRestoreAction from '@/core/ArchiveRestoreAction.vue';
 import EntitySelect from '@/core/EntitySelect.vue';
+import RelationshipPanel from '@/modules/relationships/components/RelationshipPanel.vue';
 import { useUnsavedChanges } from '@/core/useUnsavedChanges';
 import type { Contact, ContactCompanyLink, ContactPayload } from '@/modules/contacts/types';
 
@@ -199,5 +200,12 @@ async function removeLink(link: ContactCompanyLink) {
             <button class="button button--primary" type="submit" :disabled="!linkCompanyId"><span>Добавить связь</span></button>
          </form>
       </section>
+      <RelationshipPanel
+         v-if="isEdit && !initialLoading && !loadError"
+         product-code="crm"
+         entity-type="contact"
+         :entity-id="contactId"
+         :is-archived="isArchived"
+      />
    </section>
 </template>

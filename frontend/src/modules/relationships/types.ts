@@ -45,6 +45,8 @@ export interface RelationshipDefinition {
    source_max: number | null;
    target_max: number | null;
    enabled: boolean;
+   can_manage: boolean;
+   can_manage_policy: boolean;
 }
 
 export interface RelationshipPolicy {

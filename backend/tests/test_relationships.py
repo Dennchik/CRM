@@ -86,6 +86,23 @@ async def test_member_cannot_change_relationship_policy(client: AsyncClient) -> 
     assert response.status_code == 403
     assert response.json()["error"]["code"] == "permission_denied"
 
+    task = await _task(client, member_headers, "Задача участника")
+    definitions = await client.get(
+        "/api/v1/relationship-definitions",
+        params={
+            "product_code": "tasks",
+            "entity_type": "task",
+            "entity_id": task["id"],
+        },
+        headers=member_headers,
+    )
+    assert definitions.status_code == 200
+    generic = next(
+        item for item in definitions.json() if item["relation_code"] == "tasks.task_related_to_deal"
+    )
+    assert generic["can_manage"] is True
+    assert generic["can_manage_policy"] is False
+
 
 async def test_generic_relationship_is_bidirectionally_readable_and_soft_deleted(
     client: AsyncClient,
@@ -395,6 +412,11 @@ async def test_typed_task_deal_relationship_uses_existing_fk_and_is_bidirectiona
     codes = {item["relation_code"] for item in definitions.json()}
     assert "tasks.task_deal_context" in codes
     assert "tasks.task_related_to_deal" in codes
+    definitions_by_code = {item["relation_code"]: item for item in definitions.json()}
+    assert definitions_by_code["tasks.task_deal_context"]["can_manage"] is True
+    assert definitions_by_code["tasks.task_deal_context"]["can_manage_policy"] is True
+    assert definitions_by_code["tasks.task_related_to_deal"]["can_manage"] is True
+    assert definitions_by_code["tasks.task_related_to_deal"]["can_manage_policy"] is True
 
 
 async def test_relationship_list_filters_relation_code_and_paginates_mixed_storage(
