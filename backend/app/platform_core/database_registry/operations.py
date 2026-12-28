@@ -29,6 +29,7 @@ async def enqueue_operation(
     placement_id: UUID,
     operation_type: str,
     payload: dict[str, Any] | None = None,
+    operation_id: UUID | None = None,
     requested_by: UUID | None = None,
     correlation_id: UUID | None = None,
     max_attempts: int = 8,
@@ -42,23 +43,26 @@ async def enqueue_operation(
         raise ValueError("max_attempts must be positive")
 
     operation_payload = payload or {}
+    insert_values: dict[str, Any] = {
+        "idempotency_key": idempotency_key,
+        "tenant_id": tenant_id,
+        "placement_id": placement_id,
+        "operation_type": operation_type,
+        "payload": operation_payload,
+        "requested_by": requested_by,
+        "correlation_id": correlation_id,
+        "max_attempts": max_attempts,
+        "status": "queued",
+    }
+    if operation_id is not None:
+        insert_values["id"] = operation_id
     statement = (
         insert(TenantDatabaseOperation)
-        .values(
-            idempotency_key=idempotency_key,
-            tenant_id=tenant_id,
-            placement_id=placement_id,
-            operation_type=operation_type,
-            payload=operation_payload,
-            requested_by=requested_by,
-            correlation_id=correlation_id,
-            max_attempts=max_attempts,
-            status="queued",
-        )
+        .values(**insert_values)
         .on_conflict_do_nothing(index_elements=[TenantDatabaseOperation.idempotency_key])
         .returning(TenantDatabaseOperation.id)
     )
-    operation_id = await session.scalar(statement)
+    inserted_operation_id = await session.scalar(statement)
     operation = await session.scalar(
         select(TenantDatabaseOperation)
         .where(TenantDatabaseOperation.idempotency_key == idempotency_key)
@@ -67,8 +71,9 @@ async def enqueue_operation(
     if operation is None:
         raise RuntimeError("Tenant database operation was not persisted")
 
-    if operation_id is None and (
-        operation.tenant_id != tenant_id
+    if inserted_operation_id is None and (
+        (operation_id is not None and operation.id != operation_id)
+        or operation.tenant_id != tenant_id
         or operation.placement_id != placement_id
         or operation.operation_type != operation_type
         or operation.payload != operation_payload

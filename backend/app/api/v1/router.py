@@ -15,12 +15,14 @@ from app.api.v1.endpoints.relationships import router as relationships_router
 from app.api.v1.endpoints.task_templates import router as task_templates_router
 from app.api.v1.endpoints.warehouse import router as warehouse_router
 from app.api.v1.endpoints.tasks import router as tasks_router
+from app.api.v1.endpoints.tdm_admin import router as tdm_admin_router
 
 api_router = APIRouter()
 api_router.include_router(health_router)
 api_router.include_router(auth_router)
 api_router.include_router(organizations_router)
 api_router.include_router(product_registry_router)
+api_router.include_router(tdm_admin_router)
 api_router.include_router(relationships_router)
 api_router.include_router(audit_router)
 api_router.include_router(companies_router)

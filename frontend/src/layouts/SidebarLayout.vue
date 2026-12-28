@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { useRoute } from 'vue-router';
+import { useAuthStore } from '@/stores/auth';
 
 const collapsed = defineModel<boolean>('collapsed', { default: false });
 const route = useRoute();
+const authStore = useAuthStore();
 
 function isCurrentSection(path: string) {
    return path === '/'
@@ -138,6 +140,18 @@ function isCurrentSection(path: string) {
          >
             <i class="pi pi-box" aria-hidden="true" />
             <span v-show="!collapsed">Складской учёт</span>
+         </RouterLink>
+         <RouterLink
+            v-if="authStore.isPlatformOperator"
+            class="workspace__nav-item"
+            :class="{
+               'workspace__nav-item--active': isCurrentSection('/platform/tdm'),
+            }"
+            :to="{ name: 'platform-tdm' }"
+            aria-label="Администрирование платформы"
+         >
+            <i class="pi pi-server" aria-hidden="true" />
+            <span v-show="!collapsed">TDM</span>
          </RouterLink>
       </nav>
    </aside>

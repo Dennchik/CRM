@@ -9,19 +9,13 @@ from app.api.v1.router import api_router
 from app.bootstrap.product_registry import register_builtin_products
 from app.core.config import get_settings
 from app.core.database import (
-    check_core_database_connection,
     dispose_core_database,
     dispose_database,
-    get_core_session_factory,
     get_session_factory,
 )
 from app.core.logging import configure_logging
 from app.modules.events.worker import run_worker
-from app.platform_core.database_registry.runtime import (
-    create_tenant_database_provisioning_handler,
-    create_tenant_database_resolver,
-)
-from app.platform_core.database_registry.worker import run_tdm_worker
+from app.platform_core.database_registry.runtime import create_tenant_database_resolver
 
 settings = get_settings()
 
@@ -35,6 +29,13 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     runtime_settings.ensure_runtime_config()
     configure_logging(runtime_settings.log_level)
 
+    if runtime_settings.tdm_worker_enabled:
+        raise RuntimeError(
+            "TDM Worker запускается отдельно: python -m "
+            "app.platform_core.database_registry.worker_main. "
+            "Отключите CRYSTAL_TDM_WORKER_ENABLED в API-процессе."
+        )
+
     tenant_resolver = None
     if runtime_settings.core_database_url:
         if runtime_settings.event_worker_enabled:
@@ -44,28 +45,6 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             )
         tenant_resolver = create_tenant_database_resolver(runtime_settings)
         app.state.tenant_database_resolver = tenant_resolver
-
-    tdm_worker_stop: asyncio.Event | None = None
-    tdm_worker_task: asyncio.Task[None] | None = None
-    if runtime_settings.tdm_worker_enabled:
-        if not runtime_settings.core_database_url:
-            raise RuntimeError("TDM worker requires CRYSTAL_CORE_DATABASE_URL.")
-        await check_core_database_connection()
-        tdm_handler = create_tenant_database_provisioning_handler(runtime_settings)
-        tdm_worker_stop = asyncio.Event()
-        tdm_worker_task = asyncio.create_task(
-            run_tdm_worker(
-                tdm_worker_stop,
-                get_core_session_factory(),
-                tdm_handler,
-                poll_interval_seconds=runtime_settings.tdm_worker_poll_interval_seconds,
-                batch_size=runtime_settings.tdm_worker_batch_size,
-                lease_seconds=runtime_settings.tdm_worker_lease_seconds,
-                retry_base_seconds=runtime_settings.tdm_worker_retry_base_seconds,
-                retry_max_seconds=runtime_settings.tdm_worker_retry_max_seconds,
-            ),
-            name="crystal-tdm-worker",
-        )
 
     worker_stop = asyncio.Event()
     worker_task: asyncio.Task[None] | None = None
@@ -77,16 +56,6 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     try:
         yield
     finally:
-        if tdm_worker_task is not None and tdm_worker_stop is not None:
-            tdm_worker_stop.set()
-            try:
-                await asyncio.wait_for(
-                    asyncio.shield(tdm_worker_task),
-                    timeout=runtime_settings.event_worker_shutdown_timeout_seconds,
-                )
-            except TimeoutError:
-                tdm_worker_task.cancel()
-                await asyncio.gather(tdm_worker_task, return_exceptions=True)
         if worker_task is not None:
             worker_stop.set()
             try:

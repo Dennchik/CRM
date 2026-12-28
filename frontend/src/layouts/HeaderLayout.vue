@@ -43,6 +43,7 @@ const sectionLabel = computed(() => {
    const labels: Record<string, string> = {
       '': 'Рабочий стол',
       overview: 'Обзор',
+      platform: 'Администрирование платформы',
       companies: 'Компании',
       contacts: 'Контакты',
       leads: 'Лиды',
@@ -58,6 +59,9 @@ const sectionMenus: Record<
    string,
    { label: string; route?: string; section?: string }[]
 > = {
+   platform: [
+      { label: 'TDM', route: 'platform-tdm', section: 'platform' },
+   ],
    tasks: [
       { label: 'Задачи', route: 'tasks', section: 'tasks' },
       { label: 'Проекты' },

@@ -25,6 +25,13 @@ const router = createRouter({
                   import('@/modules/overview/pages/OverviewPage.vue'),
             },
             {
+               path: 'platform/tdm',
+               name: 'platform-tdm',
+               component: () =>
+                  import('@/modules/platform/pages/TDMAdminPage.vue'),
+               meta: { requiresPlatformOperator: true },
+            },
+            {
                path: 'companies',
                name: 'companies',
                component: () =>
@@ -188,6 +195,9 @@ router.beforeEach(async (to) => {
    }
    if (to.meta.requiresAuth && !authStore.isAuthenticated) {
       return { name: 'login' };
+   }
+   if (to.meta.requiresPlatformOperator && !authStore.isPlatformOperator) {
+      return { name: 'dashboard' };
    }
    if (to.meta.guestOnly && authStore.isAuthenticated) {
       return { name: 'dashboard' };

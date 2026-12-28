@@ -827,8 +827,55 @@ Bucket должен иметь включённые versioning и Object Lock; w
 1. Core/Tenant DB физически не подключались, миграции не применялись, тестовая база не проверялась.
 2. Vault, KV mount, policies, Vault Agent identity, tenant secret values и cluster provisioning secret должны быть настроены в реальной среде.
 3. S3 bucket/KMS/Object Lock/versioning/IAM и PostgreSQL client binaries должны быть подготовлены оператором.
-4. Для validate/backup/restore/move/decommission ещё не добавлены отдельные platform-admin HTTP endpoints и approval UI; worker и durable operation handlers готовы к операциям, создаваемым доверенным platform service.
+4. Platform-admin HTTP API для validate/backup/restore/move/decommission, журнала, retry и cancel добавлен в `app/api/v1/endpoints/tdm_admin.py`; доступ ограничен allowlist Platform Operators, decommission требует двух разных операторов. UI панели реализован в `frontend/src/modules/platform/pages/TDMAdminPage.vue`, подключён к маршруту и показывается только после успешной проверки Platform Operator. Отдельный legal-hold registry пока отсутствует.
 5. Legal-hold/retention clearance для decommission пока передаётся как обязательные approval flags в trusted operation payload; отдельный реестр legal holds и интеграция с юридическим процессом не реализованы.
 6. Нет runtime-результатов тестов, Ruff или mypy для текущих изменений; никакие тесты, миграции, сборки и новые процессы не запускались.
 
 TDM-4 не переводить в [x] до настройки эксплуатационных prerequisites, закрытия approval/API поверхности и разрешённой проверки на изолированной тестовой базе.
+
+## 24. Административный API TDM и изолированный runtime Worker
+
+**Дата:** 28.12.2026  
+**Статус:** административный API и отдельная точка запуска Worker добавлены; UI, развёртывание инфраструктуры и изолированная runtime-проверка остаются открытыми. TDM-4 остаётся [~].
+
+### 24.1. Доступ Platform Operator
+
+- Администрирование TDM относится к глобальному Platform Core. Роли tenant `owner` и `admin` не дают платформенных полномочий.
+- Доступ к API контролируется явным allowlist UUID через `CRYSTAL_TDM_PLATFORM_ADMIN_USER_IDS` (список через запятую). Пустой или некорректный allowlist закрывает доступ.
+- Доступ получают только активные Core-пользователи, UUID которых включён в allowlist.
+- Разрушительная операция decommission требует второго, отличного от инициатора активного Platform Operator. Его отдельный bearer token передаётся в `X-TDM-Approver-Authorization`; инициатор использует обычный `Authorization`.
+- Ссылка на согласование, инициатор, согласующий, tenant и operation ID записываются в Platform Audit и durable operation payload. Отдельного реестра legal holds пока нет; подтверждение оператора дополнительно сверяется обработчиком с S3 Object Lock/legal-hold metadata.
+
+### 24.2. Административный API
+
+Базовый путь: `/api/v1/platform/tdm`.
+
+- `GET /operations` — журнал операций с фильтрами tenant/status и ограниченным limit.
+- `GET /operations/{operation_id}` — состояние операции.
+- `POST /tenants/{tenant_id}/validate` и `/backup` — постановка lifecycle-операций в очередь.
+- `POST /tenants/{tenant_id}/restore` — допускается только успешная backup operation того же tenant и placement.
+- `POST /tenants/{tenant_id}/move` — требуется другой активный target cluster; имена target DB и Vault secret refs детерминированно формируются из idempotency key.
+- `POST /tenants/{tenant_id}/decommission` — для текущей БД требует неактивную Organization; для старой source DB после move принимает успешную move operation. В обоих случаях проверяет backup artifact, retention/legal hold и требует двух разных Platform Operators.
+- `POST /operations/{operation_id}/retry` — повтор только failed lifecycle operations при безопасном состоянии placement.
+- `POST /operations/{operation_id}/cancel` — отмена только queued/retry lifecycle operations; при отмене decommission placement возвращается из deleting в ready.
+
+Каждый запрос создания операции обязан передавать `Idempotency-Key`. Ключ ограничен tenant и инициатором. API не возвращает operation payload/result, чтобы не раскрывать Vault paths и внутренние backup metadata.
+
+### 24.3. Отдельный процесс Worker
+
+- FastAPI больше не запускает привилегированный TDM Worker внутри lifespan.
+- Отдельная точка запуска: `python -m app.platform_core.database_registry.worker_main`.
+- Для API-процесса требуется `CRYSTAL_TDM_WORKER_ENABLED=false`; для Worker — `true` и явно заданный `CRYSTAL_CORE_DATABASE_URL`.
+- При старте Worker проверяет наличие Core Registry tables и собирает Vault/S3/PostgreSQL adapters. JWT signing secret API ему не требуется.
+- Отдельные конфигурационные шаблоны API, Worker и isolated Worker находятся в `backend/deploy/tdm/`.
+
+### 24.4. Что остаётся до закрытия TDM-4
+
+1. Добавить постоянный реестр legal holds/retention approvals и контролируемый lifecycle согласования; сейчас используются двухстороннее подтверждение и S3 legal-hold metadata.
+2. Добавить lookup/select для tenant и database clusters; текущая форма принимает их UUID напрямую.
+3. Создать отдельные Core/Tenant PostgreSQL, Vault, S3 Object Lock и KMS resources по deployment templates.
+4. Настроить отдельные Core DB, Vault Agent и IAM identities для API и Worker.
+5. Применить Core/Tenant baseline migrations только после отдельного разрешения, затем провести согласованную isolated acceptance-проверку.
+6. Проверить восстановление после ошибок и компенсационные сценарии, не затрагивая production DB.
+
+В рамках этой работы процессы, тесты, сборки, миграции и внешняя инфраструктура не запускались и не изменялись.

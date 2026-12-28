@@ -14,6 +14,7 @@ export const useAuthStore = defineStore('auth', {
       user: null as MeResponse | null,
       avatarUrl: null as string | null,
       presence: 'unknown' as 'online' | 'unknown',
+      isPlatformOperator: false,
    }),
    getters: {
       isAuthenticated: (state) => Boolean(state.token),
@@ -58,6 +59,16 @@ export const useAuthStore = defineStore('auth', {
          const tenantIsValid = active.some((item) => item.tenant_id === this.tenantId);
          if (!tenantIsValid) {
             this.setTenant(active[0]?.tenant_id ?? null);
+         }
+         await this.fetchPlatformAccess();
+      },
+      async fetchPlatformAccess() {
+         this.isPlatformOperator = false;
+         try {
+            const { data } = await api.get<{ is_platform_operator: boolean }>('/platform/tdm/access');
+            this.isPlatformOperator = data.is_platform_operator;
+         } catch {
+            this.isPlatformOperator = false;
          }
       },
       async updateProfile(payload: ProfileUpdate, tenantId: string) {
@@ -131,6 +142,7 @@ export const useAuthStore = defineStore('auth', {
          this.token = null;
          this.user = null;
          this.presence = 'unknown';
+         this.isPlatformOperator = false;
          setAccessToken(null);
          clearSessionHint();
          this.setTenant(null);

@@ -38,6 +38,7 @@ class Settings(BaseSettings):
     relationship_retention_interval_seconds: int = Field(default=3600, ge=60, le=86400)
     event_worker_enabled: bool = True
     tdm_worker_enabled: bool = False
+    tdm_platform_admin_user_ids: str | None = None
     tdm_worker_poll_interval_seconds: float = Field(default=2.0, ge=0.1, le=300)
     tdm_worker_batch_size: int = Field(default=2, ge=1, le=20)
     tdm_worker_lease_seconds: int = Field(default=1800, ge=60, le=7200)
