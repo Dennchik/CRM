@@ -581,7 +581,7 @@ Graphify caller census неполон и помечен `partial`; его спи
 - Оба новых migration env fail-closed и не используют fallback на `CRYSTAL_DATABASE_URL`. Таблицы версии Alembic имеют независимые имена.
 - Прежняя `migrations/` chain остаётся legacy-контуром для существующей общей БД. Autogenerate в ней отключён, чтобы новое раздельное ORM metadata не предложило удалить legacy cross-database FK до отдельного cutover.
 
-**Границы готовности:** baseline revisions для новых баз ещё не созданы; Core Audit/Outbox и отдельные Core/Tenant runtime sessions не реализованы. `CRYSTAL_DATABASE_URL` по-прежнему обслуживает текущее приложение. Никакие миграции и подключения к БД не запускались, данные не перемещались. Новые metadata/migration domains пока являются подготовленной целевой схемой, а не включённой маршрутизацией.
+**Границы готовности:** baseline revisions для новых баз и Core Outbox ещё не созданы. Core Audit ORM и отдельные Core/Tenant runtime sessions добавлены в TDM-3, но без baseline migration Core Audit table ещё не существует в новой БД. До включения `CRYSTAL_CORE_DATABASE_URL` текущее приложение продолжает работать через legacy `CRYSTAL_DATABASE_URL`. Никакие миграции и подключения к БД не запускались, данные не перемещались.
 
 
 ## 19. Реализация TDM-2 — Registry, SecretProvider и Tenant Engine pool
@@ -599,4 +599,69 @@ Graphify caller census неполон и помечен `partial`; его спи
 - В `Settings` добавлены конфигурируемые лимиты Tenant Engine pool.
 - Добавлены unit tests для secret provider, URL masking, повторного использования/инвалидации pool и несовпадающего TenantContext.
 
-**Ограничения этапа:** Resolver пока не подключён к FastAPI dependencies, API endpoints и worker; production SecretProvider отсутствует; Registry migrations/baseline ещё не созданы. Tenant DB provisioning и lifecycle операции не реализованы. Тесты не запускались, Core/Tenant DB не подключались, никакие миграции не применялись.
+**Ограничения этапа:** Resolver подключён к FastAPI lifespan и Tenant session dependency в рамках TDM-3; Event Worker ещё работает только с legacy session factory и не допускается к запуску при включённом Core routing. Production SecretProvider отсутствует; Registry migrations/baseline ещё не созданы. Tenant DB provisioning и lifecycle операции не реализованы. Тесты не запускались, Core/Tenant DB не подключались, никакие миграции не применялись.
+
+
+## 20. Реализация TDM-3 — разделение API и транзакций Core/Tenant
+
+### 20.1. Runtime session boundaries
+
+В \`backend/app/core/database.py\` добавлены независимые \`get_core_engine()\` и \`get_core_session_factory()\` с отдельным pool для Platform Core. \`get_core_db_session()\` открывает Core \`AsyncSession\`; legacy \`get_db_session()\` сохранён только для совместимости до завершения cutover.
+
+В \`backend/app/platform_core/database_registry/runtime.py\` собрана композиция Tenant Database Resolver. \`app/main.py\` создаёт resolver в lifespan только при наличии \`CRYSTAL_CORE_DATABASE_URL\`; он хранится в \`app.state.tenant_database_resolver\` и освобождает Engine pool при завершении приложения.
+
+\`CRYSTAL_CORE_DATABASE_URL\` включает отдельную маршрутизацию. При отсутствии Core URL действует только явный legacy-режим: Core session factory временно использует \`CRYSTAL_DATABASE_URL\`, а Tenant dependency открывает legacy session. При включённом Core URL отсутствие resolver или ready placement приводит к HTTP 503; автоматического fallback на общую БД нет.
+
+### 20.2. Порядок API-запроса
+
+Новые dependencies в \`backend/app/api/v1/deps.py\` разделяют операции:
+
+1. \`get_core_current_user()\` проверяет access token и загружает User через короткую Core-сессию. ORM-объект отсоединяется; соединение освобождается до следующего этапа.
+2. \`get_core_verified_tenant_context()\` отдельной короткой Core-сессией проверяет активные Membership и Organization, формирует \`TenantContext\` и освобождает Core connection.
+3. \`get_tenant_db_session()\` по подтверждённому TenantContext получает factory через resolver и открывает отдельную Tenant-сессию.
+4. \`require_core_permission()\` проверяет permission по роли из Core context.
+5. \`require_core_product()\` проверяет состояние продукта в Tenant DB через ту же Tenant-сессию, которую получает endpoint.
+
+Core-сессия не удерживается во время Tenant-запросов. Core и Tenant \`AsyncSession\` не переиспользуются между собой. Tenant dependency откатывает транзакцию при исключении; commit остаётся ответственностью application/service операции. Распределённая атомарная транзакция между двумя БД не имитируется.
+
+### 20.3. Переведённые API-контуры
+
+На Core verification + Tenant session переведены endpoints:
+
+- CRM: Activities, Companies, Contacts, Deals, Leads, Pipelines.
+- Tasks и Task Templates.
+- Warehouse.
+- Relationships.
+- Tenant Product Registry operations.
+- Tenant Audit API.
+
+Auth API использует Core session для login, refresh, logout, \`/me\`, profile, avatar и presence. Для legacy-режима сохранён Tenant Audit recorder; при отдельном Core URL используется \`PlatformIdentityAuditRecorder\`.
+
+Organization read endpoints (members, member avatar, current organization) работают через Core session. Registration и Membership deactivation пока не переводятся на split runtime: их текущая реализация затрагивает Core Identity и Tenant-local provisioning/assignment данные в одной сессии. Для них добавлен \`get_legacy_db_session()\`, который возвращает HTTP 503 при включённом Core URL, чтобы не выполнять частичную запись в legacy DB.
+
+### 20.4. Core Identity contracts для Tenant-сервисов
+
+В \`backend/app/platform_core/identity/directory.py\` добавлены короткоживущие Core contracts:
+- \`get_user_names()\` / \`get_user_name()\` — пакетное получение отображаемых имён без JOIN из Tenant DB, с обязательной привязкой к Membership текущего tenant (включая деактивированные членства для исторических назначений);
+- \`ensure_active_members()\` / \`ensure_active_member()\` — проверка активного Membership и User через Core DB.
+
+Deals, Tasks и Activities больше не используют Core \`User\` в Tenant SQL JOIN. Проверка назначаемых участников выполняется отдельной Core-сессией. Сортировка задач по owner/creator name сохраняется через полученный Core список имён и локальный CASE по UUID. \`TenantContext.user_name\` используется для snapshot имени автора перехода сделки.
+
+\`MembershipDeactivationNotice\` и \`MembershipDeactivationAssignment\` остаются tenant-owned. Их текущий lifecycle service пока использует Core Membership вместе с Tenant данными и поэтому недоступен при включённом Core URL; его перевод требует отдельного cross-DB workflow с Core Outbox.
+
+### 20.5. Audit и lifecycle gates
+
+Добавлена Core ORM-модель \`PlatformAuditLog\` (\`backend/app/platform_core/audit/models.py\`) и \`PlatformIdentityAuditRecorder\`; модель включена в \`app/db/metadata.py\`. Core baseline migration ещё не создана, поэтому таблица должна попасть в Core baseline до включения отдельной Core DB.
+
+Event Worker пока использует legacy session factory. \`app/main.py\` запрещает запуск приложения с Core routing, пока \`event_worker_enabled=true\`; worker routing относится к следующему этапу. Production SecretProvider adapter также ещё не реализован: текущий \`EnvironmentSecretProvider\` разрешён только в local/test, поэтому resolver fail-closed в staging/production.
+
+### 20.6. Текущий статус и ограничения
+
+- API-код разделён на Core identity/authorization reads и Tenant business transactions; legacy dependencies оставлены только как compatibility path.
+- \`CRYSTAL_CORE_DATABASE_URL\` нельзя включать до создания Core/Tenant baseline revisions, заполнения Database Registry placements и настройки production SecretProvider.
+- Registration, Membership deactivation и Event Worker остаются отдельными незавершёнными cross-DB workflows.
+- Никакие БД не подключались, миграции не запускались, данные не перемещались.
+- Тестовый fixture `backend/tests/conftest.py` принудительно очищает `CRYSTAL_CORE_DATABASE_URL`, остаётся на изолированной `crystal_crm_test` и закрывает оба Engine pool. Тесты, линтеры, type checks, Python-команды и сборки не запускались по действующему ограничению на процессы.
+- Graphify использован для поиска зависимостей Core User/Membership в Tenant services. Его индекс соответствует commit \`449f932fa1a7e8b8088109eef2f73903aeadf84c\` и не отражает текущие локальные правки; после изменений локальные исходники проверены чтением. Reindex/commit не выполнялся.
+
+TDM-3 остаётся \`[~]\` до миграций, интеграционных проверок и перевода registration, membership lifecycle и worker на согласованные межбазовые workflows.

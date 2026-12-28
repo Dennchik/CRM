@@ -9,6 +9,7 @@ class TenantContext:
     tenant_id: UUID
     user_id: UUID
     role_code: str
+    user_name: str | None = None
 
 
 def get_tenant_context(request: Request) -> TenantContext:

@@ -3,8 +3,10 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.v1.deps import require_permission
-from app.core.database import get_db_session
+from app.api.v1.deps import (
+    get_tenant_db_session as get_db_session,
+    require_core_permission as require_permission,
+)
 from app.core.tenant import TenantContext
 from app.modules.product_registry import service as product_registry_service
 from app.modules.product_registry.schemas import (

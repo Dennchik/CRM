@@ -59,6 +59,7 @@ def _resolve_test_database_url() -> str:
 
 TEST_DATABASE_URL = _resolve_test_database_url()
 os.environ["CRYSTAL_DATABASE_URL"] = TEST_DATABASE_URL
+os.environ.pop("CRYSTAL_CORE_DATABASE_URL", None)
 os.environ["CRYSTAL_ENVIRONMENT"] = "test"
 os.environ.setdefault("CRYSTAL_SECRET_KEY", "test-secret-key-0123456789abcdef")
 
@@ -66,7 +67,7 @@ from app.core.config import get_settings  # noqa: E402
 
 get_settings.cache_clear()
 
-from app.core.database import dispose_database, get_engine  # noqa: E402
+from app.core.database import dispose_core_database, dispose_database, get_engine  # noqa: E402
 from app.core.rate_limit import reset_rate_limits  # noqa: E402
 from app.main import app  # noqa: E402
 
@@ -167,5 +168,6 @@ async def client() -> AsyncIterator[AsyncClient]:
                     )
                 )
         finally:
+            await dispose_core_database()
             await dispose_database()
             reset_rate_limits()

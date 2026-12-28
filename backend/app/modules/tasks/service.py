@@ -3,9 +3,8 @@ from datetime import UTC, date, datetime, timedelta
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import Select, func, or_, select
+from sqlalchemy import Select, case, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import aliased
 
 from app.core.entity_lifecycle import ensure_entity_active, set_entity_archive_state
 from app.core.query import apply_list_options
@@ -19,8 +18,7 @@ from app.modules.contacts.models import Contact
 from app.modules.deals import service as deals_service
 from app.modules.deals.models import Deal
 from app.modules.events.service import publish_event
-from app.modules.identity_access import service as identity_service
-from app.modules.identity_access.models import User
+from app.platform_core.identity import directory as identity_directory
 from app.modules.leads import service as leads_service
 from app.modules.leads.models import Lead
 from app.modules.relationships.lifecycle import prepare_endpoint_deletion
@@ -70,6 +68,22 @@ async def _with_participants(
     session: AsyncSession, tenant_id: UUID, rows: list[object]
 ) -> list[TaskRow]:
     base_rows = [_row_to_tuple(row) for row in rows]
+    user_ids = {
+        user_id
+        for row in base_rows
+        for user_id in (row[0].owner_id, row[0].creator_id)
+        if user_id is not None
+    }
+    user_names = await identity_directory.get_user_names(tenant_id, user_ids)
+    base_rows = [
+        (
+            row[0],
+            user_names.get(row[0].owner_id),
+            user_names.get(row[0].creator_id),
+            *row[3:],
+        )
+        for row in base_rows
+    ]
     task_ids = [row[0].id for row in base_rows]
     participants: dict[UUID, dict[str, list[UUID]]] = {}
     tags: dict[UUID, list[Tag]] = {}
@@ -107,8 +121,9 @@ async def _replace_participants(
     helper_ids: list[UUID],
     observer_ids: list[UUID],
 ) -> None:
-    for user_id in set(helper_ids + observer_ids):
-        await identity_service.ensure_active_member(session, context.tenant_id, user_id)
+    await identity_directory.ensure_active_members(
+        context.tenant_id, helper_ids + observer_ids
+    )
     existing = list(
         await session.scalars(
             select(TaskParticipant).where(
@@ -138,7 +153,7 @@ async def _validate_refs(
     lead_id: UUID | None,
 ) -> None:
     if owner_id is not None:
-        await identity_service.ensure_active_member(session, context.tenant_id, owner_id)
+        await identity_directory.ensure_active_member(context.tenant_id, owner_id)
     if deal_id is not None:
         deal, *_ = await deals_service.get_deal(session, context.tenant_id, deal_id)
         ensure_entity_active(deal, "deal")
@@ -155,21 +170,16 @@ async def _validate_refs(
 
 def _row_statement(
     task_id: UUID | None, tenant_id: UUID
-) -> tuple[Select[Task, str, str, str, str, str, str, str], dict[str, Any]]:
-    creator = aliased(User)
+) -> tuple[Select, dict[str, Any]]:
     statement = (
         select(
             Task,
-            User.full_name,
-            creator.full_name,
             Deal.title,
             Company.name,
             Contact.full_name,
             Lead.title,
             Project.name,
         )
-        .outerjoin(User, User.id == Task.owner_id)
-        .outerjoin(creator, creator.id == Task.creator_id)
         .outerjoin(Deal, Deal.id == Task.deal_id)
         .outerjoin(Project, Project.id == Task.project_id)
         .outerjoin(Company, Company.id == Task.company_id)
@@ -192,15 +202,22 @@ def _row_statement(
     )
     # Сортировка по связям — те же выражения, что и в выборке.
     return statement, {
-        "owner_name": User.full_name,
-        "creator_name": creator.full_name,
         "project_name": Project.name,
         "tag_name": first_tag,
     }
 
 
 def _row_to_tuple(row: object) -> BaseTaskRow:
-    return (row[0], row[1], row[2], row[3], row[4], row[5], row[6], row[7])  # type: ignore[index]
+    return (
+        row[0],
+        None,
+        None,
+        row[1],
+        row[2],
+        row[3],
+        row[4],
+        row[5],
+    )  # type: ignore[index]
 
 
 async def create_task(session: AsyncSession, context: TenantContext, data: TaskCreate) -> TaskRow:
@@ -297,6 +314,28 @@ async def list_tasks(
                 )
         conditions.append(or_(*role_conditions))
     base_statement, sort_expressions = _row_statement(None, tenant_id)
+    if query.sort_by in {"owner_name", "creator_name"}:
+        task_user_rows = await session.execute(
+            select(Task.owner_id, Task.creator_id).where(*conditions)
+        )
+        user_ids = {
+            user_id
+            for owner_id, creator_id in task_user_rows
+            for user_id in (owner_id, creator_id)
+            if user_id is not None
+        }
+        user_names = await identity_directory.get_user_names(tenant_id, user_ids)
+        ordered_user_ids = sorted(
+            user_names,
+            key=lambda user_id: (user_names[user_id].casefold(), str(user_id)),
+        )
+        user_ranks = {user_id: rank for rank, user_id in enumerate(ordered_user_ids)}
+        sort_column = Task.owner_id if query.sort_by == "owner_name" else Task.creator_id
+        sort_expressions[query.sort_by] = (
+            case(user_ranks, value=sort_column, else_=len(user_ranks))
+            if user_ranks
+            else sort_column
+        )
     statement = apply_list_options(
         # order_by добавляется: закреплённые задачи идут выше любой сортировки.
         base_statement.where(*conditions).order_by(Task.is_pinned.desc()),

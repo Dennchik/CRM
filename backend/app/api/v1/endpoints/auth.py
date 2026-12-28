@@ -4,10 +4,14 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.concurrency import run_in_threadpool
 
-from app.api.v1.deps import get_current_user, get_verified_tenant_context
+from app.api.v1.deps import (
+    get_core_current_user as get_current_user,
+    get_core_verified_tenant_context as get_verified_tenant_context,
+    get_legacy_db_session,
+)
 from app.application.identity_access.register_organization import register_organization
 from app.core.config import get_settings
-from app.core.database import get_db_session
+from app.core.database import get_core_db_session as get_db_session
 from app.core.rate_limit import rate_limit
 from app.core.security import create_access_token
 from app.core.tenant import TenantContext
@@ -19,7 +23,8 @@ from app.modules.identity_access.avatar import (
     prepare_avatar,
     save_avatar,
 )
-from app.modules.identity_access.models import User
+from app.platform_core.identity.models import User
+from app.modules.identity_access.service import legacy_identity_audit_recorder
 from app.modules.identity_access.schemas import (
     LoginRequest,
     MeResponse,
@@ -28,16 +33,9 @@ from app.modules.identity_access.schemas import (
     RegisterRequest,
     TokenResponse,
 )
-from app.modules.identity_access.service import (
-    authenticate,
-    get_active_membership,
-    is_online,
-    list_memberships,
-    revoke_session,
-    rotate_session,
-    update_presence,
-    update_profile,
-)
+from app.platform_core.audit.service import identity_audit_recorder
+from app.platform_core.identity import service as identity_service
+from app.platform_core.identity.ports import IdentityAuditRecorder
 
 router = APIRouter(prefix="/auth", tags=["Auth"])
 
@@ -99,6 +97,14 @@ def _require_ajax(x_requested_with: str | None) -> None:
         )
 
 
+def _identity_audit_recorder() -> IdentityAuditRecorder:
+    return (
+        identity_audit_recorder
+        if get_settings().core_database_url
+        else legacy_identity_audit_recorder
+    )
+
+
 @router.post(
     "/register",
     response_model=TokenResponse,
@@ -109,8 +115,16 @@ def _require_ajax(x_requested_with: str | None) -> None:
 async def register(
     data: RegisterRequest,
     response: Response,
-    session: Annotated[AsyncSession, Depends(get_db_session)],
+    session: Annotated[AsyncSession, Depends(get_legacy_db_session)],
 ) -> TokenResponse:
+    if get_settings().core_database_url:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={
+                "code": "organization_provisioning_unavailable",
+                "message": "Регистрация будет доступна после подключения Tenant provisioning.",
+            },
+        )
     user, refresh_token = await register_organization(session, data)
     _set_refresh_cookie(response, refresh_token)
     return TokenResponse(access_token=create_access_token(user.id))
@@ -127,7 +141,9 @@ async def login(
     response: Response,
     session: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> TokenResponse:
-    user, refresh_token = await authenticate(session, data.email, data.password)
+    user, refresh_token = await identity_service.authenticate(
+        session, data.email, data.password, audit_recorder=_identity_audit_recorder()
+    )
     _set_refresh_cookie(response, refresh_token)
     return TokenResponse(access_token=create_access_token(user.id))
 
@@ -151,7 +167,9 @@ async def refresh(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail={"code": "invalid_refresh", "message": "Сессия недействительна или истекла."},
         )
-    user, new_token = await rotate_session(session, token)
+    user, new_token = await identity_service.rotate_session(
+        session, token, audit_recorder=_identity_audit_recorder()
+    )
     _set_refresh_cookie(response, new_token)
     return TokenResponse(access_token=create_access_token(user.id))
 
@@ -170,7 +188,9 @@ async def logout(
     _require_ajax(x_requested_with)
     token = request.cookies.get(REFRESH_COOKIE)
     if token:
-        await revoke_session(session, token)
+        await identity_service.revoke_session(
+            session, token, audit_recorder=_identity_audit_recorder()
+        )
     _clear_refresh_cookie(response)
 
 
@@ -179,7 +199,7 @@ async def me(
     user: Annotated[User, Depends(get_current_user)],
     session: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> MeResponse:
-    memberships = await list_memberships(session, user.id)
+    memberships = await identity_service.list_memberships(session, user.id)
     return MeResponse(
         id=user.id,
         email=user.email,
@@ -201,11 +221,12 @@ async def edit_profile(
     context: Annotated[TenantContext, Depends(get_verified_tenant_context)],
     session: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> MeResponse:
-    membership = await get_active_membership(session, user.id, context.tenant_id)
-    if membership is None:
+    managed_user = await session.get(User, user.id)
+    membership = await identity_service.get_active_membership(session, user.id, context.tenant_id)
+    if managed_user is None or membership is None:
         raise HTTPException(status_code=403, detail="Нет доступа к организации.")
-    await update_profile(session, user, membership, data)
-    return await me(user, session)
+    await identity_service.update_profile(session, managed_user, membership, data)
+    return await me(managed_user, session)
 
 
 @router.get("/avatar", summary="Фотография текущего пользователя")
@@ -236,10 +257,13 @@ async def put_avatar(
         image = await run_in_threadpool(prepare_avatar, bytes(chunks))
     except InvalidAvatarError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
-    old_key = user.avatar_key
+    managed_user = await session.get(User, user.id)
+    if managed_user is None:
+        raise HTTPException(status_code=401, detail="Пользователь больше не существует.")
+    old_key = managed_user.avatar_key
     new_key = await run_in_threadpool(save_avatar, user.id, image)
     try:
-        user.avatar_key = new_key
+        managed_user.avatar_key = new_key
         await session.commit()
     except Exception:
         await run_in_threadpool(delete_avatar, new_key)
@@ -249,12 +273,12 @@ async def put_avatar(
             await run_in_threadpool(delete_avatar, old_key)
         except OSError:
             pass
-    return await me(user, session)
+    return await me(managed_user, session)
 
 
 @router.get("/presence", response_model=PresenceResponse, summary="Статус текущего пользователя")
 async def presence(user: Annotated[User, Depends(get_current_user)]) -> PresenceResponse:
-    return PresenceResponse(online=is_online(user.last_seen_at))
+    return PresenceResponse(online=identity_service.is_online(user.last_seen_at))
 
 
 @router.post("/presence", response_model=PresenceResponse, summary="Обновить присутствие")
@@ -262,5 +286,5 @@ async def heartbeat(
     user: Annotated[User, Depends(get_current_user)],
     session: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> PresenceResponse:
-    await update_presence(session, user.id)
+    await identity_service.update_presence(session, user.id)
     return PresenceResponse(online=True)

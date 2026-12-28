@@ -5,17 +5,20 @@ from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.concurrency import run_in_threadpool
 
-from app.api.v1.deps import require_permission
-from app.core.database import get_db_session
+from app.api.v1.deps import (
+    get_core_db_session as get_core_session,
+    get_legacy_db_session as get_db_session,
+    require_core_permission as require_permission,
+)
 from app.core.tenant import TenantContext
-from app.modules.identity_access import service as identity_service
+from app.platform_core.identity import service as identity_service
 from app.modules.identity_access.avatar import load_avatar
 from app.modules.identity_access.membership_lifecycle import (
     deactivate_membership,
     list_deactivation_notices,
     process_deactivation_assignment,
 )
-from app.modules.identity_access.models import Organization
+from app.platform_core.identity.models import Organization
 from app.modules.identity_access.schemas import (
     MembershipAssignmentProcessRequest,
     MembershipDeactivationAssignmentResponse,
@@ -38,7 +41,7 @@ router = APIRouter(prefix="/organizations", tags=["Organizations"])
 )
 async def list_organization_members(
     context: Annotated[TenantContext, Depends(require_permission(PERMISSION_ORGANIZATION_VIEW))],
-    session: Annotated[AsyncSession, Depends(get_db_session)],
+    session: Annotated[AsyncSession, Depends(get_core_session)],
 ) -> list[OrganizationMemberResponse]:
     return await identity_service.list_organization_members(session, context.tenant_id)
 
@@ -50,7 +53,7 @@ async def list_organization_members(
 async def member_avatar(
     user_id: UUID,
     context: Annotated[TenantContext, Depends(require_permission(PERMISSION_ORGANIZATION_VIEW))],
-    session: Annotated[AsyncSession, Depends(get_db_session)],
+    session: Annotated[AsyncSession, Depends(get_core_session)],
 ) -> Response:
     avatar_key = await identity_service.get_member_avatar_key(session, context.tenant_id, user_id)
     if not avatar_key:
@@ -75,7 +78,7 @@ async def member_avatar(
 )
 async def current_organization(
     context: Annotated[TenantContext, Depends(require_permission(PERMISSION_ORGANIZATION_VIEW))],
-    session: Annotated[AsyncSession, Depends(get_db_session)],
+    session: Annotated[AsyncSession, Depends(get_core_session)],
 ) -> OrganizationResponse:
     organization = await session.get(Organization, context.tenant_id)
     if organization is None:

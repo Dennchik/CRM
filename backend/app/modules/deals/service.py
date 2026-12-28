@@ -30,8 +30,7 @@ from app.modules.deals.schemas import (
     PipelineStageUpdate,
 )
 from app.modules.events.service import publish_event
-from app.modules.identity_access import service as identity_service
-from app.modules.identity_access.models import User
+from app.platform_core.identity import directory as identity_directory
 from app.modules.leads import service as leads_service
 from app.modules.leads.models import Lead
 from app.modules.relationships.lifecycle import prepare_endpoint_deletion
@@ -63,7 +62,6 @@ async def _record_transition(
     to_stage: PipelineStage,
     to_status: str,
 ) -> None:
-    actor_name = await session.scalar(select(User.full_name).where(User.id == context.user_id))
     session.add(
         DealTransition(
             tenant_id=context.tenant_id,
@@ -74,7 +72,7 @@ async def _record_transition(
             to_stage_name=to_stage.name,
             to_status=to_status,
             actor_id=context.user_id,
-            actor_name=actor_name,
+            actor_name=context.user_name,
         )
     )
 
@@ -323,9 +321,7 @@ async def _validate_links(
         ensure_entity_active(lead, "lead")
 
 
-def _row_statement(
-    deal_id: UUID | None, tenant_id: UUID
-) -> Select[Deal, str, UUID, str, str, str, str, str]:
+def _row_statement(deal_id: UUID | None, tenant_id: UUID) -> Select:
     statement = (
         select(
             Deal,
@@ -335,14 +331,12 @@ def _row_statement(
             Company.name,
             Contact.full_name,
             Lead.title,
-            User.full_name,
         )
         .join(PipelineStage, PipelineStage.id == Deal.stage_id)
         .join(Pipeline, Pipeline.id == PipelineStage.pipeline_id)
         .outerjoin(Company, Company.id == Deal.company_id)
         .outerjoin(Contact, Contact.id == Deal.contact_id)
         .outerjoin(Lead, Lead.id == Deal.lead_id)
-        .outerjoin(User, User.id == Deal.owner_id)
         .where(Deal.tenant_id == tenant_id)
     )
     if deal_id is not None:
@@ -350,8 +344,8 @@ def _row_statement(
     return statement
 
 
-async def _validate_member(session: AsyncSession, tenant_id: UUID, user_id: UUID) -> None:
-    await identity_service.ensure_active_member(session, tenant_id, user_id)
+async def _validate_member(tenant_id: UUID, user_id: UUID) -> None:
+    await identity_directory.ensure_active_member(tenant_id, user_id)
 
 
 async def create_deal(session: AsyncSession, context: TenantContext, data: DealCreate) -> DealRow:
@@ -360,7 +354,7 @@ async def create_deal(session: AsyncSession, context: TenantContext, data: DealC
         session, context.tenant_id, data.company_id, data.contact_id, data.lead_id
     )
     if data.owner_id is not None:
-        await _validate_member(session, context.tenant_id, data.owner_id)
+        await _validate_member(context.tenant_id, data.owner_id)
     deal = Deal(
         tenant_id=context.tenant_id,
         status=_status_for_outcome(stage.outcome),
@@ -393,7 +387,12 @@ async def get_deal(session: AsyncSession, tenant_id: UUID, deal_id: UUID) -> Dea
     row = (await session.execute(_row_statement(deal_id, tenant_id))).first()
     if row is None:
         raise DealNotFoundError()
-    return row[0], row[1], row[2], row[3], row[4], row[5], row[6], row[7]
+    owner_name = (
+        await identity_directory.get_user_name(tenant_id, row[0].owner_id)
+        if row[0].owner_id is not None
+        else None
+    )
+    return row[0], row[1], row[2], row[3], row[4], row[5], row[6], owner_name
 
 
 async def list_deals(
@@ -426,8 +425,21 @@ async def list_deals(
     )
     rows = (await session.execute(statement)).all()
     total = await session.scalar(select(func.count()).select_from(Deal).where(*conditions))
+    owner_names = await identity_directory.get_user_names(
+        tenant_id, (row[0].owner_id for row in rows if row[0].owner_id is not None)
+    )
     return [
-        (row[0], row[1], row[2], row[3], row[4], row[5], row[6], row[7]) for row in rows
+        (
+            row[0],
+            row[1],
+            row[2],
+            row[3],
+            row[4],
+            row[5],
+            row[6],
+            owner_names.get(row[0].owner_id),
+        )
+        for row in rows
     ], total or 0
 
 
@@ -454,7 +466,7 @@ async def update_deal(
         changes.get("lead_id"),
     )
     if changes.get("owner_id") is not None:
-        await _validate_member(session, context.tenant_id, changes["owner_id"])
+        await _validate_member(context.tenant_id, changes["owner_id"])
     for field, value in changes.items():
         setattr(deal, field, value)
     if moved_to_stage is not None:
@@ -556,15 +568,17 @@ async def list_participants(
     )
     if deal_exists is None:
         raise DealNotFoundError()
-    rows = (
-        await session.execute(
-            select(DealParticipant, User.full_name)
-            .outerjoin(User, User.id == DealParticipant.user_id)
+    participants = list(
+        await session.scalars(
+            select(DealParticipant)
             .where(DealParticipant.deal_id == deal_id, DealParticipant.tenant_id == tenant_id)
             .order_by(DealParticipant.created_at, DealParticipant.id)
         )
-    ).all()
-    return [(row[0], row[1]) for row in rows]
+    )
+    user_names = await identity_directory.get_user_names(
+        tenant_id, (participant.user_id for participant in participants)
+    )
+    return [(participant, user_names.get(participant.user_id)) for participant in participants]
 
 
 async def add_participant(
@@ -572,7 +586,7 @@ async def add_participant(
 ) -> tuple[DealParticipant, str | None]:
     deal, *_ = await get_deal(session, context.tenant_id, deal_id)
     ensure_entity_active(deal, "deal")
-    await _validate_member(session, context.tenant_id, user_id)
+    await _validate_member(context.tenant_id, user_id)
     existing = await session.scalar(
         select(DealParticipant.id).where(
             DealParticipant.deal_id == deal_id,
@@ -595,7 +609,7 @@ async def add_participant(
     )
     await session.commit()
     await session.refresh(participant)
-    user_name = await session.scalar(select(User.full_name).where(User.id == user_id))
+    user_name = await identity_directory.get_user_name(context.tenant_id, user_id)
     return participant, user_name
 
 

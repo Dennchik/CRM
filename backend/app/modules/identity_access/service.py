@@ -27,7 +27,8 @@ class _TenantAuditRecorder:
         )
 
 
-_audit_recorder: IdentityAuditRecorder = _TenantAuditRecorder()
+legacy_identity_audit_recorder: IdentityAuditRecorder = _TenantAuditRecorder()
+_audit_recorder = legacy_identity_audit_recorder
 
 PRESENCE_TIMEOUT = core_service.PRESENCE_TIMEOUT
 is_online = core_service.is_online

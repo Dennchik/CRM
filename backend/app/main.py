@@ -8,21 +8,32 @@ from app.api.errors import register_error_handlers
 from app.api.v1.router import api_router
 from app.bootstrap.product_registry import register_builtin_products
 from app.core.config import get_settings
-from app.core.database import dispose_database, get_session_factory
+from app.core.database import dispose_core_database, dispose_database, get_session_factory
 from app.core.logging import configure_logging
 from app.modules.events.worker import run_worker
+from app.platform_core.database_registry.runtime import create_tenant_database_resolver
 
 settings = get_settings()
 
 
 @asynccontextmanager
-async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     # Логирование и проверка обязательных настроек — при старте процесса,
     # а не при импорте модуля: импорт app.main в тестах не меняет глобальное
     # состояние логгеров и не требует полной конфигурации окружения.
     runtime_settings = get_settings()
     runtime_settings.ensure_runtime_config()
     configure_logging(runtime_settings.log_level)
+
+    tenant_resolver = None
+    if runtime_settings.core_database_url:
+        if runtime_settings.event_worker_enabled:
+            raise RuntimeError(
+                "TDM routing cannot start while the Event Worker still targets the legacy "
+                "shared database. Disable it until TDM-5 worker routing is implemented."
+            )
+        tenant_resolver = create_tenant_database_resolver(runtime_settings)
+        app.state.tenant_database_resolver = tenant_resolver
 
     worker_stop = asyncio.Event()
     worker_task: asyncio.Task[None] | None = None
@@ -44,6 +55,9 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
             except TimeoutError:
                 worker_task.cancel()
                 await asyncio.gather(worker_task, return_exceptions=True)
+        if tenant_resolver is not None:
+            await tenant_resolver.dispose()
+        await dispose_core_database()
         await dispose_database()
 
 

@@ -47,10 +47,11 @@ class Settings(BaseSettings):
 
     def ensure_runtime_config(self) -> None:
         """Проверка обязательных настроек при запуске приложения (lifespan)."""
+        database_url = self.core_database_url or self.database_url
         missing = [
             env_name
             for env_name, value in (
-                ("CRYSTAL_DATABASE_URL", self.database_url),
+                ("CRYSTAL_CORE_DATABASE_URL или CRYSTAL_DATABASE_URL", database_url),
                 ("CRYSTAL_SECRET_KEY", self.secret_key),
             )
             if not value

@@ -17,7 +17,7 @@ from app.modules.contacts import service as contacts_service
 from app.modules.contacts.models import Contact
 from app.modules.deals import service as deals_service
 from app.modules.deals.models import Deal
-from app.modules.identity_access.models import User
+from app.platform_core.identity import directory as identity_directory
 from app.modules.leads import service as leads_service
 from app.modules.leads.models import Lead
 
@@ -42,8 +42,8 @@ async def _validate_links(
         await leads_service.get_lead(session, tenant_id, lead_id)
 
 
-async def _author_name(session: AsyncSession, user_id: UUID) -> str | None:
-    return await session.scalar(select(User.full_name).where(User.id == user_id))
+async def _author_name(tenant_id: UUID, user_id: UUID) -> str | None:
+    return await identity_directory.get_user_name(tenant_id, user_id)
 
 
 def _activity_statement(
@@ -85,7 +85,7 @@ async def create_activity(
     activity = Activity(
         tenant_id=context.tenant_id,
         author_id=context.user_id,
-        author_name=await _author_name(session, context.user_id),
+        author_name=await _author_name(context.tenant_id, context.user_id),
         happened_at=data.happened_at or datetime.now(UTC),
         **data.model_dump(exclude={"happened_at"}),
     )
@@ -164,7 +164,7 @@ async def create_comment(
     comment = Comment(
         tenant_id=context.tenant_id,
         author_id=context.user_id,
-        author_name=await _author_name(session, context.user_id),
+        author_name=await _author_name(context.tenant_id, context.user_id),
         **data.model_dump(),
     )
     session.add(comment)
