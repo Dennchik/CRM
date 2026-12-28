@@ -89,7 +89,8 @@ async def run_worker(
                 )
                 if result.events_dispatched or result.deliveries_claimed:
                     logger.info(
-                        "event_worker.cycle worker_id=%s dispatched=%s created=%s claimed=%s delivered=%s retried=%s dead=%s",
+                        "event_worker.cycle worker_id=%s dispatched=%s created=%s "
+                        "claimed=%s delivered=%s retried=%s dead=%s",
                         worker_id,
                         result.events_dispatched,
                         result.deliveries_created,
@@ -110,13 +111,14 @@ async def run_worker(
                 try:
                     async with session_factory() as session:
                         async with session.begin():
-                            result = await purge_configured_relationship_data(session)
-                    if result.events_deleted or result.relationships_deleted:
+                            retention_result = await purge_configured_relationship_data(session)
+                    if retention_result.events_deleted or retention_result.relationships_deleted:
                         logger.info(
-                            "event_worker.retention worker_id=%s events_deleted=%s relationships_deleted=%s",
+                            "event_worker.retention worker_id=%s events_deleted=%s "
+                            "relationships_deleted=%s",
                             worker_id,
-                            result.events_deleted,
-                            result.relationships_deleted,
+                            retention_result.events_deleted,
+                            retention_result.relationships_deleted,
                         )
                 except Exception as exc:
                     logger.error(

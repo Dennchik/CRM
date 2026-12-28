@@ -169,7 +169,11 @@ async def _record_delivery_failure(
             delivery = await session.scalar(
                 select(EventDelivery).where(EventDelivery.id == delivery_id).with_for_update()
             )
-            if delivery is None or delivery.status != "processing" or delivery.locked_by != worker_id:
+            if (
+                delivery is None
+                or delivery.status != "processing"
+                or delivery.locked_by != worker_id
+            ):
                 return "lease_lost"
             finished_at = datetime.now(UTC)
             is_dead = delivery.attempts >= max_attempts
@@ -212,9 +216,7 @@ async def process_delivery(
         async with session_factory() as session:
             async with session.begin():
                 delivery = await session.scalar(
-                    select(EventDelivery)
-                    .where(EventDelivery.id == delivery_id)
-                    .with_for_update()
+                    select(EventDelivery).where(EventDelivery.id == delivery_id).with_for_update()
                 )
                 if (
                     delivery is None
@@ -224,7 +226,11 @@ async def process_delivery(
                     return "lease_lost"
                 event = await session.get(OutboxEvent, delivery.event_id)
                 consumer = get_consumer(delivery.consumer_code)
-                if event is None or consumer is None or event.event_type not in consumer.event_types:
+                if (
+                    event is None
+                    or consumer is None
+                    or event.event_type not in consumer.event_types
+                ):
                     raise RuntimeError("Consumer или исходное событие больше не зарегистрированы")
 
                 inserted_id = await session.scalar(
@@ -291,9 +297,7 @@ async def replay_dead_delivery(
         .with_for_update()
     )
     if delivery is None:
-        session.add(
-            EventDelivery(event_id=event_id, consumer_code=consumer_code, status="pending")
-        )
+        session.add(EventDelivery(event_id=event_id, consumer_code=consumer_code, status="pending"))
         return True
     if delivery.status != "dead":
         return False

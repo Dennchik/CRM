@@ -12,13 +12,13 @@ from app.core.query import apply_list_options
 from app.core.schemas import ListQuery
 from app.core.tenant import TenantContext
 from app.modules.audit import service as audit_service
-from app.modules.events.service import publish_event
 from app.modules.companies import service as companies_service
 from app.modules.companies.models import Company
 from app.modules.contacts import service as contacts_service
 from app.modules.contacts.models import Contact
 from app.modules.deals import service as deals_service
 from app.modules.deals.models import Deal
+from app.modules.events.service import publish_event
 from app.modules.identity_access import service as identity_service
 from app.modules.identity_access.models import User
 from app.modules.leads import service as leads_service

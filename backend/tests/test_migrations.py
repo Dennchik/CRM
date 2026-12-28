@@ -206,3 +206,33 @@ async def test_migrations_archive_downgrade_guard(client: AsyncClient) -> None:
     assert "Нельзя откатить 0027" in downgrade.stderr
     current = _alembic("current")
     assert "0030_transactional_outbox_inbox (head)" in current.stdout
+
+
+async def test_migrations_outbox_downgrade_guard(client: AsyncClient) -> None:
+    from app.core.database import get_session_factory
+    from app.modules.events.service import publish_event
+    from tests.test_deals import _owner
+
+    _, tenant_id = await _owner(client)
+    async with get_session_factory()() as session:
+        async with session.begin():
+            await publish_event(
+                session,
+                tenant_id=tenant_id,
+                event_type="tests.migration.guard",
+                producer="tests",
+                payload={"preserve": True},
+            )
+
+    env = {**os.environ, "CRYSTAL_DATABASE_URL": TEST_DATABASE_URL}
+    downgrade = subprocess.run(
+        [sys.executable, "-m", "alembic", "downgrade", "0029_relationship_retention"],
+        cwd=BACKEND_DIR,
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+    assert downgrade.returncode != 0
+    assert "Нельзя откатить 0030_transactional_outbox_inbox" in downgrade.stderr
+    current = _alembic("current")
+    assert "0030_transactional_outbox_inbox (head)" in current.stdout

@@ -41,7 +41,9 @@ class OutboxEvent(Base):
         Uuid(as_uuid=True), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False
     )
     event_type: Mapped[str] = mapped_column(String(160), nullable=False)
-    schema_version: Mapped[int] = mapped_column(Integer, nullable=False, default=1, server_default="1")
+    schema_version: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=1, server_default="1"
+    )
     producer: Mapped[str] = mapped_column(String(64), nullable=False)
     occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     correlation_id: Mapped[UUID | None] = mapped_column(Uuid(as_uuid=True), nullable=True)
@@ -80,7 +82,9 @@ class EventDelivery(Base):
         String(20), nullable=False, default="pending", server_default=text("'pending'")
     )
     attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
-    replay_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    replay_count: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
+    )
     available_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
@@ -102,7 +106,9 @@ class EventDeliveryAttempt(Base):
     __tablename__ = "event_delivery_attempts"
     __table_args__ = (
         UniqueConstraint(
-            "delivery_id", "replay_count", "attempt_no",
+            "delivery_id",
+            "replay_count",
+            "attempt_no",
             name="uq_event_delivery_attempts_delivery_cycle_attempt",
         ),
         CheckConstraint(
@@ -118,7 +124,9 @@ class EventDeliveryAttempt(Base):
         Uuid(as_uuid=True), ForeignKey("event_deliveries.id", ondelete="CASCADE"), nullable=False
     )
     attempt_no: Mapped[int] = mapped_column(Integer, nullable=False)
-    replay_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    replay_count: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
+    )
     outcome: Mapped[str] = mapped_column(String(20), nullable=False)
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     finished_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)

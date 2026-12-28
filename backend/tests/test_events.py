@@ -1,5 +1,5 @@
 from datetime import UTC, datetime, timedelta
-from uuid import uuid4
+from uuid import UUID
 
 import pytest
 from sqlalchemy import func, select
@@ -7,7 +7,12 @@ from sqlalchemy import func, select
 from app.core.config import Settings, get_settings
 from app.core.database import get_session_factory
 from app.modules.audit.models import AuditLog
-from app.modules.events.models import EventDelivery, InboxMessage, OutboxEvent
+from app.modules.events.models import (
+    EventDelivery,
+    EventDeliveryAttempt,
+    InboxMessage,
+    OutboxEvent,
+)
 from app.modules.events.registry import EventConsumer, register_consumer, unregister_consumer
 from app.modules.events.schemas import EventEnvelope
 from app.modules.events.service import (
@@ -37,7 +42,9 @@ async def test_outbox_write_is_rolled_back_with_business_transaction(client) -> 
 
     async with factory() as session:
         count = await session.scalar(
-            select(func.count()).select_from(OutboxEvent).where(
+            select(func.count())
+            .select_from(OutboxEvent)
+            .where(
                 OutboxEvent.tenant_id == tenant_id,
                 OutboxEvent.event_type == "tests.transaction.rolled_back",
             )
@@ -84,13 +91,17 @@ async def test_worker_dispatches_and_inbox_makes_consumer_idempotent(client) -> 
 
         async with factory() as session:
             inbox_count = await session.scalar(
-                select(func.count()).select_from(InboxMessage).where(
+                select(func.count())
+                .select_from(InboxMessage)
+                .where(
                     InboxMessage.consumer_code == consumer_code,
                     InboxMessage.event_id == event_id,
                 )
             )
             audit_count = await session.scalar(
-                select(func.count()).select_from(AuditLog).where(
+                select(func.count())
+                .select_from(AuditLog)
+                .where(
                     AuditLog.tenant_id == tenant_id,
                     AuditLog.action == "tests.event.handled",
                 )
@@ -145,6 +156,13 @@ async def test_failed_delivery_moves_to_dead_and_can_be_replayed(client) -> None
             assert delivery is not None and delivery.status == "dead"
             assert delivery.attempts == 1
             assert delivery.last_error == "ValueError"
+            attempt = await session.scalar(
+                select(EventDeliveryAttempt).where(
+                    EventDeliveryAttempt.delivery_id == delivery.id,
+                    EventDeliveryAttempt.replay_count == 0,
+                )
+            )
+            assert attempt is not None and attempt.outcome == "dead"
 
         unregister_consumer(consumer_code)
         handled: list[UUID] = []
@@ -181,7 +199,7 @@ async def test_expired_delivery_lease_can_be_claimed_by_another_worker(client) -
         now = datetime.now(UTC)
         async with factory() as session:
             async with session.begin():
-                event_id = await publish_event(
+                await publish_event(
                     session,
                     tenant_id=tenant_id,
                     event_type="tests.lease",
@@ -222,6 +240,13 @@ async def test_expired_delivery_lease_can_be_claimed_by_another_worker(client) -
             delivery = await session.get(EventDelivery, first_claim[0])
             assert delivery is not None and delivery.locked_by == "worker-new"
             assert delivery.attempts == 2
+            lease_attempt = await session.scalar(
+                select(EventDeliveryAttempt).where(
+                    EventDeliveryAttempt.delivery_id == delivery.id,
+                    EventDeliveryAttempt.outcome == "lease_expired",
+                )
+            )
+            assert lease_attempt is not None
     finally:
         unregister_consumer(consumer_code)
 

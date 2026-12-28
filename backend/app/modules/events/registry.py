@@ -37,9 +37,7 @@ def unregister_consumer(consumer_code: str) -> None:
 
 def consumers_for_event(event_type: str) -> tuple[EventConsumer, ...]:
     return tuple(
-        consumer
-        for _, consumer in sorted(_consumers.items())
-        if event_type in consumer.event_types
+        consumer for _, consumer in sorted(_consumers.items()) if event_type in consumer.event_types
     )
 
 

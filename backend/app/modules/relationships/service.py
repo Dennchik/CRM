@@ -482,8 +482,16 @@ async def create_relationship(
         payload={
             "relationship_id": str(row.id),
             "relation_code": row.relation_code,
-            "source": {"product_code": row.source_product, "entity_type": row.source_type, "entity_id": str(row.source_id)},
-            "target": {"product_code": row.target_product, "entity_type": row.target_type, "entity_id": str(row.target_id)},
+            "source": {
+                "product_code": row.source_product,
+                "entity_type": row.source_type,
+                "entity_id": str(row.source_id),
+            },
+            "target": {
+                "product_code": row.target_product,
+                "entity_type": row.target_type,
+                "entity_id": str(row.target_id),
+            },
         },
     )
     await session.commit()
