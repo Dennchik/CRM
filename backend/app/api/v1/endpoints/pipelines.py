@@ -4,7 +4,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.v1.deps import require_permission
+from app.api.v1.deps import require_permission, require_product
 from app.core.database import get_db_session
 from app.core.schemas import ListQuery, ListResponse
 from app.core.tenant import TenantContext
@@ -24,7 +24,9 @@ from app.modules.identity_access.permissions import (
     PERMISSION_DEAL_VIEW,
 )
 
-router = APIRouter(prefix="/pipelines", tags=["Pipelines"])
+router = APIRouter(
+    prefix="/pipelines", tags=["Pipelines"], dependencies=[Depends(require_product("crm"))]
+)
 
 
 def _pipeline_response(pipeline: Pipeline, stages: list[PipelineStage]) -> PipelineResponse:

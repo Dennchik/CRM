@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.schemas import ListQuery
 from app.core.tenant import TenantContext
 from app.modules.audit import service as audit_service
+from app.modules.product_registry.service import ensure_product_active
 from app.modules.relationships import service as relationships_service
 from app.modules.relationships.definitions import get_definition
 from app.modules.relationships.lifecycle import ENDPOINT_DELETED_REASON
@@ -36,6 +37,7 @@ async def list_lifecycle_history(
     query: ListQuery,
 ) -> tuple[list[RelationshipLifecycleHistoryResponse], int]:
     """Возвращает только историю, доступную пользователю с обеих сторон отношения."""
+    await ensure_product_active(session, context.tenant_id, reference.product_code)
     root_provider = get_provider(reference)
     if root_provider is None or not root_provider.can_view(context.role_code):
         return [], 0
@@ -72,6 +74,8 @@ async def list_lifecycle_history(
         source_ref = _event_reference(event, "source")
         target_ref = _event_reference(event, "target")
         try:
+            await ensure_product_active(session, context.tenant_id, source_ref.product_code)
+            await ensure_product_active(session, context.tenant_id, target_ref.product_code)
             if event.endpoint_side == "source":
                 source = relationships_service._tombstone_preview(context, event.endpoint_snapshot)
                 target = await relationships_service._resolve_preview(

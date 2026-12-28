@@ -55,10 +55,11 @@ Copy-Item .env.example .env
 | `tasks` | Задачи и проекты |
 | `activities` | История взаимодействий |
 | `audit` | Журнал аудита |
-| `relationships` | Общий механизм типизированных и дополнительных межпродуктовых отношений, lifecycle и retention |
+| `relationships` | Общий механизм typed/generic отношений, lifecycle, retention и адаптеры Product Registry |
+| `product_registry` | Доверенные manifest, product/module contracts, entitlement, установка, активация и tenant availability |
 | `events` | Transactional Outbox/Inbox, consumer registry, доставка событий и фоновый worker |
 
-Это перечень существующих модулей Backend, а не утверждение, что все подсистемы целевой Crystal Platform уже созданы. Platform Core как полностью выделенный набор подсистем, Product Registry и управление базами организаций ещё развиваются.
+Это перечень существующих модулей Backend, а не утверждение, что все подсистемы целевой Crystal Platform уже созданы. Product Registry реализован для текущих встроенных продуктов CRM и Tasks; полное выделение Platform Core, Tenant Database Manager и динамический UI-каталог развиваются по отдельным этапам.
 
 ## 5. Архитектурные границы
 
@@ -90,7 +91,13 @@ Backend-срез универсальных межпродуктовых отн�
 - API отношений и интерфейсная панель подключены к карточкам Deal и Task;
 - tenant policies, разрешения организации и права пользователя проверяются отдельно.
 
-Alembic head исходного кода — `0030_transactional_outbox_inbox`. Миграции 0024–0030 применялись тестовой инфраструктурой только к `crystal_crm_test`; основная `crystal_crm` не изменялась. Реализованы delete lifecycle policies/tombstones, Archive/Restore, публичный typed/generic lifecycle history API, безопасное восстановление generic-связей и bounded retention/purge. Retention выполняется worker-ом по расписанию. Transactional Outbox/Inbox записывает событие в той же транзакции, что и бизнес-изменение; DB-backed worker распределяет доставки через SKIP LOCKED, поддерживает leases, retry/backoff, dead-letter и replay. Inbox UNIQUE `(consumer_code, event_id)` делает обработку идемпотентной. Production consumers пока не подключены; Product Registry adapter и динамический UI-каталог остаются следующими направлениями.
+Alembic head исходного кода — `0031_product_registry`. Миграции 0024–0031 применялись тестовой инфраструктурой только к `crystal_crm_test`; основная `crystal_crm` не изменялась. Миграция 0031 создаёт entitlement, installation и configuration tables и активирует CRM/Tasks для существующих организаций без изменения их бизнес-данных. Новые организации получают те же стартовые продукты при регистрации.
+
+Product Registry использует доверенные code-based manifests; произвольный код и manifest из внешних источников не исполняются. Manifest фиксирует product/module contracts, версии, платформенную совместимость, зависимости, permissions, capabilities, события, navigation, configuration schema и relationship definitions. Runtime providers регистрируются отдельно из trusted application code. `tenant_product_installations` хранит manifest version и SHA-256 digest; несовместимый manifest блокирует активацию и доступ к API.
+
+Entitlement (право использования), installation и activation — отдельные состояния. Отключение продукта сохраняет данные и отношения; обязательные зависимости не позволяют отключить продукт, пока зависимые продукты установлены. CRM/Tasks API защищены `require_product`; relationship service проверяет активность обеих сторон. Tenant configuration валидируется по manifest schema; секретные поля запрещены до появления отдельного secret store. Product Registry API: `/api/v1/catalog/products`, `/api/v1/organizations/current/products` и lifecycle/configuration команды.
+
+Также реализованы delete lifecycle policies/tombstones, Archive/Restore, публичный typed/generic lifecycle history API, безопасное восстановление generic-связей и bounded retention/purge. Retention выполняется worker-ом по расписанию. Transactional Outbox/Inbox записывает событие в той же транзакции, что и бизнес-изменение; DB-backed worker распределяет доставки через SKIP LOCKED, поддерживает leases, retry/backoff, dead-letter и replay. Inbox UNIQUE `(consumer_code, event_id)` делает обработку идемпотентной. Production consumers пока не подключены; динамический UI-каталог и независимое управление модулями остаются следующими направлениями.
 
 Настройки worker: `CRYSTAL_EVENT_WORKER_ENABLED`, `CRYSTAL_EVENT_WORKER_POLL_INTERVAL_SECONDS`, `CRYSTAL_EVENT_WORKER_BATCH_SIZE`, `CRYSTAL_EVENT_WORKER_MAX_ATTEMPTS`, `CRYSTAL_EVENT_WORKER_LEASE_SECONDS`, `CRYSTAL_EVENT_WORKER_RETRY_BASE_SECONDS`, `CRYSTAL_EVENT_WORKER_RETRY_MAX_SECONDS`, `CRYSTAL_EVENT_WORKER_SHUTDOWN_TIMEOUT_SECONDS`. Retention scheduler: `CRYSTAL_RELATIONSHIP_RETENTION_INTERVAL_SECONDS`.
 
@@ -99,7 +106,8 @@ Alembic head исходного кода — `0030_transactional_outbox_inbox`. 
 - `../Instructions/Спецификация универсальных межпродуктовых связей Crystal Platform.md`;
 - `../Instructions/План реализации межпродуктовых связей Crystal Platform.md`;
 - `../Instructions/Актуальные документы и план работ Crystal Platform.md`;
-- `../Instructions/Отчёт реализации этапа 5 Crystal Platform — 2026-12-28.md`.
+- `../Instructions/Отчёт реализации этапа 5 Crystal Platform — 2026-12-28.md`;
+- `../Instructions/Отчёт реализации этапа 6 Crystal Platform — 2026-12-28.md`.
 
 ## 8. Миграции и тесты
 

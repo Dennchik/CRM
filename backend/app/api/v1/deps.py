@@ -1,4 +1,4 @@
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from typing import Annotated
 from uuid import UUID
 
@@ -14,6 +14,7 @@ from app.modules.identity_access.errors import InactiveUserError, TenantAccessDe
 from app.modules.identity_access.models import User
 from app.modules.identity_access.permissions import has_permission
 from app.modules.identity_access.service import get_active_membership
+from app.modules.product_registry import service as product_registry_service
 
 bearer_scheme = HTTPBearer(auto_error=False)
 
@@ -88,6 +89,21 @@ def require_permission(permission: str) -> Callable[[TenantContext], TenantConte
                     "message": "Недостаточно прав для выполнения операции.",
                 },
             )
+        return context
+
+    return dependency
+
+
+def require_product(product_code: str) -> Callable[..., Awaitable[TenantContext]]:
+    """Блокирует API продукта, пока продукт не активен в подтверждённой организации."""
+
+    async def dependency(
+        context: Annotated[TenantContext, Depends(get_verified_tenant_context)],
+        session: Annotated[AsyncSession, Depends(get_db_session)],
+    ) -> TenantContext:
+        await product_registry_service.ensure_product_active(
+            session, context.tenant_id, product_code
+        )
         return context
 
     return dependency

@@ -1,8 +1,10 @@
 import os
 import subprocess
 import sys
+from uuid import UUID
 
 from httpx import AsyncClient
+from sqlalchemy import select
 
 from tests.conftest import BACKEND_DIR, TEST_DATABASE_URL
 
@@ -24,7 +26,7 @@ def test_migrations_downgrade_and_upgrade_roundtrip() -> None:
     _alembic("upgrade", "head")
 
     current = _alembic("current")
-    assert "0030_transactional_outbox_inbox (head)" in current.stdout
+    assert "0031_product_registry (head)" in current.stdout
 
 
 async def test_migrations_snapshot_downgrade_guard(client: AsyncClient) -> None:
@@ -72,6 +74,7 @@ async def test_migrations_snapshot_downgrade_guard(client: AsyncClient) -> None:
     async with get_session_factory()() as session:
         await session.execute(delete(OutboxEvent).where(OutboxEvent.tenant_id == UUID(tenant_id)))
         await session.commit()
+    await _clear_product_registry_data()
 
     # Удаление выполняется на актуальной схеме; затем проверяется защита истории 0022.
     _alembic("downgrade", "0022_history_snapshots")
@@ -133,6 +136,7 @@ async def test_migrations_notice_downgrade_guard(client: AsyncClient) -> None:
     assert (
         await client.post(f"/api/v1/organizations/members/{member_id}/deactivate", headers=headers)
     ).status_code == 204
+    await _clear_product_registry_data()
 
     env = {**os.environ, "CRYSTAL_DATABASE_URL": TEST_DATABASE_URL}
     downgrade = subprocess.run(
@@ -146,7 +150,7 @@ async def test_migrations_notice_downgrade_guard(client: AsyncClient) -> None:
     assert "Нельзя откатить 0023" in downgrade.stderr
     current = _alembic("current")
     # Alembic откатывает транзакцию целиком: 0024 также остаётся на месте.
-    assert "0030_transactional_outbox_inbox (head)" in current.stdout
+    assert "0031_product_registry (head)" in current.stdout
     _alembic("upgrade", "head")
 
 
@@ -189,6 +193,7 @@ async def test_migrations_lifecycle_event_downgrade_guard(client: AsyncClient) -
     async with get_session_factory()() as session:
         await session.execute(delete(OutboxEvent).where(OutboxEvent.tenant_id == UUID(tenant_id)))
         await session.commit()
+    await _clear_product_registry_data()
 
     env = {**os.environ, "CRYSTAL_DATABASE_URL": TEST_DATABASE_URL}
     downgrade = subprocess.run(
@@ -201,7 +206,7 @@ async def test_migrations_lifecycle_event_downgrade_guard(client: AsyncClient) -
     assert downgrade.returncode != 0
     assert "Нельзя откатить 0028" in downgrade.stderr
     current = _alembic("current")
-    assert "0030_transactional_outbox_inbox (head)" in current.stdout
+    assert "0031_product_registry (head)" in current.stdout
 
 
 async def test_migrations_archive_downgrade_guard(client: AsyncClient) -> None:
@@ -229,6 +234,7 @@ async def test_migrations_archive_downgrade_guard(client: AsyncClient) -> None:
     async with get_session_factory()() as session:
         await session.execute(delete(OutboxEvent).where(OutboxEvent.tenant_id == UUID(tenant_id)))
         await session.commit()
+    await _clear_product_registry_data()
 
     env = {**os.environ, "CRYSTAL_DATABASE_URL": TEST_DATABASE_URL}
     downgrade = subprocess.run(
@@ -241,7 +247,7 @@ async def test_migrations_archive_downgrade_guard(client: AsyncClient) -> None:
     assert downgrade.returncode != 0
     assert "Нельзя откатить 0027" in downgrade.stderr
     current = _alembic("current")
-    assert "0030_transactional_outbox_inbox (head)" in current.stdout
+    assert "0031_product_registry (head)" in current.stdout
 
 
 async def test_migrations_outbox_downgrade_guard(client: AsyncClient) -> None:
@@ -259,6 +265,7 @@ async def test_migrations_outbox_downgrade_guard(client: AsyncClient) -> None:
                 producer="tests",
                 payload={"preserve": True},
             )
+    await _clear_product_registry_data()
 
     env = {**os.environ, "CRYSTAL_DATABASE_URL": TEST_DATABASE_URL}
     downgrade = subprocess.run(
@@ -271,4 +278,81 @@ async def test_migrations_outbox_downgrade_guard(client: AsyncClient) -> None:
     assert downgrade.returncode != 0
     assert "Нельзя откатить 0030_transactional_outbox_inbox" in downgrade.stderr
     current = _alembic("current")
-    assert "0030_transactional_outbox_inbox (head)" in current.stdout
+    assert "0031_product_registry (head)" in current.stdout
+
+
+async def _clear_product_registry_data() -> None:
+    from sqlalchemy import delete
+
+    from app.core.database import get_session_factory
+    from app.modules.product_registry.models import (
+        TenantProductConfiguration,
+        TenantProductEntitlement,
+        TenantProductInstallation,
+    )
+
+    async with get_session_factory()() as session:
+        await session.execute(delete(TenantProductConfiguration))
+        await session.execute(delete(TenantProductInstallation))
+        await session.execute(delete(TenantProductEntitlement))
+        await session.commit()
+
+
+async def test_migrations_product_registry_downgrade_guard(client: AsyncClient) -> None:
+    from tests.test_deals import _owner
+
+    await _owner(client)
+    env = {**os.environ, "CRYSTAL_DATABASE_URL": TEST_DATABASE_URL}
+    downgrade = subprocess.run(
+        [sys.executable, "-m", "alembic", "downgrade", "0030_transactional_outbox_inbox"],
+        cwd=BACKEND_DIR,
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+    assert downgrade.returncode != 0
+    assert "Нельзя откатить 0031_product_registry" in downgrade.stderr
+    current = _alembic("current")
+    assert "0031_product_registry (head)" in current.stdout
+
+
+async def test_migrations_product_registry_backfills_existing_organizations(
+    client: AsyncClient,
+) -> None:
+    from tests.test_deals import _owner
+
+    _, tenant_id = await _owner(client)
+    await _clear_product_registry_data()
+    env = {**os.environ, "CRYSTAL_DATABASE_URL": TEST_DATABASE_URL}
+
+    downgrade = subprocess.run(
+        [sys.executable, "-m", "alembic", "downgrade", "0030_transactional_outbox_inbox"],
+        cwd=BACKEND_DIR,
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+    assert downgrade.returncode == 0, downgrade.stderr
+
+    upgrade = subprocess.run(
+        [sys.executable, "-m", "alembic", "upgrade", "head"],
+        cwd=BACKEND_DIR,
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+    assert upgrade.returncode == 0, upgrade.stderr
+
+    from app.core.database import get_session_factory
+    from app.modules.product_registry.models import TenantProductInstallation
+
+    async with get_session_factory()() as session:
+        installations = list(
+            await session.scalars(
+                select(TenantProductInstallation).where(
+                    TenantProductInstallation.tenant_id == UUID(tenant_id)
+                )
+            )
+        )
+    assert {row.product_code for row in installations} == {"crm", "tasks"}
+    assert all(row.status == "active" for row in installations)

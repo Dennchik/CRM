@@ -73,7 +73,7 @@ Crystal — единая взаимосвязанная бизнес-экоси�
 - Platform Core в целевом составе ещё не выделен полностью в самостоятельную подсистему: Identity/Organizations/Memberships/Authorization реализованы в текущем модуле `identity_access`.
 - Tenant-изоляция сейчас логическая: один Engine/пул на `CRYSTAL_DATABASE_URL`, tenant-aware запросы и ограничения.
 - Tenant Database Manager, маршрутизация по отдельным базам организаций и provisioning не реализованы.
-- Product Registry, manifest, tenant-level product lifecycle и динамическое построение Workspace ещё не реализованы.
+- Product Registry v1 реализован для встроенных CRM и Tasks: trusted manifests, dependency/version validation, entitlement, installation/activation lifecycle, tenant availability API и Backend product guards. Динамический UI-каталог и независимое управление модулями ещё не реализованы.
 - Transactional Outbox/Inbox и DB-backed worker реализованы в модуле `backend/app/modules/events/`; worker запускается в FastAPI lifespan и периодически выполняет retention purge. Production consumers пока не подключены.
 
 ### 3.2. Межпродуктовые отношения
@@ -82,7 +82,7 @@ Crystal — единая взаимосвязанная бизнес-экоси�
 
 - модуль `backend/app/modules/relationships/` с definitions, моделями, provider contracts, схемами и сервисом;
 - API `/relationships`, каталог definitions и управление tenant policy;
-- миграции `0024_product_relationships.py`–`0030_transactional_outbox_inbox.py`; текущий Alembic head — `0030_transactional_outbox_inbox`;
+- миграции `0024_product_relationships.py`–`0031_product_registry.py`; текущий Alembic head — `0031_product_registry`;
 - typed providers для `tasks.task_deal_context`, Deal↔Company/Contact/Lead, Task↔Company/Contact/Lead, Company↔Contact через `ContactCompanyLink`, а также Lead↔Company/Contact;
 - typed-провайдеры используют публичные query-функции продуктовых сервисов; relationship service не выполняет JOIN чужих продуктовых таблиц;
 - typed FK и `ContactCompanyLink` остаются источниками истины; эти отношения не копируются в `product_relationships`;
@@ -93,20 +93,19 @@ Crystal — единая взаимосвязанная бизнес-экоси�
 
 **Важные ограничения:**
 
-- миграции 0024–0030 применялись тестовой инфраструктурой только к изолированной `crystal_crm_test`; основная `crystal_crm` не проверялась и не изменялась;
+- миграции 0024–0031 применялись тестовой инфраструктурой только к изолированной `crystal_crm_test`; migration 0031 backfill-ит CRM/Tasks для существующих организаций. Основная `crystal_crm` не проверялась и не изменялась;
 - lifecycle физического удаления Company, Contact, Lead, Deal и Task реализован: source/target policies, typed/generic lifecycle events, generic tombstones, allowlist snapshots, endpoint locks, публичная история и retention/purge;
 - Archive/Restore реализован для всех пяти сущностей: archived_at/archived_by, идемпотентные API-команды, аудит, блокировка изменения основных полей и создания новых связей, скрытие из обычных списков, include_archived, сохранение typed/generic связей и восстановление без потери отношений;
 - Публичный typed/generic lifecycle history API, tenant-scoped tombstone previews и UI истории реализованы; bounded retention/purge service подключён к периодическому циклу worker этапа 5; Transactional Outbox/Inbox и worker реализованы;
 - UI пока не отображает динамический каталог отношений на карточках Company, Contact и Lead;
-- Product Registry и динамическая регистрация доверенных providers ещё не реализованы.
+- Product Registry v1 и регистрация trusted providers реализованы; каталог содержит встроенные CRM и Tasks. Динамический UI-каталог и независимое управление модулями остаются следующими задачами.
 
 ### 3.3. Graphify и состояние рабочего дерева
 
-- Git HEAD локального проекта: `811671e7d5e4f583a6c5335f2099cea79d381e4e`.
-- Graphify snapshot имеет тот же commit SHA и содержит Outbox/Inbox module и migration 0030.
-- В рабочем дереве остаются незакоммиченные hardening-изменения в `events/service.py`, `events/worker.py`, `tests/test_events.py`, `tests/test_migrations.py` и документации. Эти изменения ещё не входят в Graphify snapshot.
-- Graphify используется как основной инструмент архитектурного анализа; текущие незакоммиченные изменения дополнительно проверены прямым чтением исходников и целевыми/full тестами. Не выдавать Graphify snapshot за полное представление текущего рабочего дерева.
-- `node_modules` не анализировать; каталог Vite не изучать без прямого указания.
+- Graphify проиндексировал `Dennchik/CRM` на commit `f1626df06d3c489e4dcdd4ef305c5ff3f3240589`; snapshot содержит Product Registry и миграцию 0031.
+- Graphify использован для анализа зависимостей relationship service/providers и Product Registry; его граф подтверждает, что relationship service продолжает обращаться к provider registry через `get_provider()`.
+- Локальная команда `git` в текущей удалённой PowerShell-сессии недоступна, поэтому локальный Git HEAD и полный состав рабочего дерева в этом проходе не подтверждены. Commit SHA выше относится к Graphify snapshot, а не заявляется как локальный HEAD.
+- `node_modules` не анализировался; каталог Vite не изучался без прямого указания.
 
 ### 3.4. Последние проверки межпродуктового среза
 
@@ -226,15 +225,33 @@ Crystal — единая взаимосвязанная бизнес-экоси�
 - [x] Добавлены structured logs, счётчики результатов цикла, агрегирование delivery status и неизменяемая история попыток.
 - [x] Добавлены события для `crm.deal.won`, `tasks.task.completed`, `entity.archived`, `entity.restored`, `entity.deleted`, `relationship.created` и `relationship.deleted`.
 
-**Границы текущей реализации:** production consumers ещё не зарегистрированы, потому что следующий этап Product Registry и последующие продукты ещё не предоставили реальные обработчики. Инфраструктура проверена тестовыми consumers; публикация и хранение событий уже работают. Текущий worker опрашивает PostgreSQL напрямую, без Redis/Celery broker.
+**Границы текущей реализации:** Product Registry v1 для CRM/Tasks реализован на этапе 6, но production consumers Outbox/Inbox пока не зарегистрированы: реальные продуктовые обработчики появятся вместе с последующими сценариями. Инфраструктура проверена тестовыми consumers; публикация и хранение событий работают. Текущий worker опрашивает PostgreSQL напрямую, без Redis/Celery broker.
 
 **Проверки:** полный backend suite — **138 passed, 1 warning in 238.76s**; events + migrations — **12 passed**; Ruff check/format, compileall, mypy (97 source files) и `git diff --check` прошли.
 
 Итоговый отчёт: [Отчёт реализации этапа 5 Crystal Platform — 2026-12-28](Отчёт%20реализации%20этапа%205%20Crystal%20Platform%20—%202026-12-28.md).
 
-### Этап 6. Реестр продуктовых контрактов
+### [x] Этап 6. Product Registry, manifest и доступность продуктов — выполнен
 
-После появления согласованного Product Registry заменить ограниченный статический registry definitions/providers на регистрацию доверенных продуктовых контрактов и проверку доступности продукта для организации. Не создавать второй источник истины для manifest и definitions.
+- [x] Создать декларативный ProductManifest: product/module codes, версии, Platform API compatibility, зависимости, permissions, capabilities, events, navigation, configuration schema, data ownership и relationship definitions.
+- [x] Зарегистрировать встроенные manifests CRM и Tasks; валидировать semver, Platform API, граф зависимостей, циклы, уникальность module/relation codes и наличие providers для обеих сторон отношений.
+- [x] Разделить declarative manifest и trusted runtime registration; providers регистрируются только кодом приложения, внешний исполняемый код не загружается.
+- [x] Перенести definitions текущих CRM/Tasks relationships в ProductManifest и подключить runtime providers через Product Registry.
+- [x] Создать tenant entitlement, installation и configuration storage; сохранять manifest version и SHA-256 digest.
+- [x] Разделить право использования, установку и активацию; реализовать install/activate/disable, внутренние suspend/resume и grant/revoke entitlement.
+- [x] Проверять обязательные product dependencies при установке/активации, блокировать отключение продукта с установленными зависимостями.
+- [x] Встроить `require_product` в CRM/Tasks API и проверку обеих сторон отношений; disabled/suspended/revoked/expired entitlement не допускает бизнес-операции.
+- [x] Сохранять бизнес-данные при отключении; не выполнять автоматическое удаление записей или связей.
+- [x] Автоматически активировать CRM/Tasks новым организациям; migration 0031 backfill-ит существующие организации без изменения бизнес-данных.
+- [x] Предоставить catalog, organization availability, lifecycle и configuration API с tenant context и product permissions.
+- [x] Проверить dependency graph, lifecycle, entitlement revoke/cascade suspension, сохранение данных, member permissions, tenant isolation и migration backfill.
+- [x] Добавить migration `0031_product_registry` с downgrade guard; миграции и тесты выполнялись только на `crystal_crm_test`.
+
+**Границы v1:** каталог содержит только поставляемые CRM и Tasks; entitlement управляется внутренним платформенным сервисом, billing/subscription integration не входит в этот этап; modules объявлены в manifest, но отдельное включение модулей пока не предоставляется; UI-каталог будет реализован в этапе 7.
+
+**Проверки:** полный backend suite и статические проверки будут зафиксированы после контрольного прогона этапа 6.
+
+Итоговый отчёт: [Отчёт реализации этапа 6 Crystal Platform — 2026-12-28](Отчёт%20реализации%20этапа%206%20Crystal%20Platform%20—%202026-12-28.md).
 
 ### Этап 7. Динамический каталог отношений в интерфейсе
 

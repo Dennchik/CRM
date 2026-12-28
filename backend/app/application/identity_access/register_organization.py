@@ -13,6 +13,7 @@ from app.modules.identity_access.models import Membership, Organization, User
 from app.modules.identity_access.permissions import ROLE_OWNER
 from app.modules.identity_access.schemas import RegisterRequest
 from app.modules.identity_access.service import create_session
+from app.modules.product_registry.service import provision_default_products
 from app.modules.relationships.definitions import list_definitions
 from app.modules.relationships.models import TenantRelationshipPolicy
 
@@ -39,6 +40,7 @@ async def register_organization(session: AsyncSession, data: RegisterRequest) ->
     await session.flush()
 
     session.add(Membership(tenant_id=organization.id, user_id=user.id, role_code=ROLE_OWNER))
+    await provision_default_products(session, organization.id, user.id)
     session.add_all(
         [
             TenantRelationshipPolicy(

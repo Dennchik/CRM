@@ -1,6 +1,7 @@
+from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Protocol
+from typing import Protocol, cast
 from uuid import UUID
 
 from fastapi import HTTPException, status
@@ -553,16 +554,36 @@ class LeadProvider:
         return result
 
 
-TASK_PROVIDER = TaskProvider()
+class _ProviderRegistryView:
+    """Read-only compatibility view over trusted Product Registry runtime providers."""
 
-PROVIDERS: dict[tuple[str, str], EntityProvider] = {
-    ("tasks", "task"): TASK_PROVIDER,
-    ("crm", "deal"): DealProvider(),
-    ("crm", "company"): CompanyProvider(),
-    ("crm", "contact"): ContactProvider(),
-    ("crm", "lead"): LeadProvider(),
-}
+    def __getitem__(self, key: tuple[str, str]) -> EntityProvider:
+        from app.modules.product_registry.registry import get_product_provider
+
+        provider = get_product_provider(*key)
+        if provider is None:
+            raise KeyError(key)
+        return cast(EntityProvider, provider)
+
+    def __iter__(self) -> Iterator[tuple[str, str]]:
+        from app.modules.product_registry.registry import list_product_provider_keys
+
+        return iter(list_product_provider_keys())
+
+    def __len__(self) -> int:
+        from app.modules.product_registry.registry import list_product_provider_keys
+
+        return len(list_product_provider_keys())
+
+
+PROVIDERS = _ProviderRegistryView()
 
 
 def get_provider(reference: EntityReference) -> EntityProvider | None:
-    return PROVIDERS.get((reference.product_code, reference.entity_type))
+    """Возвращает provider из runtime-регистрации доверенного Product Registry."""
+    from app.modules.product_registry.registry import get_product_provider
+
+    return cast(
+        EntityProvider | None,
+        get_product_provider(reference.product_code, reference.entity_type),
+    )

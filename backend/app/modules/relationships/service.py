@@ -10,6 +10,7 @@ from app.core.schemas import ListQuery
 from app.core.tenant import TenantContext
 from app.modules.audit import service as audit_service
 from app.modules.events.service import publish_event
+from app.modules.product_registry.service import ensure_product_active
 from app.modules.relationships.definitions import get_definition, list_definitions
 from app.modules.relationships.models import ProductRelationship, TenantRelationshipPolicy
 from app.modules.relationships.providers import get_provider
@@ -78,6 +79,7 @@ async def _resolve_preview(
     *,
     manage: bool,
 ) -> EntityPreview:
+    await ensure_product_active(session, context.tenant_id, reference.product_code)
     provider = get_provider(reference)
     if provider is None:
         raise HTTPException(
@@ -148,6 +150,7 @@ async def list_relationships(
     relation_code: str | None = None,
     direction: str = "both",
 ) -> tuple[list[RelationshipResponse], int]:
+    await ensure_product_active(session, context.tenant_id, reference.product_code)
     provider = get_provider(reference)
     if provider is None or not provider.can_view(context.role_code):
         return [], 0
@@ -553,12 +556,18 @@ async def delete_relationship(
 async def list_relationship_definitions(
     session: AsyncSession, context: TenantContext, reference: EntityReference
 ) -> list[RelationshipDefinitionResponse]:
+    await ensure_product_active(session, context.tenant_id, reference.product_code)
     provider = get_provider(reference)
     if provider is None or not provider.can_view(context.role_code):
         return []
     await provider.get_preview(session, context.tenant_id, reference)
     result: list[RelationshipDefinitionResponse] = []
     for definition in list_definitions():
+        try:
+            await ensure_product_active(session, context.tenant_id, definition.source_product)
+            await ensure_product_active(session, context.tenant_id, definition.target_product)
+        except HTTPException:
+            continue
         is_source = (
             definition.source_product == reference.product_code
             and definition.source_type == reference.entity_type
@@ -595,6 +604,11 @@ async def list_relationship_policies(
 ) -> list[RelationshipPolicyResponse]:
     result: list[RelationshipPolicyResponse] = []
     for definition in list_definitions():
+        try:
+            await ensure_product_active(session, context.tenant_id, definition.source_product)
+            await ensure_product_active(session, context.tenant_id, definition.target_product)
+        except HTTPException:
+            continue
         result.append(
             RelationshipPolicyResponse(
                 relation_code=definition.relation_code,
@@ -621,6 +635,8 @@ async def update_relationship_policy(
                 "message": "Тип отношения не найден.",
             },
         )
+    await ensure_product_active(session, context.tenant_id, definition.source_product)
+    await ensure_product_active(session, context.tenant_id, definition.target_product)
     if definition.storage == "typed":
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,

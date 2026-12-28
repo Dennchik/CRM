@@ -137,10 +137,11 @@
               <div><b>Identity & Authentication</b><p>Единая глобальная учётная запись, вход, сессии, восстановление доступа и MFA.</p></div>
               <div><b>Organizations & Memberships</b><p>Организации, членство пользователей, приглашения, статусы и переключение контекста.</p></div>
               <div><b>Authorization</b><p>Общие механизмы RBAC + ABAC, продуктовые разрешения и контекстная проверка доступа.</p></div>
-              <div><b>Product Registry</b><p>Реестр продуктов, manifests, версии контрактов, зависимости и доступные возможности.</p></div>
-              <div><b>Product Lifecycle</b><p>Установка, активация, приостановка и отключение продукта без автоматического удаления данных.</p></div>
+              <div><b>Product Registry</b><p>Доверенные manifests CRM/Tasks, версии контрактов, зависимости, permissions, capabilities и product-owned relationship definitions.</p></div>
+              <div><b>Product Lifecycle</b><p>Entitlement отдельно от установки и активации; dependency-aware install/activate/suspend/disable без удаления данных.</p></div>
               <div><b>Platform Services</b><p>Системный аудит, события, уведомления, конфигурация и общие инфраструктурные сервисы.</p></div>
             </div>
+            <div class="platform-callout"><b>Реализация Product Registry v1</b>Backend регистрирует встроенные продукты CRM и Tasks из доверенных code-based manifests. Manifest фиксирует версии, Platform API compatibility, зависимости, модули, разрешения, события, навигацию и relationship definitions. Tenant availability хранится отдельно от каталога: entitlement, installation и activation. API продукта и межпродуктовые providers проверяют активность продуктов на Backend. Произвольный внешний код не загружается и не исполняется.</div>
             <div class="platform-callout platform-callout-warn"><b>Граница ответственности ядра</b>Platform Core управляет доступом и взаимодействием, но не становится владельцем сделок CRM, складских остатков или производственных заказов.</div>
           </section>
 

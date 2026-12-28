@@ -10,6 +10,7 @@ from app.api.v1.endpoints.health import router as health_router
 from app.api.v1.endpoints.leads import router as leads_router
 from app.api.v1.endpoints.organizations import router as organizations_router
 from app.api.v1.endpoints.pipelines import router as pipelines_router
+from app.api.v1.endpoints.product_registry import router as product_registry_router
 from app.api.v1.endpoints.relationships import router as relationships_router
 from app.api.v1.endpoints.task_templates import router as task_templates_router
 from app.api.v1.endpoints.tasks import router as tasks_router
@@ -18,6 +19,7 @@ api_router = APIRouter()
 api_router.include_router(health_router)
 api_router.include_router(auth_router)
 api_router.include_router(organizations_router)
+api_router.include_router(product_registry_router)
 api_router.include_router(relationships_router)
 api_router.include_router(audit_router)
 api_router.include_router(companies_router)

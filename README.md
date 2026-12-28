@@ -97,6 +97,7 @@ CRM/
 │   │   ├── db/
 │   │   ├── modules/
 │   │   │   ├── identity_access/
+│   │   │   ├── product_registry/
 │   │   │   ├── companies/
 │   │   │   ├── contacts/
 │   │   │   ├── leads/
@@ -104,7 +105,8 @@ CRM/
 │   │   │   ├── tasks/
 │   │   │   ├── activities/
 │   │   │   ├── audit/
-│   │   │   └── relationships/
+│   │   │   ├── relationships/
+│   │   │   └── events/
 │   │   └── shared/
 │   ├── migrations/
 │   ├── tests/
@@ -225,10 +227,14 @@ npm run build
 - Реализована инфраструктура Transactional Outbox/Inbox: событие фиксируется в той же транзакции, что и бизнес-изменение; доставка адресуется доверенным consumers, использует `SKIP LOCKED`, lease, retry/backoff, журнал попыток и dead-letter.
 - Inbox обеспечивает уникальность `(consumer_code, event_id)`; обработчик, Inbox-маркер и подтверждение доставки фиксируются одной транзакцией. Повторное воспроизведение dead delivery не повторяет уже успешно обработанное событие.
 - Worker запускается и корректно останавливается вместе с FastAPI lifespan. Публикуются события завершения сделки, завершения задачи, archive/restore/delete сущностей и создания/удаления generic-связей.
-- Alembic head — `0030_transactional_outbox_inbox`; миграции 0024–0030 и тестовая очистка применялись только в `crystal_crm_test`. Основная `crystal_crm` не изменялась.
-- Доверенные production consumers пока не подключены: инфраструктура готова принимать их контракты; Product Registry, Tenant Database Manager и динамический UI-каталог остаются последующими направлениями.
+- Реализован Product Registry с доверенными manifest CRM и Tasks: версии, Platform API compatibility, product/module metadata, dependencies, permissions, capabilities, events, navigation и relationship definitions. Исполняемые providers регистрируются отдельно из кода приложения.
+- Доступность продукта разделена на entitlement, installation и activation. Установка/активация/отключение проверяются на Backend; отключение сохраняет данные. Обязательные зависимости проверяются при активации и каждом запросе к API продукта.
+- Новые организации получают активные CRM и Tasks при регистрации; миграция `0031_product_registry` backfill-ит те же права и установки существующим организациям.
+- Product Registry API: `/api/v1/catalog/products`, `/api/v1/organizations/current/products` и команды `install`, `activate`, `disable`, `configuration`.
+- Alembic head — `0031_product_registry`; миграции и тестовая очистка выполнялись только в `crystal_crm_test`. Основная `crystal_crm` не изменялась.
+- Production consumers Outbox/Inbox пока не подключены. Динамический UI-каталог продуктов и независимое управление модулями относятся к следующим этапам. Tenant Database Manager и физическое разделение Platform Core DB + Tenant DB остаются целевой архитектурой.
 
-Подробный актуальный статус и порядок работ: [Актуальные документы и план работ](Instructions/Актуальные%20документы%20и%20план%20работ%20Crystal%20Platform.md). Отчёт этапа 5: [Transactional Outbox/Inbox и worker](Instructions/Отчёт%20реализации%20этапа%205%20Crystal%20Platform%20—%202026-12-28.md).
+Подробный актуальный статус и порядок работ: [Актуальные документы и план работ](Instructions/Актуальные%20документы%20и%20план%20работ%20Crystal%20Platform.md). Отчёты: [Этап 5 — Outbox/Inbox](Instructions/Отчёт%20реализации%20этапа%205%20Crystal%20Platform%20—%202026-12-28.md), [Этап 6 — Product Registry](Instructions/Отчёт%20реализации%20этапа%206%20Crystal%20Platform%20—%202026-12-28.md).
 
 ## 8. Принципы разработки
 

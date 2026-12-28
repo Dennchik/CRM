@@ -4,7 +4,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.v1.deps import require_permission
+from app.api.v1.deps import require_permission, require_product
 from app.core.database import get_db_session
 from app.core.schemas import ListQuery, ListResponse
 from app.core.tenant import TenantContext
@@ -16,7 +16,11 @@ from app.modules.identity_access.permissions import (
 from app.modules.tasks import service as tasks_service
 from app.modules.tasks.schemas import TaskTemplateCreate, TaskTemplateResponse, TaskTemplateUpdate
 
-router = APIRouter(prefix="/task-templates", tags=["Task templates"])
+router = APIRouter(
+    prefix="/task-templates",
+    tags=["Task templates"],
+    dependencies=[Depends(require_product("tasks"))],
+)
 
 
 @router.get(
