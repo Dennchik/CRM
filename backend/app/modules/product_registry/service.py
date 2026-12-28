@@ -1,11 +1,13 @@
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import get_settings
 from app.modules.audit import service as audit_service
 from app.modules.events.service import publish_event
 from app.modules.product_registry.models import (
@@ -21,6 +23,13 @@ from app.platform_core.product_registry.registry import (
     product_installation_order,
 )
 from app.platform_core.product_registry.schemas import ProductCatalogResponse
+from app.platform_core.database_registry.migrations import (
+    MigrationManifestError,
+    ProductMigrationManifest,
+    get_product_migration_manifest,
+)
+from app.platform_core.database_registry.operations import enqueue_operation
+from app.platform_core.database_registry.service import get_ready_tenant_placement
 
 
 def _not_found(product_code: str) -> HTTPException:
@@ -287,8 +296,9 @@ async def list_organization_products(
 async def provision_default_products(
     session: AsyncSession, tenant_id: UUID, actor_id: UUID
 ) -> None:
-    """Создаёт стартовые entitlement и активные установки в транзакции регистрации tenant."""
+    """Выдаёт права; в legacy DB сохраняет совместимый bootstrap уже существующей схемы."""
     now = datetime.now(UTC)
+    legacy_schema_ready = not bool(get_settings().core_database_url)
     for manifest in product_installation_order():
         if not manifest.default_entitlement:
             continue
@@ -302,21 +312,20 @@ async def provision_default_products(
                 changed_by=actor_id,
             )
         )
-        if not manifest.default_install:
+        if not legacy_schema_ready or not manifest.default_install:
             continue
         installation = TenantProductInstallation(
             tenant_id=tenant_id,
             product_code=manifest.product_code,
             manifest_version=manifest.version,
             manifest_digest=manifest_digest(manifest),
-            status="installing",
+            status="active" if manifest.default_activate else "installed",
             installed_at=now,
+            activated_at=now if manifest.default_activate else None,
             created_by=actor_id,
             updated_by=actor_id,
         )
         session.add(installation)
-        await session.flush()
-        installation.status = "installed"
         session.add(
             TenantProductConfiguration(
                 tenant_id=tenant_id,
@@ -325,23 +334,157 @@ async def provision_default_products(
                 updated_by=actor_id,
             )
         )
-        if manifest.default_activate:
-            installation.status = "active"
-            installation.activated_at = now
     await session.flush()
 
 
+def _validated_product_migration(
+    product_code: str, manifest: ProductManifest
+) -> ProductMigrationManifest:
+    migration_root = (
+        Path(__file__).resolve().parents[3] / "migrations_tenant" / "versions"
+    )
+    try:
+        migration = get_product_migration_manifest(
+            product_code, migration_root=migration_root
+        )
+    except (MigrationManifestError, OSError):
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={
+                "code": "product_migration_manifest_invalid",
+                "message": "Миграционный manifest продукта не прошёл проверку текущего релиза.",
+            },
+        ) from None
+    expected_dependencies = sorted(
+        dependency.code
+        for dependency in manifest.dependencies
+        if dependency.kind == "product" and dependency.required
+    )
+    if (
+        migration.schema_version != manifest.version
+        or sorted(migration.dependencies) != expected_dependencies
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={
+                "code": "product_migration_contract_mismatch",
+                "message": (
+                    "Версия схемы или зависимости миграций не совпадают с manifest продукта."
+                ),
+            },
+        )
+    return migration
+
+
+async def _enqueue_product_schema_migration(
+    session: AsyncSession,
+    core_session: AsyncSession,
+    *,
+    tenant_id: UUID,
+    actor_id: UUID,
+    manifest: ProductManifest,
+    migration: ProductMigrationManifest,
+    target_status: str,
+    previous_status: str | None,
+    is_new_install: bool,
+) -> UUID:
+    settings = get_settings()
+    if not settings.core_database_url or not settings.tdm_worker_enabled:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={
+                "code": "tdm_worker_unavailable",
+                "message": (
+                    "Установка схемы продукта требует включённого TDM worker "
+                    "и отдельной Core DB."
+                ),
+            },
+        )
+    try:
+        placement, _cluster = await get_ready_tenant_placement(core_session, tenant_id)
+    except Exception:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={
+                "code": "tenant_database_not_ready",
+                "message": "У организации нет готовой Tenant DB для установки схемы продукта.",
+            },
+        ) from None
+
+    operation_id = uuid4()
+    await enqueue_operation(
+        core_session,
+        idempotency_key=(
+            "product-schema:"
+            f"{tenant_id}:{manifest.product_code}:{migration.revision_id}:{operation_id}"
+        ),
+        tenant_id=tenant_id,
+        placement_id=placement.id,
+        operation_type="migrate",
+        payload={
+            "product_code": manifest.product_code,
+            "revision_id": migration.revision_id,
+            "branch_label": migration.branch_label,
+            "schema_version": migration.schema_version,
+            "manifest_version": manifest.version,
+            "manifest_digest": manifest_digest(manifest),
+            "target_status": target_status,
+            "previous_status": previous_status,
+            "is_new_install": is_new_install,
+            "actor_id": str(actor_id),
+        },
+        requested_by=actor_id,
+        correlation_id=operation_id,
+    )
+    await core_session.commit()
+    await audit_service.record(
+        session,
+        "product.installation_requested" if is_new_install else "product.upgrade_requested",
+        actor_id=actor_id,
+        tenant_id=tenant_id,
+        details={
+            "product_code": manifest.product_code,
+            "manifest_version": manifest.version,
+            "schema_revision": migration.revision_id,
+            "operation_id": str(operation_id),
+        },
+    )
+    await publish_event(
+        session,
+        tenant_id=tenant_id,
+        event_type=(
+            "platform.product.installation_requested"
+            if is_new_install
+            else "platform.product.upgrade_requested"
+        ),
+        producer="platform.product_registry",
+        payload={
+            "product_code": manifest.product_code,
+            "manifest_version": manifest.version,
+            "operation_id": str(operation_id),
+        },
+    )
+    await session.flush()
+    await session.commit()
+    return operation_id
+
+
 async def install_product(
-    session: AsyncSession, tenant_id: UUID, actor_id: UUID, product_code: str
+    session: AsyncSession,
+    core_session: AsyncSession,
+    tenant_id: UUID,
+    actor_id: UUID,
+    product_code: str,
 ) -> OrganizationProductResponse:
     manifest = get_product_manifest(product_code)
     if manifest is None:
         raise _not_found(product_code)
+    migration = _validated_product_migration(product_code, manifest)
     installations = await _lock_tenant_installations(session, tenant_id)
     await _require_entitlement(session, tenant_id, product_code)
     existing = installations.get(product_code)
     if existing is not None:
-        if existing.status in {"installed", "active"}:
+        if existing.status in {"installed", "active", "disabled"}:
             if (
                 existing.manifest_version != manifest.version
                 or existing.manifest_digest != manifest_digest(manifest)
@@ -351,13 +494,13 @@ async def install_product(
                     "Установленный manifest требует контролируемого обновления.",
                     product_code=product_code,
                 )
+            if existing.status == "disabled":
+                raise _conflict(
+                    "product_already_installed",
+                    "Продукт уже установлен и отключён. Используйте команду активации.",
+                    product_code=product_code,
+                )
             return await _organization_product_response(session, tenant_id, manifest)
-        if existing.status == "disabled":
-            raise _conflict(
-                "product_already_installed",
-                "Продукт уже установлен и отключён. Используйте команду активации.",
-                product_code=product_code,
-            )
         raise _conflict(
             "product_lifecycle_conflict",
             "Текущее состояние продукта не допускает установку.",
@@ -384,8 +527,6 @@ async def install_product(
         updated_by=actor_id,
     )
     session.add(installation)
-    await session.flush()
-    installation.status = "installed"
     session.add(
         TenantProductConfiguration(
             tenant_id=tenant_id,
@@ -394,22 +535,101 @@ async def install_product(
             updated_by=actor_id,
         )
     )
-    await audit_service.record(
-        session,
-        "product.installed",
-        actor_id=actor_id,
-        tenant_id=tenant_id,
-        details={"product_code": product_code, "manifest_version": manifest.version},
-    )
-    await publish_event(
-        session,
-        tenant_id=tenant_id,
-        event_type="platform.product.installed",
-        producer="platform.product_registry",
-        payload={"product_code": product_code, "manifest_version": manifest.version},
-    )
     await session.flush()
-    await session.commit()
+    if not get_settings().core_database_url:
+        # Legacy monolithic migrations already provision the complete product schema.
+        installation.status = "installed"
+        await audit_service.record(
+            session,
+            "product.installed",
+            actor_id=actor_id,
+            tenant_id=tenant_id,
+            details={"product_code": product_code, "manifest_version": manifest.version},
+        )
+        await publish_event(
+            session,
+            tenant_id=tenant_id,
+            event_type="platform.product.installed",
+            producer="platform.product_registry",
+            payload={"product_code": product_code, "manifest_version": manifest.version},
+        )
+        await session.commit()
+    else:
+        await _enqueue_product_schema_migration(
+            session,
+            core_session,
+            tenant_id=tenant_id,
+            actor_id=actor_id,
+            manifest=manifest,
+            migration=migration,
+            target_status="installed",
+            previous_status=None,
+            is_new_install=True,
+        )
+    return await _organization_product_response(session, tenant_id, manifest)
+
+
+async def upgrade_product(
+    session: AsyncSession,
+    core_session: AsyncSession,
+    tenant_id: UUID,
+    actor_id: UUID,
+    product_code: str,
+) -> OrganizationProductResponse:
+    manifest = get_product_manifest(product_code)
+    if manifest is None:
+        raise _not_found(product_code)
+    migration = _validated_product_migration(product_code, manifest)
+    if not get_settings().core_database_url:
+        raise _conflict(
+            "product_upgrade_requires_tdm",
+            "Обновление продуктовой схемы доступно только после включения Tenant Database Manager.",
+            product_code=product_code,
+        )
+    installations = await _lock_tenant_installations(session, tenant_id)
+    await _require_entitlement(session, tenant_id, product_code)
+    installation = installations.get(product_code)
+    if installation is None:
+        raise _conflict(
+            "product_not_installed",
+            "Нельзя обновить схему продукта, который ещё не установлен.",
+            product_code=product_code,
+        )
+    if installation.status not in {"installed", "active", "disabled"}:
+        raise _conflict(
+            "product_lifecycle_conflict",
+            "Текущее состояние продукта не допускает обновление схемы.",
+            installation_status=installation.status,
+        )
+    if (
+        installation.manifest_version == manifest.version
+        and installation.manifest_digest == manifest_digest(manifest)
+    ):
+        return await _organization_product_response(session, tenant_id, manifest)
+
+    blockers = await _dependency_blockers(session, tenant_id, manifest, installations)
+    if blockers:
+        raise _conflict(
+            "product_dependencies_inactive",
+            "Сначала обновите обязательные продукты-зависимости.",
+            blockers=blockers,
+        )
+
+    previous_status = installation.status
+    installation.status = "installing"
+    installation.updated_by = actor_id
+    await session.flush()
+    await _enqueue_product_schema_migration(
+        session,
+        core_session,
+        tenant_id=tenant_id,
+        actor_id=actor_id,
+        manifest=manifest,
+        migration=migration,
+        target_status=previous_status,
+        previous_status=previous_status,
+        is_new_install=False,
+    )
     return await _organization_product_response(session, tenant_id, manifest)
 
 

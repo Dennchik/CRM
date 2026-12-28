@@ -174,6 +174,19 @@ async def get_tenant_db_session(
             raise
 
 
+async def get_legacy_db_session_if_enabled() -> AsyncIterator[AsyncSession | None]:
+    """Open the legacy session only in monolithic mode; Core workflows need no Tenant connection."""
+    if get_settings().core_database_url:
+        yield None
+        return
+    async with get_session_factory()() as session:
+        try:
+            yield session
+        except Exception:
+            await session.rollback()
+            raise
+
+
 async def get_legacy_db_session() -> AsyncIterator[AsyncSession]:
     """Compatibility-only session; refuses access after Core/Tenant routing is enabled."""
     if get_settings().core_database_url:

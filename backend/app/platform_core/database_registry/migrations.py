@@ -21,6 +21,7 @@ class ProductMigrationManifest:
     revision_id: str
     source_file: str
     checksum_sha256: str
+    branch_label: str
     dependencies: tuple[str, ...] = ()
 
 
@@ -47,6 +48,8 @@ def validate_product_migrations(
             raise MigrationManifestError("Invalid product code in migration manifest")
         if not _REVISION_ID.fullmatch(manifest.revision_id):
             raise MigrationManifestError("Invalid Alembic revision id in migration manifest")
+        if not _REVISION_ID.fullmatch(manifest.branch_label):
+            raise MigrationManifestError("Invalid Alembic branch label in migration manifest")
         if not _SEMVER.fullmatch(manifest.schema_version):
             raise MigrationManifestError("Invalid schema version in product migration manifest")
         if manifest.revision_id in revision_owners:
@@ -114,6 +117,7 @@ PRODUCT_MIGRATION_MANIFESTS = (
         revision_id="crm_0001",
         source_file="0002_crm_product.py",
         checksum_sha256="4b661088be35f17f87a193f3ef23081d056bc1f4db7cfdcb11786dd75ca54132",
+        branch_label="product_crm",
     ),
     ProductMigrationManifest(
         product_code="tasks",
@@ -121,6 +125,7 @@ PRODUCT_MIGRATION_MANIFESTS = (
         revision_id="tasks_0001",
         source_file="0003_tasks_product.py",
         checksum_sha256="58eab4adb6bcbffd1f93518964ef2ff382ffb40ea9b9ba057d42aa03e453ada6",
+        branch_label="product_tasks",
         dependencies=("crm",),
     ),
     ProductMigrationManifest(
@@ -129,19 +134,93 @@ PRODUCT_MIGRATION_MANIFESTS = (
         revision_id="warehouse_0001",
         source_file="0004_warehouse_product.py",
         checksum_sha256="d93f99a53e6f427b3ae64acbbb3eb4a8d291e8df43c8edc302155de266d7d131",
+        branch_label="product_warehouse",
         dependencies=("crm",),
     ),
 )
 
 
+def discover_tenant_migration_revisions(migration_root: Path) -> set[str]:
+    """Read revision identifiers from the trusted release's explicit Alembic files."""
+    revisions: set[str] = set()
+    for source in migration_root.glob("*.py"):
+        if source.name in {"__init__.py", "env.py"}:
+            continue
+        content = source.read_text(encoding="utf-8")
+        match = re.search(r"^revision:\s*str\s*=\s*['\"]([^'\"]+)['\"]", content, re.MULTILINE)
+        if match:
+            revisions.add(match.group(1))
+    return revisions
+
+
 def validate_release_product_migrations(
     *,
     migration_root: Path,
-    available_revisions: set[str],
+    available_revisions: set[str] | None = None,
 ) -> tuple[ProductMigrationManifest, ...]:
-    """Validate all shipped product revisions before an installation or upgrade."""
-    return validate_product_migrations(
+    """Validate release checksums, Alembic ancestry and product dependency order."""
+    available = (
+        available_revisions
+        if available_revisions is not None
+        else discover_tenant_migration_revisions(migration_root)
+    )
+    ordered = validate_product_migrations(
         PRODUCT_MIGRATION_MANIFESTS,
-        available_revisions=available_revisions,
+        available_revisions=available,
         migration_root=migration_root,
     )
+    by_product = {item.product_code: item for item in ordered}
+    for manifest in ordered:
+        source = (migration_root / manifest.source_file).resolve(strict=True)
+        root = migration_root.resolve(strict=True)
+        if not source.is_relative_to(root):
+            raise MigrationManifestError("Migration source resolves outside the trusted root")
+        content = source.read_text(encoding="utf-8")
+        revision_match = re.search(
+            r"^revision:\s*str\s*=\s*['\"]([^'\"]+)['\"]",
+            content,
+            re.MULTILINE,
+        )
+        parent_match = re.search(
+            r"^down_revision:\s*Union\[str,\s*None\]\s*=\s*"
+            r"(?:['\"]([^'\"]+)['\"]|None)",
+            content,
+            re.MULTILINE,
+        )
+        branch_match = re.search(
+            r"""^branch_labels:.*=\s*\(['"]([^'"]+)['"]\s*,?\s*\)""",
+            content,
+            re.MULTILINE,
+        )
+        if revision_match is None or revision_match.group(1) != manifest.revision_id:
+            raise MigrationManifestError(
+                f"Revision declaration does not match manifest for {manifest.product_code}"
+            )
+        expected_parent = (
+            by_product[manifest.dependencies[0]].revision_id
+            if manifest.dependencies
+            else "tenant_0001"
+        )
+        actual_parent = parent_match.group(1) if parent_match else None
+        if actual_parent != expected_parent:
+            raise MigrationManifestError(
+                f"Alembic ancestry mismatch for product {manifest.product_code}"
+            )
+        if branch_match is None or branch_match.group(1) != manifest.branch_label:
+            raise MigrationManifestError(
+                f"Alembic branch label mismatch for product {manifest.product_code}"
+            )
+    return ordered
+
+
+def get_product_migration_manifest(
+    product_code: str,
+    *,
+    migration_root: Path,
+) -> ProductMigrationManifest:
+    """Return one product's declaration only after validating the whole release."""
+    manifests = validate_release_product_migrations(migration_root=migration_root)
+    for manifest in manifests:
+        if manifest.product_code == product_code:
+            return manifest
+    raise MigrationManifestError(f"No schema migration is declared for product {product_code}")

@@ -9,7 +9,7 @@
 - `tasks_0001` — Tasks-owned таблицы; зависит от CRM (`crm_0001`), так как task records имеют tenant-scoped FK на сделки, компании, контакты и лиды.
 - `warehouse_0001` — Warehouse-owned таблицы; зависит от CRM и общей Relationship Service из Tenant baseline. Warehouse не устанавливается автоматически.
 
-Product revisions имеют независимые branch labels и могут быть применены по конкретному revision ID. В цепочке несколько product heads, поэтому `upgrade head` намеренно не используется. Provisioner применяет только `tenant_0001`; установка продукта должна явно запрашивать его revision после проверки entitlement/dependencies и ProductMigrationManifest.
+Product revisions имеют независимые branch labels и могут быть применены по конкретной ветви. CRM применяется по `crm_0001`, Tasks — по `product_tasks@head`, Warehouse — по `product_warehouse@head`; это сохраняет другие product heads и не устанавливает optional products. В цепочке несколько product heads, поэтому `upgrade head` намеренно не используется. Provisioner применяет только `tenant_0001`. Product Registry installation/upgrade валидирует release-bound ProductMigrationManifest (SHA-256, revision ID, branch label, Alembic ancestry, schema version и product dependencies), создаёт durable Core `migrate` operation, а TDM worker выполняет branch migration и обновляет TenantProductInstallation только после успешной проверки revision.
 
 ## Safety
 

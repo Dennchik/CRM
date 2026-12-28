@@ -7,9 +7,11 @@ from starlette.concurrency import run_in_threadpool
 from app.api.v1.deps import (
     get_core_current_user as get_current_user,
     get_core_verified_tenant_context as get_verified_tenant_context,
-    get_legacy_db_session,
 )
-from app.application.identity_access.register_organization import register_organization
+from app.application.identity_access.register_organization import (
+    register_organization,
+    register_organization_core,
+)
 from app.core.config import get_settings
 from app.core.database import get_core_db_session as get_db_session
 from app.core.rate_limit import rate_limit
@@ -115,19 +117,37 @@ def _identity_audit_recorder() -> IdentityAuditRecorder:
 async def register(
     data: RegisterRequest,
     response: Response,
-    session: Annotated[AsyncSession, Depends(get_legacy_db_session)],
+    session: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> TokenResponse:
-    if get_settings().core_database_url:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail={
-                "code": "organization_provisioning_unavailable",
-                "message": "Регистрация будет доступна после подключения Tenant provisioning.",
-            },
-        )
-    user, refresh_token = await register_organization(session, data)
+    settings = get_settings()
+    provisioning_status = None
+    if settings.core_database_url:
+        from app.platform_core.database_registry.runtime import create_secret_provider
+
+        try:
+            user, refresh_token = await register_organization_core(
+                session,
+                data,
+                settings=settings,
+                secret_provider=create_secret_provider(settings),
+            )
+        except RuntimeError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail={
+                    "code": "organization_provisioning_unavailable",
+                    "message": str(exc),
+                },
+            ) from exc
+        response.status_code = status.HTTP_202_ACCEPTED
+        provisioning_status = "provisioning"
+    else:
+        user, refresh_token = await register_organization(session, data)
     _set_refresh_cookie(response, refresh_token)
-    return TokenResponse(access_token=create_access_token(user.id))
+    return TokenResponse(
+        access_token=create_access_token(user.id),
+        provisioning_status=provisioning_status,
+    )
 
 
 @router.post(

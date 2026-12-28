@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.deps import (
+    get_core_db_session,
     get_tenant_db_session as get_db_session,
     require_core_permission as require_permission,
 )
@@ -56,9 +57,27 @@ async def install_product(
     product_code: str,
     context: Annotated[TenantContext, Depends(require_permission(PERMISSION_PRODUCT_MANAGE))],
     session: Annotated[AsyncSession, Depends(get_db_session)],
+    core_session: Annotated[AsyncSession, Depends(get_core_db_session)],
 ) -> OrganizationProductResponse:
     return await product_registry_service.install_product(
-        session, context.tenant_id, context.user_id, product_code
+        session, core_session, context.tenant_id, context.user_id, product_code
+    )
+
+
+@router.post(
+    "/organizations/current/products/{product_code}/upgrade",
+    response_model=OrganizationProductResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Обновление схемы установленного продукта",
+)
+async def upgrade_product(
+    product_code: str,
+    context: Annotated[TenantContext, Depends(require_permission(PERMISSION_PRODUCT_MANAGE))],
+    session: Annotated[AsyncSession, Depends(get_db_session)],
+    core_session: Annotated[AsyncSession, Depends(get_core_db_session)],
+) -> OrganizationProductResponse:
+    return await product_registry_service.upgrade_product(
+        session, core_session, context.tenant_id, context.user_id, product_code
     )
 
 

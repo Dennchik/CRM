@@ -653,7 +653,7 @@ Deals, Tasks и Activities больше не используют Core \`User\` 
 
 Добавлена Core ORM-модель \`PlatformAuditLog\` (\`backend/app/platform_core/audit/models.py\`) и \`PlatformIdentityAuditRecorder\`; модель включена в \`app/db/metadata.py\`. На TDM-4 создана Core baseline revision \`core_0001\`, включающая Platform Audit; она ещё не применялась.
 
-Event Worker пока использует legacy session factory. \`app/main.py\` запрещает запуск приложения с Core routing, пока \`event_worker_enabled=true\`; worker routing относится к следующему этапу. Production SecretProvider adapter также ещё не реализован: текущий \`EnvironmentSecretProvider\` разрешён только в local/test, поэтому resolver fail-closed в staging/production.
+Event Worker пока использует legacy session factory. \`app/main.py\` запрещает запуск приложения с Core routing, пока \`event_worker_enabled=true\`; worker routing относится к следующему этапу. Production SecretProvider adapter реализован как VaultSecretProvider: текущий \`EnvironmentSecretProvider\` разрешён только в local/test, а production resolver использует VaultSecretProvider при наличии настроек Vault.
 
 ### 20.6. Текущий статус и ограничения
 
@@ -700,10 +700,10 @@ app/platform_core/database_registry/operations.py реализует:
 Worker:
 - запускается только при CRYSTAL_TDM_WORKER_ENABLED=true;
 - требует CRYSTAL_CORE_DATABASE_URL и доступную Core schema;
-- поддерживает на этом этапе только provision;
+- поддерживает provisioning и продуктовые `migrate` operations; остальные operation types пока не обрабатываются;
 - claim-ит операции в Core DB, обрабатывает их вне Core-транзакции и фиксирует результат отдельной Core-транзакцией;
 - использует lease heartbeat, безопасные ошибки и retry/backoff;
-- выключен по умолчанию и не запускается в staging/production без managed Provisioning SecretProvider.
+- выключен по умолчанию; staging/production используют VaultSecretProvider через существующий SecretProvider contract и fail-closed конфигурацию Vault.
 
 ### 21.4. Provisioning security и tenant identity marker
 
@@ -723,15 +723,112 @@ Provisioner требует три разные роли:
 - Core и Tenant Alembic env используют разные fail-closed URL и независимые version tables.
 - В обе online migration chains добавлен transaction-scoped PostgreSQL advisory lock, сериализующий миграции одной физической базы.
 - Tenant migration runner запускает Alembic отдельным subprocess с CRYSTAL_TENANT_DATABASE_URL; legacy и Core DB URLs удаляются из child environment. Timeout/cancellation завершают migration subprocess. stdout/stderr не копируются в operation ledger или API errors.
-- Добавлен ProductMigrationManifest validator и release declarations с SHA-256 checksum для CRM, Tasks и Warehouse; проверяются revision availability, source path, checksum и dependency order.
+- ProductMigrationManifest validator подключён к Product Registry installation/upgrade и к самому worker. Release declarations с SHA-256 checksum для CRM, Tasks и Warehouse проверяют revision availability, source path containment, checksum, revision ID, branch label, Alembic ancestry и dependency order.
 - Tenant baseline `tenant_0001` включает 14 общих Tenant-таблиц; product revisions включают CRM — 11 таблиц (`crm_0001`), Tasks — 6 (`tasks_0001`), Warehouse — 2 (`warehouse_0001`). Все 33 актуальные Tenant ORM-таблицы распределены между четырьмя revisions.
 - Tenant baseline и product revisions оформлены отдельными explicit Alembic snapshots с явным описанием всех колонок, типов, defaults, constraints, FK и индексов; runtime metadata reflection и `TenantBase.metadata.create_all()` не используются.
 - Tenant revision graph имеет общий baseline и отдельные product heads. CRM зависит от baseline; Tasks и Warehouse зависят от CRM. Warehouse остаётся optional и не применяется при provisioning.
 - Статическая сверка исходников подтвердила совпадение 33 Tenant table names и column sets; для Core baseline совпали все 8 Core tables и column sets. Проверены наборы check/FK/unique constraints и индексов; FK, объявленные в ORM как column-level `ForeignKey`, в migration snapshot представлены эквивалентными именованными `ForeignKeyConstraint`.
 - Provisioner применяет только `tenant_0001`, а не неоднозначный `head`; это не устанавливает optional products автоматически. Проверка schema revision поддерживает несколько строк в Alembic version table.
+- Product Registry `install_product()` и `upgrade_product()` до изменения installation state валидируют release manifest, проверяют entitlement/dependencies и наличие ready Tenant DB. Затем в Core DB создаётся durable `migrate` operation с product/revision/branch/checksum-bound данными; Tenant installation переводится в `installing`.
+- Worker повторно валидирует product manifest и digest, проверяет TenantDatabaseIdentity, запускает Alembic только для нужной product branch (`crm_0001`, `product_tasks@head` или `product_warehouse@head`), проверяет запись revision и финализирует TenantProductInstallation с runtime credentials. Статус и manifest version обновляются только после успешной миграции; audit и Outbox записываются в той же Tenant transaction.
+- При terminal failure worker выполняет компенсацию: удаляет незавершённую новую установку либо возвращает прежний lifecycle status для upgrade. Повторный запуск после успешной миграции идемпотентен.
+- Legacy monolithic режим сохраняет прежний metadata bootstrap, поскольку product schema уже находится в legacy migration chain; product schema upgrade через новый TDM workflow в legacy режиме закрыт. В Core/Tenant режиме bootstrap выдаёт entitlement, но не отмечает продукт установленным до отдельной миграции.
 
-**Оставшиеся блокировки:** product manifest validator подготовлен, но его вызов ещё не включён в product installation/upgrade workflow; миграционные product revisions пока не применялись и не проверялись на отдельной Tenant DB. Production SecretProvider adapter отсутствует. Другие TDM operation types (migrate/validate/backup/restore/move/decommission) пока не обрабатываются worker.
+**Оставшиеся блокировки:** production VaultSecretProvider добавлен, но фактическое подключение Vault и выдача runtime identity ещё не выполнены. Product migration workflow подключён, но миграции не применялись и не проверялись на отдельной Tenant DB. Worker пока не обрабатывает validate/backup/restore/move/decommission; registration и Membership deactivation остаются отдельными cross-DB workflows. Production SecretProvider реализован адаптером Vault KV v2 поверх существующего SecretProvider contract; его эксплуатационное подключение требует Vault endpoint, AppRole/Vault Agent token file и настроенного KV mount.
 
 ### 21.6. Текущий статус
 
-TDM-4 — [~]. Core baseline core_0001, Tenant baseline tenant_0001 и product revisions crm_0001/tasks_0001/warehouse_0001 подготовлены как явные migration snapshots; release-bound ProductMigrationManifest declarations содержат SHA-256 checksums и зависимости. Статическая сверка подтвердила состав 8 Core и 33 Tenant ORM-таблиц, column sets и структуру продуктовых revision dependencies; все три product checksums совпадают с файлами. Provisioning применяет только Tenant baseline, продуктовые revisions устанавливаются отдельно. Manifest validator пока не подключён к product installation workflow; production SecretProvider и остальные TDM operation handlers отсутствуют. Миграции не применялись, Core/Tenant DB не подключались, Tenant DB не создавались и данные не перемещались. Тесты, линтеры, type checks и сборки не запускались. Следующий шаг TDM-4 — подключить проверенный manifest к product installation/upgrade workflow, затем подготовить managed SecretProvider и согласованный migration worker для остальных operation types. Отдельная проверка на изолированной тестовой базе выполняется только после разрешения.
+TDM-4 — [~]. Core baseline `core_0001`, Tenant baseline `tenant_0001` и product revisions `crm_0001`/`tasks_0001`/`warehouse_0001` подготовлены как явные snapshots. Статическая сверка подтвердила 8 Core и 33 Tenant ORM-таблицы, наборы колонок и продуктовые зависимости; SHA-256 всех product revisions проверены. Product Registry install/upgrade подключён к release-bound ProductMigrationManifest: до постановки операции проверяются checksum, revision, branch label, Alembic ancestry, schema version и зависимости. Durable Core `migrate` operation обрабатывается TDM worker: миграция выполняется по конкретной product branch, Tenant identity проверяется до Alembic, Tenant Product Registry/audit/Outbox финализируются после успеха; terminal failure компенсируется, повторный запуск идемпотентен. Provisioning по-прежнему применяет только Tenant baseline. Worker пока поддерживает `provision` и product `migrate`; VaultSecretProvider для production реализован, но подключение Vault ещё не настроено. Обработчики validate/backup/restore/move/decommission и cross-DB workflows регистрации/Membership deactivation остаются незавершёнными. Миграции не применялись, Core/Tenant DB не подключались, Tenant DB не создавались, данные не перемещались. Тесты, линтеры, type checks и сборки не запускались. Следующий шаг TDM-4 — обработчики validate/backup/restore/move/decommission и cross-DB workflows регистрации и Membership deactivation. Проверка на изолированной тестовой базе выполняется только после отдельного разрешения.
+
+
+## 22. Актуализация SecretProvider — Vault KV v2
+
+**Дата:** 28.12.2026  
+**Статус:** production adapter реализован в коде; эксплуатационное подключение Vault и выдача credentials ещё не выполнены.
+
+Существующий SecretProvider из backend/app/platform_core/database_registry/ports.py сохранён как единственный контракт. Новый интерфейс не вводился. Реализация VaultSecretProvider добавлена в database_registry/secrets.py и использует HashiCorp Vault KV v2.
+
+### 22.1. Runtime selection
+
+- local / test: EnvironmentSecretProvider, без обращения к Vault.
+- staging / production: VaultSecretProvider; отсутствие адреса Vault или способа аутентификации приводит к fail-closed ошибке при composition.
+- create_secret_provider() является единой точкой выбора реализации для Tenant resolver и provisioning worker.
+- HTTP-клиент Vault использует HTTPS, проверку TLS-сертификата, ограниченный timeout и запрещённые redirects.
+- Ошибки Vault преобразуются в безопасные сообщения без записи token, password или HTTP response body в operation ledger/logs.
+- Предпочтительный способ выдачи токена — Vault Agent auto-auth и token file. Статический token допускается настройкой CRYSTAL_VAULT_TOKEN как аварийный/контролируемый вариант; его не следует хранить в репозитории или обычном .env.
+- Поддерживаются Vault namespace и собственный CA bundle.
+
+### 22.2. Конфигурация
+
+- CRYSTAL_VAULT_ADDRESS — HTTPS endpoint Vault.
+- CRYSTAL_VAULT_TOKEN_FILE — путь к token file, созданному Vault Agent (предпочтительно).
+- CRYSTAL_VAULT_TOKEN — альтернативный статический token.
+- CRYSTAL_VAULT_KV_MOUNT — имя KV v2 mount, по умолчанию secret.
+- CRYSTAL_VAULT_NAMESPACE — namespace, если используется Vault Enterprise.
+- CRYSTAL_VAULT_CA_BUNDLE — путь к CA bundle для внутреннего PKI.
+- CRYSTAL_VAULT_TIMEOUT_SECONDS — timeout запроса.
+
+secret_ref в Core Database Registry задаётся как путь относительно KV mount, например crystal/tenants/<tenant-id>/runtime, crystal/tenants/<tenant-id>/migration и crystal/clusters/<cluster-code>/provisioning. Значения KV v2 содержат JSON-поля username и password. В Core DB остаются только ссылки; сами credentials хранятся в Vault.
+
+### 22.3. Границы готовности
+
+Реализация адаптера и его composition wiring не означает, что Vault уже развернут или подключён. До production rollout необходимо создать KV v2 mount и политики с минимальными правами, настроить Vault Agent authentication/token file, записать provisioning/migration/runtime secrets, внести соответствующие secret refs в Database Registry и выполнить отдельную проверку доступа. Тесты, линтеры, type checks, Python-команды и сборки в рамках этой работы не запускались.
+
+Остальные незавершённые части TDM-4 не закрываются этим изменением: operation handlers validate, backup, restore, move, decommission, а также cross-DB workflows регистрации организации и Membership deactivation остаются отдельными задачами. Core/Tenant migrations не применялись; production базы не подключались.
+
+
+## 23. TDM-4 — lifecycle operations и межбазовые workflows
+
+**Дата:** 28.12.2026  
+**Статус:** production-код обработчиков и saga orchestration добавлен; эксплуатационные prerequisites и runtime verification не закрыты. TDM-4 остаётся [~].
+
+### 23.1. Durable worker operations
+
+TenantProvisionOperationHandler обрабатывает provision, migrate, validate, backup, restore, move, decommission и deactivate_membership. Все типы включены в claim allowlist worker и CheckConstraint Core baseline core_0001.
+
+- validate: проверяет TenantDatabaseIdentity, Core placement, раздельность provisioning/migration/runtime roles, ownership Tenant DB, полномочия migration role, возможность управления ролями/базами provisioning role, schema revision, runtime privileges, неизменяемость identity marker и отсутствие CONNECT к другим базам crystal_*.
+- backup: запускает pg_dump в custom format с consistent snapshot, считает SHA-256 и сохраняет артефакт в S3-compatible storage. Обязательны SSE-KMS и S3 Object Lock GOVERNANCE с retention по умолчанию 30 дней. В object metadata сохраняются tenant/placement/database-instance IDs, размер и checksum. Повтор операции переиспользует существующий проверенный артефакт.
+- restore: принимает только успешную backup operation того же tenant и placement; проверяет object metadata, KMS/Object Lock, SHA-256 и database-instance ID; восстанавливает в отдельную БД с именем crystal_restore_{operation_id.hex[:16]} через pg_restore --single-transaction. Перед cutover переводит placement в restoring, блокирует новые Tenant sessions и дожидается завершения активных транзакций, применяет runtime grants и только затем меняет database_name/placement_version и возвращает ready. Старую БД автоматически не удаляет.
+- move: целевая БД получает имя crystal_move_{operation_id.hex[:16]}; сначала переводит placement в moving, блокирует новые Tenant sessions и дожидается завершения активных транзакций; затем делает backup, восстанавливает его на активный target cluster, проверяет identity/schema/roles и атомарно переключает Core placement, secret refs, placement_version и credential_version. После cutover placement возвращается в ready; source DB сохраняется для retention и отдельного decommission. При terminal failure maintenance снимается только после повторной успешной validate исходной БД.
+- decommission: требует approval reference, подтверждения retention, clearance legal hold и ссылки на успешную backup или move operation. Перед удалением проверяет S3 artifact checksum, KMS, Object Lock и активный retention, сверяет database-instance ID, затем проверяет owner и TenantDatabaseIdentity. Текущую БД можно удалить только при неактивной Organization и placement в deleting. Для старой БД после move передаются её cluster ID и исходные migration/runtime secret refs; после DROP DATABASE удаляются tenant-scoped roles и только те Vault secrets, которые больше не используются текущим placement.
+- Все PostgreSQL maintenance commands имеют ограниченный timeout, не включают credentials в argv и не пишут stdout/stderr в application logs. Нужны PostgreSQL 15+ и системные pg_dump/pg_restore в PATH worker; PostgreSQL 15+ нужен для безопасного владения public schema через pg_database_owner.
+
+### 23.2. Backup storage configuration
+
+- CRYSTAL_TDM_BACKUP_S3_BUCKET — bucket.
+- CRYSTAL_TDM_BACKUP_S3_KMS_KEY_ID — обязательный KMS key.
+- CRYSTAL_TDM_BACKUP_S3_REGION и CRYSTAL_TDM_BACKUP_S3_ENDPOINT_URL — регион/совместимый endpoint.
+- CRYSTAL_TDM_BACKUP_S3_PREFIX — object prefix.
+- CRYSTAL_TDM_BACKUP_RETENTION_DAYS — retention 30 дней по умолчанию.
+- CRYSTAL_TDM_BACKUP_TEMP_DIR и CRYSTAL_TDM_DATABASE_COMMAND_TIMEOUT_SECONDS — локальный временный каталог и timeout.
+- CRYSTAL_TDM_CONNECTION_DRAIN_SECONDS — максимальное ожидание завершения активных транзакций перед restore/move cutover (60 секунд по умолчанию).
+
+Bucket должен иметь включённые versioning и Object Lock; worker identity нужны права на multipart upload, read/head, KMS encrypt/decrypt и Object Lock retention. При отсутствии bucket/KMS backup/restore/move завершаются fail-closed. Само добавление адаптера не создаёт bucket, KMS key, IAM policy или retention policy.
+
+### 23.3. Core → Tenant registration saga
+
+- POST /auth/register в Core/Tenant режиме создаёт Core User, Organization (пока is_active=false), owner Membership, TenantDatabasePlacement и durable provision operation в одной Core transaction.
+- Для tenant создаются уникальные migration/runtime role names и случайные пароли. Secret refs сохраняются в Registry, credentials записываются через SecretProvider.store() в Vault KV v2. При неуспешной Core transaction выполняется best-effort cleanup записанных Vault secrets.
+- Provisioner создаёт PostgreSQL roles с tenant-bound role comments, проверяет их атрибуты, создаёт БД, применяет Tenant baseline и runtime grants.
+- Worker идемпотентно создаёт tenant defaults: Product entitlements, typed Relationship policies, default CRM pipeline и tenant audit marker. Product installation не помечается установленной до соответствующих product migrations.
+- Только после успешного Tenant seed и complete_operation Core transaction переводит placement в ready и Organization в is_active=true. Endpoint возвращает HTTP 202 и provisioning_status=provisioning.
+- Core registration требует CRYSTAL_TDM_WORKER_ENABLED=true, CRYSTAL_TDM_DEFAULT_CLUSTER_CODE, CRYSTAL_TDM_TENANT_SECRET_PREFIX и настроенный Vault и cluster provisioning secret с отдельной PostgreSQL superuser identity, доступной только TDM worker и хранимой в Vault; эта identity нужна для создания/удаления tenant roles/databases и безопасного drain соединений. EnvironmentSecretProvider намеренно не поддерживает сохранение генерируемых credentials; Core registration в local/test без managed secret store остаётся закрытой.
+
+### 23.4. Core Membership deactivation saga
+
+- API деактивации выполняет Core Membership update и enqueue deactivate_membership operation в одной Core transaction. Membership сохраняется, физическое удаление не выполняется.
+- Worker обрабатывает Tenant DB отдельно: создаёт идемпотентный notice и snapshot всех Deal/Task owner и participant assignments. Назначения не очищаются и не переназначаются автоматически.
+- Notice хранится в Tenant DB; owner/admin вручную переназначает или снимает каждое назначение. При обработке нового assignee его активное Membership проверяется отдельной Core session.
+- Tenant step повторяем: уникальный notice по tenant/user предотвращает дублирование. При terminal failure operation можно повторно поставить в очередь повторным запросом деактивации.
+- Для начала saga требуется готовая Tenant placement; для последующей обработки используются durable retries worker.
+
+### 23.5. Оставшиеся ограничения и эксплуатационная готовность
+
+1. Core/Tenant DB физически не подключались, миграции не применялись, тестовая база не проверялась.
+2. Vault, KV mount, policies, Vault Agent identity, tenant secret values и cluster provisioning secret должны быть настроены в реальной среде.
+3. S3 bucket/KMS/Object Lock/versioning/IAM и PostgreSQL client binaries должны быть подготовлены оператором.
+4. Для validate/backup/restore/move/decommission ещё не добавлены отдельные platform-admin HTTP endpoints и approval UI; worker и durable operation handlers готовы к операциям, создаваемым доверенным platform service.
+5. Legal-hold/retention clearance для decommission пока передаётся как обязательные approval flags в trusted operation payload; отдельный реестр legal holds и интеграция с юридическим процессом не реализованы.
+6. Нет runtime-результатов тестов, Ruff или mypy для текущих изменений; никакие тесты, миграции, сборки и новые процессы не запускались.
+
+TDM-4 не переводить в [x] до настройки эксплуатационных prerequisites, закрытия approval/API поверхности и разрешённой проверки на изолированной тестовой базе.

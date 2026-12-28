@@ -158,7 +158,7 @@ def upgrade() -> None:
         sa.Column("error_message", sa.String(length=500), nullable=True),
         sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
         sa.Column("updated_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
-        sa.CheckConstraint("operation_type IN ('provision', 'migrate', 'validate', 'backup', 'restore', 'move', 'decommission')", name="ck_tenant_database_operations_type"),
+        sa.CheckConstraint("operation_type IN ('provision', 'migrate', 'validate', 'backup', 'restore', 'move', 'decommission', 'deactivate_membership')", name="ck_tenant_database_operations_type"),
         sa.CheckConstraint("status IN ('queued', 'running', 'retry', 'succeeded', 'failed', 'cancelled')", name="ck_tenant_database_operations_status"),
         sa.CheckConstraint("attempt_count >= 0", name="ck_tenant_database_operations_attempt_count"),
         sa.CheckConstraint("max_attempts > 0", name="ck_tenant_database_operations_max_attempts"),

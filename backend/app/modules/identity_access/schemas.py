@@ -26,6 +26,7 @@ class LoginRequest(BaseModel):
 class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
+    provisioning_status: str | None = None
 
 
 class MeResponse(BaseModel):

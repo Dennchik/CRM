@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.platform_core.database_registry.models import TenantDatabaseOperation
 
 _OPERATION_TYPES = frozenset(
-    {"provision", "migrate", "validate", "backup", "restore", "move", "decommission"}
+    {"provision", "migrate", "validate", "backup", "restore", "move", "decommission", "deactivate_membership"}
 )
 
 

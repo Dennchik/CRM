@@ -1,9 +1,11 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import os
 import re
 import sys
+from dataclasses import dataclass
 from pathlib import Path
 from uuid import UUID, uuid4
 
@@ -13,7 +15,15 @@ from sqlalchemy.ext.asyncio import create_async_engine
 from sqlalchemy.pool import NullPool
 
 from app.platform_core.database_registry.models import DatabaseCluster, TenantDatabasePlacement
-from app.platform_core.database_registry.ports import SecretProvider
+from app.platform_core.database_registry.ports import DatabaseCredentials, SecretProvider
+from app.platform_core.database_registry.migrations import (
+    MigrationManifestError,
+    get_product_migration_manifest,
+)
+from app.platform_core.product_registry.registry import (
+    get_product_manifest,
+    manifest_digest as product_manifest_digest,
+)
 
 _DATABASE_NAME = re.compile(r"^[a-z][a-z0-9_]{1,62}$")
 _TENANT_BASELINE_FILE = Path("migrations_tenant/versions/0001_tenant_baseline.py")
@@ -83,6 +93,13 @@ class TenantDatabaseProvisioner:
                 "Provisioning, migration and runtime database roles must be distinct.",
                 retryable=False,
             )
+        await self._ensure_database_roles(
+            cluster,
+            tenant_id=placement.tenant_id,
+            provisioning_credentials=admin_credentials,
+            migration_credentials=migration_credentials,
+            runtime_credentials=runtime_credentials,
+        )
         database_created = await self._ensure_database(
             cluster=cluster,
             database_name=database_name,
@@ -114,6 +131,416 @@ class TenantDatabaseProvisioner:
             database_created=database_created,
             schema_revision=revision,
         )
+
+    async def migrate_product(
+        self,
+        cluster: DatabaseCluster,
+        placement: TenantDatabasePlacement,
+        *,
+        product_code: str,
+        revision_id: str,
+        branch_label: str,
+        schema_version: str,
+        manifest_version: str,
+        manifest_digest: str,
+        target_status: str,
+        actor_id: UUID,
+        operation_id: UUID,
+        is_new_install: bool,
+    ) -> dict[str, object]:
+        """Apply one validated product branch and atomically finalize its Tenant Registry row."""
+        migration_root = self._backend_dir / "migrations_tenant" / "versions"
+        try:
+            migration = get_product_migration_manifest(
+                product_code, migration_root=migration_root
+            )
+        except (MigrationManifestError, OSError):
+            raise TenantProvisioningError(
+                "product_migration_manifest_invalid",
+                "Product migration manifest failed release validation.",
+                retryable=False,
+            ) from None
+        product_manifest = get_product_manifest(product_code)
+        expected_dependencies = (
+            sorted(
+                dependency.code
+                for dependency in product_manifest.dependencies
+                if dependency.kind == "product" and dependency.required
+            )
+            if product_manifest is not None
+            else []
+        )
+        if (
+            product_manifest is None
+            or migration.revision_id != revision_id
+            or migration.branch_label != branch_label
+            or migration.schema_version != schema_version
+            or migration.schema_version != manifest_version
+            or product_manifest.version != manifest_version
+            or product_manifest_digest(product_manifest) != manifest_digest
+            or sorted(migration.dependencies) != expected_dependencies
+            or target_status not in {"installed", "active", "disabled"}
+        ):
+            raise TenantProvisioningError(
+                "product_migration_request_mismatch",
+                "Product migration request does not match the trusted release manifest.",
+                retryable=False,
+            )
+
+        migration_credentials = await self._secret_provider.resolve(
+            placement.migration_secret_ref
+        )
+        runtime_credentials = await self._secret_provider.resolve(placement.secret_ref)
+        tenant_url = URL.create(
+            drivername="postgresql+asyncpg",
+            username=migration_credentials.username,
+            password=migration_credentials.password,
+            host=cluster.host,
+            port=cluster.port,
+            database=placement.database_name,
+            query={"ssl": cluster.ssl_mode},
+        )
+        await self._verify_tenant_identity(
+            tenant_url, tenant_id=placement.tenant_id, placement_id=placement.id
+        )
+        target = (
+            migration.revision_id
+            if product_code == "crm"
+            else f"{migration.branch_label}@head"
+        )
+        applied_revisions = await self._apply_tenant_migrations(
+            tenant_url,
+            target_revision=target,
+            expected_revision=migration.revision_id,
+        )
+        runtime_url = tenant_url.set(
+            username=runtime_credentials.username,
+            password=runtime_credentials.password,
+        )
+        await self._finalize_product_installation(
+            runtime_url,
+            tenant_id=placement.tenant_id,
+            product_code=product_code,
+            manifest_version=manifest_version,
+            manifest_digest=manifest_digest,
+            schema_version=schema_version,
+            schema_revision=migration.revision_id,
+            target_status=target_status,
+            actor_id=actor_id,
+            operation_id=operation_id,
+            is_new_install=is_new_install,
+        )
+        return {
+            "product_code": product_code,
+            "schema_version": schema_version,
+            "schema_revision": migration.revision_id,
+            "tenant_schema_heads": applied_revisions,
+        }
+
+    async def rollback_product_installation(
+        self,
+        cluster: DatabaseCluster,
+        placement: TenantDatabasePlacement,
+        *,
+        product_code: str,
+        actor_id: UUID,
+        previous_status: str | None,
+        is_new_install: bool,
+    ) -> None:
+        """Restore the pre-migration registry state after a terminal worker failure."""
+        credentials = await self._secret_provider.resolve(placement.secret_ref)
+        tenant_url = URL.create(
+            drivername="postgresql+asyncpg",
+            username=credentials.username,
+            password=credentials.password,
+            host=cluster.host,
+            port=cluster.port,
+            database=placement.database_name,
+            query={"ssl": cluster.ssl_mode},
+        )
+        engine = create_async_engine(tenant_url, poolclass=NullPool, pool_pre_ping=True)
+        try:
+            async with engine.begin() as connection:
+                if is_new_install:
+                    await connection.execute(
+                        text(
+                            "DELETE FROM tenant_product_configurations "
+                            "WHERE tenant_id = :tenant_id AND product_code = :product_code"
+                        ),
+                        {"tenant_id": placement.tenant_id, "product_code": product_code},
+                    )
+                    await connection.execute(
+                        text(
+                            "DELETE FROM tenant_product_installations "
+                            "WHERE tenant_id = :tenant_id AND product_code = :product_code "
+                            "AND status = 'installing'"
+                        ),
+                        {"tenant_id": placement.tenant_id, "product_code": product_code},
+                    )
+                elif previous_status in {"installed", "active", "disabled"}:
+                    await connection.execute(
+                        text(
+                            "UPDATE tenant_product_installations SET status = :status, "
+                            "updated_by = :actor_id, updated_at = now() "
+                            "WHERE tenant_id = :tenant_id AND product_code = :product_code "
+                            "AND status = 'installing'"
+                        ),
+                        {
+                            "status": previous_status,
+                            "actor_id": actor_id,
+                            "tenant_id": placement.tenant_id,
+                            "product_code": product_code,
+                        },
+                    )
+        except Exception:
+            raise TenantProvisioningError(
+                "product_installation_rollback_failed",
+                "Product installation state could not be restored after migration failure.",
+            ) from None
+        finally:
+            await engine.dispose()
+
+    async def _verify_tenant_identity(
+        self, tenant_url: URL, *, tenant_id: UUID, placement_id: UUID
+    ) -> None:
+        engine = create_async_engine(tenant_url, poolclass=NullPool, pool_pre_ping=True)
+        try:
+            async with engine.connect() as connection:
+                row = (
+                    await connection.execute(
+                        text(
+                            "SELECT tenant_id, placement_id FROM tenant_database_identity "
+                            "WHERE singleton_id = 1"
+                        )
+                    )
+                ).one_or_none()
+                if row is None or row.tenant_id != tenant_id or row.placement_id != placement_id:
+                    raise TenantProvisioningError(
+                        "tenant_database_identity_mismatch",
+                        "Tenant database identity does not match the selected placement.",
+                        retryable=False,
+                    )
+        except TenantProvisioningError:
+            raise
+        except Exception:
+            raise TenantProvisioningError(
+                "tenant_database_identity_unavailable",
+                "Tenant database identity could not be verified.",
+            ) from None
+        finally:
+            await engine.dispose()
+
+    async def _finalize_product_installation(
+        self,
+        tenant_url: URL,
+        *,
+        tenant_id: UUID,
+        product_code: str,
+        manifest_version: str,
+        manifest_digest: str,
+        schema_version: str,
+        schema_revision: str,
+        target_status: str,
+        actor_id: UUID,
+        operation_id: UUID,
+        is_new_install: bool,
+    ) -> None:
+        engine = create_async_engine(tenant_url, poolclass=NullPool, pool_pre_ping=True)
+        try:
+            async with engine.begin() as connection:
+                result = await connection.execute(
+                    text(
+                        "UPDATE tenant_product_installations SET "
+                        "manifest_version = :manifest_version, manifest_digest = :manifest_digest, "
+                        "status = :target_status, updated_by = :actor_id, updated_at = now() "
+                        "WHERE tenant_id = :tenant_id AND product_code = :product_code "
+                        "AND status = 'installing'"
+                    ),
+                    {
+                        "manifest_version": manifest_version,
+                        "manifest_digest": manifest_digest,
+                        "target_status": target_status,
+                        "actor_id": actor_id,
+                        "tenant_id": tenant_id,
+                        "product_code": product_code,
+                    },
+                )
+                if result.rowcount != 1:
+                    existing = (
+                        await connection.execute(
+                            text(
+                                "SELECT manifest_version, manifest_digest, status "
+                                "FROM tenant_product_installations "
+                                "WHERE tenant_id = :tenant_id AND product_code = :product_code"
+                            ),
+                            {"tenant_id": tenant_id, "product_code": product_code},
+                        )
+                    ).one_or_none()
+                    if (
+                        existing is None
+                        or existing.manifest_version != manifest_version
+                        or existing.manifest_digest != manifest_digest
+                        or existing.status != target_status
+                    ):
+                        raise TenantProvisioningError(
+                            "product_installation_state_missing",
+                            "No matching pending product installation exists for this migration.",
+                            retryable=True,
+                        )
+                    return
+                details = json.dumps(
+                    {
+                        "product_code": product_code,
+                        "manifest_version": manifest_version,
+                        "schema_revision": schema_revision,
+                        "schema_version": schema_version,
+                        "operation_id": str(operation_id),
+                    },
+                    separators=(",", ":"),
+                )
+                audit_action = "product.installed" if is_new_install else "product.upgraded"
+                await connection.execute(
+                    text(
+                        "INSERT INTO audit_log "
+                        "(id, tenant_id, actor_id, action, details, created_at) "
+                        "VALUES (:id, :tenant_id, :actor_id, :action, "
+                        "CAST(:details AS jsonb), now())"
+                    ),
+                    {
+                        "id": uuid4(),
+                        "tenant_id": tenant_id,
+                        "actor_id": actor_id,
+                        "action": audit_action,
+                        "details": details,
+                    },
+                )
+                event_type = (
+                    "platform.product.installed"
+                    if is_new_install
+                    else "platform.product.upgraded"
+                )
+                await connection.execute(
+                    text(
+                        "INSERT INTO outbox_events "
+                        "(id, tenant_id, event_type, schema_version, producer, occurred_at, "
+                        "correlation_id, causation_id, payload, created_at) "
+                        "VALUES (:id, :tenant_id, :event_type, 1, "
+                        "'platform.product_registry', now(), :operation_id, :operation_id, "
+                        "CAST(:payload AS jsonb), now())"
+                    ),
+                    {
+                        "id": uuid4(),
+                        "tenant_id": tenant_id,
+                        "operation_id": operation_id,
+                        "event_type": event_type,
+                        "payload": details,
+                    },
+                )
+        except TenantProvisioningError:
+            raise
+        except Exception:
+            raise TenantProvisioningError(
+                "product_installation_finalize_failed",
+                "Product migration succeeded but its installation state could not be finalized.",
+            ) from None
+        finally:
+            await engine.dispose()
+
+    async def _ensure_database_roles(
+        self,
+        cluster: DatabaseCluster,
+        *,
+        tenant_id: UUID,
+        provisioning_credentials: DatabaseCredentials,
+        migration_credentials: DatabaseCredentials,
+        runtime_credentials: DatabaseCredentials,
+    ) -> None:
+        admin_url = URL.create(
+            "postgresql+asyncpg",
+            username=provisioning_credentials.username,
+            password=provisioning_credentials.password,
+            host=cluster.host,
+            port=cluster.port,
+            database="postgres",
+            query={"ssl": cluster.ssl_mode},
+        )
+        engine = create_async_engine(
+            admin_url, isolation_level="AUTOCOMMIT", poolclass=NullPool
+        )
+        roles = (
+            (migration_credentials, "migration"),
+            (runtime_credentials, "runtime"),
+        )
+        try:
+            async with engine.connect() as connection:
+                for credentials, purpose in roles:
+                    expected_comment = f"crystal:tenant:{tenant_id}:{purpose}"
+                    existing = (
+                        await connection.execute(
+                            text(
+                                "SELECT rolcanlogin, rolsuper, rolcreatedb, rolcreaterole, "
+                                "rolreplication, rolbypassrls, "
+                                "shobj_description(to_regrole(:role)::oid, 'pg_authid') AS role_comment "
+                                "FROM pg_roles WHERE rolname = :role"
+                            ),
+                            {"role": credentials.username},
+                        )
+                    ).one_or_none()
+                    if existing is not None:
+                        if (
+                            existing.role_comment != expected_comment
+                            or not existing.rolcanlogin
+                            or existing.rolsuper
+                            or existing.rolcreatedb
+                            or existing.rolcreaterole
+                            or existing.rolreplication
+                            or existing.rolbypassrls
+                        ):
+                            raise TenantProvisioningError(
+                                "database_role_identity_conflict",
+                                "Existing database role is not a safe role owned by this tenant.",
+                                retryable=False,
+                            )
+                        ddl = await connection.scalar(
+                            text(
+                                "SELECT format('ALTER ROLE %I WITH LOGIN PASSWORD %L', "
+                                ":role, :password)"
+                            ),
+                            {"role": credentials.username, "password": credentials.password},
+                        )
+                    else:
+                        ddl = await connection.scalar(
+                            text(
+                                "SELECT format('CREATE ROLE %I LOGIN PASSWORD %L', "
+                                ":role, :password)"
+                            ),
+                            {"role": credentials.username, "password": credentials.password},
+                        )
+                    if not isinstance(ddl, str):
+                        raise TenantProvisioningError(
+                            "database_role_provisioning_failed",
+                            "Database role provisioning statement could not be generated.",
+                        )
+                    await connection.exec_driver_sql(ddl)
+                    comment_ddl = await connection.scalar(
+                        text("SELECT format('COMMENT ON ROLE %I IS %L', :role, :comment)"),
+                        {"role": credentials.username, "comment": expected_comment},
+                    )
+                    if not isinstance(comment_ddl, str):
+                        raise TenantProvisioningError(
+                            "database_role_provisioning_failed",
+                            "Database role ownership marker could not be generated.",
+                        )
+                    await connection.exec_driver_sql(comment_ddl)
+        except TenantProvisioningError:
+            raise
+        except Exception:
+            raise TenantProvisioningError(
+                "database_role_provisioning_failed",
+                "Tenant database roles could not be safely provisioned.",
+            ) from None
+        finally:
+            await engine.dispose()
 
     async def _ensure_database(
         self,
@@ -256,6 +683,9 @@ class TenantDatabaseProvisioner:
                 quoted_migration_role = preparer.quote(migration_username)
                 quoted_runtime_role = preparer.quote(runtime_username)
                 statements = (
+                    f"REVOKE CONNECT ON DATABASE {quoted_database} FROM PUBLIC",
+                    "REVOKE CREATE ON SCHEMA public FROM PUBLIC",
+                    f"GRANT CREATE ON SCHEMA public TO {quoted_migration_role}",
                     f"GRANT CONNECT ON DATABASE {quoted_database} TO {quoted_runtime_role}",
                     f"GRANT USAGE ON SCHEMA public TO {quoted_runtime_role}",
                     "GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public "
@@ -281,7 +711,13 @@ class TenantDatabaseProvisioner:
         finally:
             await engine.dispose()
 
-    async def _apply_tenant_migrations(self, tenant_url: URL) -> str:
+    async def _apply_tenant_migrations(
+        self,
+        tenant_url: URL,
+        *,
+        target_revision: str = "tenant_0001",
+        expected_revision: str | None = None,
+    ) -> str:
         child_environment = os.environ.copy()
         child_environment.pop("CRYSTAL_DATABASE_URL", None)
         child_environment.pop("CRYSTAL_CORE_DATABASE_URL", None)
@@ -295,7 +731,7 @@ class TenantDatabaseProvisioner:
             "-c",
             "alembic-tenant.ini",
             "upgrade",
-            "tenant_0001",
+            target_revision,
         )
         try:
             process = await asyncio.create_subprocess_exec(
@@ -343,10 +779,11 @@ class TenantDatabaseProvisioner:
                     text("SELECT version_num FROM alembic_version_tenant ORDER BY version_num")
                 )
                 revisions = tuple(sorted(result.scalars().all()))
-                if not revisions:
+                required_revision = expected_revision or target_revision
+                if required_revision not in revisions:
                     raise TenantProvisioningError(
                         "tenant_migration_unverified",
-                        "Tenant migration completed without a recorded schema revision.",
+                        "Requested Tenant schema revision was not recorded after migration.",
                     )
                 return ",".join(str(revision) for revision in revisions)
         except TenantProvisioningError:

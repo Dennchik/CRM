@@ -120,7 +120,7 @@ class TenantDatabaseOperation(CoreBase):
         UniqueConstraint("idempotency_key", name="uq_tenant_database_operations_idempotency"),
         CheckConstraint(
             "operation_type IN ('provision', 'migrate', 'validate', 'backup', "
-            "'restore', 'move', 'decommission')",
+            "'restore', 'move', 'decommission', 'deactivate_membership')",
             name="type",
         ),
         CheckConstraint(
