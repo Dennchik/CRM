@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.tenant import TenantContext
 from app.modules.audit import service as audit_service
+from app.modules.events.service import publish_event
 from app.modules.relationships.definitions import RelationshipDefinition, get_definition
 from app.modules.relationships.models import ProductRelationship, RelationshipLifecycleEvent
 
@@ -72,9 +73,11 @@ def _event(
     snapshot: dict[str, object],
     metadata: dict[str, object] | None,
     actor_id: UUID,
+    relationship_id: UUID | None = None,
 ) -> RelationshipLifecycleEvent:
     return RelationshipLifecycleEvent(
         operation_id=operation_id,
+        relationship_id=relationship_id,
         tenant_id=tenant_id,
         relation_code=relation_code,
         definition_version=definition_version,
@@ -239,6 +242,7 @@ async def prepare_endpoint_deletion(
                 snapshot=snapshot,
                 metadata=row.metadata_json,
                 actor_id=context.user_id,
+                relationship_id=row.id,
             )
         )
 
@@ -256,6 +260,19 @@ async def prepare_endpoint_deletion(
             },
             "typed_count": len(typed_actions),
             "generic_count": len(generic_actions),
+        },
+    )
+    await publish_event(
+        session,
+        tenant_id=context.tenant_id,
+        event_type="entity.deleted",
+        producer=reference.product_code,
+        payload={
+            "product_code": reference.product_code,
+            "entity_type": reference.entity_type,
+            "entity_id": str(reference.entity_id),
+            "typed_relationships": len(typed_actions),
+            "generic_relationships": len(generic_actions),
         },
     )
     await session.flush()

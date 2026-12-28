@@ -8,6 +8,7 @@ import Textarea from 'primevue/textarea';
 
 import { api, extractApiError } from '@/core/api';
 import ContentPreloader from '@/core/ContentPreloader.vue';
+import ArchiveRestoreAction from '@/core/ArchiveRestoreAction.vue';
 import EntitySelect from '@/core/EntitySelect.vue';
 import RelationshipPanel from '@/modules/relationships/components/RelationshipPanel.vue';
 import { useUnsavedChanges } from '@/core/useUnsavedChanges';
@@ -37,6 +38,8 @@ const dealId = computed(() => route.params.id as string | undefined);
 const isEdit = computed(() => Boolean(dealId.value));
 
 const title = ref('');
+const archivedAt = ref<string | null>(null);
+const isArchived = computed(() => archivedAt.value !== null);
 const pipelineId = ref<string | null>(null);
 const stageId = ref<string | null>(null);
 const amount = ref<number | null>(null);
@@ -93,6 +96,7 @@ async function loadCard() {
       if (dealId.value) {
          const { data } = await api.get<Deal>(`/deals/${dealId.value}`);
          title.value = data.title;
+         archivedAt.value = data.archived_at;
          pipelineId.value = data.pipeline_id;
          if (!pipelines.value.some((pipeline) => pipeline.id === data.pipeline_id)) {
             const response = await api.get<Pipeline>(`/pipelines/${data.pipeline_id}`);
@@ -217,7 +221,7 @@ async function removeComment(commentId: string) {
 }
 
 async function submit() {
-   if (initialLoading.value || loadError.value) return;
+   if (initialLoading.value || loadError.value || isArchived.value) return;
    error.value = '';
    if (!stageId.value) {
       error.value = 'Выберите этап воронки.';
@@ -332,7 +336,8 @@ async function submit() {
             />
          </label>
          <div class="deal-form__actions">
-            <button class="button button--primary" type="submit" :disabled="(!pipelines.length) || (loading || initialLoading)" :aria-busy="loading || initialLoading"><span>{{ isEdit ? 'Сохранить' : 'Создать' }}</span> <i v-if="loading || initialLoading" class="pi pi-spin pi-spinner" aria-hidden="true"></i></button>
+            <button class="button button--primary" type="submit" :disabled="(!pipelines.length) || (loading || initialLoading || isArchived)" :aria-busy="loading || initialLoading"><span>{{ isEdit ? 'Сохранить' : 'Создать' }}</span> <i v-if="loading || initialLoading" class="pi pi-spin pi-spinner" aria-hidden="true"></i></button>
+            <ArchiveRestoreAction v-if="isEdit" v-model:archived-at="archivedAt" endpoint="/deals" :entity-id="dealId" entity-name="сделку" />
             <button class="button button--primary" type="button" @click="router.push({ name: 'deals' })"><span>Отмена</span></button>
          </div>
          </form>
@@ -401,6 +406,7 @@ async function submit() {
          product-code="crm"
          entity-type="deal"
          :entity-id="dealId"
+         :is-archived="isArchived"
       />
       <section v-if="isEdit && !initialLoading && !loadError && history.length" class="deal-history">
          <h2 class="deal-history__title">История переходов</h2>

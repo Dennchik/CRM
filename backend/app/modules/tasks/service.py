@@ -7,10 +7,12 @@ from sqlalchemy import Select, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
+from app.core.entity_lifecycle import ensure_entity_active, set_entity_archive_state
 from app.core.query import apply_list_options
 from app.core.schemas import ListQuery
 from app.core.tenant import TenantContext
 from app.modules.audit import service as audit_service
+from app.modules.events.service import publish_event
 from app.modules.companies import service as companies_service
 from app.modules.companies.models import Company
 from app.modules.contacts import service as contacts_service
@@ -138,13 +140,17 @@ async def _validate_refs(
     if owner_id is not None:
         await identity_service.ensure_active_member(session, context.tenant_id, owner_id)
     if deal_id is not None:
-        await deals_service.get_deal(session, context.tenant_id, deal_id)
+        deal, *_ = await deals_service.get_deal(session, context.tenant_id, deal_id)
+        ensure_entity_active(deal, "deal")
     if company_id is not None:
-        await companies_service.get_company(session, context.tenant_id, company_id)
+        company = await companies_service.get_company(session, context.tenant_id, company_id)
+        ensure_entity_active(company, "company")
     if contact_id is not None:
-        await contacts_service.get_contact(session, context.tenant_id, contact_id)
+        contact = await contacts_service.get_contact(session, context.tenant_id, contact_id)
+        ensure_entity_active(contact, "contact")
     if lead_id is not None:
-        await leads_service.get_lead(session, context.tenant_id, lead_id)
+        lead, *_ = await leads_service.get_lead(session, context.tenant_id, lead_id)
+        ensure_entity_active(lead, "lead")
 
 
 def _row_statement(
@@ -221,6 +227,14 @@ async def create_task(session: AsyncSession, context: TenantContext, data: TaskC
         tenant_id=context.tenant_id,
         details={"title": task.title, "status": task.status, "priority": task.priority},
     )
+    if task.status == "done":
+        await publish_event(
+            session,
+            tenant_id=context.tenant_id,
+            event_type="tasks.task.completed",
+            producer="tasks",
+            payload={"task_id": str(task.id)},
+        )
     await session.commit()
     return await get_task(session, context.tenant_id, task.id)
 
@@ -244,8 +258,11 @@ async def list_tasks(
     roles: Sequence[str] | None = None,
     user_id: UUID | None = None,
     due_filter: str | None = None,
+    include_archived: bool = False,
 ) -> tuple[list[TaskRow], int]:
     conditions = [Task.tenant_id == tenant_id]
+    if not include_archived:
+        conditions.append(Task.archived_at.is_(None))
     if search:
         conditions.append(Task.title.ilike(f"%{search}%"))
     if statuses:
@@ -422,6 +439,7 @@ async def update_task(
 ) -> TaskRow:
     task_row = await get_task(session, context.tenant_id, task_id)
     task = task_row[0]
+    ensure_entity_active(task, "task")
     changes = data.model_dump(exclude_unset=True)
     helper_ids = changes.pop("helper_ids", None)
     observer_ids = changes.pop("observer_ids", None)
@@ -434,6 +452,7 @@ async def update_task(
         changes.get("contact_id"),
         changes.get("lead_id"),
     )
+    old_status = task.status
     new_status = changes.get("status")
     if new_status is not None and new_status != task.status:
         # completed_at отражает факт закрытия: ставится при переходе в done,
@@ -456,9 +475,37 @@ async def update_task(
         tenant_id=context.tenant_id,
         details={"task_id": str(task.id), "fields": sorted(changes), "status": task.status},
     )
+    if old_status != "done" and task.status == "done":
+        await publish_event(
+            session,
+            tenant_id=context.tenant_id,
+            event_type="tasks.task.completed",
+            producer="tasks",
+            payload={"task_id": str(task.id)},
+        )
     await session.commit()
     # updated_at вычисляется БД: без refresh lazy-загрузка упала бы в async-сессии.
     await session.refresh(task)
+    return await get_task(session, context.tenant_id, task_id)
+
+
+async def archive_task(session: AsyncSession, context: TenantContext, task_id: UUID) -> TaskRow:
+    await lock_task_for_lifecycle(session, context.tenant_id, task_id)
+    task = (await get_task(session, context.tenant_id, task_id))[0]
+    await set_entity_archive_state(
+        session, context, task, entity_type="task", display_name=task.title, archived=True
+    )
+    await session.commit()
+    return await get_task(session, context.tenant_id, task_id)
+
+
+async def restore_task(session: AsyncSession, context: TenantContext, task_id: UUID) -> TaskRow:
+    await lock_task_for_lifecycle(session, context.tenant_id, task_id)
+    task = (await get_task(session, context.tenant_id, task_id))[0]
+    await set_entity_archive_state(
+        session, context, task, entity_type="task", display_name=task.title, archived=False
+    )
+    await session.commit()
     return await get_task(session, context.tenant_id, task_id)
 
 
@@ -484,6 +531,7 @@ async def _get_task_entity(session: AsyncSession, tenant_id: UUID, task_id: UUID
     task = await session.scalar(select(Task).where(Task.id == task_id, Task.tenant_id == tenant_id))
     if task is None:
         raise TaskNotFoundError()
+    ensure_entity_active(task, "task")
     return task
 
 

@@ -86,6 +86,11 @@ class ProductRelationship(Base):
             postgresql_where=text("deleted_at IS NULL"),
         ),
         Index("ix_product_relationships_tenant_created", "tenant_id", "created_at"),
+        Index(
+            "ix_product_relationships_deleted_at",
+            "deleted_at",
+            postgresql_where=text("deleted_at IS NOT NULL"),
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -138,8 +143,12 @@ class ProductRelationship(Base):
     target_deleted_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
-    source_snapshot: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
-    target_snapshot: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
+    source_snapshot: Mapped[dict[str, Any] | None] = mapped_column(
+        JSONB(none_as_null=True), nullable=True
+    )
+    target_snapshot: Mapped[dict[str, Any] | None] = mapped_column(
+        JSONB(none_as_null=True), nullable=True
+    )
 
 
 class TenantRelationshipPolicy(Base):
@@ -206,10 +215,12 @@ class RelationshipLifecycleEvent(Base):
             "target_type",
             "target_id",
         ),
+        Index("ix_relationship_lifecycle_events_occurred_at", "occurred_at"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
     operation_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    relationship_id: Mapped[uuid.UUID | None] = mapped_column(Uuid(as_uuid=True), nullable=True)
     tenant_id: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False
     )

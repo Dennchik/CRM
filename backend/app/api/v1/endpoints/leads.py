@@ -38,9 +38,10 @@ async def list_leads(
     page: Annotated[ListQuery, Depends()],
     search: Annotated[str | None, Query(max_length=200)] = None,
     status_filter: Annotated[LeadStatus | None, Query(alias="status")] = None,
+    include_archived: Annotated[bool, Query()] = False,
 ) -> ListResponse[LeadResponse]:
     rows, total = await leads_service.list_leads(
-        session, context.tenant_id, page, search, status_filter
+        session, context.tenant_id, page, search, status_filter, include_archived
     )
     return ListResponse(
         items=[_lead_response(row) for row in rows],
@@ -103,3 +104,23 @@ async def delete_lead(
     session: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> None:
     await leads_service.delete_lead(session, context, lead_id)
+
+
+@router.post("/{lead_id}/archive", response_model=LeadResponse, summary="Архивирование лида")
+async def archive_lead(
+    lead_id: UUID,
+    context: Annotated[TenantContext, Depends(require_permission(PERMISSION_LEAD_MANAGE))],
+    session: Annotated[AsyncSession, Depends(get_db_session)],
+) -> LeadResponse:
+    await leads_service.archive_lead(session, context, lead_id)
+    return _lead_response(await leads_service.get_lead(session, context.tenant_id, lead_id))
+
+
+@router.post("/{lead_id}/restore", response_model=LeadResponse, summary="Восстановление лида")
+async def restore_lead(
+    lead_id: UUID,
+    context: Annotated[TenantContext, Depends(require_permission(PERMISSION_LEAD_MANAGE))],
+    session: Annotated[AsyncSession, Depends(get_db_session)],
+) -> LeadResponse:
+    await leads_service.restore_lead(session, context, lead_id)
+    return _lead_response(await leads_service.get_lead(session, context.tenant_id, lead_id))

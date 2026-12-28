@@ -131,6 +131,7 @@ class TaskProvider:
             entity_id=task.id,
             display_name=task.title,
             route_key="tasks.task.detail",
+            lifecycle_state="archived" if task.archived_at is not None else "active",
         )
 
     def can_view(self, role_code: str) -> bool:
@@ -208,6 +209,7 @@ class DealProvider:
             entity_id=deal.id,
             display_name=deal.title,
             route_key="crm.deal.detail",
+            lifecycle_state="archived" if deal.archived_at is not None else "active",
         )
 
     def can_view(self, role_code: str) -> bool:
@@ -289,6 +291,7 @@ class CompanyProvider:
             entity_id=company.id,
             display_name=company.name,
             route_key="crm.company.detail",
+            lifecycle_state="archived" if company.archived_at is not None else "active",
         )
 
     def can_view(self, role_code: str) -> bool:
@@ -387,6 +390,7 @@ class ContactProvider:
             entity_id=contact.id,
             display_name=contact.full_name,
             route_key="crm.contact.detail",
+            lifecycle_state="archived" if contact.archived_at is not None else "active",
         )
 
     def can_view(self, role_code: str) -> bool:
@@ -485,6 +489,7 @@ class LeadProvider:
             entity_id=lead.id,
             display_name=lead.title,
             route_key="crm.lead.detail",
+            lifecycle_state="archived" if lead.archived_at is not None else "active",
         )
 
     def can_view(self, role_code: str) -> bool:

@@ -5,6 +5,7 @@ import type {
    ProductRelationship,
    RelationshipDefinition,
    RelationshipList,
+   RelationshipLifecycleHistory,
    RelationshipPolicy,
 } from './types';
 
@@ -57,5 +58,23 @@ export async function setRelationshipPolicy(
       '/relationship-policies/' + relationCode,
       { is_enabled: isEnabled },
    );
+   return data;
+}
+
+export async function getRelationshipLifecycleHistory(
+   reference: EntityReference,
+): Promise<{ items: RelationshipLifecycleHistory[]; total: number }> {
+   const { data } = await api.get('/relationship-lifecycle-history', {
+      params: {
+         ...reference,
+         limit: 100,
+         offset: 0,
+      },
+   });
+   return data;
+}
+
+export async function restoreRelationship(id: string): Promise<ProductRelationship> {
+   const { data } = await api.post<ProductRelationship>('/relationships/' + id + '/restore');
    return data;
 }

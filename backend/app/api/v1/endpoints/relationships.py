@@ -13,11 +13,13 @@ from app.modules.identity_access.permissions import (
     PERMISSION_RELATIONSHIP_POLICY_MANAGE,
     PERMISSION_RELATIONSHIP_VIEW,
 )
+from app.modules.relationships import history as relationships_history
 from app.modules.relationships import service as relationships_service
 from app.modules.relationships.schemas import (
     EntityReference,
     RelationshipCreate,
     RelationshipDefinitionResponse,
+    RelationshipLifecycleHistoryResponse,
     RelationshipPolicyResponse,
     RelationshipPolicyUpdate,
     RelationshipResponse,
@@ -56,6 +58,32 @@ async def list_relationships(
     return ListResponse(items=items, total=total, limit=page.limit, offset=page.offset)
 
 
+@router.get(
+    "/relationship-lifecycle-history",
+    response_model=ListResponse[RelationshipLifecycleHistoryResponse],
+    summary="История жизненного цикла межпродуктовых отношений",
+)
+async def list_relationship_lifecycle_history(
+    context: Annotated[TenantContext, Depends(require_permission(PERMISSION_RELATIONSHIP_VIEW))],
+    session: Annotated[AsyncSession, Depends(get_db_session)],
+    product_code: Annotated[str, Query(min_length=1, max_length=64)],
+    entity_type: Annotated[str, Query(min_length=1, max_length=64)],
+    entity_id: UUID,
+    page: Annotated[ListQuery, Depends()],
+) -> ListResponse[RelationshipLifecycleHistoryResponse]:
+    items, total = await relationships_history.list_lifecycle_history(
+        session,
+        context,
+        EntityReference(
+            product_code=product_code,
+            entity_type=entity_type,
+            entity_id=entity_id,
+        ),
+        page,
+    )
+    return ListResponse(items=items, total=total, limit=page.limit, offset=page.offset)
+
+
 @router.post(
     "/relationships",
     response_model=RelationshipResponse,
@@ -81,6 +109,19 @@ async def delete_relationship(
     session: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> None:
     await relationships_service.delete_relationship(session, context, relationship_id)
+
+
+@router.post(
+    "/relationships/{relationship_id}/restore",
+    response_model=RelationshipResponse,
+    summary="Восстановление generic-связи после восстановления её объектов",
+)
+async def restore_relationship(
+    relationship_id: UUID,
+    context: Annotated[TenantContext, Depends(require_permission(PERMISSION_RELATIONSHIP_MANAGE))],
+    session: Annotated[AsyncSession, Depends(get_db_session)],
+) -> RelationshipResponse:
+    return await relationships_history.restore_relationship(session, context, relationship_id)
 
 
 @router.get(

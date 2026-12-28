@@ -7,6 +7,7 @@ import Textarea from 'primevue/textarea';
 import { api, extractApiError } from '@/core/api';
 import { confirmAction } from '@/core/confirmation';
 import ContentPreloader from '@/core/ContentPreloader.vue';
+import ArchiveRestoreAction from '@/core/ArchiveRestoreAction.vue';
 import EntitySelect from '@/core/EntitySelect.vue';
 import { useUnsavedChanges } from '@/core/useUnsavedChanges';
 import type { Contact, ContactCompanyLink, ContactPayload } from '@/modules/contacts/types';
@@ -17,6 +18,8 @@ const contactId = computed(() => route.params.id as string | undefined);
 const isEdit = computed(() => Boolean(contactId.value));
 
 const fullName = ref('');
+const archivedAt = ref<string | null>(null);
+const isArchived = computed(() => archivedAt.value !== null);
 const position = ref('');
 const phone = ref('');
 const email = ref('');
@@ -51,6 +54,7 @@ async function loadCard() {
    try {
       const { data } = await api.get<Contact>(`/contacts/${contactId.value}`);
       fullName.value = data.full_name;
+      archivedAt.value = data.archived_at;
       position.value = data.position ?? '';
       phone.value = data.phone ?? '';
       email.value = data.email ?? '';
@@ -67,7 +71,7 @@ async function loadCard() {
 onMounted(loadCard);
 
 async function submit() {
-   if (initialLoading.value || loadError.value) return;
+   if (initialLoading.value || loadError.value || isArchived.value) return;
    error.value = '';
    loading.value = true;
    const submittedValues = currentValues.value;
@@ -161,7 +165,8 @@ async function removeLink(link: ContactCompanyLink) {
             <Textarea v-model="comment" rows="4" fluid />
          </label>
          <div class="contact-form__actions">
-            <button class="button button--primary" type="submit" :disabled="(loading || initialLoading)" :aria-busy="loading || initialLoading"><span>{{ isEdit ? 'Сохранить' : 'Создать' }}</span> <i v-if="loading || initialLoading" class="pi pi-spin pi-spinner" aria-hidden="true"></i></button>
+            <button class="button button--primary" type="submit" :disabled="(loading || initialLoading || isArchived)" :aria-busy="loading || initialLoading"><span>{{ isEdit ? 'Сохранить' : 'Создать' }}</span> <i v-if="loading || initialLoading" class="pi pi-spin pi-spinner" aria-hidden="true"></i></button>
+            <ArchiveRestoreAction v-if="isEdit" v-model:archived-at="archivedAt" endpoint="/contacts" :entity-id="contactId" entity-name="контакт" />
             <button class="button button--primary" type="button" @click="router.push({ name: 'contacts' })"><span>Отмена</span></button>
          </div>
          </form>
@@ -179,11 +184,11 @@ async function removeLink(link: ContactCompanyLink) {
                   {{ link.company_name }}
                </RouterLink>
                <span class="contact-links__role">{{ link.role ?? 'без роли' }}</span>
-               <button class="button button--primary" type="button" :aria-label="`Отвязать компанию ${link.company_name} от контакта`" @click="removeLink(link)"><span>Отвязать</span></button>
+               <button v-if="!isArchived" class="button button--primary" type="button" :aria-label="`Отвязать компанию ${link.company_name} от контакта`" @click="removeLink(link)"><span>Отвязать</span></button>
             </li>
             <li v-if="!links.length" class="contact-links__empty">Связей пока нет.</li>
          </ul>
-         <form class="contact-links__add" @submit.prevent="addLink">
+         <form v-if="!isArchived" class="contact-links__add" @submit.prevent="addLink">
             <EntitySelect v-model="linkCompanyId" endpoint="/companies" label-field="name" sort-by="name" accessible-label="Компания для связи" placeholder="Компания" />
             <InputText
                id="contact-link-role"

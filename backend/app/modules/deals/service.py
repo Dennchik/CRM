@@ -3,11 +3,13 @@ from uuid import UUID
 from sqlalchemy import Select, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.entity_lifecycle import ensure_entity_active, set_entity_archive_state
 from app.core.query import apply_list_options
 from app.core.schemas import ListQuery
 from app.core.tenant import TenantContext
 from app.modules.activities.history import detach_target_history
 from app.modules.audit import service as audit_service
+from app.modules.events.service import publish_event
 from app.modules.companies import service as companies_service
 from app.modules.companies.models import Company
 from app.modules.contacts import service as contacts_service
@@ -311,11 +313,14 @@ async def _validate_links(
     lead_id: UUID | None,
 ) -> None:
     if company_id is not None:
-        await companies_service.get_company(session, tenant_id, company_id)
+        company = await companies_service.get_company(session, tenant_id, company_id)
+        ensure_entity_active(company, "company")
     if contact_id is not None:
-        await contacts_service.get_contact(session, tenant_id, contact_id)
+        contact = await contacts_service.get_contact(session, tenant_id, contact_id)
+        ensure_entity_active(contact, "contact")
     if lead_id is not None:
-        await leads_service.get_lead(session, tenant_id, lead_id)
+        lead, _, _ = await leads_service.get_lead(session, tenant_id, lead_id)
+        ensure_entity_active(lead, "lead")
 
 
 def _row_statement(
@@ -372,6 +377,14 @@ async def create_deal(session: AsyncSession, context: TenantContext, data: DealC
         tenant_id=context.tenant_id,
         details={"title": deal.title, "stage_id": str(stage.id), "status": deal.status},
     )
+    if deal.status == "won":
+        await publish_event(
+            session,
+            tenant_id=context.tenant_id,
+            event_type="crm.deal.won",
+            producer="crm",
+            payload={"deal_id": str(deal.id), "stage_id": str(stage.id)},
+        )
     await session.commit()
     return await get_deal(session, context.tenant_id, deal.id)
 
@@ -390,8 +403,11 @@ async def list_deals(
     search: str | None = None,
     status: str | None = None,
     pipeline_id: UUID | None = None,
+    include_archived: bool = False,
 ) -> tuple[list[DealRow], int]:
     conditions = [Deal.tenant_id == tenant_id]
+    if not include_archived:
+        conditions.append(Deal.archived_at.is_(None))
     if search:
         conditions.append(Deal.title.ilike(f"%{search}%"))
     if status is not None:
@@ -419,8 +435,10 @@ async def update_deal(
     session: AsyncSession, context: TenantContext, deal_id: UUID, data: DealUpdate
 ) -> DealRow:
     deal, old_stage_name, _, _, _, _, _, _ = await get_deal(session, context.tenant_id, deal_id)
+    ensure_entity_active(deal, "deal")
     changes = data.model_dump(exclude_unset=True)
     old_stage_id = deal.stage_id
+    old_status = deal.status
     moved_to_stage: PipelineStage | None = None
     if "stage_id" in changes:
         stage = await _get_stage(session, context.tenant_id, changes["stage_id"])
@@ -456,9 +474,37 @@ async def update_deal(
         tenant_id=context.tenant_id,
         details={"deal_id": str(deal.id), "fields": sorted(changes), "status": deal.status},
     )
+    if old_status != "won" and deal.status == "won":
+        await publish_event(
+            session,
+            tenant_id=context.tenant_id,
+            event_type="crm.deal.won",
+            producer="crm",
+            payload={"deal_id": str(deal.id), "stage_id": str(deal.stage_id)},
+        )
     await session.commit()
     # updated_at вычисляется БД: без refresh lazy-загрузка упала бы в async-сессии.
     await session.refresh(deal)
+    return await get_deal(session, context.tenant_id, deal_id)
+
+
+async def archive_deal(session: AsyncSession, context: TenantContext, deal_id: UUID) -> DealRow:
+    await lock_deal_for_lifecycle(session, context.tenant_id, deal_id)
+    deal, *_ = await get_deal(session, context.tenant_id, deal_id)
+    await set_entity_archive_state(
+        session, context, deal, entity_type="deal", display_name=deal.title, archived=True
+    )
+    await session.commit()
+    return await get_deal(session, context.tenant_id, deal_id)
+
+
+async def restore_deal(session: AsyncSession, context: TenantContext, deal_id: UUID) -> DealRow:
+    await lock_deal_for_lifecycle(session, context.tenant_id, deal_id)
+    deal, *_ = await get_deal(session, context.tenant_id, deal_id)
+    await set_entity_archive_state(
+        session, context, deal, entity_type="deal", display_name=deal.title, archived=False
+    )
+    await session.commit()
     return await get_deal(session, context.tenant_id, deal_id)
 
 
@@ -524,11 +570,8 @@ async def list_participants(
 async def add_participant(
     session: AsyncSession, context: TenantContext, deal_id: UUID, user_id: UUID, role: str
 ) -> tuple[DealParticipant, str | None]:
-    deal_exists = await session.scalar(
-        select(Deal.id).where(Deal.id == deal_id, Deal.tenant_id == context.tenant_id)
-    )
-    if deal_exists is None:
-        raise DealNotFoundError()
+    deal, *_ = await get_deal(session, context.tenant_id, deal_id)
+    ensure_entity_active(deal, "deal")
     await _validate_member(session, context.tenant_id, user_id)
     existing = await session.scalar(
         select(DealParticipant.id).where(
@@ -559,6 +602,8 @@ async def add_participant(
 async def remove_participant(
     session: AsyncSession, context: TenantContext, deal_id: UUID, participant_id: UUID
 ) -> None:
+    deal, *_ = await get_deal(session, context.tenant_id, deal_id)
+    ensure_entity_active(deal, "deal")
     participant = await session.scalar(
         select(DealParticipant).where(
             DealParticipant.id == participant_id,

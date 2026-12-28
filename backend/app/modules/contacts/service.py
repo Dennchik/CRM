@@ -3,6 +3,7 @@ from uuid import UUID
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.entity_lifecycle import ensure_entity_active, set_entity_archive_state
 from app.core.query import apply_list_options
 from app.core.schemas import ListQuery
 from app.core.tenant import TenantContext
@@ -51,8 +52,11 @@ async def list_contacts(
     tenant_id: UUID,
     query: ListQuery,
     search: str | None = None,
+    include_archived: bool = False,
 ) -> tuple[list[Contact], int]:
     conditions = [Contact.tenant_id == tenant_id]
+    if not include_archived:
+        conditions.append(Contact.archived_at.is_(None))
     if search:
         conditions.append(Contact.full_name.ilike(f"%{search}%"))
     statement = apply_list_options(
@@ -71,6 +75,7 @@ async def update_contact(
     session: AsyncSession, context: TenantContext, contact_id: UUID, data: ContactUpdate
 ) -> Contact:
     contact = await get_contact(session, context.tenant_id, contact_id)
+    ensure_entity_active(contact, "contact")
     changes = data.model_dump(exclude_unset=True)
     for field, value in changes.items():
         setattr(contact, field, value)
@@ -83,6 +88,42 @@ async def update_contact(
     )
     await session.commit()
     # updated_at вычисляется БД: без refresh lazy-загрузка упала бы в async-сессии.
+    await session.refresh(contact)
+    return contact
+
+
+async def archive_contact(
+    session: AsyncSession, context: TenantContext, contact_id: UUID
+) -> Contact:
+    await lock_contact_for_lifecycle(session, context.tenant_id, contact_id)
+    contact = await get_contact(session, context.tenant_id, contact_id)
+    await set_entity_archive_state(
+        session,
+        context,
+        contact,
+        entity_type="contact",
+        display_name=contact.full_name,
+        archived=True,
+    )
+    await session.commit()
+    await session.refresh(contact)
+    return contact
+
+
+async def restore_contact(
+    session: AsyncSession, context: TenantContext, contact_id: UUID
+) -> Contact:
+    await lock_contact_for_lifecycle(session, context.tenant_id, contact_id)
+    contact = await get_contact(session, context.tenant_id, contact_id)
+    await set_entity_archive_state(
+        session,
+        context,
+        contact,
+        entity_type="contact",
+        display_name=contact.full_name,
+        archived=False,
+    )
+    await session.commit()
     await session.refresh(contact)
     return contact
 
@@ -164,8 +205,10 @@ async def add_company_link(
     contact_id: UUID,
     data: ContactCompanyLinkCreate,
 ) -> tuple[ContactCompanyLink, str]:
-    await get_contact(session, context.tenant_id, contact_id)
+    contact = await get_contact(session, context.tenant_id, contact_id)
+    ensure_entity_active(contact, "contact")
     company = await companies_service.get_company(session, context.tenant_id, data.company_id)
+    ensure_entity_active(company, "company")
     existing = await session.scalar(
         select(ContactCompanyLink.id).where(
             ContactCompanyLink.tenant_id == context.tenant_id,

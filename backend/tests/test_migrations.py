@@ -24,7 +24,7 @@ def test_migrations_downgrade_and_upgrade_roundtrip() -> None:
     _alembic("upgrade", "head")
 
     current = _alembic("current")
-    assert "0026_relationship_lifecycle (head)" in current.stdout
+    assert "0030_transactional_outbox_inbox (head)" in current.stdout
 
 
 async def test_migrations_snapshot_downgrade_guard(client: AsyncClient) -> None:
@@ -134,7 +134,7 @@ async def test_migrations_notice_downgrade_guard(client: AsyncClient) -> None:
     assert "Нельзя откатить 0023" in downgrade.stderr
     current = _alembic("current")
     # Alembic откатывает транзакцию целиком: 0024 также остаётся на месте.
-    assert "0026_relationship_lifecycle (head)" in current.stdout
+    assert "0030_transactional_outbox_inbox (head)" in current.stdout
     _alembic("upgrade", "head")
 
 
@@ -175,6 +175,34 @@ async def test_migrations_lifecycle_event_downgrade_guard(client: AsyncClient) -
         text=True,
     )
     assert downgrade.returncode != 0
-    assert "Нельзя откатить 0026" in downgrade.stderr
+    assert "Нельзя откатить 0028" in downgrade.stderr
     current = _alembic("current")
-    assert "0026_relationship_lifecycle (head)" in current.stdout
+    assert "0030_transactional_outbox_inbox (head)" in current.stdout
+
+
+async def test_migrations_archive_downgrade_guard(client: AsyncClient) -> None:
+    from tests.test_deals import _headers, _owner
+
+    token, tenant_id = await _owner(client)
+    headers = _headers(token, tenant_id)
+    company = await client.post(
+        "/api/v1/companies", json={"name": "Архив для migration guard"}, headers=headers
+    )
+    assert company.status_code == 201
+    archived = await client.post(
+        f"/api/v1/companies/{company.json()['id']}/archive", headers=headers
+    )
+    assert archived.status_code == 200
+
+    env = {**os.environ, "CRYSTAL_DATABASE_URL": TEST_DATABASE_URL}
+    downgrade = subprocess.run(
+        [sys.executable, "-m", "alembic", "downgrade", "0026_relationship_lifecycle"],
+        cwd=BACKEND_DIR,
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+    assert downgrade.returncode != 0
+    assert "Нельзя откатить 0027" in downgrade.stderr
+    current = _alembic("current")
+    assert "0030_transactional_outbox_inbox (head)" in current.stdout

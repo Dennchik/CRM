@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.schemas import ListQuery
 from app.core.tenant import TenantContext
 from app.modules.audit import service as audit_service
+from app.modules.events.service import publish_event
 from app.modules.relationships.definitions import get_definition, list_definitions
 from app.modules.relationships.models import ProductRelationship, TenantRelationshipPolicy
 from app.modules.relationships.providers import get_provider
@@ -347,6 +348,14 @@ async def create_relationship(
 
     source = await _resolve_preview(session, context, data.source, manage=True)
     target = await _resolve_preview(session, context, data.target, manage=True)
+    if source.lifecycle_state == "archived" or target.lifecycle_state == "archived":
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={
+                "code": "relationship_endpoint_archived",
+                "message": "Нельзя создавать новые связи с архивным объектом.",
+            },
+        )
     if (
         data.source.product_code == data.target.product_code
         and data.source.entity_type == data.target.entity_type
@@ -465,6 +474,18 @@ async def create_relationship(
             },
         },
     )
+    await publish_event(
+        session,
+        tenant_id=context.tenant_id,
+        event_type="relationship.created",
+        producer="platform.relationships",
+        payload={
+            "relationship_id": str(row.id),
+            "relation_code": row.relation_code,
+            "source": {"product_code": row.source_product, "entity_type": row.source_type, "entity_id": str(row.source_id)},
+            "target": {"product_code": row.target_product, "entity_type": row.target_type, "entity_id": str(row.target_id)},
+        },
+    )
     await session.commit()
     await session.refresh(row)
     return _relationship_response(row, source, target)
@@ -510,6 +531,13 @@ async def delete_relationship(
         actor_id=context.user_id,
         tenant_id=context.tenant_id,
         details={"relationship_id": str(row.id), "relation_code": row.relation_code},
+    )
+    await publish_event(
+        session,
+        tenant_id=context.tenant_id,
+        event_type="relationship.deleted",
+        producer="platform.relationships",
+        payload={"relationship_id": str(row.id), "relation_code": row.relation_code},
     )
     await session.commit()
 

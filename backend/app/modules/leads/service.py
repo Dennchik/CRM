@@ -3,6 +3,7 @@ from uuid import UUID
 from sqlalchemy import Select, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.entity_lifecycle import ensure_entity_active, set_entity_archive_state
 from app.core.query import apply_list_options
 from app.core.schemas import ListQuery
 from app.core.tenant import TenantContext
@@ -25,9 +26,11 @@ async def _validate_links(
     session: AsyncSession, tenant_id: UUID, company_id: UUID | None, contact_id: UUID | None
 ) -> None:
     if company_id is not None:
-        await companies_service.get_company(session, tenant_id, company_id)
+        company = await companies_service.get_company(session, tenant_id, company_id)
+        ensure_entity_active(company, "company")
     if contact_id is not None:
-        await contacts_service.get_contact(session, tenant_id, contact_id)
+        contact = await contacts_service.get_contact(session, tenant_id, contact_id)
+        ensure_entity_active(contact, "contact")
 
 
 def _row_statement(lead_id: UUID | None, tenant_id: UUID) -> Select[Lead, str, str]:
@@ -70,8 +73,11 @@ async def list_leads(
     query: ListQuery,
     search: str | None = None,
     status: str | None = None,
+    include_archived: bool = False,
 ) -> tuple[list[LeadRow], int]:
     conditions = [Lead.tenant_id == tenant_id]
+    if not include_archived:
+        conditions.append(Lead.archived_at.is_(None))
     if search:
         conditions.append(Lead.title.ilike(f"%{search}%"))
     if status is not None:
@@ -92,6 +98,7 @@ async def update_lead(
     session: AsyncSession, context: TenantContext, lead_id: UUID, data: LeadUpdate
 ) -> LeadRow:
     lead, _, _ = await get_lead(session, context.tenant_id, lead_id)
+    ensure_entity_active(lead, "lead")
     changes = data.model_dump(exclude_unset=True)
     await _validate_links(
         session, context.tenant_id, changes.get("company_id"), changes.get("contact_id")
@@ -109,6 +116,28 @@ async def update_lead(
     # updated_at вычисляется БД: без refresh lazy-загрузка упала бы в async-сессии.
     await session.refresh(lead)
     return await get_lead(session, context.tenant_id, lead_id)
+
+
+async def archive_lead(session: AsyncSession, context: TenantContext, lead_id: UUID) -> Lead:
+    await lock_lead_for_lifecycle(session, context.tenant_id, lead_id)
+    lead, _, _ = await get_lead(session, context.tenant_id, lead_id)
+    await set_entity_archive_state(
+        session, context, lead, entity_type="lead", display_name=lead.title, archived=True
+    )
+    await session.commit()
+    await session.refresh(lead)
+    return lead
+
+
+async def restore_lead(session: AsyncSession, context: TenantContext, lead_id: UUID) -> Lead:
+    await lock_lead_for_lifecycle(session, context.tenant_id, lead_id)
+    lead, _, _ = await get_lead(session, context.tenant_id, lead_id)
+    await set_entity_archive_state(
+        session, context, lead, entity_type="lead", display_name=lead.title, archived=False
+    )
+    await session.commit()
+    await session.refresh(lead)
+    return lead
 
 
 async def delete_lead(session: AsyncSession, context: TenantContext, lead_id: UUID) -> None:

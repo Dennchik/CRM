@@ -23,6 +23,7 @@ const total = ref(0);
 const limit = 20;
 const offset = ref(0);
 const search = ref('');
+const includeArchived = ref(false);
 const statusFilter = ref<DealStatus | null>(null);
 const pipelineFilter = ref<string | null>(null);
 const error = ref('');
@@ -34,7 +35,7 @@ async function load() {
    const request = ++loadSequence;
    loading.value = true;
    const filtered = Boolean(
-      search.value || statusFilter.value || pipelineFilter.value
+      search.value || statusFilter.value || pipelineFilter.value || includeArchived.value
    );
    error.value = '';
    try {
@@ -47,6 +48,7 @@ async function load() {
             pipeline_id: pipelineFilter.value || undefined,
             sort_by: 'created_at',
             order: 'desc',
+            include_archived: includeArchived.value,
          },
       });
       if (request !== loadSequence) return;
@@ -75,6 +77,12 @@ const { sync } = useListQuery(
    },
    load
 );
+
+function toggleArchived() {
+   includeArchived.value = !includeArchived.value;
+   offset.value = 0;
+   void load();
+}
 
 function resetFilters() {
    search.value = '';
@@ -121,6 +129,7 @@ async function remove(deal: Deal) {
    <section class="deals">
       <header class="deals__header">
          <h1 class="deals__title">Сделки</h1>
+         <button class="button button--primary" type="button" @click="toggleArchived">{{ includeArchived ? 'Скрыть архивные' : 'Показать архивные' }}</button>
          <button
             class="button button--primary"
             type="button"
@@ -203,6 +212,7 @@ async function remove(deal: Deal) {
                            :to="{ name: 'deal-edit', params: { id: deal.id } }"
                         >
                            {{ deal.title }}
+                        <small v-if="deal.archived_at">В архиве</small>
                         </RouterLink>
                      </td>
                      <td>{{ displayStageName(deal.stage_name) ?? '—' }}</td>

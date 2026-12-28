@@ -18,7 +18,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
-from app.db.mixins import TenantEntityMixin
+from app.db.mixins import ArchivableMixin, TenantEntityMixin
 
 DEAL_STATUSES = ("open", "won", "lost")
 PIPELINE_STAGE_OUTCOMES = ("won", "lost")
@@ -57,7 +57,7 @@ class PipelineStage(TenantEntityMixin, Base):
     outcome: Mapped[str | None] = mapped_column(String(10), nullable=True)
 
 
-class Deal(TenantEntityMixin, Base):
+class Deal(ArchivableMixin, TenantEntityMixin, Base):
     __tablename__ = "deals"
     __table_args__ = (
         CheckConstraint("status IN ('open', 'won', 'lost')", name="ck_deals_status"),

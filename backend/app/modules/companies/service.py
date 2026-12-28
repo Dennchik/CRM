@@ -3,6 +3,7 @@ from uuid import UUID
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.entity_lifecycle import ensure_entity_active, set_entity_archive_state
 from app.core.query import apply_list_options
 from app.core.schemas import ListQuery
 from app.core.tenant import TenantContext
@@ -45,8 +46,11 @@ async def list_companies(
     tenant_id: UUID,
     query: ListQuery,
     search: str | None = None,
+    include_archived: bool = False,
 ) -> tuple[list[Company], int]:
     conditions = [Company.tenant_id == tenant_id]
+    if not include_archived:
+        conditions.append(Company.archived_at.is_(None))
     if search:
         conditions.append(Company.name.ilike(f"%{search}%"))
     statement = apply_list_options(
@@ -65,6 +69,7 @@ async def update_company(
     session: AsyncSession, context: TenantContext, company_id: UUID, data: CompanyUpdate
 ) -> Company:
     company = await get_company(session, context.tenant_id, company_id)
+    ensure_entity_active(company, "company")
     changes = data.model_dump(exclude_unset=True)
     for field, value in changes.items():
         setattr(company, field, value)
@@ -77,6 +82,32 @@ async def update_company(
     )
     await session.commit()
     # updated_at вычисляется БД: без refresh lazy-загрузка упала бы в async-сессии.
+    await session.refresh(company)
+    return company
+
+
+async def archive_company(
+    session: AsyncSession, context: TenantContext, company_id: UUID
+) -> Company:
+    await lock_company_for_lifecycle(session, context.tenant_id, company_id)
+    company = await get_company(session, context.tenant_id, company_id)
+    await set_entity_archive_state(
+        session, context, company, entity_type="company", display_name=company.name, archived=True
+    )
+    await session.commit()
+    await session.refresh(company)
+    return company
+
+
+async def restore_company(
+    session: AsyncSession, context: TenantContext, company_id: UUID
+) -> Company:
+    await lock_company_for_lifecycle(session, context.tenant_id, company_id)
+    company = await get_company(session, context.tenant_id, company_id)
+    await set_entity_archive_state(
+        session, context, company, entity_type="company", display_name=company.name, archived=False
+    )
+    await session.commit()
     await session.refresh(company)
     return company
 

@@ -40,3 +40,5 @@ class LeadResponse(BaseModel):
     comment: str | None
     created_at: datetime
     updated_at: datetime
+    archived_at: datetime | None
+    archived_by: UUID | None

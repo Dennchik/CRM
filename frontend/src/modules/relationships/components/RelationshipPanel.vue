@@ -10,7 +10,9 @@ import {
    createRelationship,
    deleteRelationship,
    getRelationshipDefinitions,
+   getRelationshipLifecycleHistory,
    getRelationships,
+   restoreRelationship,
    setRelationshipPolicy,
 } from '../api';
 import type {
@@ -18,16 +20,20 @@ import type {
    EntityReference,
    ProductRelationship,
    RelationshipDefinition,
+   RelationshipLifecycleHistory,
 } from '../types';
 
 const props = defineProps<{
    productCode: 'crm' | 'tasks';
    entityType: 'deal' | 'task';
    entityId?: string;
+   isArchived?: boolean;
 }>();
 
 const router = useRouter();
+const isArchived = computed(() => props.isArchived === true);
 const items = ref<ProductRelationship[]>([]);
+const historyItems = ref<RelationshipLifecycleHistory[]>([]);
 const definitions = ref<RelationshipDefinition[]>([]);
 const counterpartId = ref<string | null>(null);
 const loading = ref(false);
@@ -90,12 +96,14 @@ async function load() {
    loading.value = true;
    error.value = '';
    try {
-      const [relationshipResponse, definitionResponse] = await Promise.all([
+      const [relationshipResponse, definitionResponse, historyResponse] = await Promise.all([
          getRelationships(reference.value),
          getRelationshipDefinitions(reference.value),
+         getRelationshipLifecycleHistory(reference.value),
       ]);
       items.value = relationshipResponse.items;
       definitions.value = definitionResponse;
+      historyItems.value = historyResponse.items;
    } catch (e) {
       error.value = extractApiError(e);
    } finally {
@@ -146,6 +154,34 @@ async function addRelationship() {
    }
 }
 
+function historyCounterpart(item: RelationshipLifecycleHistory): EntityPreview {
+   return sameEntity(item.source) ? item.target : item.source;
+}
+
+function lifecycleLabel(item: RelationshipLifecycleHistory): string {
+   if (item.policy === 'preserve_tombstone') return 'Сохранено как запись об удалённом объекте';
+   if (item.policy === 'detach') return 'Связь отсоединена';
+   return 'Удаление было ограничено политикой';
+}
+
+async function restoreHistoryRelationship(item: RelationshipLifecycleHistory) {
+   if (!item.relationship_id || !item.can_restore) return;
+   if (!await confirmAction('Восстановить связь после восстановления обоих объектов?', {
+      confirmLabel: 'Восстановить',
+      tone: 'warning',
+   })) return;
+   saving.value = true;
+   error.value = '';
+   try {
+      await restoreRelationship(item.relationship_id);
+      await load();
+   } catch (e) {
+      error.value = extractApiError(e);
+   } finally {
+      saving.value = false;
+   }
+}
+
 async function removeRelationship(item: ProductRelationship) {
    if (!item.id) return;
    const other = counterpart(item);
@@ -178,6 +214,9 @@ async function removeRelationship(item: ProductRelationship) {
          <span v-if="loading" class="relationship-panel__loading" role="status">Загрузка…</span>
       </div>
 
+      <p v-if="isArchived" class="relationship-panel__archive-notice" role="status">
+         Объект находится в архиве. Существующие связи сохранены; новые связи недоступны до восстановления.
+      </p>
       <p v-if="error" class="relationship-panel__error" role="alert">{{ error }}</p>
 
       <div v-if="typedItems.length" class="relationship-panel__group">
@@ -188,6 +227,7 @@ async function removeRelationship(item: ProductRelationship) {
                <button class="relationship-panel__link" type="button" @click="openEndpoint(counterpart(item))">
                   {{ counterpart(item).display_name }}
                </button>
+               <span v-if="counterpart(item).lifecycle_state === 'archived'" class="relationship-panel__state">В архиве</span>
                <span class="relationship-panel__date">{{ formatDate(item.created_at) }}</span>
             </li>
          </ul>
@@ -201,8 +241,9 @@ async function removeRelationship(item: ProductRelationship) {
                <button class="relationship-panel__link" type="button" @click="openEndpoint(counterpart(item))">
                   {{ counterpart(item).display_name }}
                </button>
+               <span v-if="counterpart(item).lifecycle_state === 'archived'" class="relationship-panel__state">В архиве</span>
                <button
-                  v-if="item.id"
+                  v-if="item.id && !isArchived"
                   class="relationship-panel__remove"
                   type="button"
                   :disabled="saving"
@@ -215,7 +256,7 @@ async function removeRelationship(item: ProductRelationship) {
          </ul>
          <p v-else class="relationship-panel__empty">Дополнительных связей пока нет.</p>
 
-         <div v-if="genericEnabled" class="relationship-panel__add">
+         <div v-if="genericEnabled && !isArchived" class="relationship-panel__add">
             <EntitySelect
                v-model="counterpartId"
                :endpoint="counterpartEndpoint"
@@ -234,7 +275,7 @@ async function removeRelationship(item: ProductRelationship) {
                Связать
             </button>
          </div>
-         <div v-else class="relationship-panel__enable">
+         <div v-else-if="!genericEnabled && !isArchived" class="relationship-panel__enable">
             <p>Дополнительные связи между задачами и сделками отключены для организации.</p>
             <button
                class="button button--primary"
@@ -246,6 +287,43 @@ async function removeRelationship(item: ProductRelationship) {
             </button>
             <span class="relationship-panel__hint">Действие доступно владельцу или администратору организации.</span>
          </div>
+      </div>
+
+      <div class="relationship-panel__group">
+         <h3 class="relationship-panel__group-title">История связей</h3>
+         <ul v-if="historyItems.length" class="relationship-panel__list">
+            <li v-for="item in historyItems" :key="item.id" class="relationship-panel__item">
+               <span class="relationship-panel__kind">
+                  {{ item.storage === 'typed' ? 'Основная связь' : 'Дополнительная связь' }}
+               </span>
+               <button
+                  v-if="historyCounterpart(item).lifecycle_state !== 'deleted'"
+                  class="relationship-panel__link"
+                  type="button"
+                  @click="openEndpoint(historyCounterpart(item))"
+               >
+                  {{ historyCounterpart(item).display_name }}
+               </button>
+               <span v-else class="relationship-panel__state">
+                  {{ historyCounterpart(item).display_name }} · удалён
+               </span>
+               <span class="relationship-panel__state">{{ lifecycleLabel(item) }}</span>
+               <button
+                  v-if="item.can_restore && item.relationship_id && !isArchived"
+                  class="relationship-panel__remove"
+                  type="button"
+                  :disabled="saving"
+                  @click="restoreHistoryRelationship(item)"
+               >
+                  Восстановить связь
+               </button>
+               <span class="relationship-panel__date">{{ formatDate(item.occurred_at) }}</span>
+            </li>
+         </ul>
+         <p v-else class="relationship-panel__empty">Событий жизненного цикла пока нет.</p>
+         <p v-if="historyItems.some((item) => item.source.lifecycle_state === 'deleted' || item.target.lifecycle_state === 'deleted')" class="relationship-panel__hint">
+            Восстановление удалённого объекта выполняется только средствами продукта-владельца. После восстановления объекта связь можно вернуть, если её тип и права доступа по-прежнему разрешены.
+         </p>
       </div>
    </section>
 </template>
@@ -353,6 +431,21 @@ async function removeRelationship(item: ProductRelationship) {
 .relationship-panel__error {
    margin: 0;
    color: var(--red-500, #dc2626);
+}
+.relationship-panel__state {
+   padding: 0.15rem 0.45rem;
+   border-radius: 999px;
+   background: var(--surface-ground, #f1f5f9);
+   color: var(--text-color-secondary, #64748b);
+   font-size: 0.75rem;
+}
+.relationship-panel__archive-notice {
+   margin: 0;
+   padding: 0.65rem 0.8rem;
+   border-radius: 0.5rem;
+   background: var(--surface-ground, #f1f5f9);
+   color: var(--text-color-secondary, #64748b);
+   font-size: 0.875rem;
 }
 @media (max-width: 640px) {
    .relationship-panel__add {

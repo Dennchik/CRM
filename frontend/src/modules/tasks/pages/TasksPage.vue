@@ -63,6 +63,7 @@ const total = ref(0);
 const limit = ref(5);
 const offset = ref(0);
 const search = ref('');
+const includeArchived = ref(false);
 const statusFilters = ref<TaskStatus[]>([]);
 const priorityFilter = ref<TaskPriority | null>(null);
 const dueFilter = ref<'overdue' | 'soon' | null>(null);
@@ -194,6 +195,12 @@ watch(items, (list) => {
 
 let loadSequence = 0;
 
+function toggleArchived() {
+   includeArchived.value = !includeArchived.value;
+   offset.value = 0;
+   void load();
+}
+
 async function load() {
    const request = ++loadSequence;
    loading.value = true;
@@ -202,7 +209,8 @@ async function load() {
       statusFilters.value.length ||
       priorityFilter.value ||
       selectedRoles.value.length ||
-      dueFilter.value
+      dueFilter.value ||
+      includeArchived.value
    );
    error.value = '';
    try {
@@ -213,6 +221,7 @@ async function load() {
          order: sortDir.value,
       });
       if (search.value) params.set('search', search.value);
+      if (includeArchived.value) params.set('include_archived', 'true');
       if (priorityFilter.value) params.set('priority', priorityFilter.value);
       if (dueFilter.value) params.set('due_filter', dueFilter.value);
       statusFilters.value.forEach((status) => params.append('status', status));
@@ -769,6 +778,7 @@ async function applyBulkAction() {
       <div class="tasks__toolbar">
          <div class="tasks__heading">
             <h1 class="tasks__title">Мои задачи</h1>
+            <button class="button button--primary" type="button" @click="toggleArchived">{{ includeArchived ? 'Скрыть архивные' : 'Показать архивные' }}</button>
             <button
                class="button tasks__pin"
                type="button"
@@ -1745,7 +1755,7 @@ async function applyBulkAction() {
                               type="checkbox"
                               :value="task.id"
                               :aria-label="`Выбрать задачу ${task.title}`"
-                              :disabled="loading || bulkBusy"
+                              :disabled="loading || bulkBusy || Boolean(task.archived_at)"
                            />
                            <i class="icon icon-vertical-dots"></i>
                         </div>
@@ -1764,6 +1774,7 @@ async function applyBulkAction() {
                            >
                               {{ task.title }}
                            </RouterLink>
+                           <small v-if="task.archived_at">В архиве</small>
                            <span
                               class="tasks__time"
                               title="Общее время выполнения задачи"
@@ -1779,7 +1790,7 @@ async function applyBulkAction() {
                               type="button"
                               :aria-label="`${task.is_pinned ? 'Открепить' : 'Закрепить'} задачу ${task.title}`"
                               :aria-pressed="task.is_pinned"
-                              :disabled="bulkBusy"
+                              :disabled="bulkBusy || Boolean(task.archived_at)"
                               @click="toggleTaskFlag(task, 'is_pinned')"
                            >
                               <i class="icon icon-pin" aria-hidden="true"></i>
@@ -1792,7 +1803,7 @@ async function applyBulkAction() {
                               type="button"
                               :aria-label="`${task.is_muted ? 'Включить' : 'Выключить'} уведомления о задаче ${task.title}`"
                               :aria-pressed="task.is_muted"
-                              :disabled="bulkBusy"
+                              :disabled="bulkBusy || Boolean(task.archived_at)"
                               @click="toggleTaskFlag(task, 'is_muted')"
                            >
                               <i

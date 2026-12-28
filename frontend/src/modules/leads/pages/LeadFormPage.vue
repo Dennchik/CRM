@@ -7,6 +7,7 @@ import Textarea from 'primevue/textarea';
 
 import { api, extractApiError } from '@/core/api';
 import ContentPreloader from '@/core/ContentPreloader.vue';
+import ArchiveRestoreAction from '@/core/ArchiveRestoreAction.vue';
 import EntitySelect from '@/core/EntitySelect.vue';
 import { useUnsavedChanges } from '@/core/useUnsavedChanges';
 import type { Lead, LeadPayload, LeadStatus } from '@/modules/leads/types';
@@ -18,6 +19,8 @@ const leadId = computed(() => route.params.id as string | undefined);
 const isEdit = computed(() => Boolean(leadId.value));
 
 const title = ref('');
+const archivedAt = ref<string | null>(null);
+const isArchived = computed(() => archivedAt.value !== null);
 const status = ref<LeadStatus>('new');
 const companyId = ref<string | null>(null);
 const contactId = ref<string | null>(null);
@@ -39,6 +42,7 @@ async function loadCard() {
       if (leadId.value) {
          const { data } = await api.get<Lead>(`/leads/${leadId.value}`);
          title.value = data.title;
+         archivedAt.value = data.archived_at;
          status.value = data.status;
          companyId.value = data.company_id;
          contactId.value = data.contact_id;
@@ -56,7 +60,7 @@ async function loadCard() {
 onMounted(loadCard);
 
 async function submit() {
-   if (initialLoading.value || loadError.value) return;
+   if (initialLoading.value || loadError.value || isArchived.value) return;
    error.value = '';
    loading.value = true;
    const submittedValues = currentValues.value;
@@ -125,7 +129,8 @@ async function submit() {
             <Textarea v-model="comment" rows="4" fluid />
          </label>
          <div class="lead-form__actions">
-            <button class="button button--primary" type="submit" :disabled="(loading || initialLoading)" :aria-busy="loading || initialLoading"><span>{{ isEdit ? 'Сохранить' : 'Создать' }}</span> <i v-if="loading || initialLoading" class="pi pi-spin pi-spinner" aria-hidden="true"></i></button>
+            <button class="button button--primary" type="submit" :disabled="(loading || initialLoading || isArchived)" :aria-busy="loading || initialLoading"><span>{{ isEdit ? 'Сохранить' : 'Создать' }}</span> <i v-if="loading || initialLoading" class="pi pi-spin pi-spinner" aria-hidden="true"></i></button>
+            <ArchiveRestoreAction v-if="isEdit" v-model:archived-at="archivedAt" endpoint="/leads" :entity-id="leadId" entity-name="лид" />
             <button class="button button--primary" type="button" @click="router.push({ name: 'leads' })"><span>Отмена</span></button>
          </div>
          </form>

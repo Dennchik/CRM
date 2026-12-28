@@ -1,6 +1,7 @@
 from functools import lru_cache
 from typing import Literal
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -25,6 +26,17 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
     sql_echo: bool = False
     avatar_storage_path: str = "storage/avatars"
+    relationship_history_retention_days: int = Field(default=2555, ge=1, le=36500)
+    relationship_retention_batch_size: int = Field(default=500, ge=1, le=5000)
+    relationship_retention_interval_seconds: int = Field(default=3600, ge=60, le=86400)
+    event_worker_enabled: bool = True
+    event_worker_poll_interval_seconds: float = Field(default=2.0, ge=0.1, le=300)
+    event_worker_batch_size: int = Field(default=25, ge=1, le=500)
+    event_worker_max_attempts: int = Field(default=8, ge=1, le=100)
+    event_worker_lease_seconds: int = Field(default=60, ge=5, le=3600)
+    event_worker_retry_base_seconds: int = Field(default=5, ge=1, le=3600)
+    event_worker_retry_max_seconds: int = Field(default=3600, ge=1, le=86400)
+    event_worker_shutdown_timeout_seconds: int = Field(default=15, ge=1, le=120)
 
     def ensure_runtime_config(self) -> None:
         """Проверка обязательных настроек при запуске приложения (lifespan)."""

@@ -1506,3 +1506,153 @@ tr:last-child td {
 .platform-doc-links { display: grid; gap: 8px; margin: 20px 0; }.platform-doc-links a { display: grid; grid-template-columns: 32px 1fr auto; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 9px; background: white; text-decoration: none; }.platform-doc-links a > span { display: grid; place-items: center; width: 29px; height: 29px; border-radius: 8px; background: #efefff; color: #5b55ce; font-size: 10px; font-weight: 800; }.platform-doc-links b,.platform-doc-links small { display: block; }.platform-doc-links b { color: #39445b; font-size: 11px; }.platform-doc-links small { margin-top: 3px; color: #788398; font-size: 10px; }.platform-doc-links em { color: #7772cf; font-style: normal; }
 @media (max-width: 850px) { .platform-hero-inner { grid-template-columns: 1fr; }.platform-hero-visual { position: absolute; right: -25px; top: 70px; opacity: .16; }.platform-hero-inner > div:first-child { position: relative; z-index: 1; }.platform-deployment,.platform-status-grid { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 600px) { .platform-hero-inner { padding: 25px 20px 18px; }.platform-hero-foot { flex-wrap: wrap; padding: 12px 20px; }.platform-hero-foot small { width: 100%; margin-left: 16px; }.platform-principles,.platform-core-grid,.platform-security-grid,.platform-product-grid { grid-template-columns: 1fr; }.platform-layer { grid-template-columns: 32px 1fr; }.platform-layer em { grid-column: 2; }.platform-deployment,.platform-status-grid { grid-template-columns: 1fr; }.platform-interaction { grid-template-columns: 1fr; }.platform-interaction-middle { min-height: 28px; }.platform-interaction-middle i { max-width: 45px; }.platform-interaction-caption { grid-column: 1; } }
+
+
+/* Общая схема Crystal Platform */
+.platform-map {
+  margin: 22px 0 30px;
+  padding: 18px;
+  border: 1px solid #e5e8f2;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #fafbff 0%, #f6f8fc 100%);
+}
+.platform-map-core {
+  overflow: hidden;
+  padding: 2px;
+  border: 1px solid #dcdcf8;
+  border-radius: 13px;
+  background: linear-gradient(115deg, #eeedff 0%, #e8edff 55%, #e8f4ff 100%);
+  box-shadow: 0 7px 20px #303c790d;
+}
+.platform-map-core-heading {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  padding: 18px 22px 20px;
+  text-align: center;
+}
+.platform-map-core-heading b {
+  color: #4e4b9b;
+  font-size: 15px;
+  letter-spacing: .035em;
+}
+.platform-map-core-heading strong {
+  color: #303b69;
+  font-size: 17px;
+  line-height: 1.4;
+}
+.platform-map-core-heading span {
+  max-width: 760px;
+  margin-top: 3px;
+  color: #626d91;
+  font-size: 11px;
+  line-height: 1.65;
+}
+.platform-map-connector {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 9px 10px 12px;
+  color: #7a80ad;
+  text-align: center;
+}
+.platform-map-connector > span {
+  color: #7772cf;
+  font-size: 24px;
+  font-weight: 400;
+  line-height: 1.15;
+}
+.platform-map-connector b {
+  color: #747e96;
+  font-size: 10px;
+  font-weight: 600;
+}
+.platform-map-products {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+.platform-map-product {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+  padding: 12px 13px;
+  border: 1px solid #e4e7f0;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 3px 12px #26345406;
+}
+.platform-map-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: #efedff;
+  color: #5d56cf;
+  font-size: 17px;
+  line-height: 1;
+}
+.platform-map-product:nth-child(2) .platform-map-icon,
+.platform-map-product:nth-child(4) .platform-map-icon {
+  background: #eaf5ff;
+  color: #378fc4;
+}
+.platform-map-product:nth-child(3) .platform-map-icon,
+.platform-map-product:nth-child(5) .platform-map-icon {
+  background: #e9f8f2;
+  color: #299b7b;
+}
+.platform-map-product:nth-child(6) .platform-map-icon {
+  background: #fff3e5;
+  color: #cb8738;
+}
+.platform-map-product > div {
+  min-width: 0;
+}
+.platform-map-product b,
+.platform-map-product small {
+  display: block;
+}
+.platform-map-product b {
+  color: #35415a;
+  font-size: 13px;
+  line-height: 1.35;
+}
+.platform-map-product small {
+  margin-top: 3px;
+  color: #778297;
+  font-size: 10px;
+  line-height: 1.45;
+}
+.platform-map-connector-bottom {
+  padding-top: 13px;
+  padding-bottom: 11px;
+}
+.platform-map-external {
+  padding: 16px 18px;
+  border: 1px solid #e5e8f0;
+  border-radius: 10px;
+  background: #f0f2f8;
+}
+.platform-map-external b {
+  display: block;
+  color: #39445f;
+  font-size: 13px;
+}
+.platform-map-external p {
+  margin: 7px 0 0;
+  color: #758096;
+  font-size: 10px;
+  line-height: 1.7;
+}
+@media (max-width: 600px) {
+  .platform-map { padding: 12px; }
+  .platform-map-products { grid-template-columns: 1fr; }
+  .platform-map-core-heading { padding: 16px 13px; }
+  .platform-map-core-heading span { font-size: 10px; }
+  .platform-map-external { padding: 14px; }
+}

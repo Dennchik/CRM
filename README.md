@@ -218,10 +218,12 @@ npm run build
 - Текущая база данных одна; целевая модель Platform Core DB + Tenant DB организаций ещё не реализована.
 - Реализован backend-срез межпродуктовых отношений для текущих CRM/Tasks-связей: typed providers для Deal/Task/Company/Contact/Lead, дополнительная generic-связь, API и Vue-панель на карточках Deal и Task.
 - Typed-связи читаются через публичные query-функции продуктовых сервисов; существующие FK и `ContactCompanyLink` остаются источниками истины и не дублируются в generic-хранилище.
-- Lifecycle физического удаления Company, Contact, Lead, Deal и Task реализован частично: source/target policies, typed/generic lifecycle events, generic tombstones, snapshots по allowlist и блокировки endpoints.
-- Alembic head — `0026_relationship_lifecycle`; миграции 0024–0026 и автоматическая очистка применялись только в `crystal_crm_test`. Основная `crystal_crm` не изменялась.
-- Полный последовательный backend Pytest: **118 passed, 1 warning**; Relationship Service: **18 passed**; migrations: **4 passed**.
-- Archive/restore, публичное чтение typed lifecycle history, Outbox/Inbox, Product Registry, Tenant Database Manager и динамический UI-каталог остаются задачами дальнейших этапов.
+- Lifecycle физического удаления Company, Contact, Lead, Deal и Task реализован: source/target policies, typed/generic lifecycle events, generic tombstones, snapshots по allowlist и блокировки endpoints.
+- Archive/Restore для Company, Contact, Lead, Deal и Task реализован отдельно от физического удаления; существующие typed/generic отношения сохраняются, новые связи с архивными endpoint запрещены.
+- Публичный API typed/generic lifecycle history проверяет tenant и права доступа к обеим сторонам отношения; tombstones отображаются в RelationshipPanel. Generic relationship можно восстановить только после восстановления endpoint и повторной проверки policy, definition version, дублей и cardinality.
+- Реализован bounded retention/purge: срок хранения по умолчанию 2555 дней (7 лет), размер пакета — 500; активные `PRESERVE_TOMBSTONE`-связи не очищаются. Периодический запуск будет подключён к worker на этапе 5.
+- Alembic head — `0029_relationship_retention`; миграции 0024–0029 и автоматическая очистка применяются только в `crystal_crm_test`. Основная `crystal_crm` не изменялась.
+- Публичная история и ручной/плановый вызов purge реализованы; Outbox/Inbox worker, Product Registry, Tenant Database Manager и динамический UI-каталог остаются последующими направлениями.
 
 Подробный актуальный статус и порядок работ: [Актуальные документы и план работ](Instructions/Актуальные%20документы%20и%20план%20работ%20Crystal%20Platform.md).
 

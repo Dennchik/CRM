@@ -51,3 +51,20 @@ export interface RelationshipPolicy {
    relation_code: string;
    is_enabled: boolean;
 }
+
+export interface RelationshipLifecycleHistory {
+   id: string;
+   operation_id: string;
+   relationship_id: string | null;
+   relation_code: string;
+   definition_version: number;
+   storage: RelationshipStorage | null;
+   source: EntityPreview;
+   target: EntityPreview;
+   endpoint_side: 'source' | 'target';
+   policy: 'restrict' | 'preserve_tombstone' | 'detach';
+   reason: string;
+   actor_id: string | null;
+   occurred_at: string;
+   can_restore: boolean;
+}

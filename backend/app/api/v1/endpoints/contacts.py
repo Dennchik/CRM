@@ -50,8 +50,11 @@ async def list_contacts(
     session: Annotated[AsyncSession, Depends(get_db_session)],
     page: Annotated[ListQuery, Depends()],
     search: Annotated[str | None, Query(max_length=200)] = None,
+    include_archived: Annotated[bool, Query()] = False,
 ) -> ListResponse[ContactResponse]:
-    items, total = await contacts_service.list_contacts(session, context.tenant_id, page, search)
+    items, total = await contacts_service.list_contacts(
+        session, context.tenant_id, page, search, include_archived
+    )
     grouped = await contacts_service.list_links_for_contacts(
         session, context.tenant_id, [contact.id for contact in items]
     )
@@ -139,6 +142,46 @@ async def delete_contact(
     session: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> None:
     await contacts_service.delete_contact(session, context, contact_id)
+
+
+@router.post(
+    "/{contact_id}/archive", response_model=ContactResponse, summary="Архивирование контакта"
+)
+async def archive_contact(
+    contact_id: UUID,
+    context: Annotated[TenantContext, Depends(require_permission(PERMISSION_CONTACT_MANAGE))],
+    session: Annotated[AsyncSession, Depends(get_db_session)],
+) -> ContactResponse:
+    contact = await contacts_service.archive_contact(session, context, contact_id)
+    links = await contacts_service.list_links_for_contact(session, context.tenant_id, contact_id)
+    response = ContactResponse.model_validate(contact)
+    response.companies = [
+        ContactCompanyLinkResponse(
+            id=link.id, company_id=link.company_id, company_name=name, role=link.role
+        )
+        for link, name in links
+    ]
+    return response
+
+
+@router.post(
+    "/{contact_id}/restore", response_model=ContactResponse, summary="Восстановление контакта"
+)
+async def restore_contact(
+    contact_id: UUID,
+    context: Annotated[TenantContext, Depends(require_permission(PERMISSION_CONTACT_MANAGE))],
+    session: Annotated[AsyncSession, Depends(get_db_session)],
+) -> ContactResponse:
+    contact = await contacts_service.restore_contact(session, context, contact_id)
+    links = await contacts_service.list_links_for_contact(session, context.tenant_id, contact_id)
+    response = ContactResponse.model_validate(contact)
+    response.companies = [
+        ContactCompanyLinkResponse(
+            id=link.id, company_id=link.company_id, company_name=name, role=link.role
+        )
+        for link, name in links
+    ]
+    return response
 
 
 @router.post(

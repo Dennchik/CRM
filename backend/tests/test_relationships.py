@@ -14,6 +14,7 @@ from app.modules.relationships.models import (
     TenantRelationshipPolicy,
 )
 from app.modules.relationships.providers import PROVIDERS
+from app.modules.relationships.schemas import EntityPreview
 from tests.test_auth import REGISTER_PAYLOAD
 from tests.test_deals import _headers, _owner
 
@@ -1221,3 +1222,231 @@ async def test_concurrent_generic_link_creation_and_endpoint_delete_are_serializ
             if item["relation_code"] == "tasks.task_related_to_deal"
         )
         assert tombstone["target"]["lifecycle_state"] == "deleted"
+
+
+async def test_typed_lifecycle_history_api_returns_tombstone_and_is_tenant_scoped(
+    client: AsyncClient,
+) -> None:
+    token, tenant_id = await _owner(client)
+    headers = _headers(token, tenant_id)
+    company = await client.post(
+        "/api/v1/companies", json={"name": "Компания в истории"}, headers=headers
+    )
+    contact = await client.post(
+        "/api/v1/contacts", json={"full_name": "Контакт в истории"}, headers=headers
+    )
+    assert company.status_code == contact.status_code == 201
+    link = await client.post(
+        f"/api/v1/contacts/{contact.json()['id']}/companies",
+        json={"company_id": company.json()["id"], "role": "Партнёр"},
+        headers=headers,
+    )
+    assert link.status_code == 201
+    deleted = await client.delete(f"/api/v1/companies/{company.json()['id']}", headers=headers)
+    assert deleted.status_code == 204
+
+    history = await client.get(
+        "/api/v1/relationship-lifecycle-history",
+        params={
+            "product_code": "crm",
+            "entity_type": "contact",
+            "entity_id": contact.json()["id"],
+        },
+        headers=headers,
+    )
+    assert history.status_code == 200
+    assert history.json()["total"] == 1
+    event = history.json()["items"][0]
+    assert event["relation_code"] == "crm.contact_company"
+    assert event["storage"] == "typed"
+    assert event["endpoint_side"] == "target"
+    assert event["policy"] == "detach"
+    assert event["source"]["lifecycle_state"] == "active"
+    assert event["target"]["lifecycle_state"] == "deleted"
+    assert event["target"]["display_name"] == "Компания в истории"
+    assert event["target"]["route_key"] == ""
+    assert event["relationship_id"] is None
+    assert event["can_restore"] is False
+
+    registration = await client.post(
+        "/api/v1/auth/register",
+        json={
+            **REGISTER_PAYLOAD,
+            "email": "lifecycle-history-other@example.com",
+            "organization_slug": "lifecycle-history-other",
+        },
+    )
+    assert registration.status_code == 201
+    other_token = registration.json()["access_token"]
+    other_me = await client.get(
+        "/api/v1/auth/me",
+        headers={"Authorization": f"Bearer {other_token}"},
+    )
+    other_tenant_id = other_me.json()["memberships"][0]["tenant_id"]
+    other_headers = _headers(other_token, other_tenant_id)
+    denied = await client.get(
+        "/api/v1/relationship-lifecycle-history",
+        params={
+            "product_code": "crm",
+            "entity_type": "contact",
+            "entity_id": contact.json()["id"],
+        },
+        headers=other_headers,
+    )
+    assert denied.status_code == 404
+
+
+async def test_generic_lifecycle_history_exposes_safe_restore_availability(
+    client: AsyncClient,
+) -> None:
+    token, tenant_id = await _owner(client)
+    headers = _headers(token, tenant_id)
+    deal = await _deal(client, headers, "Сделка для истории generic")
+    task = await _task(client, headers, "Задача для истории generic")
+    enabled = await client.put(
+        "/api/v1/relationship-policies/tasks.task_related_to_deal",
+        json={"is_enabled": True},
+        headers=headers,
+    )
+    assert enabled.status_code == 200
+    created = await client.post(
+        "/api/v1/relationships",
+        json={
+            "relation_code": "tasks.task_related_to_deal",
+            "source": {
+                "product_code": "tasks",
+                "entity_type": "task",
+                "entity_id": task["id"],
+            },
+            "target": {
+                "product_code": "crm",
+                "entity_type": "deal",
+                "entity_id": deal["id"],
+            },
+            "metadata": {},
+        },
+        headers=headers,
+    )
+    assert created.status_code == 201
+    deleted = await client.delete(f"/api/v1/deals/{deal['id']}", headers=headers)
+    assert deleted.status_code == 204
+
+    async with get_session_factory()() as session:
+        event = await session.scalar(
+            select(RelationshipLifecycleEvent).where(
+                RelationshipLifecycleEvent.tenant_id == uuid.UUID(tenant_id),
+                RelationshipLifecycleEvent.relation_code == "tasks.task_related_to_deal",
+            )
+        )
+    assert event is not None
+    assert event.relationship_id == uuid.UUID(created.json()["id"])
+
+    history = await client.get(
+        "/api/v1/relationship-lifecycle-history",
+        params={
+            "product_code": "tasks",
+            "entity_type": "task",
+            "entity_id": task["id"],
+        },
+        headers=headers,
+    )
+    assert history.status_code == 200
+    item = history.json()["items"][0]
+    assert item["storage"] == "generic"
+    assert item["target"]["lifecycle_state"] == "deleted"
+    assert item["relationship_id"] == created.json()["id"]
+    assert item["can_restore"] is False
+
+    restore = await client.post(
+        f"/api/v1/relationships/{created.json()['id']}/restore",
+        headers=headers,
+    )
+    assert restore.status_code == 409
+    assert restore.json()["error"]["code"] == "relationship_endpoint_not_restored"
+
+
+async def test_generic_detached_relationship_restores_after_provider_recovers_endpoint(
+    client: AsyncClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    token, tenant_id = await _owner(client)
+    headers = _headers(token, tenant_id)
+    deal = await _deal(client, headers, "Сделка для восстановления связи")
+    task = await _task(client, headers, "Задача для восстановления связи")
+    await client.put(
+        "/api/v1/relationship-policies/tasks.task_related_to_deal",
+        json={"is_enabled": True},
+        headers=headers,
+    )
+    created = await client.post(
+        "/api/v1/relationships",
+        json={
+            "relation_code": "tasks.task_related_to_deal",
+            "source": {
+                "product_code": "tasks",
+                "entity_type": "task",
+                "entity_id": task["id"],
+            },
+            "target": {
+                "product_code": "crm",
+                "entity_type": "deal",
+                "entity_id": deal["id"],
+            },
+            "metadata": {},
+        },
+        headers=headers,
+    )
+    assert created.status_code == 201
+
+    original = DEFINITIONS["tasks.task_related_to_deal"]
+    monkeypatch.setitem(
+        DEFINITIONS,
+        "tasks.task_related_to_deal",
+        replace(original, source_delete_policy="detach"),
+    )
+    deleted = await client.delete(f"/api/v1/tasks/{task['id']}", headers=headers)
+    assert deleted.status_code == 204
+
+    task_provider = PROVIDERS[("tasks", "task")]
+
+    async def recovered_lock(_session, _tenant_id, _reference) -> None:
+        return None
+
+    async def recovered_preview(_session, _tenant_id, reference):
+        return EntityPreview(
+            product_code=reference.product_code,
+            entity_type=reference.entity_type,
+            entity_id=reference.entity_id,
+            display_name="Восстановленная задача",
+            route_key="tasks.task.detail",
+            lifecycle_state="active",
+        )
+
+    monkeypatch.setattr(task_provider, "lock", recovered_lock)
+    monkeypatch.setattr(task_provider, "get_preview", recovered_preview)
+
+    history = await client.get(
+        "/api/v1/relationship-lifecycle-history",
+        params={
+            "product_code": "crm",
+            "entity_type": "deal",
+            "entity_id": deal["id"],
+        },
+        headers=headers,
+    )
+    assert history.status_code == 200
+    assert history.json()["items"][0]["can_restore"] is True
+
+    restored = await client.post(
+        f"/api/v1/relationships/{created.json()['id']}/restore",
+        headers=headers,
+    )
+    assert restored.status_code == 200
+    assert restored.json()["source"]["lifecycle_state"] == "active"
+
+    async with get_session_factory()() as session:
+        row = await session.get(ProductRelationship, uuid.UUID(created.json()["id"]))
+    assert row is not None
+    assert row.deleted_at is None
+    assert row.source_deleted_at is None
+    assert row.source_snapshot is None

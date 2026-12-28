@@ -101,6 +101,8 @@ class DealResponse(BaseModel):
     owner_name: str | None = None
     created_at: datetime
     updated_at: datetime
+    archived_at: datetime | None
+    archived_by: UUID | None
 
 
 ParticipantRole = Literal["participant", "observer"]

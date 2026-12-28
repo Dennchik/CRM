@@ -22,6 +22,8 @@ export interface Contact {
    comment: string | null;
    created_at: string;
    updated_at: string;
+   archived_at: string | null;
+   archived_by: string | null;
    companies: ContactCompanyLink[];
 }
 

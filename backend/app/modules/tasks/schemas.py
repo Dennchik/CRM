@@ -160,3 +160,5 @@ class TaskResponse(BaseModel):
     lead_title: str | None = None
     created_at: datetime
     updated_at: datetime
+    archived_at: datetime | None
+    archived_by: UUID | None

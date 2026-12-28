@@ -2,7 +2,7 @@
 
 **Дата актуализации:** 28.12.2026
 **Основание:** утверждённая архитектура ядра и техническая спецификация универсальных межпродуктовых связей версии 0.3.
-**Статус:** этапы 1–3 завершены; первая часть этапа 4 (delete lifecycle, policies, snapshots/tombstones, typed lifecycle events) реализована. Полный backend suite — 118 passed, 1 warning. Этап 4 остаётся открытым до archive/restore, typed history API и retention/purge.
+**Статус:** этапы 1–4 реализованы для текущих CRM/Tasks endpoints. Этап 4 включает delete lifecycle, Archive/Restore, публичную typed/generic lifecycle history, безопасное восстановление generic-связей и bounded retention/purge. Периодический запуск purge подключается на этапе 5 вместе с worker.
 
 ## 1. Цель и границы
 
@@ -131,7 +131,7 @@ UI пока подключён к карточкам Deal и Task; динами�
 
 ## 7. Этап 4 — lifecycle отношений и endpoints
 
-**Статус: первая часть реализована; этап остаётся открытым.**
+**Статус: lifecycle отношений и endpoints реализован; критерии этапа 4 закрыты.**
 
 Реализовано:
 - `RESTRICT` — блокирует удаление endpoint при активных защищённых generic relations и возвращает 409 без частичных изменений;
@@ -144,15 +144,30 @@ UI пока подключён к карточкам Deal и Task; динами�
 - provider locks сериализуют удаление endpoint с созданием generic relationship;
 - migration 0026 с downgrade guard, который запрещает потерю сохранённых lifecycle events.
 
-Проверено: `tests/test_relationships.py` — **18 passed**; `tests/test_migrations.py` — **4 passed**; полный последовательный backend suite — **118 passed, 1 warning in 162.79s**. Ruff, format, compileall, mypy и `git diff --check` прошли. Миграции и cleanup выполнялись только в `crystal_crm_test`; основная `crystal_crm` не изменялась.
+Archive/Restore:
+- migration 0027 добавляет `archived_at` и `archived_by` для Company, Contact, Lead, Deal и Task; downgrade блокируется, если существуют архивные записи;
+- `POST /{entity_id}/archive` и `POST /{entity_id}/restore` доступны через продуктовые API с manage permission;
+- операции идемпотентны, сериализуются row lock и записывают audit event в той же транзакции;
+- архивирование не вызывает `RESTRICT`, `PRESERVE_TOMBSTONE` или `DETACH`: все typed FK, `ContactCompanyLink` и generic relations остаются без изменений;
+- providers возвращают `lifecycle_state=archived`; новые связи и изменение основных полей архивного объекта запрещены;
+- обычные списки скрывают архивные записи; `include_archived=true` включает их в выдачу;
+- Frontend предоставляет общий ArchiveRestoreAction, переключатель отображения архивных объектов и архивный статус на relationship preview.
 
-Остаётся:
-- утвердить и реализовать archive/restore контракт сущностей; не имитировать архив через физическое удаление;
-- добавить публичное чтение typed lifecycle history и отображение tombstones в API/UI;
-- определить retention/purge, сроки хранения и безопасное восстановление endpoint;
-- расширить тестовую матрицу archive/restore, typed history API и retention/purge.
+Проверено: полный последовательный backend suite — **131 passed, 1 warning in 170.74s**; отдельный relationship + retention прогон — **24 passed**. Ruff check/format, mypy (91 source files), frontend type-check/lint прошли. Миграции и cleanup выполнялись только в `crystal_crm_test`; основная `crystal_crm` не изменялась.
 
-Не переходить к Outbox/Inbox, пока критерии завершения lifecycle не закрыты.
+Публичная история и retention/purge:
+- migration 0028 добавляет relationship_id к lifecycle event и индекс для безопасного восстановления generic-связи;
+- `GET /relationship-lifecycle-history` возвращает typed/generic lifecycle history только в подтверждённом tenant context и при доступности обеих сторон; недоступные отношения скрываются целиком;
+- tombstone preview использует только snapshot allowlist версии 1 и не раскрывает маршрут удалённого endpoint;
+- `POST /relationships/{id}/restore` восстанавливает generic-связь только после восстановления обоих endpoint и повторной проверки policy, definition version, прав, дублей и cardinality;
+- `RelationshipPanel` показывает историю typed/generic связей, удалённую сторону и доступное действие восстановления;
+- migration 0029 добавляет индексы для retention-прохода;
+- retention по умолчанию составляет 2555 дней (7 лет), пакет — 500 строк; значения настраиваются `CRYSTAL_RELATIONSHIP_HISTORY_RETENTION_DAYS` и `CRYSTAL_RELATIONSHIP_RETENTION_BATCH_SIZE`;
+- `purge_configured_relationship_data()` запускает одну ограниченную порцию очистки в транзакции вызывающего процесса; `FOR UPDATE SKIP LOCKED` допускает несколько worker-процессов;
+- активные generic `PRESERVE_TOMBSTONE` relationships не удаляются, пока tombstone нужен для живой связи; просроченные lifecycle events и soft-deleted generic rows очищаются пакетно;
+- тесты проверяют tenant isolation, недоступные endpoint, restore guards, retention window, защиту активного tombstone и purge DETACH-записей.
+
+Периодическое расписание purge не добавляется в этап 4: оно будет подключено к реальному worker на этапе 5, чтобы не создавать отдельный фиктивный scheduler.
 
 ## 8. Этап 5 — Transactional Outbox/Inbox
 

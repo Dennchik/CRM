@@ -692,21 +692,22 @@ CRM не изменяет таблицы складских остатков н�
 
 - добавлен модуль `backend/app/modules/relationships/` с definitions, ORM-моделями, provider contracts, схемами и сервисом;
 - добавлен API `/relationships` и endpoints каталога definitions/policies;
-- созданы миграции `0024_product_relationships.py`, `0025_typed_relationship_policies.py` и `0026_relationship_lifecycle.py`; Alembic head — `0026_relationship_lifecycle`;
+- созданы миграции `0024_product_relationships.py`–`0029_relationship_retention.py`; Alembic head — `0029_relationship_retention`;
 - реализованы typed providers для Deal↔Company/Contact/Lead, Task↔Company/Contact/Lead, Company↔Contact через `ContactCompanyLink`, Lead↔Company/Contact и Task↔Deal; generic relation `tasks.task_related_to_deal` хранится отдельно в `product_relationships`;
 - добавлена панель отношений на карточки Deal и Task;
 - generic-выборка фильтрует relation codes по доверенным definitions, типу объекта и направлению.
 
 Ограничения текущего среза:
 
-- миграции 0024–0026 и автоматическая очистка применялись только в изолированной `crystal_crm_test`; основная `crystal_crm` не проверялась и не изменялась;
-- lifecycle физического удаления Company, Contact, Lead, Deal и Task реализован частично: source/target policies, typed/generic lifecycle events, generic tombstones, allowlist snapshots и endpoint locks;
-- archive/restore endpoints, отключение продуктов, публичное чтение typed lifecycle history, Transactional Outbox/Inbox и worker ещё не реализованы;
+- миграции 0024–0029 и автоматическая очистка применялись только в изолированной `crystal_crm_test`; основная `crystal_crm` не проверялась и не изменялась;
+- lifecycle физического удаления Company, Contact, Lead, Deal и Task реализован: source/target policies, typed/generic lifecycle events, generic tombstones, allowlist snapshots, endpoint locks, публичная история и bounded retention/purge;
+- Archive/Restore для Company, Contact, Lead, Deal и Task реализован: archived_at/archived_by, идемпотентные API-команды, аудит, row locks, скрытие из обычных списков, include_archived, сохранение typed/generic relationships и UI-действия;
+- публичное чтение typed/generic lifecycle history, tenant-scoped tombstones, восстановление generic-связей и bounded retention/purge реализованы; периодический запуск purge будет подключён к worker этапа 5; отключение продуктов и Transactional Outbox/Inbox worker ещё не реализованы;
 - Product Registry, manifest и динамический Workspace ещё не реализованы;
 - текущий Backend по-прежнему использует одно подключение PostgreSQL через `CRYSTAL_DATABASE_URL`; Tenant Database Manager и маршрутизация по базам организаций отсутствуют;
-- полный последовательный backend suite: 118 passed, 1 warning; `tests/test_relationships.py` — 18 passed; `tests/test_migrations.py` — 4 passed.
+- полный последовательный backend suite после миграции 0029 и retention tests: результаты зафиксированы в отчёте этапа 4;
 
-Graphify snapshot `df5ad76c0a97036c6ad7932a5d654e2da15b5c61` совпадает с локальным Git HEAD, но не содержит незакоммиченные и новые relationship-файлы, включая миграцию 0026 и lifecycle module. Поэтому Graphify остаётся основным инструментом анализа индексированной архитектуры, а новые локальные компоненты до обновления индекса проверяются чтением исходников и целевыми тестами.
+Graphify snapshot `84bc9902c311200e52bfaae5b2cc7cb68b4d1e3c` совпадает с локальным Git HEAD, но не содержит незакоммиченные и новые relationship-файлы, включая миграции 0026–0029, lifecycle/retention modules и Archive/Restore services. Поэтому Graphify остаётся основным инструментом анализа индексированной архитектуры, а новые локальные компоненты до обновления индекса проверяются чтением исходников и целевыми тестами.
 
 ---
 

@@ -69,3 +69,25 @@ class RelationshipPolicyUpdate(BaseModel):
 class RelationshipPolicyResponse(BaseModel):
     relation_code: str
     is_enabled: bool
+
+
+class RelationshipLifecycleHistoryResponse(BaseModel):
+    id: UUID
+    operation_id: UUID
+    relationship_id: UUID | None
+    relation_code: str
+    definition_version: int
+    storage: Literal["typed", "generic"] | None
+    source: EntityPreview
+    target: EntityPreview
+    endpoint_side: Literal["source", "target"]
+    policy: Literal["restrict", "preserve_tombstone", "detach"]
+    reason: str
+    actor_id: UUID | None
+    occurred_at: datetime
+    can_restore: bool = False
+
+
+class RelationshipRestoreResponse(BaseModel):
+    relationship: RelationshipResponse
+    restored: bool

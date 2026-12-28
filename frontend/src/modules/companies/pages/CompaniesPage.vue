@@ -16,6 +16,7 @@ const total = ref(0);
 const limit = 20;
 const offset = ref(0);
 const search = ref('');
+const includeArchived = ref(false);
 const error = ref('');
 const loading = ref(false);
 const hasAppliedFilters = ref(false);
@@ -24,7 +25,7 @@ let loadSequence = 0;
 async function load() {
    const request = ++loadSequence;
    loading.value = true;
-   const filtered = Boolean(search.value);
+   const filtered = Boolean(search.value || includeArchived.value);
    error.value = '';
    try {
       const { data } = await api.get<CompanyList>('/companies', {
@@ -34,6 +35,7 @@ async function load() {
             search: search.value || undefined,
             sort_by: 'name',
             order: 'asc',
+            include_archived: includeArchived.value,
          },
       });
       if (request !== loadSequence) return;
@@ -56,6 +58,12 @@ const { sync } = useListQuery(
    },
    load
 );
+
+function toggleArchived() {
+   includeArchived.value = !includeArchived.value;
+   offset.value = 0;
+   void load();
+}
 
 function resetFilters() {
    search.value = '';
@@ -94,6 +102,7 @@ async function remove(company: Company) {
    <section class="companies">
       <header class="companies__header">
          <h1 class="companies__title">Компании</h1>
+         <button class="button button--primary" type="button" @click="toggleArchived">{{ includeArchived ? 'Скрыть архивные' : 'Показать архивные' }}</button>
          <button
             class="button button--primary"
             type="button"
@@ -157,6 +166,7 @@ async function remove(company: Company) {
                            }"
                         >
                            {{ company.name }}
+                        <small v-if="company.archived_at">В архиве</small>
                         </RouterLink>
                      </td>
                      <td>{{ company.phone ?? '—' }}</td>

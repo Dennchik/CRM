@@ -29,8 +29,11 @@ async def list_companies(
     session: Annotated[AsyncSession, Depends(get_db_session)],
     page: Annotated[ListQuery, Depends()],
     search: Annotated[str | None, Query(max_length=200)] = None,
+    include_archived: Annotated[bool, Query()] = False,
 ) -> ListResponse[CompanyResponse]:
-    items, total = await companies_service.list_companies(session, context.tenant_id, page, search)
+    items, total = await companies_service.list_companies(
+        session, context.tenant_id, page, search, include_archived
+    )
     return ListResponse(
         items=[CompanyResponse.model_validate(item) for item in items],
         total=total,
@@ -94,3 +97,29 @@ async def delete_company(
     session: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> None:
     await companies_service.delete_company(session, context, company_id)
+
+
+@router.post(
+    "/{company_id}/archive", response_model=CompanyResponse, summary="Архивирование компании"
+)
+async def archive_company(
+    company_id: UUID,
+    context: Annotated[TenantContext, Depends(require_permission(PERMISSION_COMPANY_MANAGE))],
+    session: Annotated[AsyncSession, Depends(get_db_session)],
+) -> CompanyResponse:
+    return CompanyResponse.model_validate(
+        await companies_service.archive_company(session, context, company_id)
+    )
+
+
+@router.post(
+    "/{company_id}/restore", response_model=CompanyResponse, summary="Восстановление компании"
+)
+async def restore_company(
+    company_id: UUID,
+    context: Annotated[TenantContext, Depends(require_permission(PERMISSION_COMPANY_MANAGE))],
+    session: Annotated[AsyncSession, Depends(get_db_session)],
+) -> CompanyResponse:
+    return CompanyResponse.model_validate(
+        await companies_service.restore_company(session, context, company_id)
+    )

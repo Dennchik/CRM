@@ -11,6 +11,7 @@ import ContentPreloader from '@/core/ContentPreloader.vue';
 import EntitySelect from '@/core/EntitySelect.vue';
 import RelationshipPanel from '@/modules/relationships/components/RelationshipPanel.vue';
 import { useUnsavedChanges } from '@/core/useUnsavedChanges';
+import ArchiveRestoreAction from '@/core/ArchiveRestoreAction.vue';
 import type { OrganizationMember } from '@/modules/deals/types';
 import type { Task, TaskPayload, TaskPriority, TaskStatus, TaskTemplate } from '@/modules/tasks/types';
 import { TASK_PRIORITY_OPTIONS, TASK_STATUS_OPTIONS } from '@/modules/tasks/types';
@@ -26,6 +27,8 @@ const templateId = computed(() => {
 const templateName = ref('');
 
 const title = ref('');
+const archivedAt = ref<string | null>(null);
+const isArchived = computed(() => archivedAt.value !== null);
 const description = ref('');
 const status = ref<TaskStatus>('open');
 const priority = ref<TaskPriority>('normal');
@@ -57,6 +60,7 @@ async function loadCard() {
       if (taskId.value) {
          const { data } = await api.get<Task>(`/tasks/${taskId.value}`);
          title.value = data.title;
+         archivedAt.value = data.archived_at;
          description.value = data.description ?? '';
          status.value = data.status;
          priority.value = data.priority;
@@ -90,7 +94,7 @@ async function loadCard() {
 onMounted(loadCard);
 
 async function submit() {
-   if (initialLoading.value || loadError.value) return;
+   if (initialLoading.value || loadError.value || isArchived.value) return;
    error.value = '';
    loading.value = true;
    const submittedValues = currentValues.value;
@@ -221,9 +225,11 @@ async function submit() {
             product-code="tasks"
             entity-type="task"
             :entity-id="taskId"
+            :is-archived="isArchived"
          />
          <div class="task-form__actions">
-            <button class="button button--primary" type="submit" :disabled="(loading || initialLoading)" :aria-busy="loading || initialLoading"><span>{{ isEdit ? 'Сохранить' : 'Создать' }}</span> <i v-if="loading || initialLoading" class="pi pi-spin pi-spinner" aria-hidden="true"></i></button>
+            <button class="button button--primary" type="submit" :disabled="(loading || initialLoading || isArchived)" :aria-busy="loading || initialLoading"><span>{{ isEdit ? 'Сохранить' : 'Создать' }}</span> <i v-if="loading || initialLoading" class="pi pi-spin pi-spinner" aria-hidden="true"></i></button>
+            <ArchiveRestoreAction v-if="isEdit" v-model:archived-at="archivedAt" endpoint="/tasks" :entity-id="taskId" entity-name="задачу" />
             <button class="button button--primary" type="button" @click="router.push({ name: 'tasks' })"><span>Отмена</span></button>
          </div>
          </form>

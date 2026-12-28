@@ -17,6 +17,7 @@ const total = ref(0);
 const limit = 20;
 const offset = ref(0);
 const search = ref('');
+const includeArchived = ref(false);
 const statusFilter = ref<LeadStatus | null>(null);
 const error = ref('');
 const loading = ref(false);
@@ -26,7 +27,7 @@ let loadSequence = 0;
 async function load() {
    const request = ++loadSequence;
    loading.value = true;
-   const filtered = Boolean(search.value || statusFilter.value);
+   const filtered = Boolean(search.value || statusFilter.value || includeArchived.value);
    error.value = '';
    try {
       const { data } = await api.get<LeadList>('/leads', {
@@ -37,6 +38,7 @@ async function load() {
             status: statusFilter.value || undefined,
             sort_by: 'created_at',
             order: 'desc',
+            include_archived: includeArchived.value,
          },
       });
       if (request !== loadSequence) return;
@@ -51,6 +53,12 @@ async function load() {
 }
 
 const { sync } = useListQuery(offset, limit, () => ({ search: search.value, status: statusFilter.value }), (query) => { search.value = query.search ?? ''; statusFilter.value = (query.status as LeadStatus) || null; }, load);
+
+function toggleArchived() {
+   includeArchived.value = !includeArchived.value;
+   offset.value = 0;
+   void load();
+}
 
 function resetFilters() {
    search.value = "";
@@ -90,6 +98,7 @@ async function remove(lead: Lead) {
    <section class="leads">
       <header class="leads__header">
          <h1 class="leads__title">Лиды</h1>
+         <button class="button button--primary" type="button" @click="toggleArchived">{{ includeArchived ? 'Скрыть архивные' : 'Показать архивные' }}</button>
          <button class="button button--primary" type="button" @click="router.push({ name: 'lead-create' })"><span>Создать лид</span></button>
       </header>
       <form class="leads__filters" @submit.prevent="applyFilters">
@@ -140,6 +149,7 @@ async function remove(lead: Lead) {
                            :to="{ name: 'lead-edit', params: { id: lead.id } }"
                         >
                            {{ lead.title }}
+                        <small v-if="lead.archived_at">В архиве</small>
                         </RouterLink>
                      </td>
                      <td>

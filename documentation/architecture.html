@@ -54,6 +54,58 @@
             <div class="platform-hero-foot"><span></span><b>Утверждённая архитектурная основа</b><small>Целевая модель · версия 1.0 · 27.12.2026</small></div>
           </section>
 
+          <section id="platform-map" data-anchor="platform-map" data-article-section>
+            <h2 data-article-heading>Схема взаимодействия компонентов</h2>
+            <p>Общая структура Crystal Platform: единое ядро предоставляет общие механизмы и контракты, продуктовые модули реализуют предметные процессы, а интеграционные интерфейсы связывают платформу с внешними системами.</p>
+            <div class="platform-map" role="img" aria-label="Схема Crystal Platform: ядро платформы, продуктовые модули, общие контракты и внешние системы">
+              <div class="platform-map-core">
+                <div class="platform-map-core-heading">
+                  <b>CRYSTAL PLATFORM</b>
+                  <strong>Ядро платформы</strong>
+                  <span>Единая идентичность · Организации · Авторизация · RBAC · Безопасность · API · Аудит</span>
+                </div>
+              </div>
+              <div class="platform-map-connector">
+                <span aria-hidden="true">↕</span>
+                <b>Общие контракты и сервисы платформы</b>
+              </div>
+              <div class="platform-map-products">
+                <div class="platform-map-product">
+                  <span class="platform-map-icon" aria-hidden="true">▦</span>
+                  <div><b>CRM</b><small>Клиенты, сделки, продажи</small></div>
+                </div>
+                <div class="platform-map-product">
+                  <span class="platform-map-icon" aria-hidden="true">▤</span>
+                  <div><b>Склад</b><small>Остатки, движения, учёт</small></div>
+                </div>
+                <div class="platform-map-product">
+                  <span class="platform-map-icon" aria-hidden="true">☷</span>
+                  <div><b>Задачи</b><small>Проекты, исполнение</small></div>
+                </div>
+                <div class="platform-map-product">
+                  <span class="platform-map-icon" aria-hidden="true">▥</span>
+                  <div><b>Производство</b><small>Операции, ресурсы, планы</small></div>
+                </div>
+                <div class="platform-map-product">
+                  <span class="platform-map-icon" aria-hidden="true">⇄</span>
+                  <div><b>Интеграции 1С</b><small>Обмен данными и синхронизация</small></div>
+                </div>
+                <div class="platform-map-product">
+                  <span class="platform-map-icon" aria-hidden="true">◇</span>
+                  <div><b>Другие продукты</b><small>Новые модули и сервисы</small></div>
+                </div>
+              </div>
+              <div class="platform-map-connector platform-map-connector-bottom">
+                <span aria-hidden="true">↕</span>
+                <b>Интеграционные интерфейсы</b>
+              </div>
+              <div class="platform-map-external">
+                <b>Внешние системы и приложения</b>
+                <p>1С:Предприятие · ERP · WMS · MES · сторонние API · мобильные приложения · партнёрские сервисы</p>
+              </div>
+            </div>
+          </section>
+
           <section id="vision" data-anchor="vision" data-article-section>
             <h2 data-article-heading>1. Архитектурное видение</h2>
             <p>Платформа объединяет общую идентичность пользователей, организации, безопасность и инфраструктурные сервисы. Каждый бизнес-продукт сохраняет собственную предметную область, правила и ответственность за свои данные.</p>
@@ -149,8 +201,8 @@
             <h2 data-article-heading>8. Статус архитектуры</h2>
             <div class="platform-status-grid">
               <div><span class="platform-status-label status-approved">УТВЕРЖДЕНО</span><b>Целевая архитектура</b><p>Общее ядро, самостоятельные продукты, модульный монолит, публичные контракты, единая идентичность и взаимосвязанная экосистема.</p></div>
-              <div><span class="platform-status-label status-current">ТЕКУЩАЯ РЕАЛИЗАЦИЯ</span><b>Typed providers CRM ↔ Tasks</b><p>Подключены typed-связи Deal/Task с Company, Contact и Lead, Company↔Contact через ContactCompanyLink и Lead↔Company/Contact. Typed FK остаются источниками истины; generic-хранилище используется только для дополнительных отношений. Lifecycle физического удаления Company, Contact, Lead, Deal и Task частично реализован: policies, lifecycle events, tombstones, allowlist snapshots и endpoint locks. Полный backend Pytest: 118 passed, 1 warning. Миграции 0024–0026 применялись только в crystal_crm_test; основная база не изменялась.</p></div>
-              <div><span class="platform-status-label status-next">СЛЕДУЮЩИЕ ПОДСИСТЕМЫ</span><b>Lifecycle и платформенные контракты</b><p>Остаются archive/restore контракт сущностей и публичное чтение typed lifecycle history; далее — Outbox/Inbox, Product Registry adapter, динамический UI-каталог и проверка на третьем продукте. Tenant Database Manager остаётся отдельным направлением.</p></div>
+              <div><span class="platform-status-label status-current">ТЕКУЩАЯ РЕАЛИЗАЦИЯ</span><b>Typed providers и lifecycle CRM ↔ Tasks</b><p>Подключены typed-связи Deal/Task с Company, Contact и Lead, Company↔Contact через ContactCompanyLink и Lead↔Company/Contact. Typed FK остаются источниками истины; generic-хранилище используется только для дополнительных отношений. Физическое удаление обрабатывает policies, lifecycle events, tombstones, allowlist snapshots и endpoint locks. Archive/Restore доступен для пяти сущностей. Публичная typed/generic lifecycle history проверяет tenant и доступ к обеим сторонам; tombstones отображаются в RelationshipPanel. Generic-связь восстанавливается после восстановления endpoint с повторной проверкой ограничений. Реализован bounded retention/purge с 7-летним сроком по умолчанию; активные PRESERVE_TOMBSTONE-связи защищены. Alembic head: 0029_relationship_retention; миграции применялись только в crystal_crm_test.</p></div>
+              <div><span class="platform-status-label status-next">СЛЕДУЮЩИЕ ПОДСИСТЕМЫ</span><b>Фоновые платформенные процессы</b><p>Периодический запуск retention service будет подключён к worker этапа 5. Далее — Transactional Outbox/Inbox, Product Registry adapter, динамический UI-каталог и проверка на третьем продукте. Tenant Database Manager остаётся отдельным направлением.</p></div>
             </div>
             <div class="platform-doc-links">
               <a href="database-architecture.html"><span>01</span><div><b>Архитектура БД</b><small>Core DB, Tenant DB, маршрутизация и масштабирование</small></div><em>→</em></a>
@@ -162,7 +214,7 @@
 
           <footer class="footer">
             <div><b>Crystal Platform · Архитектура</b><span>Обзорная страница целевой архитектуры платформы.</span></div>
-            <span>Версия 1.1 · 28 декабря 2026</span>
+            <span>Версия 1.2 · 28 декабря 2026</span>
           </footer>
         </div>
         <aside class="article-toc" aria-label="Содержание статьи">

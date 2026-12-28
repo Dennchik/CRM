@@ -62,9 +62,10 @@ async def list_deals(
     search: Annotated[str | None, Query(max_length=200)] = None,
     status_filter: Annotated[DealStatus | None, Query(alias="status")] = None,
     pipeline_id: Annotated[UUID | None, Query()] = None,
+    include_archived: Annotated[bool, Query()] = False,
 ) -> ListResponse[DealResponse]:
     rows, total = await deals_service.list_deals(
-        session, context.tenant_id, page, search, status_filter, pipeline_id
+        session, context.tenant_id, page, search, status_filter, pipeline_id, include_archived
     )
     return ListResponse(
         items=[_deal_response(row) for row in rows],
@@ -199,3 +200,21 @@ async def delete_deal(
     session: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> None:
     await deals_service.delete_deal(session, context, deal_id)
+
+
+@router.post("/{deal_id}/archive", response_model=DealResponse, summary="Архивирование сделки")
+async def archive_deal(
+    deal_id: UUID,
+    context: Annotated[TenantContext, Depends(require_permission(PERMISSION_DEAL_MANAGE))],
+    session: Annotated[AsyncSession, Depends(get_db_session)],
+) -> DealResponse:
+    return _deal_response(await deals_service.archive_deal(session, context, deal_id))
+
+
+@router.post("/{deal_id}/restore", response_model=DealResponse, summary="Восстановление сделки")
+async def restore_deal(
+    deal_id: UUID,
+    context: Annotated[TenantContext, Depends(require_permission(PERMISSION_DEAL_MANAGE))],
+    session: Annotated[AsyncSession, Depends(get_db_session)],
+) -> DealResponse:
+    return _deal_response(await deals_service.restore_deal(session, context, deal_id))

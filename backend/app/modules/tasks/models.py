@@ -19,7 +19,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
-from app.db.mixins import TenantEntityMixin
+from app.db.mixins import ArchivableMixin, TenantEntityMixin
 
 TASK_STATUSES = ("open", "in_progress", "review", "deferred", "done", "canceled")
 TASK_PRIORITIES = ("low", "normal", "high")
@@ -96,7 +96,7 @@ class TaskTemplate(TenantEntityMixin, Base):
     priority: Mapped[str] = mapped_column(String(10), nullable=False, default="normal")
 
 
-class Task(TenantEntityMixin, Base):
+class Task(ArchivableMixin, TenantEntityMixin, Base):
     __tablename__ = "tasks"
     __table_args__ = (
         CheckConstraint(

@@ -4,10 +4,10 @@ from sqlalchemy import ForeignKeyConstraint, Index, String, Text, UniqueConstrai
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
-from app.db.mixins import TenantEntityMixin
+from app.db.mixins import ArchivableMixin, TenantEntityMixin
 
 
-class Contact(TenantEntityMixin, Base):
+class Contact(ArchivableMixin, TenantEntityMixin, Base):
     __tablename__ = "contacts"
     __table_args__ = (
         UniqueConstraint("tenant_id", "id", name="uq_contacts_tenant_id_id"),

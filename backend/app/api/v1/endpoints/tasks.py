@@ -71,6 +71,7 @@ async def list_tasks(
     deal_id: Annotated[UUID | None, Query()] = None,
     roles: Annotated[list[TaskRole] | None, Query()] = None,
     due_filter: Annotated[Literal["overdue", "soon"] | None, Query()] = None,
+    include_archived: Annotated[bool, Query()] = False,
 ) -> ListResponse[TaskResponse]:
     rows, total = await tasks_service.list_tasks(
         session,
@@ -83,6 +84,7 @@ async def list_tasks(
         roles,
         context.user_id,
         due_filter,
+        include_archived,
     )
     return ListResponse(
         items=[_task_response(row) for row in rows],
@@ -146,6 +148,24 @@ async def delete_task(
     session: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> None:
     await tasks_service.delete_task(session, context, task_id)
+
+
+@router.post("/{task_id}/archive", response_model=TaskResponse, summary="Архивирование задачи")
+async def archive_task(
+    task_id: UUID,
+    context: Annotated[TenantContext, Depends(require_permission(PERMISSION_TASK_MANAGE))],
+    session: Annotated[AsyncSession, Depends(get_db_session)],
+) -> TaskResponse:
+    return _task_response(await tasks_service.archive_task(session, context, task_id))
+
+
+@router.post("/{task_id}/restore", response_model=TaskResponse, summary="Восстановление задачи")
+async def restore_task(
+    task_id: UUID,
+    context: Annotated[TenantContext, Depends(require_permission(PERMISSION_TASK_MANAGE))],
+    session: Annotated[AsyncSession, Depends(get_db_session)],
+) -> TaskResponse:
+    return _task_response(await tasks_service.restore_task(session, context, task_id))
 
 
 @router.post(

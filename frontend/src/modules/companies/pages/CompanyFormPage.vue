@@ -6,6 +6,7 @@ import Textarea from 'primevue/textarea';
 
 import { api, extractApiError } from '@/core/api';
 import ContentPreloader from '@/core/ContentPreloader.vue';
+import ArchiveRestoreAction from '@/core/ArchiveRestoreAction.vue';
 import { useUnsavedChanges } from '@/core/useUnsavedChanges';
 import type { Company, CompanyPayload } from '@/modules/companies/types';
 import type { CompanyContactLink } from '@/modules/contacts/types';
@@ -16,6 +17,8 @@ const companyId = computed(() => route.params.id as string | undefined);
 const isEdit = computed(() => Boolean(companyId.value));
 
 const name = ref('');
+const archivedAt = ref<string | null>(null);
+const isArchived = computed(() => archivedAt.value !== null);
 const website = ref('');
 const phone = ref('');
 const email = ref('');
@@ -50,6 +53,7 @@ async function loadCard() {
    try {
       const { data } = await api.get<Company>(`/companies/${companyId.value}`);
       name.value = data.name;
+      archivedAt.value = data.archived_at;
       website.value = data.website ?? '';
       phone.value = data.phone ?? '';
       email.value = data.email ?? '';
@@ -69,7 +73,7 @@ async function loadCard() {
 onMounted(loadCard);
 
 async function submit() {
-   if (initialLoading.value || loadError.value) return;
+   if (initialLoading.value || loadError.value || isArchived.value) return;
    error.value = '';
    fieldErrors.name = name.value.trim() ? '' : 'Укажите название компании.';
    const form = document.querySelector<HTMLFormElement>('[data-company-form]');
@@ -220,7 +224,8 @@ async function submit() {
             />
          </label>
          <div class="company-form__actions">
-            <button class="button button--primary" type="submit" :disabled="(loading || initialLoading)" :aria-busy="loading || initialLoading"><span>{{ isEdit ? 'Сохранить' : 'Создать' }}</span> <i v-if="loading || initialLoading" class="pi pi-spin pi-spinner" aria-hidden="true"></i></button>
+            <button class="button button--primary" type="submit" :disabled="(loading || initialLoading || isArchived)" :aria-busy="loading || initialLoading"><span>{{ isEdit ? 'Сохранить' : 'Создать' }}</span> <i v-if="loading || initialLoading" class="pi pi-spin pi-spinner" aria-hidden="true"></i></button>
+            <ArchiveRestoreAction v-if="isEdit" v-model:archived-at="archivedAt" endpoint="/companies" :entity-id="companyId" entity-name="компанию" />
             <button class="button button--primary" type="button" @click="router.push({ name: 'companies' })"><span>Отмена</span></button>
          </div>
          </form>

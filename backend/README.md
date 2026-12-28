@@ -89,7 +89,7 @@ Backend-срез универсальных межпродуктовых отн�
 - API отношений и интерфейсная панель подключены к карточкам Deal и Task;
 - tenant policies, разрешения организации и права пользователя проверяются отдельно.
 
-Alembic head исходного кода — `0025_typed_relationship_policies`. Миграции 0024/0025 применены в тестовой базе `crystal_crm_test` полным Pytest. Основная `crystal_crm` не изменялась. Lifecycle отношений, snapshots/tombstones, Outbox/Inbox, Product Registry adapter и динамический UI-каталог ещё не завершены.
+Alembic head исходного кода — `0029_relationship_retention`. Миграции 0024–0029 применяются тестовой инфраструктурой только к `crystal_crm_test`; основная `crystal_crm` не изменялась. Реализованы delete lifecycle policies/tombstones, Archive/Restore, публичный typed/generic lifecycle history API, tenant-scoped tombstone previews и восстановление generic-связей после восстановления endpoint. Bounded retention/purge использует `FOR UPDATE SKIP LOCKED`, срок по умолчанию 2555 дней и пакет до 500 записей; активные `PRESERVE_TOMBSTONE`-связи сохраняются. Периодический запуск будет подключён к worker этапа 5. Outbox/Inbox, Product Registry adapter и динамический UI-каталог остаются следующими направлениями.
 
 Подробные технические решения и следующие этапы находятся в:
 
@@ -114,7 +114,7 @@ Alembic head исходного кода — `0025_typed_relationship_policies`.
 
 Тесты должны использовать отдельную базу `crystal_crm_test` либо явно заданную `CRYSTAL_TEST_DATABASE_URL`. Перед тестовым запуском подтвердите адрес тестовой базы. Не очищайте и не пересоздавайте её автоматически при обнаружении ошибок окружения.
 
-На 27.12.2026 последний запуск `tests/test_relationships.py` завершился конфликтом тестовых данных и deadlock при очистке; последующее прохождение тестов не подтверждено. Ruff и mypy для Relationship Service, API, миграции и теста прошли. Точные результаты и актуальные действия приведены в реестре работ Crystal Platform.
+На 28.12.2026 полный последовательный backend Pytest завершился результатом **131 passed, 1 warning in 170.74s**. Отдельный relationship + retention прогон — **24 passed**. Ruff check/format, mypy для 91 source files и frontend type-check/lint прошли. Единственное предупреждение — StarletteDeprecationWarning об использовании httpx с starlette.testclient. Настройки retention: `CRYSTAL_RELATIONSHIP_HISTORY_RETENTION_DAYS` (по умолчанию 2555) и `CRYSTAL_RELATIONSHIP_RETENTION_BATCH_SIZE` (по умолчанию 500); периодический запуск будет подключён к worker этапа 5.
 
 ## 9. Дополнительные правила
 
