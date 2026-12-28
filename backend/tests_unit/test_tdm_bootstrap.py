@@ -139,7 +139,9 @@ class BootstrapTests(unittest.TestCase):
         with self.assertRaises(BootstrapError):
             operator_password({}, 1)
         self.assertEqual(
-            operator_password({"CRYSTAL_TDM_ISOLATED_OPERATOR_1_PASSWORD": "unit-only-password"}, 1),
+            operator_password(
+                {"CRYSTAL_TDM_ISOLATED_OPERATOR_1_PASSWORD": "unit-only-password"}, 1
+            ),
             "unit-only-password",
         )
 

@@ -466,9 +466,9 @@ configuration:
 
 ### 5.3. Изоляция данных на первом этапе
 
-Текущая реализация использует одну общую PostgreSQL-базу и логическую изоляцию по `tenant_id`. Backend пока создаёт один Engine и один пул подключений на основе `CRYSTAL_DATABASE_URL`; tenant-aware маршрутизация по отдельным базам организаций ещё не реализована.
+На 29.12.2026 локальный контур использует отдельную Core DB и отдельные базы организаций. Core-подключение задаётся через `CRYSTAL_CORE_DATABASE_URL`; проверка Identity/Membership выполняется до выбора Tenant session. Реестр размещений и ограниченный кэш Engine/pool маршрутизируют запросы и tenant events по нужной базе.
 
-На первом этапе сохраняется общая PostgreSQL и `tenant_id`. Это переходная физическая схема, а не окончательная модель размещения данных платформы.
+Общая база сохранена как legacy-источник. `tenant_id` остаётся частью контрактов и проверок внутри отдельных баз; его наличие не означает общее физическое хранилище.
 
 Обязательные требования:
 
@@ -710,7 +710,7 @@ CRM не изменяет таблицы складских остатков н�
 - В test_product_registry.py сохранились ожидания состава каталога только из CRM и Tasks; они расходятся с текущим builtin registry, который содержит также WMS.
 - В backend/tests/support/warehouse_provider.py остался неиспользуемый test-only provider; текущие WMS integration tests создают постоянные ORM-сущности.
 - Platform Core не выделен полностью из identity_access.
-- Tenant Database Manager и маршрутизация по отдельным Tenant DB не реализованы. Backend использует один SQLAlchemy Engine/Session factory через CRYSTAL_DATABASE_URL.
+- TDM и маршрутизация по отдельным Tenant DB работают локально. Применены Core/Tenant и CRM/Tasks revisions, проверены регистрация, права, четыре Tenant identity и установка WMS в одной базе. Production Vault, S3/KMS, восстановление и перенос ещё не проверены.
 - Read-only проверка основной crystal_crm на 28.12.2026 показала Alembic revision 0034_warehouse_product_entities (head). Миграцию 0034 применил пользователь; в рамках настоящей актуализации схема БД не изменялась.
 - Исторические результаты Pytest/Ruff/mypy/build относятся к датам соответствующих отчётов. Полный Backend suite и Frontend build при этой актуализации не запускались.
 
@@ -1000,7 +1000,7 @@ CRM остаётся первым бизнес-продуктом, перепи�
 
 Подготовлены независимые Alembic entry points: `alembic-core.ini` / `migrations_core/env.py` и `alembic-tenant.ini` / `migrations_tenant/env.py`. Каждый принимает только свой URL (`CRYSTAL_CORE_DATABASE_URL` или `CRYSTAL_TENANT_DATABASE_URL`) и завершается fail-closed при его отсутствии. Старая `migrations/` цепочка сохранена как immutable legacy chain; её autogenerate отключён, чтобы не удалить исторические FK при работе с новой моделью.
 
-Это разделение metadata и migration tooling, а не включённое разделение БД: текущий Backend по-прежнему использует `CRYSTAL_DATABASE_URL` и один Engine/Session factory. Baseline revisions новых БД, Core Audit/Outbox, Database Registry, pool manager, provisioning и runtime routing ещё не созданы. Миграции и БД не запускались.
+Исторический срез TDM-1: тогда было выполнено только разделение metadata. Актуально на 29.12.2026: Core/Tenant baseline применены, Core Audit/Registry, pool manager, provisioning и runtime routing работают локально. Core Outbox остаётся незавершённым.
 
 
 ## 19. Фактическая реализация TDM-2 (28.12.2026)
@@ -1009,4 +1009,4 @@ CRM остаётся первым бизнес-продуктом, перепи�
 
 Pool cache ограничен 8 engines на процесс по умолчанию, использует pool size 1 / overflow 1, timeout 5 секунд, recycle 1800 секунд и idle TTL 300 секунд. Cache key учитывает tenant, cluster, database, placement version и credential version; смена версии инвалидирует старый pool. Пароли не сохраняются в Registry и не включаются в repr URL/credentials. Environment secret provider намеренно не работает в staging/production.
 
-Реализация пока не подключена к API dependencies, worker и startup/shutdown lifecycle. Provisioning, managed production SecretProvider и baseline migrations остаются следующими задачами. DB и миграции не запускались.
+Исторический срез TDM-2: подключение к API и Worker тогда ещё не было завершено. На 29.12.2026 resolver подключён к API/lifespan, отдельный Worker выполняет provisioning и product migrations, baseline применены. Vault adapter существует; локальный запуск использует отдельный FileSecretProvider.

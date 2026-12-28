@@ -23,7 +23,7 @@ Copy-Item .env.example .env
 
 При наличии Python 3.12 можно использовать `py -3.12`.
 
-Укажите в `.env` корректный `CRYSTAL_DATABASE_URL` и секрет приложения. Не помещайте секреты в документацию, исходный код или репозиторий. Для production используйте отдельную конфигурацию и защищённое соединение.
+Для Core/Tenant режима укажите в `.env` корректный `CRYSTAL_CORE_DATABASE_URL`, default cluster и секрет приложения. Не помещайте секреты в документацию, исходный код или репозиторий. Для production используйте отдельную конфигурацию и защищённое соединение.
 
 ## 3. Запуск
 
@@ -74,11 +74,11 @@ Copy-Item .env.example .env
 
 ## 6. Текущая и целевая модель баз данных
 
-**Текущая реализация:** Backend использует единый `CRYSTAL_DATABASE_URL`, общий асинхронный Engine и фабрику сессий. Организации изолируются логически через подтверждённый tenant context и `tenant_id`.
+**Текущая локальная реализация:** `crystal_platform_core` содержит глобальные учётные записи, организации, членство, аудит платформы, реестр размещений и журнал операций TDM. Бизнес-данные каждой организации находятся в её отдельной Tenant DB. Core-проверки пользователя и членства предшествуют выбору Tenant session.
 
 **Целевая архитектура:** отдельная Platform Core DB для глобальных данных и отдельная Tenant DB для бизнес-данных каждой организации. Размещение баз на нескольких PostgreSQL-кластерах, маршрутизация, пулы, provisioning, миграции и перенос tenant должны управляться отдельной платформенной подсистемой Tenant Database Manager.
 
-Целевая модель не реализована в текущем Backend. Не создавайте отдельную базу каждому сотруднику: единица изоляции — организация.
+Локальный переход выполнен: отдельные базы, регистрация через очередь TDM, начальные схемы CRM/Tasks и установка WMS проверены на работающем PostgreSQL. В local/test используется FileSecretProvider; в staging/production — Vault. Файловые credentials хранятся в игнорируемом Git каталоге `storage/tdm-secrets` и не предназначены для production. Единица изоляции — организация.
 
 ## 7. Межпродуктовые отношения
 
@@ -116,17 +116,17 @@ Entitlement (право использования), installation и activation 
 Миграции схемы выполняются только через Alembic.
 
 ```powershell
-.\.venv\Scripts\python.exe -m alembic heads
-.\.venv\Scripts\python.exe -m alembic upgrade head
+.\.venv\Scripts\python.exe -m app.platform_core.database_registry.migrate_core
+.\.venv\Scripts\python.exe -m app.platform_core.database_registry.worker_main --local
 .\.venv\Scripts\python.exe -m pytest -q
 .\.venv\Scripts\ruff.exe check app tests migrations
 .\.venv\Scripts\ruff.exe format --check app tests migrations
 .\.venv\Scripts\mypy.exe app
 ```
 
-Перед `alembic upgrade head` обязательно проверьте `CRYSTAL_DATABASE_URL`: команда применяет миграции к базе, указанной в текущем окружении. Не запускайте её для рабочей базы без отдельного разрешения.
+Core-миграции запускаются отдельной командой по `CRYSTAL_CORE_DATABASE_URL`; продуктовые Tenant-миграции выполняет Worker по реестру. Legacy Alembic chain не применяется к Core/Tenant DB. Любые изменения баз требуют разрешения оператора.
 
-Тесты должны использовать отдельную базу `crystal_crm_test` либо явно заданную `CRYSTAL_TEST_DATABASE_URL`. Перед тестовым запуском подтвердите адрес тестовой базы. Не очищайте и не пересоздавайте её автоматически при обнаружении ошибок окружения.
+Интеграционный legacy-набор использует только `crystal_crm_test` либо проверенный `CRYSTAL_TEST_DATABASE_URL` и явно перекрывает Core URL из `.env`. Отдельный `tests_unit` не подключается к БД. Перед тестовым запуском подтвердите адрес тестовой базы. Не очищайте и не пересоздавайте её автоматически при обнаружении ошибок окружения.
 
 Исторические результаты полного Backend Pytest: после этапа 5 — 138 passed; после этапа 6 — 146 passed; после исправления Event Delivery schema и legacy bootstrap — 147 passed; дополнительный repair test — 1 passed. Эти результаты предшествуют текущему WMS-коду и не подтверждают его полную регрессию. Alembic head по read-only проверке 28.12.2026 — 0034_warehouse_product_entities. Ruff и mypy проходили в рамках соответствующих исторических прогонов. Worker запускается из FastAPI lifespan; production consumers пока не зарегистрированы.
 
@@ -138,3 +138,18 @@ Entitlement (право использования), installation и activation 
 - Проверяйте tenant context и права на каждом endpoint.
 - При изменении API обновляйте соответствующие схемы, тесты и пользовательскую/техническую документацию.
 - Для анализа архитектуры и зависимостей используйте Graphify; проверяйте актуальность его индекса относительно локального рабочего дерева.
+
+
+## 10. Локальный переход на отдельные базы организаций
+
+Работающий локальный проект использует Core DB и отдельные базы организаций. Для разрешённого повторяемого перехода из прежней локальной `crystal_crm`:
+
+```powershell
+.\.venv\Scripts\python.exe -m app.platform_core.database_registry.local_transition
+```
+
+Утилита проверяет local окружение и loopback-адрес, требует административное подключение PostgreSQL через pgpass/PGSERVICE, применяет Core-миграции, переносит глобальные учётные записи и ставит подготовку Tenant DB в очередь Worker. Исходная база сохраняется. Бизнес-данные новых баз создаются заново, поэтому запуск требует разрешения на соответствующий переход.
+
+После перехода `npm run dev` из корня запускает все три процесса. Для отдельного локального Worker используется `python -m app.platform_core.database_registry.worker_main --local`. В production флаг `--local` запрещён; используются отдельный процесс, Vault identity и явный `CRYSTAL_TDM_WORKER_ENABLED=true`.
+
+Текущий результат и ограничения: [единый план](<../Instructions/№ 01 — План работ Crystal Platform — 2026-12-28.md>).

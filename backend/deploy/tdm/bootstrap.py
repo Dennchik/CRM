@@ -51,18 +51,24 @@ def _host(value: object) -> str:
 def parse_config(payload: object) -> BootstrapConfig:
     """Принимает только несекретные поля; пароли в JSON запрещены."""
     expected = {
-        "core_host", "cluster_id", "tenant_host", "tenant_port", "tenant_ssl_mode",
-        "provisioning_secret_ref", "operators",
+        "core_host",
+        "cluster_id",
+        "tenant_host",
+        "tenant_port",
+        "tenant_ssl_mode",
+        "provisioning_secret_ref",
+        "operators",
     }
     if not isinstance(payload, dict) or set(payload) != expected:
         raise BootstrapError("invalid_config_fields")
     port = payload["tenant_port"]
     if type(port) is not int or not 1 <= port <= 65535:
         raise BootstrapError("invalid_tenant_port")
-    if (
-        not isinstance(payload["tenant_ssl_mode"], str)
-        or payload["tenant_ssl_mode"] not in {"require", "verify-ca", "verify-full"}
-    ):
+    if not isinstance(payload["tenant_ssl_mode"], str) or payload["tenant_ssl_mode"] not in {
+        "require",
+        "verify-ca",
+        "verify-full",
+    }:
         raise BootstrapError("tenant_tls_required")
     reference = payload["provisioning_secret_ref"]
     if (
@@ -102,8 +108,13 @@ def parse_config(payload: object) -> BootstrapConfig:
     ):
         raise BootstrapError("distinct_nonzero_identifiers_required")
     return BootstrapConfig(
-        _host(payload["core_host"]), cluster_id, _host(payload["tenant_host"]), port,
-        payload["tenant_ssl_mode"], reference, (operators[0], operators[1]),
+        _host(payload["core_host"]),
+        cluster_id,
+        _host(payload["tenant_host"]),
+        port,
+        payload["tenant_ssl_mode"],
+        reference,
+        (operators[0], operators[1]),
     )
 
 
@@ -168,7 +179,9 @@ async def execute(
     from app.platform_core.identity.models import User
 
     engine = create_async_engine(
-        database_url, poolclass=NullPool, echo=False,
+        database_url,
+        poolclass=NullPool,
+        echo=False,
         connect_args={"timeout": 5, "command_timeout": 10},
     )
     try:
@@ -179,12 +192,16 @@ async def execute(
             if actual_database != ISOLATED_DATABASE:
                 raise BootstrapError("connected_database_mismatch")
             legacy = await session.scalar(text("SELECT to_regclass('public.alembic_version')"))
-            version = await session.scalar(text("SELECT to_regclass('public.alembic_version_core')"))
+            version = await session.scalar(
+                text("SELECT to_regclass('public.alembic_version_core')")
+            )
             if legacy is not None or version is None:
                 raise BootstrapError("core_migration_required_or_legacy_schema")
-            revisions = list((await session.execute(
-                text("SELECT version_num FROM alembic_version_core")
-            )).scalars())
+            revisions = list(
+                (
+                    await session.execute(text("SELECT version_num FROM alembic_version_core"))
+                ).scalars()
+            )
             if revisions != ["core_0001"]:
                 raise BootstrapError("unsupported_core_revision")
             if apply:
@@ -193,14 +210,26 @@ async def execute(
                     {"key": "crystal:tdm-isolated:bootstrap"},
                 )
             cluster_fields = {
-                "id": config.cluster_id, "code": ISOLATED_CLUSTER,
-                "host": config.tenant_host, "port": config.tenant_port,
+                "id": config.cluster_id,
+                "code": ISOLATED_CLUSTER,
+                "host": config.tenant_host,
+                "port": config.tenant_port,
                 "ssl_mode": config.tenant_ssl_mode,
-                "provisioning_secret_ref": config.provisioning_secret_ref, "is_active": True,
+                "provisioning_secret_ref": config.provisioning_secret_ref,
+                "is_active": True,
             }
-            clusters = list((await session.scalars(select(DatabaseCluster).where(or_(
-                DatabaseCluster.id == config.cluster_id, DatabaseCluster.code == ISOLATED_CLUSTER
-            )))).all())
+            clusters = list(
+                (
+                    await session.scalars(
+                        select(DatabaseCluster).where(
+                            or_(
+                                DatabaseCluster.id == config.cluster_id,
+                                DatabaseCluster.code == ISOLATED_CLUSTER,
+                            )
+                        )
+                    )
+                ).all()
+            )
             cluster_exists = record_exists(
                 [{key: getattr(row, key) for key in cluster_fields} for row in clusters],
                 cluster_fields,
@@ -210,12 +239,22 @@ async def execute(
             created_users = 0
             for position, operator in enumerate(config.operators, 1):
                 expected = {
-                    "id": operator.id, "email": operator.email,
-                    "full_name": operator.full_name, "is_active": True,
+                    "id": operator.id,
+                    "email": operator.email,
+                    "full_name": operator.full_name,
+                    "is_active": True,
                 }
-                users = list((await session.scalars(select(User).where(or_(
-                    User.id == operator.id, func.lower(User.email) == operator.email
-                )))).all())
+                users = list(
+                    (
+                        await session.scalars(
+                            select(User).where(
+                                or_(
+                                    User.id == operator.id, func.lower(User.email) == operator.email
+                                )
+                            )
+                        )
+                    ).all()
+                )
                 exists = record_exists(
                     [{key: getattr(row, key) for key in expected} for row in users], expected
                 )
@@ -228,7 +267,9 @@ async def execute(
             if apply and changed:
                 await session.flush()
                 await identity_audit_recorder.record(
-                    session, "tdm.isolated.bootstrap", actor_id=config.operators[0].id,
+                    session,
+                    "tdm.isolated.bootstrap",
+                    actor_id=config.operators[0].id,
                     details={"cluster_id": str(config.cluster_id), "created_users": created_users},
                 )
             return {
@@ -258,7 +299,8 @@ def main() -> int:
             result = asyncio.run(execute(config, os.environ, apply=arguments.apply))
         else:
             result = {
-                "mode": "plan", "database": ISOLATED_DATABASE,
+                "mode": "plan",
+                "database": ISOLATED_DATABASE,
                 "cluster_id": str(config.cluster_id),
                 "operator_ids": [str(operator.id) for operator in config.operators],
                 "database_connection_opened": False,

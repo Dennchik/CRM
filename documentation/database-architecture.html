@@ -88,15 +88,15 @@
                   <tr><td>Identity</td><td>Глобальные пользователи, учётные данные, состояния учётных записей, глобальные сессии и механизмы аутентификации.</td></tr>
                   <tr><td>Organizations</td><td>Организации, их глобальные идентификаторы, статусы, базовые атрибуты и жизненный цикл.</td></tr>
                   <tr><td>Memberships</td><td>Связь пользователей с организациями, статусы членства и глобальные роли уровня организации.</td></tr>
-                  <tr><td>Authorization</td><td>Платформенные полномочия, правила доступа к продуктам, лицензии и entitlement-метаданные.</td></tr>
-                  <tr><td>Product Registry</td><td>Доверенные manifests и версии контрактов в коде приложения; tenant entitlement, installation, manifest digest и product configuration в платформенных таблицах.</td></tr>
+                  <tr><td>Authorization</td><td>Платформенные правила авторизации и проверка членства. Состояние entitlement конкретной организации находится в её Tenant DB.</td></tr>
+                  <tr><td>Product Registry</td><td>Доверенные manifests и версии контрактов в коде приложения. Entitlement, installation, digest и configuration организации хранятся в её Tenant DB.</td></tr>
                   <tr><td>Tenant DB Registry</td><td>Tenant ID, database identifier, кластер, регион, статус, версия схемы и состояние обслуживания. Секреты подключения хранятся отдельно.</td></tr>
                   <tr><td>Platform Audit</td><td>Глобальные события безопасности, административные операции и операции управления инфраструктурой.</td></tr>
                 </tbody></table></div>
-                <div class="db-callout db-callout-accent"><b>Фактическая реализация сейчас</b>Product Registry v1 уже управляет доступностью CRM и Tasks. Таблицы <code>tenant_product_entitlements</code>, <code>tenant_product_installations</code> и <code>tenant_product_configurations</code> пока находятся в единой текущей PostgreSQL-базе вместе с остальными данными приложения. Manifest остаются доверенными декларациями кода, а не произвольными записями БД. Миграция 0031 backfill-ит стартовые установки для существующих организаций. Физическое перемещение этих платформенных таблиц в отдельную Platform Core DB относится к будущему этапу разделения баз.</div>
+                <div class="db-callout db-callout-accent"><b>Фактическая реализация на 29.12.2026</b>Глобальный каталог продуктов задаётся доверенным кодом. Состояние конкретной организации — <code>tenant_product_entitlements</code>, <code>tenant_product_installations</code>, <code>tenant_product_configurations</code> — хранится в её Tenant DB. В Core находятся пользователи, организации, членство, аудит платформы, размещения и журнал операций TDM. Регистрация создаёт базу через отдельный Worker, устанавливает схемы CRM/Tasks и затем активирует организацию. WMS подключается отдельно.</div>
                 <h3>2.2. Tenant DB — база конкретной организации</h3>
                 <p>В tenant-базе хранятся бизнес-данные организации: клиенты, сделки, задачи, документы, складские и производственные данные, история операций и продуктовые настройки. Продукты могут использовать одну tenant-базу организации, но обязаны соблюдать модульные границы и публичные контракты владения данными.</p>
-                <div class="db-callout"><b>Не смешивать уровни</b>Platform Core DB не должна становиться хранилищем CRM-сделок, задач или складских остатков. Tenant DB не должна самостоятельно определять глобальную личность пользователя или источник истины о подключённых продуктах.</div>
+                <div class="db-callout"><b>Не смешивать уровни</b>Platform Core DB не должна становиться хранилищем CRM-сделок, задач или складских остатков. Глобальная личность и членство подтверждаются Core. Состояние подключённых продуктов организации хранится в Tenant DB и проверяется относительно доверенного каталога.</div>
               </section>
 
               <section id="tenant-model" data-anchor="tenant-model" data-article-section>
@@ -108,7 +108,7 @@
                 </div>
                 <h3>3.1. Сравнение стратегий хранения</h3>
                 <div class="table-wrap"><table><thead><tr><th>Модель</th><th>Изоляция</th><th>Эксплуатация</th><th>Роль в Crystal</th></tr></thead><tbody>
-                  <tr><td>Shared DB + tenant_id</td><td>Логическая, на уровне строк и ограничений.</td><td>Проще всего на старте, но общий контур отказа и сложнее независимые backup/restore и перенос организации.</td><td>Текущая реализация и переходный этап.</td></tr>
+                  <tr><td>Shared DB + tenant_id</td><td>Логическая, на уровне строк и ограничений.</td><td>Проще всего на старте, но общий контур отказа и сложнее независимые backup/restore и перенос организации.</td><td>Legacy-источник, сохранённый после локального перехода.</td></tr>
                   <tr><td>Schema per tenant</td><td>Разделение схем внутри одной базы, но общие ресурсы и кластер.</td><td>Много схем усложняет миграции, каталог объектов и обслуживание.</td><td>Не является целевой моделью.</td></tr>
                   <tr><td>Database per organization</td><td>Отдельные каталоги данных, роли и настройки подключения для организации.</td><td>Требует автоматизированных пулов, реестра, миграций и резервного копирования.</td><td><b>Основная целевая модель.</b></td></tr>
                   <tr><td>Hybrid placement</td><td>Сочетает отдельные tenant DB с разными уровнями инфраструктуры.</td><td>Позволяет размещать малые организации совместно, а крупные — на выделенных кластерах.</td><td><b>Целевая стратегия размещения.</b></td></tr>
@@ -137,7 +137,7 @@
               <section id="manager" data-anchor="manager" data-article-section>
                 <h2 data-article-heading>5. Tenant Database Manager</h2>
                 <p>Tenant Database Manager — платформенная подсистема управления жизненным циклом tenant-баз. Она отделяет бизнес-код продуктов от деталей размещения, подключения и обслуживания PostgreSQL.</p>
-                <p class="muted">Детальный технический проект TDM v0.1 находится в разработке: <a href="../Instructions/Проект Tenant Database Manager Crystal Platform.md">открыть спецификацию Tenant Database Manager</a>. Документ уточняет контракты и порядок перехода; сама маршрутизация по отдельным базам пока не реализована.</p>
+                <p class="muted">Техническая спецификация и фактическое состояние TDM: <a href="../Instructions/Проект Tenant Database Manager Crystal Platform.md">открыть спецификацию Tenant Database Manager</a>. Локально отдельные Core/Tenant DB, маршрутизация, создание баз и продуктовые миграции работают; production-эксплуатация ещё требует проверки.</p>
                 <div class="db-manager-grid">
                   <div><b>Registry & Placement</b><span>Какой tenant где размещён, в каком регионе, кластере и состоянии.</span></div>
                   <div><b>Connection Resolver</b><span>Проверенный маршрут подключения по tenant ID и внутреннему реестру.</span></div>
@@ -295,7 +295,7 @@ updated_at</code></pre>
 
               <section id="status" data-anchor="status" data-article-section>
                 <h2 data-article-heading>15. Текущее состояние и архитектурные решения</h2>
-                <div class="db-state-card"><div><span class="db-state-label db-state-current">СЕЙЧАС В КОДЕ</span><b>Одна PostgreSQL DB · общая схема · tenant_id</b><p>В backend используется единый CRYSTAL_DATABASE_URL, общий AsyncEngine и AsyncSession factory. TenantEntityMixin добавляет tenant_id с FK на organizations.id. Отдельного tenant-aware database routing пока нет.</p></div><div><span class="db-state-label db-state-target">ЦЕЛЕВАЯ МОДЕЛЬ</span><b>Platform Core DB + Tenant DB на организацию</b><p>Глобальные данные остаются в Core DB, бизнес-данные изолируются по организациям, а placement и соединения управляются платформенным менеджером.</p></div></div>
+                <div class="db-state-card"><div><span class="db-state-label db-state-current">СЕЙЧАС В КОДЕ</span><b>Отдельная Core DB и база каждой организации</b><p>Локально работает crystal_platform_core и отдельные Tenant DB. Core подтверждает пользователя и членство, после чего реестр направляет запрос в базу организации. Tenant-ссылки на Core представлены UUID без межбазовых внешних ключей.</p></div><div><span class="db-state-label db-state-target">ЦЕЛЕВАЯ МОДЕЛЬ</span><b>Platform Core DB + Tenant DB на организацию</b><p>Глобальные данные остаются в Core DB, бизнес-данные изолируются по организациям, а placement и соединения управляются платформенным менеджером.</p></div></div>
                 <div class="decisions">
                   <div><b class="accepted">Базовый выбор</b><span>PostgreSQL как основная реляционная СУБД.</span></div>
                   <div><b class="accepted">Целевая модель</b><span>Database-per-organization с размещением множества баз на нескольких кластерах.</span></div>

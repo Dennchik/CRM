@@ -1,8 +1,6 @@
 import { createApp } from 'vue';
 import { createPinia } from 'pinia';
 import PrimeVue from 'primevue/config';
-// import Nora from '@primeuix/themes/nora';
-// import { definePreset } from '@primeuix/themes';
 import 'primeicons/primeicons.css';
 import { isNavigationFailure } from 'vue-router';
 

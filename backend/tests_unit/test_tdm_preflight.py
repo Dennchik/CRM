@@ -27,8 +27,7 @@ class PreflightTests(unittest.TestCase):
             "CRYSTAL_TDM_TENANT_SECRET_PREFIX": "crystal/tdm-isolated/tenants",
             "CRYSTAL_TDM_DEFAULT_CLUSTER_CODE": "tdm-isolated",
             "CRYSTAL_TDM_PLATFORM_ADMIN_USER_IDS": (
-                "00000000-0000-0000-0000-000000000001,"
-                "00000000-0000-0000-0000-000000000002"
+                "00000000-0000-0000-0000-000000000001,00000000-0000-0000-0000-000000000002"
             ),
         }
 
@@ -89,7 +88,9 @@ class PreflightTests(unittest.TestCase):
 
     def test_vault_credentials_in_url_and_wrong_host_are_rejected(self) -> None:
         for value in (
-            "https://user:password@vault.test", "https://other.test", "http://vault.test"
+            "https://user:password@vault.test",
+            "https://other.test",
+            "http://vault.test",
         ):
             with self.subTest(address=value):
                 self.environment["CRYSTAL_VAULT_ADDRESS"] = value
@@ -126,8 +127,13 @@ class PreflightTests(unittest.TestCase):
     def test_cli_output_does_not_contain_secret_values(self) -> None:
         output = StringIO()
         arguments = [
-            "preflight", "--profile", "api", "--core-host", "core.test",
-            "--vault-host", "vault.test",
+            "preflight",
+            "--profile",
+            "api",
+            "--core-host",
+            "core.test",
+            "--vault-host",
+            "vault.test",
         ]
         with (
             patch.dict("os.environ", self.environment, clear=True),

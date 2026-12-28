@@ -179,16 +179,18 @@ def main() -> int:
         backup_bucket=arguments.backup_bucket,
     )
     passed = all(check.passed for check in checks)
-    print(json.dumps(
-        {
-            "scope": "configuration_only",
-            "configuration_valid": passed,
-            "migration_permission": False,
-            "checks": [asdict(check) for check in checks],
-        },
-        ensure_ascii=True,
-        indent=2,
-    ))
+    print(
+        json.dumps(
+            {
+                "scope": "configuration_only",
+                "configuration_valid": passed,
+                "migration_permission": False,
+                "checks": [asdict(check) for check in checks],
+            },
+            ensure_ascii=True,
+            indent=2,
+        )
+    )
     return 0 if passed else 1
 
 

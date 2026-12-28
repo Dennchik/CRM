@@ -531,6 +531,7 @@ async def install_product(
         updated_by=actor_id,
     )
     session.add(installation)
+    await session.flush()
     session.add(
         TenantProductConfiguration(
             tenant_id=tenant_id,

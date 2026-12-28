@@ -2,6 +2,7 @@
 
 import argparse
 import asyncio
+import os
 import signal
 
 from app.bootstrap.product_registry import register_builtin_products
@@ -63,7 +64,19 @@ async def _run(*, local: bool = False) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--local", action="store_true", help="Локальный отдельный Worker")
+    parser.add_argument(
+        "--detach-console", action="store_true", help="Изоляция от dev-reloader Windows"
+    )
     arguments = parser.parse_args()
+    if arguments.detach_console:
+        if not arguments.local:
+            parser.error("--detach-console используется только с --local")
+        if os.name == "nt":
+            import ctypes
+
+            # Перезапуск Uvicorn рассылает CTRL_C общей консоли.
+            # Отдельный Worker должен продолжать задания при перезагрузке API.
+            ctypes.windll.kernel32.FreeConsole()
     asyncio.run(_run(local=arguments.local))
 
 

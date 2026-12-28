@@ -51,6 +51,12 @@
    }
 }
 
+@mixin media-max-760 {
+   @media (width <= 760px) {
+      @content;
+   }
+}
+
 @mixin media-max-620 {
    @media (width <= 620px) {
       @content;
