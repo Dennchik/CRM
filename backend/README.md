@@ -55,7 +55,8 @@ Copy-Item .env.example .env
 | `tasks` | Задачи и проекты |
 | `activities` | История взаимодействий |
 | `audit` | Журнал аудита |
-| `relationships` | Первый общий механизм типизированных и дополнительных межпродуктовых отношений |
+| `relationships` | Общий механизм типизированных и дополнительных межпродуктовых отношений, lifecycle и retention |
+| `events` | Transactional Outbox/Inbox, consumer registry, доставка событий и фоновый worker |
 
 Это перечень существующих модулей Backend, а не утверждение, что все подсистемы целевой Crystal Platform уже созданы. Platform Core как полностью выделенный набор подсистем, Product Registry и управление базами организаций ещё развиваются.
 
@@ -89,13 +90,16 @@ Backend-срез универсальных межпродуктовых отн�
 - API отношений и интерфейсная панель подключены к карточкам Deal и Task;
 - tenant policies, разрешения организации и права пользователя проверяются отдельно.
 
-Alembic head исходного кода — `0029_relationship_retention`. Миграции 0024–0029 применяются тестовой инфраструктурой только к `crystal_crm_test`; основная `crystal_crm` не изменялась. Реализованы delete lifecycle policies/tombstones, Archive/Restore, публичный typed/generic lifecycle history API, tenant-scoped tombstone previews и восстановление generic-связей после восстановления endpoint. Bounded retention/purge использует `FOR UPDATE SKIP LOCKED`, срок по умолчанию 2555 дней и пакет до 500 записей; активные `PRESERVE_TOMBSTONE`-связи сохраняются. Периодический запуск будет подключён к worker этапа 5. Outbox/Inbox, Product Registry adapter и динамический UI-каталог остаются следующими направлениями.
+Alembic head исходного кода — `0030_transactional_outbox_inbox`. Миграции 0024–0030 применялись тестовой инфраструктурой только к `crystal_crm_test`; основная `crystal_crm` не изменялась. Реализованы delete lifecycle policies/tombstones, Archive/Restore, публичный typed/generic lifecycle history API, безопасное восстановление generic-связей и bounded retention/purge. Retention выполняется worker-ом по расписанию. Transactional Outbox/Inbox записывает событие в той же транзакции, что и бизнес-изменение; DB-backed worker распределяет доставки через SKIP LOCKED, поддерживает leases, retry/backoff, dead-letter и replay. Inbox UNIQUE `(consumer_code, event_id)` делает обработку идемпотентной. Production consumers пока не подключены; Product Registry adapter и динамический UI-каталог остаются следующими направлениями.
+
+Настройки worker: `CRYSTAL_EVENT_WORKER_ENABLED`, `CRYSTAL_EVENT_WORKER_POLL_INTERVAL_SECONDS`, `CRYSTAL_EVENT_WORKER_BATCH_SIZE`, `CRYSTAL_EVENT_WORKER_MAX_ATTEMPTS`, `CRYSTAL_EVENT_WORKER_LEASE_SECONDS`, `CRYSTAL_EVENT_WORKER_RETRY_BASE_SECONDS`, `CRYSTAL_EVENT_WORKER_RETRY_MAX_SECONDS`, `CRYSTAL_EVENT_WORKER_SHUTDOWN_TIMEOUT_SECONDS`. Retention scheduler: `CRYSTAL_RELATIONSHIP_RETENTION_INTERVAL_SECONDS`.
 
 Подробные технические решения и следующие этапы находятся в:
 
 - `../Instructions/Спецификация универсальных межпродуктовых связей Crystal Platform.md`;
 - `../Instructions/План реализации межпродуктовых связей Crystal Platform.md`;
-- `../Instructions/Актуальные документы и план работ Crystal Platform.md`.
+- `../Instructions/Актуальные документы и план работ Crystal Platform.md`;
+- `../Instructions/Отчёт реализации этапа 5 Crystal Platform — 2026-12-28.md`.
 
 ## 8. Миграции и тесты
 
@@ -114,7 +118,7 @@ Alembic head исходного кода — `0029_relationship_retention`. Ми
 
 Тесты должны использовать отдельную базу `crystal_crm_test` либо явно заданную `CRYSTAL_TEST_DATABASE_URL`. Перед тестовым запуском подтвердите адрес тестовой базы. Не очищайте и не пересоздавайте её автоматически при обнаружении ошибок окружения.
 
-На 28.12.2026 полный последовательный backend Pytest завершился результатом **131 passed, 1 warning in 170.74s**. Отдельный relationship + retention прогон — **24 passed**. Ruff check/format, mypy для 91 source files и frontend type-check/lint прошли. Единственное предупреждение — StarletteDeprecationWarning об использовании httpx с starlette.testclient. Настройки retention: `CRYSTAL_RELATIONSHIP_HISTORY_RETENTION_DAYS` (по умолчанию 2555) и `CRYSTAL_RELATIONSHIP_RETENTION_BATCH_SIZE` (по умолчанию 500); периодический запуск будет подключён к worker этапа 5.
+На 28.12.2026 полный последовательный backend Pytest после миграции 0030 и Outbox/Inbox завершился результатом **138 passed, 1 warning in 238.76s**. Отдельный events + migrations прогон — **12 passed**. Ruff check: успешно; Ruff format --check: 152 файла; mypy: успешно, 97 source files; compileall: успешно. Единственное предупреждение — StarletteDeprecationWarning об использовании httpx с starlette.testclient. Retention: `CRYSTAL_RELATIONSHIP_HISTORY_RETENTION_DAYS` (2555 дней) и `CRYSTAL_RELATIONSHIP_RETENTION_BATCH_SIZE` (500). Worker запускается из FastAPI lifespan.
 
 ## 9. Дополнительные правила
 

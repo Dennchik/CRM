@@ -18,7 +18,7 @@ from app.modules.events.registry import consumers_for_event, get_consumer
 from app.modules.events.schemas import EventEnvelope
 
 _EVENT_TYPE = re.compile(r"[a-z][a-z0-9]*(?:\.[a-z][a-z0-9_]*)*\Z")
-_PRODUCER = re.compile(r"[a-z][a-z0-9_-]*\Z")
+_PRODUCER = re.compile(r"[a-z][a-z0-9_-]*(?:\.[a-z][a-z0-9_-]*)*\Z")
 
 
 async def publish_event(
@@ -96,6 +96,7 @@ async def claim_pending_deliveries(
     worker_id: str,
     batch_size: int,
     lease_seconds: int,
+    max_attempts: int,
     now: datetime | None = None,
 ) -> list[UUID]:
     """Атомарно резервирует due deliveries; просроченные leases доступны повторно."""
@@ -119,6 +120,7 @@ async def claim_pending_deliveries(
             .with_for_update(skip_locked=True)
         )
     )
+    claimed: list[UUID] = []
     for row in rows:
         if row.status == "processing" and row.locked_at is not None:
             session.add(
@@ -132,12 +134,19 @@ async def claim_pending_deliveries(
                     error_type="WorkerLeaseExpired",
                 )
             )
+            if row.attempts >= max_attempts:
+                row.status = "dead"
+                row.last_error = "WorkerLeaseExpired"
+                row.locked_at = None
+                row.locked_by = None
+                continue
         row.status = "processing"
         row.attempts += 1
         row.locked_at = current
         row.locked_by = worker_id
+        claimed.append(row.id)
     await session.flush()
-    return [row.id for row in rows]
+    return claimed
 
 
 def _event_envelope(event: OutboxEvent) -> EventEnvelope:

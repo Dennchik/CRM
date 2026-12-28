@@ -61,6 +61,18 @@ async def test_migrations_snapshot_downgrade_guard(client: AsyncClient) -> None:
         await client.delete(f"/api/v1/deals/{deal.json()['id']}", headers=headers)
     ).status_code == 204
 
+    # Удаляем только событие этапа 5, чтобы изолированно проверить guard миграции 0022.
+    from uuid import UUID
+
+    from sqlalchemy import delete
+
+    from app.core.database import get_session_factory
+    from app.modules.events.models import OutboxEvent
+
+    async with get_session_factory()() as session:
+        await session.execute(delete(OutboxEvent).where(OutboxEvent.tenant_id == UUID(tenant_id)))
+        await session.commit()
+
     # Удаление выполняется на актуальной схеме; затем проверяется защита истории 0022.
     _alembic("downgrade", "0022_history_snapshots")
     env = {**os.environ, "CRYSTAL_DATABASE_URL": TEST_DATABASE_URL}
@@ -166,6 +178,18 @@ async def test_migrations_lifecycle_event_downgrade_guard(client: AsyncClient) -
     deleted = await client.delete(f"/api/v1/deals/{deal['id']}", headers=headers)
     assert deleted.status_code == 204
 
+    # Очистка event-записи нужна только для изолированной проверки guard миграции 0028.
+    from uuid import UUID
+
+    from sqlalchemy import delete
+
+    from app.core.database import get_session_factory
+    from app.modules.events.models import OutboxEvent
+
+    async with get_session_factory()() as session:
+        await session.execute(delete(OutboxEvent).where(OutboxEvent.tenant_id == UUID(tenant_id)))
+        await session.commit()
+
     env = {**os.environ, "CRYSTAL_DATABASE_URL": TEST_DATABASE_URL}
     downgrade = subprocess.run(
         [sys.executable, "-m", "alembic", "downgrade", "0025_typed_relationship_policies"],
@@ -193,6 +217,18 @@ async def test_migrations_archive_downgrade_guard(client: AsyncClient) -> None:
         f"/api/v1/companies/{company.json()['id']}/archive", headers=headers
     )
     assert archived.status_code == 200
+
+    # Очищаем событие этапа 5, чтобы проверить guard именно миграции 0027.
+    from uuid import UUID
+
+    from sqlalchemy import delete
+
+    from app.core.database import get_session_factory
+    from app.modules.events.models import OutboxEvent
+
+    async with get_session_factory()() as session:
+        await session.execute(delete(OutboxEvent).where(OutboxEvent.tenant_id == UUID(tenant_id)))
+        await session.commit()
 
     env = {**os.environ, "CRYSTAL_DATABASE_URL": TEST_DATABASE_URL}
     downgrade = subprocess.run(

@@ -46,6 +46,7 @@ async def run_worker_cycle(
                 worker_id=worker_id,
                 batch_size=settings.event_worker_batch_size,
                 lease_seconds=settings.event_worker_lease_seconds,
+                max_attempts=settings.event_worker_max_attempts,
             )
 
     delivered = retried = dead = 0

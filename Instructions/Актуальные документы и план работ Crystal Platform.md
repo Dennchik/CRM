@@ -74,7 +74,7 @@ Crystal — единая взаимосвязанная бизнес-экоси�
 - Tenant-изоляция сейчас логическая: один Engine/пул на `CRYSTAL_DATABASE_URL`, tenant-aware запросы и ограничения.
 - Tenant Database Manager, маршрутизация по отдельным базам организаций и provisioning не реализованы.
 - Product Registry, manifest, tenant-level product lifecycle и динамическое построение Workspace ещё не реализованы.
-- Transactional Outbox/Inbox и worker не реализованы.
+- Transactional Outbox/Inbox и DB-backed worker реализованы в модуле `backend/app/modules/events/`; worker запускается в FastAPI lifespan и периодически выполняет retention purge. Production consumers пока не подключены.
 
 ### 3.2. Межпродуктовые отношения
 
@@ -82,7 +82,7 @@ Crystal — единая взаимосвязанная бизнес-экоси�
 
 - модуль `backend/app/modules/relationships/` с definitions, моделями, provider contracts, схемами и сервисом;
 - API `/relationships`, каталог definitions и управление tenant policy;
-- миграции `0024_product_relationships.py`–`0029_relationship_retention.py`; текущий Alembic head — `0029_relationship_retention`;
+- миграции `0024_product_relationships.py`–`0030_transactional_outbox_inbox.py`; текущий Alembic head — `0030_transactional_outbox_inbox`;
 - typed providers для `tasks.task_deal_context`, Deal↔Company/Contact/Lead, Task↔Company/Contact/Lead, Company↔Contact через `ContactCompanyLink`, а также Lead↔Company/Contact;
 - typed-провайдеры используют публичные query-функции продуктовых сервисов; relationship service не выполняет JOIN чужих продуктовых таблиц;
 - typed FK и `ContactCompanyLink` остаются источниками истины; эти отношения не копируются в `product_relationships`;
@@ -93,19 +93,19 @@ Crystal — единая взаимосвязанная бизнес-экоси�
 
 **Важные ограничения:**
 
-- миграции 0024–0029 применялись тестовой инфраструктурой только к изолированной `crystal_crm_test`; основная `crystal_crm` не проверялась и не изменялась;
+- миграции 0024–0030 применялись тестовой инфраструктурой только к изолированной `crystal_crm_test`; основная `crystal_crm` не проверялась и не изменялась;
 - lifecycle физического удаления Company, Contact, Lead, Deal и Task реализован: source/target policies, typed/generic lifecycle events, generic tombstones, allowlist snapshots, endpoint locks, публичная история и retention/purge;
 - Archive/Restore реализован для всех пяти сущностей: archived_at/archived_by, идемпотентные API-команды, аудит, блокировка изменения основных полей и создания новых связей, скрытие из обычных списков, include_archived, сохранение typed/generic связей и восстановление без потери отношений;
-- Публичный typed/generic lifecycle history API, tenant-scoped tombstone previews и UI истории реализованы; bounded retention/purge service добавлен. Периодический запуск purge будет подключён к платформенному worker на этапе 5; Outbox/Inbox worker ещё не реализован;
+- Публичный typed/generic lifecycle history API, tenant-scoped tombstone previews и UI истории реализованы; bounded retention/purge service подключён к периодическому циклу worker этапа 5; Transactional Outbox/Inbox и worker реализованы;
 - UI пока не отображает динамический каталог отношений на карточках Company, Contact и Lead;
 - Product Registry и динамическая регистрация доверенных providers ещё не реализованы.
 
 ### 3.3. Graphify и состояние рабочего дерева
 
-- Git HEAD локального проекта: `84bc9902c311200e52bfaae5b2cc7cb68b4d1e3c`.
-- Graphify snapshot имеет тот же commit SHA.
-- При этом рабочее дерево содержит незакоммиченные изменения и новые файлы, в том числе relationship module, миграции 0024–0029, публичные query-функции продуктовых сервисов, тесты, frontend panel и обновлённые документы. Эти файлы не входят в индекс Graphify snapshot.
-- Поэтому Graphify остаётся основным инструментом архитектурного анализа индексированной части проекта. Для новых/изменённых файлов до обновления индекса требуется прямое чтение исходников и целевые проверки. Не выдавать Graphify snapshot за полное представление текущего рабочего дерева.
+- Git HEAD локального проекта: `811671e7d5e4f583a6c5335f2099cea79d381e4e`.
+- Graphify snapshot имеет тот же commit SHA и содержит Outbox/Inbox module и migration 0030.
+- В рабочем дереве остаются незакоммиченные hardening-изменения в `events/service.py`, `events/worker.py`, `tests/test_events.py`, `tests/test_migrations.py` и документации. Эти изменения ещё не входят в Graphify snapshot.
+- Graphify используется как основной инструмент архитектурного анализа; текущие незакоммиченные изменения дополнительно проверены прямым чтением исходников и целевыми/full тестами. Не выдавать Graphify snapshot за полное представление текущего рабочего дерева.
 - `node_modules` не анализировать; каталог Vite не изучать без прямого указания.
 
 ### 3.4. Последние проверки межпродуктового среза
@@ -115,8 +115,10 @@ Crystal — единая взаимосвязанная бизнес-экоси�
 - Изолированный `tests/test_relationships.py` после lifecycle — **18 passed**.
 - Изолированный `tests/test_migrations.py` после миграции 0027 — **5 passed**; `tests/test_entity_archive.py` — **6 passed**.
 - Ruff check/format — успешно; mypy — успешно, 12 source files.
-- Полный последовательный backend Pytest после миграции 0029 и retention tests: **131 passed, 1 warning in 170.74s**.
-- Graphify snapshot не включает новые файлы рабочего дерева и миграции 0026–0029; архитектурные границы индексированной части проверялись Graphify, а незакоммиченные изменения — прямым чтением исходников и целевыми тестами.
+- Полный последовательный backend Pytest после миграции 0030 и реализации Outbox/Inbox: **138 passed, 1 warning in 238.76s**.
+- Изолированный events + migrations прогон: **12 passed**.
+- Ruff check/format, compileall и mypy (97 source files): успешно; `git diff --check`: успешно.
+- Graphify snapshot `811671e7d5e4f583a6c5335f2099cea79d381e4e` совпадает с Git HEAD; незакоммиченные hardening-изменения проверялись напрямую и полным тестовым прогоном.
 - Git status содержит незакоммиченные изменения. Они сохранены; коммит не выполнялся.
 
 ### 3.5. Защита тестовой инфраструктуры
@@ -128,7 +130,7 @@ Crystal — единая взаимосвязанная бизнес-экоси�
 - Очистка после теста находится в `finally`; освобождение Engine и сброс rate limits выполняются даже при ошибке очистки.
 - Ruff, форматирование, compileall, mypy и URL-валидатор прошли.
 - Пользователь разрешил полный последовательный прогон и автоматическую очистку исключительно `crystal_crm_test`.
-- Alembic upgrade до head 0029 и cleanup фикстур успешно отработали в `crystal_crm_test`; основная `crystal_crm` не затрагивалась.
+- Alembic upgrade до head 0030 и cleanup фикстур успешно отработали в `crystal_crm_test`; основная `crystal_crm` не затрагивалась.
 - Основная база `crystal_crm` не очищалась, не пересоздавалась и не изменялась.
 - Межпроцессная блокировка предотвращает пересечение независимых Pytest-процессов, использующих этот `conftest.py`. Внешние ручные процессы Alembic в неё не входят.
 
@@ -198,24 +200,37 @@ Crystal — единая взаимосвязанная бизнес-экоси�
 - [x] Реализовать bounded purge с `FOR UPDATE SKIP LOCKED`: удалять просроченные lifecycle events и soft-deleted generic rows; не удалять активные `PRESERVE_TOMBSTONE` relationships, пока tombstone нужен для живой связи.
 - [x] Добавить индексы для пакетной очистки и миграцию 0029.
 - [x] Проверить retention window, сохранение активного tombstone, удаление просроченной DETACH-записи, tenant isolation истории и восстановление generic связи.
-- [ ] Подключить периодический запуск retention service к платформенному worker после реализации Outbox/Inbox на этапе 5.
+- [x] Подключить периодический запуск retention service к платформенному worker этапа 5.
 
 **Текущая проверка:** полный последовательный backend suite — **131 passed, 1 warning in 170.74s**; relationship + retention — **24 passed**. Ruff check/format, mypy (91 source files), frontend type-check/lint прошли. Миграции и cleanup — только `crystal_crm_test`; основная `crystal_crm` не изменялась.
 
-**Критерий завершения этапа 4:** lifecycle контракт, archive/restore, публичная история, восстановление generic relationship и bounded retention/purge реализованы. Периодическое расписание purge остаётся задачей этапа 5, поскольку worker ещё не создан.
+**Критерий завершения этапа 4:** lifecycle контракт, archive/restore, публичная история, восстановление generic relationship и bounded retention/purge реализованы. Периодический запуск purge подключён в рамках этапа 5.
 
 Итоговый отчёт: [Отчёт завершения этапа 4 Crystal Platform — 2026-12-28](Отчёт%20завершения%20этапа%204%20Crystal%20Platform%20—%202026-12-28.md).
 
-### Этап 5. Transactional Outbox/Inbox
+### [x] Этап 5. Transactional Outbox/Inbox — выполнен
 
-Отдельно спроектировать платформенный модуль событий:
-- Outbox в той же транзакции с бизнес-изменением;
-- worker с ограниченными пакетами и блокировкой `SKIP LOCKED`;
-- повторные попытки, задержки и контролируемые ошибки;
-- Inbox и идемпотентность consumers;
-- корректное завершение worker при остановке приложения.
+**Результат:** отдельный платформенный модуль событий и DB-backed worker реализованы. Outbox не заменяет AuditLog; внешняя брокерная система и фиктивная событийная шина не вводились.
 
-Не заменять Outbox журналом аудита и не добавлять фиктивную событийную шину.
+- [x] Версионированный EventEnvelope: event_id, tenant_id, event_type, schema_version, occurred_at, producer, correlation_id, causation_id, payload.
+- [x] Таблица `outbox_events`: запись события выполняется в той же SQLAlchemy-транзакции, что и бизнес-изменение; helper не делает commit.
+- [x] Таблицы `event_deliveries`, `event_delivery_attempts` и `inbox_messages`; миграция `0030_transactional_outbox_inbox`.
+- [x] Trusted consumer registry: подписка на конкретные event_type; неизвестные и незарегистрированные consumers не исполняются.
+- [x] Пакетное распределение событий и резервирование доставок через `FOR UPDATE SKIP LOCKED`.
+- [x] Lease для зависших processing deliveries; истёкшая аренда фиксируется в журнале попыток.
+- [x] Экспоненциальная задержка retry, максимальное число попыток, dead-letter и контролируемое повторное воспроизведение.
+- [x] Inbox с UNIQUE `(consumer_code, event_id)`; inbox marker, handler side effects и delivery ACK фиксируются одной транзакцией.
+- [x] Успешно обработанное событие не выполняется повторно при redelivery или replay.
+- [x] Worker запускается и штатно останавливается в FastAPI lifespan; несколько процессов используют общую БД и конкурентно делят работу через SKIP LOCKED.
+- [x] Worker по расписанию запускает `purge_configured_relationship_data()` из этапа 4.
+- [x] Добавлены structured logs, счётчики результатов цикла, агрегирование delivery status и неизменяемая история попыток.
+- [x] Добавлены события для `crm.deal.won`, `tasks.task.completed`, `entity.archived`, `entity.restored`, `entity.deleted`, `relationship.created` и `relationship.deleted`.
+
+**Границы текущей реализации:** production consumers ещё не зарегистрированы, потому что следующий этап Product Registry и последующие продукты ещё не предоставили реальные обработчики. Инфраструктура проверена тестовыми consumers; публикация и хранение событий уже работают. Текущий worker опрашивает PostgreSQL напрямую, без Redis/Celery broker.
+
+**Проверки:** полный backend suite — **138 passed, 1 warning in 238.76s**; events + migrations — **12 passed**; Ruff check/format, compileall, mypy (97 source files) и `git diff --check` прошли.
+
+Итоговый отчёт: [Отчёт реализации этапа 5 Crystal Platform — 2026-12-28](Отчёт%20реализации%20этапа%205%20Crystal%20Platform%20—%202026-12-28.md).
 
 ### Этап 6. Реестр продуктовых контрактов
 

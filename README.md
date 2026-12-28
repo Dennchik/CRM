@@ -221,11 +221,14 @@ npm run build
 - Lifecycle физического удаления Company, Contact, Lead, Deal и Task реализован: source/target policies, typed/generic lifecycle events, generic tombstones, snapshots по allowlist и блокировки endpoints.
 - Archive/Restore для Company, Contact, Lead, Deal и Task реализован отдельно от физического удаления; существующие typed/generic отношения сохраняются, новые связи с архивными endpoint запрещены.
 - Публичный API typed/generic lifecycle history проверяет tenant и права доступа к обеим сторонам отношения; tombstones отображаются в RelationshipPanel. Generic relationship можно восстановить только после восстановления endpoint и повторной проверки policy, definition version, дублей и cardinality.
-- Реализован bounded retention/purge: срок хранения по умолчанию 2555 дней (7 лет), размер пакета — 500; активные `PRESERVE_TOMBSTONE`-связи не очищаются. Периодический запуск будет подключён к worker на этапе 5.
-- Alembic head — `0029_relationship_retention`; миграции 0024–0029 и автоматическая очистка применяются только в `crystal_crm_test`. Основная `crystal_crm` не изменялась.
-- Публичная история и ручной/плановый вызов purge реализованы; Outbox/Inbox worker, Product Registry, Tenant Database Manager и динамический UI-каталог остаются последующими направлениями.
+- Реализован bounded retention/purge: срок хранения по умолчанию 2555 дней (7 лет), размер пакета — 500; активные `PRESERVE_TOMBSTONE`-связи защищены. Worker выполняет очистку по расписанию.
+- Реализована инфраструктура Transactional Outbox/Inbox: событие фиксируется в той же транзакции, что и бизнес-изменение; доставка адресуется доверенным consumers, использует `SKIP LOCKED`, lease, retry/backoff, журнал попыток и dead-letter.
+- Inbox обеспечивает уникальность `(consumer_code, event_id)`; обработчик, Inbox-маркер и подтверждение доставки фиксируются одной транзакцией. Повторное воспроизведение dead delivery не повторяет уже успешно обработанное событие.
+- Worker запускается и корректно останавливается вместе с FastAPI lifespan. Публикуются события завершения сделки, завершения задачи, archive/restore/delete сущностей и создания/удаления generic-связей.
+- Alembic head — `0030_transactional_outbox_inbox`; миграции 0024–0030 и тестовая очистка применялись только в `crystal_crm_test`. Основная `crystal_crm` не изменялась.
+- Доверенные production consumers пока не подключены: инфраструктура готова принимать их контракты; Product Registry, Tenant Database Manager и динамический UI-каталог остаются последующими направлениями.
 
-Подробный актуальный статус и порядок работ: [Актуальные документы и план работ](Instructions/Актуальные%20документы%20и%20план%20работ%20Crystal%20Platform.md).
+Подробный актуальный статус и порядок работ: [Актуальные документы и план работ](Instructions/Актуальные%20документы%20и%20план%20работ%20Crystal%20Platform.md). Отчёт этапа 5: [Transactional Outbox/Inbox и worker](Instructions/Отчёт%20реализации%20этапа%205%20Crystal%20Platform%20—%202026-12-28.md).
 
 ## 8. Принципы разработки
 

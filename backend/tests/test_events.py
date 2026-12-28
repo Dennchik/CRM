@@ -1,3 +1,4 @@
+import asyncio
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
@@ -21,7 +22,7 @@ from app.modules.events.service import (
     publish_event,
     replay_dead_delivery,
 )
-from app.modules.events.worker import run_worker_cycle
+from app.modules.events.worker import run_worker, run_worker_cycle
 from tests.test_deals import _headers, _owner
 
 
@@ -124,6 +125,13 @@ async def test_failed_delivery_moves_to_dead_and_can_be_replayed(client) -> None
     consumer_code = "tests.retryable"
 
     async def failing_handler(session, event: EventEnvelope) -> None:
+        session.add(
+            AuditLog(
+                tenant_id=event.tenant_id,
+                action="tests.failed.partial",
+                details={"event_id": str(event.event_id)},
+            )
+        )
         raise ValueError("controlled failure")
 
     register_consumer(EventConsumer(consumer_code, frozenset({"tests.retry"}), failing_handler))
@@ -163,12 +171,28 @@ async def test_failed_delivery_moves_to_dead_and_can_be_replayed(client) -> None
                 )
             )
             assert attempt is not None and attempt.outcome == "dead"
+            partial_count = await session.scalar(
+                select(func.count())
+                .select_from(AuditLog)
+                .where(
+                    AuditLog.tenant_id == tenant_id,
+                    AuditLog.action == "tests.failed.partial",
+                )
+            )
+            assert partial_count == 0
 
         unregister_consumer(consumer_code)
         handled: list[UUID] = []
 
         async def recovered_handler(session, event: EventEnvelope) -> None:
             handled.append(event.event_id)
+            session.add(
+                AuditLog(
+                    tenant_id=event.tenant_id,
+                    action="tests.replayed.handled",
+                    details={"event_id": str(event.event_id)},
+                )
+            )
 
         register_consumer(
             EventConsumer(consumer_code, frozenset({"tests.retry"}), recovered_handler)
@@ -182,6 +206,32 @@ async def test_failed_delivery_moves_to_dead_and_can_be_replayed(client) -> None
         result = await run_worker_cycle(factory, worker_id="retry-worker-2", settings=settings)
         assert result.deliveries_delivered == 1
         assert handled == [event_id]
+        async with factory() as session:
+            delivery = await session.scalar(
+                select(EventDelivery).where(
+                    EventDelivery.consumer_code == consumer_code,
+                    EventDelivery.event_id == event_id,
+                )
+            )
+            assert delivery is not None
+            replay_attempt = await session.scalar(
+                select(EventDeliveryAttempt).where(
+                    EventDeliveryAttempt.delivery_id == delivery.id,
+                    EventDeliveryAttempt.replay_count == 1,
+                    EventDeliveryAttempt.outcome == "delivered",
+                )
+            )
+            handled_count = await session.scalar(
+                select(func.count())
+                .select_from(AuditLog)
+                .where(
+                    AuditLog.tenant_id == tenant_id,
+                    AuditLog.action == "tests.replayed.handled",
+                )
+            )
+        assert delivery is not None and delivery.replay_count == 1
+        assert replay_attempt is not None
+        assert handled_count == 1
     finally:
         unregister_consumer(consumer_code)
 
@@ -196,7 +246,6 @@ async def test_expired_delivery_lease_can_be_claimed_by_another_worker(client) -
     register_consumer(EventConsumer(consumer_code, frozenset({"tests.lease"}), handler))
     factory = get_session_factory()
     try:
-        now = datetime.now(UTC)
         async with factory() as session:
             async with session.begin():
                 await publish_event(
@@ -209,6 +258,7 @@ async def test_expired_delivery_lease_can_be_claimed_by_another_worker(client) -
         async with factory() as session:
             async with session.begin():
                 await dispatch_pending_events(session, batch_size=10)
+        now = datetime.now(UTC) + timedelta(seconds=2)
         async with factory() as session:
             async with session.begin():
                 first_claim = await claim_pending_deliveries(
@@ -216,6 +266,7 @@ async def test_expired_delivery_lease_can_be_claimed_by_another_worker(client) -
                     worker_id="worker-old",
                     batch_size=10,
                     lease_seconds=30,
+                    max_attempts=8,
                     now=now,
                 )
         assert len(first_claim) == 1
@@ -233,6 +284,7 @@ async def test_expired_delivery_lease_can_be_claimed_by_another_worker(client) -
                     worker_id="worker-new",
                     batch_size=10,
                     lease_seconds=30,
+                    max_attempts=8,
                     now=now,
                 )
         assert second_claim == first_claim
@@ -264,7 +316,7 @@ async def test_deal_won_event_is_written_by_the_domain_transaction(client) -> No
         headers=headers,
     )
     assert created.status_code == 201
-    updated = await client.put(
+    updated = await client.patch(
         f"/api/v1/deals/{created.json()['id']}",
         json={"stage_id": won_stage["id"]},
         headers=headers,
@@ -282,3 +334,16 @@ async def test_deal_won_event_is_written_by_the_domain_transaction(client) -> No
     assert event is not None
     assert event.producer == "crm"
     assert event.schema_version == 1
+
+
+async def test_worker_stops_gracefully_when_stop_event_is_set(client) -> None:
+    stop_event = asyncio.Event()
+    settings = Settings(
+        event_worker_poll_interval_seconds=0.1,
+        relationship_retention_interval_seconds=86400,
+    )
+    task = asyncio.create_task(run_worker(stop_event, get_session_factory(), settings))
+    await asyncio.sleep(0.05)
+    stop_event.set()
+    await asyncio.wait_for(task, timeout=2)
+    assert task.done()

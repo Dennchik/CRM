@@ -2,10 +2,10 @@
 
 **Версия:** 0.3
 **Дата:** 28.12.2026
-**Статус:** техническая модель версии 0.3; для текущих CRM/Tasks endpoints реализованы typed providers, delete lifecycle, Archive/Restore, публичная typed/generic lifecycle history, безопасное восстановление generic-связей и bounded retention/purge. Отключение продуктов и Outbox/Inbox остаются последующими подсистемами. Фактический статус зафиксирован в разделах 15–20 и актуальном плане реализации.
-**Основание:** утверждённая архитектура Crystal Platform; Graphify snapshot `84bc9902c311200e52bfaae5b2cc7cb68b4d1e3c`; прямое чтение локальных моделей, сервисов, API и миграций `0023`–`0029`.
+**Статус:** техническая модель версии 0.3; для текущих CRM/Tasks endpoints реализованы typed providers, delete lifecycle, Archive/Restore, публичная typed/generic lifecycle history, безопасное восстановление generic-связей, bounded retention/purge и Transactional Outbox/Inbox с DB-backed worker. Production consumers, Product Registry и отключение продуктов остаются последующими подсистемами. Фактический статус зафиксирован в разделах 15–21 и актуальном плане реализации.
+**Основание:** утверждённая архитектура Crystal Platform; Graphify snapshot `811671e7d5e4f583a6c5335f2099cea79d381e4e`; прямое чтение локальных моделей, сервисов, API и миграций `0023`–`0030`.
 
-> Спецификация описывает целевую модель и фиксирует фактический статус реализации. Миграции 0024–0029 применялись тестовой инфраструктурой только к изолированной базе `crystal_crm_test`. Основная база `crystal_crm` не проверялась, не очищалась и не изменялась.
+> Спецификация описывает целевую модель и фиксирует фактический статус реализации. Миграции 0024–0030 применялись тестовой инфраструктурой только к изолированной базе `crystal_crm_test`. Основная база `crystal_crm` не проверялась, не очищалась и не изменялась.
 
 ## 1. Архитектурное решение
 
@@ -909,7 +909,7 @@ ORM:
 - typed FK остаются источником истины для текущих обязательных/фиксированных связей;
 - физическое удаление endpoint подчиняется relation-specific lifecycle policy.
 
-**Следующие этапы реализации:** этап 4 lifecycle отношений и endpoints закрыт для текущих CRM/Tasks endpoints. Далее — Transactional Outbox/Inbox и worker (включая периодический запуск retention service), Product Registry adapter, динамический UI-каталог и проверка расширяемости на третьем продукте. Актуальный порядок и критерии находятся в `Актуальные документы и план работ Crystal Platform.md`. Миграции и операции над постоянными БД отдельно проверять и выполнять только с разрешения.
+**Следующие этапы реализации:** этапы 4–5 закрыты для текущих CRM/Tasks endpoints. Transactional Outbox/Inbox и worker реализованы, периодический retention service подключён к worker. Далее — Product Registry adapter, динамический UI-каталог и проверка расширяемости на третьем продукте; production consumers подключаются вместе с реальными продуктовыми сценариями. Актуальный порядок и критерии находятся в `Актуальные документы и план работ Crystal Platform.md`. Миграции и операции над постоянными БД отдельно проверять и выполнять только с разрешения.
 
 
 ## 17. Проверка фактической реализации и продолжение работ (27.12.2026)
@@ -1091,7 +1091,7 @@ Archive/Restore завершён в рамках текущего набора C
 - Физически удалённый endpoint восстанавливается исключительно продуктом-владельцем; retention service не воссоздаёт доменные сущности.
 - После восстановления endpoint Relationship Service может восстановить generic relationship, пока исходная запись и lifecycle event доступны и все проверки policy, definition version, прав, duplicate и cardinality проходят.
 - После истечения retention и удаления необходимой lifecycle history автоматическое восстановление связи не обещается; клиент получает отказ, а не реконструкцию по неполному snapshot.
-- Периодическое расписание purge не создаётся отдельно от worker. Подключение `purge_configured_relationship_data` к платформенному worker относится к этапу 5 Outbox/Inbox.
+- Периодический запуск purge подключён к платформенному worker этапа 5 Outbox/Inbox. Отдельный scheduler не создавался.
 
 ### 20.4 Миграция и проверки
 
@@ -1099,4 +1099,84 @@ Archive/Restore завершён в рамках текущего набора C
 - Проверены retention cutoff, защита активного tombstone, purge DETACH-записи, пакетные ограничения и tenant-scoped чтение истории.
 - Полный последовательный backend suite: **131 passed, 1 warning in 170.74s**.
 - Отдельный relationship + retention прогон: **24 passed**.
+- Миграции и тестовая очистка выполнялись только в `crystal_crm_test`; основная `crystal_crm` не изменялась.
+
+
+## 21. Transactional Outbox/Inbox и worker — 28.12.2026
+
+### 21.1 Архитектурное решение
+
+- Outbox/Inbox — отдельная инфраструктура Platform Core. Это не AuditLog и не прямой вызов обработчика из доменного сервиса.
+- Текущий транспорт — PostgreSQL-backed durable queue внутри модульного монолита. Redis/Celery и отдельный брокер не вводились: для текущей топологии они не требуются.
+- Domain service создаёт Outbox event в своей текущей AsyncSession до commit. Helper `publish_event()` никогда не фиксирует транзакцию самостоятельно.
+- После commit worker видит событие и распределяет его зарегистрированным trusted consumers.
+- Consumer handler получает ту же AsyncSession и не должен выполнять самостоятельный commit. Его изменения, Inbox marker и delivery ACK фиксируются одной транзакцией.
+- Гарантия доставки — at-least-once. Exactly-once side effects достигаются в пределах одной БД за счёт атомарного Inbox + handler transaction и уникального ключа consumer/event.
+
+### 21.2 Event envelope
+
+`EventEnvelope` (schema version 1) содержит:
+- `event_id` — UUID события;
+- `tenant_id` — обязательный tenant scope;
+- `event_type` — доменный код события;
+- `schema_version` — версия payload;
+- `occurred_at` — время доменного факта;
+- `producer` — доверенный код продукта/платформенного модуля;
+- `correlation_id` и `causation_id` — опциональная трассировка процесса;
+- `payload` — JSON object; массивы и скалярные payload запрещены.
+
+### 21.3 Таблицы
+
+- `outbox_events`: неизменяемый event envelope, время создания и `dispatched_at`. Частичный индекс выбирает ещё не распределённые события.
+- `event_deliveries`: отдельное состояние доставки каждому consumer — pending, processing, delivered или dead; счётчик попыток, replay cycle, lease, доступность следующей попытки и last error type.
+- `event_delivery_attempts`: append-only журнал исходов delivered, duplicate, retry, dead и lease_expired с временем начала/завершения и номером попытки/replay cycle.
+- `inbox_messages`: маркер успешно обработанного события с UNIQUE `(consumer_code, event_id)`.
+- Миграция `0030_transactional_outbox_inbox` создаёт все четыре таблицы и индексы. Downgrade запрещён, если в таблицах остаются события, доставки, попытки или Inbox.
+
+### 21.4 Публикация и распределение
+
+- `publish_event(session, ...)` проверяет event type, producer, schema version и JSON-совместимость payload, затем добавляет OutboxEvent в текущую транзакцию.
+- Событие не может попасть в worker, пока не зафиксирована бизнес-транзакция.
+- Worker выбирает пакет нераспределённых событий с `FOR UPDATE SKIP LOCKED`, создаёт EventDelivery для каждого consumer, подписанного на event type, и отмечает событие распределённым.
+- Если подписчика ещё нет, Outbox event сохраняется без delivery. Позже зарегистрированный consumer может получить его через контролируемый replay.
+- Consumer registry содержит только доверенные обработчики, зарегистрированные кодом приложения. Произвольный код из БД или пользовательский plugin не исполняется.
+
+### 21.5 Claim, retry, Inbox и replay
+
+- Claim выбирает pending due deliveries и processing deliveries с истёкшим lease; используется `FOR UPDATE SKIP LOCKED`.
+- При claim фиксируются worker ID, locked_at и номер попытки. Lease позволяет восстановить доставку после аварийного завершения worker.
+- Временная ошибка приводит к retry с экспоненциальным backoff; после max attempts delivery получает статус dead.
+- При истечении lease без завершённого handler в журнал записывается lease_expired. Превышение лимита попыток переводит зависшую delivery в dead.
+- Перед handler worker вставляет Inbox marker через PostgreSQL `ON CONFLICT DO NOTHING`. При уже существующем Inbox handler пропускается, а delivery подтверждается как duplicate.
+- Inbox insert, handler side effects, запись EventDeliveryAttempt и ACK выполняются в одной транзакции. При исключении транзакция целиком откатывается, после чего отдельная транзакция фиксирует retry/dead.
+- `replay_dead_delivery()` возвращает dead delivery в очередь с новым replay cycle. Успешный Inbox не удаляется и не сбрасывается: повторно исполнить уже подтверждённый side effect нельзя.
+
+### 21.6 Worker lifecycle и эксплуатация
+
+- Worker реализован в `backend/app/modules/events/worker.py` и запускается из FastAPI lifespan.
+- При shutdown приложение выставляет stop event и ждёт завершения цикла до `CRYSTAL_EVENT_WORKER_SHUTDOWN_TIMEOUT_SECONDS`; после тайм-аута задача отменяется, незавершённая транзакция откатывается, а lease позволит другому процессу повторить delivery.
+- Несколько API-процессов могут запускать worker одновременно: конкурентное распределение обеспечивается PostgreSQL row locks и SKIP LOCKED.
+- Worker периодически вызывает `purge_configured_relationship_data()` из этапа 4.
+- Настройки: `CRYSTAL_EVENT_WORKER_ENABLED`, `CRYSTAL_EVENT_WORKER_POLL_INTERVAL_SECONDS`, `CRYSTAL_EVENT_WORKER_BATCH_SIZE`, `CRYSTAL_EVENT_WORKER_MAX_ATTEMPTS`, `CRYSTAL_EVENT_WORKER_LEASE_SECONDS`, `CRYSTAL_EVENT_WORKER_RETRY_BASE_SECONDS`, `CRYSTAL_EVENT_WORKER_RETRY_MAX_SECONDS`, `CRYSTAL_EVENT_WORKER_SHUTDOWN_TIMEOUT_SECONDS`, `CRYSTAL_RELATIONSHIP_RETENTION_INTERVAL_SECONDS`.
+- Structured logs фиксируют dispatch/cycle, delivered/retry/dead и retention counters; `delivery_counts()` агрегирует состояние очереди, а `event_delivery_attempts` сохраняет диагностику каждой попытки.
+
+### 21.7 Подключённые доменные события
+
+События создаются до commit соответствующего изменения:
+- `crm.deal.won` — сделка впервые переходит в won (включая создание на won stage);
+- `tasks.task.completed` — задача создаётся или переводится в done;
+- `entity.archived` и `entity.restored` — Archive/Restore Company, Contact, Lead, Deal, Task;
+- `entity.deleted` — lifecycle hook физического удаления endpoint;
+- `relationship.created` и `relationship.deleted` — generic relationships.
+
+Payload содержит идентификаторы и минимальный контекст, не копирует полные доменные записи и персональные поля.
+
+### 21.8 Проверки и границы
+
+- Проверены rollback Outbox вместе с бизнес-транзакцией, fanout по подпискам, идемпотентный Inbox, retry/dead-letter, replay с новым cycle, восстановление после истёкшего lease и graceful worker shutdown.
+- Проверена атомарность side effects: handler добавляет запись и затем выбрасывает исключение; запись и Inbox откатываются вместе, после replay успешный side effect фиксируется ровно один раз.
+- Проверен доменный сценарий перехода сделки в won: событие записано в Outbox в транзакции update.
+- Полный последовательный backend suite: **138 passed, 1 warning in 238.76s**; отдельный events + migrations прогон — **12 passed**; event suite после усиления rollback/replay assertions — **6 passed**.
+- Ruff check/format, compileall и mypy (97 source files) прошли.
+- Production consumers пока не подключены; их регистрация появится вместе с реальными контрактами Product Registry и сценариями следующих продуктов.
 - Миграции и тестовая очистка выполнялись только в `crystal_crm_test`; основная `crystal_crm` не изменялась.
