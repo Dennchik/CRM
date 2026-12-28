@@ -37,6 +37,13 @@ class Settings(BaseSettings):
     relationship_retention_batch_size: int = Field(default=500, ge=1, le=5000)
     relationship_retention_interval_seconds: int = Field(default=3600, ge=60, le=86400)
     event_worker_enabled: bool = True
+    tdm_worker_enabled: bool = False
+    tdm_worker_poll_interval_seconds: float = Field(default=2.0, ge=0.1, le=300)
+    tdm_worker_batch_size: int = Field(default=2, ge=1, le=20)
+    tdm_worker_lease_seconds: int = Field(default=1800, ge=60, le=7200)
+    tdm_worker_retry_base_seconds: int = Field(default=10, ge=1, le=3600)
+    tdm_worker_retry_max_seconds: int = Field(default=3600, ge=1, le=86400)
+    tdm_worker_migration_timeout_seconds: int = Field(default=1200, ge=60, le=7200)
     event_worker_poll_interval_seconds: float = Field(default=2.0, ge=0.1, le=300)
     event_worker_batch_size: int = Field(default=25, ge=1, le=500)
     event_worker_max_attempts: int = Field(default=8, ge=1, le=100)

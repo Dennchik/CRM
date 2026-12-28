@@ -3,7 +3,7 @@ import os
 from logging.config import fileConfig
 
 from alembic import context
-from sqlalchemy import pool
+from sqlalchemy import pool, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
@@ -50,6 +50,9 @@ def do_run_migrations(connection) -> None:
         version_table="alembic_version_core",
     )
     with context.begin_transaction():
+        connection.execute(
+            text("SELECT pg_advisory_xact_lock(hashtextextended(current_database(), 0))")
+        )
         context.run_migrations()
 
 

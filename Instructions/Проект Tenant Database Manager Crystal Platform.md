@@ -581,7 +581,7 @@ Graphify caller census неполон и помечен `partial`; его спи
 - Оба новых migration env fail-closed и не используют fallback на `CRYSTAL_DATABASE_URL`. Таблицы версии Alembic имеют независимые имена.
 - Прежняя `migrations/` chain остаётся legacy-контуром для существующей общей БД. Autogenerate в ней отключён, чтобы новое раздельное ORM metadata не предложило удалить legacy cross-database FK до отдельного cutover.
 
-**Границы готовности:** baseline revisions для новых баз и Core Outbox ещё не созданы. Core Audit ORM и отдельные Core/Tenant runtime sessions добавлены в TDM-3, но без baseline migration Core Audit table ещё не существует в новой БД. До включения `CRYSTAL_CORE_DATABASE_URL` текущее приложение продолжает работать через legacy `CRYSTAL_DATABASE_URL`. Никакие миграции и подключения к БД не запускались, данные не перемещались.
+**Границы готовности:** Core baseline revision `core_0001` создана на TDM-4, но не применялась. Tenant baseline revision и Core Outbox ещё не созданы. До включения `CRYSTAL_CORE_DATABASE_URL` текущее приложение продолжает работать через legacy `CRYSTAL_DATABASE_URL`. Никакие миграции и подключения к БД не запускались, данные не перемещались.
 
 
 ## 19. Реализация TDM-2 — Registry, SecretProvider и Tenant Engine pool
@@ -599,7 +599,7 @@ Graphify caller census неполон и помечен `partial`; его спи
 - В `Settings` добавлены конфигурируемые лимиты Tenant Engine pool.
 - Добавлены unit tests для secret provider, URL masking, повторного использования/инвалидации pool и несовпадающего TenantContext.
 
-**Ограничения этапа:** Resolver подключён к FastAPI lifespan и Tenant session dependency в рамках TDM-3; Event Worker ещё работает только с legacy session factory и не допускается к запуску при включённом Core routing. Production SecretProvider отсутствует; Registry migrations/baseline ещё не созданы. Tenant DB provisioning и lifecycle операции не реализованы. Тесты не запускались, Core/Tenant DB не подключались, никакие миграции не применялись.
+**Ограничения этапа:** Resolver подключён к FastAPI lifespan и Tenant session dependency в рамках TDM-3; Event Worker ещё работает только с legacy session factory и не допускается к запуску при включённом Core routing. Core baseline `core_0001` создана, но не применялась; Tenant baseline отсутствует. Production SecretProvider отсутствует. Tenant DB provisioning worker добавлен в TDM-4, но заблокирован до Tenant baseline. Тесты не запускались, Core/Tenant DB не подключались, никакие миграции не применялись.
 
 
 ## 20. Реализация TDM-3 — разделение API и транзакций Core/Tenant
@@ -651,17 +651,87 @@ Deals, Tasks и Activities больше не используют Core \`User\` 
 
 ### 20.5. Audit и lifecycle gates
 
-Добавлена Core ORM-модель \`PlatformAuditLog\` (\`backend/app/platform_core/audit/models.py\`) и \`PlatformIdentityAuditRecorder\`; модель включена в \`app/db/metadata.py\`. Core baseline migration ещё не создана, поэтому таблица должна попасть в Core baseline до включения отдельной Core DB.
+Добавлена Core ORM-модель \`PlatformAuditLog\` (\`backend/app/platform_core/audit/models.py\`) и \`PlatformIdentityAuditRecorder\`; модель включена в \`app/db/metadata.py\`. На TDM-4 создана Core baseline revision \`core_0001\`, включающая Platform Audit; она ещё не применялась.
 
 Event Worker пока использует legacy session factory. \`app/main.py\` запрещает запуск приложения с Core routing, пока \`event_worker_enabled=true\`; worker routing относится к следующему этапу. Production SecretProvider adapter также ещё не реализован: текущий \`EnvironmentSecretProvider\` разрешён только в local/test, поэтому resolver fail-closed в staging/production.
 
 ### 20.6. Текущий статус и ограничения
 
 - API-код разделён на Core identity/authorization reads и Tenant business transactions; legacy dependencies оставлены только как compatibility path.
-- \`CRYSTAL_CORE_DATABASE_URL\` нельзя включать до создания Core/Tenant baseline revisions, заполнения Database Registry placements и настройки production SecretProvider.
+- \`CRYSTAL_CORE_DATABASE_URL\` нельзя включать до применения Core baseline, создания и применения Tenant baseline, заполнения Database Registry placements и настройки production SecretProvider.
 - Registration, Membership deactivation и Event Worker остаются отдельными незавершёнными cross-DB workflows.
 - Никакие БД не подключались, миграции не запускались, данные не перемещались.
 - Тестовый fixture `backend/tests/conftest.py` принудительно очищает `CRYSTAL_CORE_DATABASE_URL`, остаётся на изолированной `crystal_crm_test` и закрывает оба Engine pool. Тесты, линтеры, type checks, Python-команды и сборки не запускались по действующему ограничению на процессы.
 - Graphify использован для поиска зависимостей Core User/Membership в Tenant services. Его индекс соответствует commit \`449f932fa1a7e8b8088109eef2f73903aeadf84c\` и не отражает текущие локальные правки; после изменений локальные исходники проверены чтением. Reindex/commit не выполнялся.
 
 TDM-3 остаётся \`[~]\` до миграций, интеграционных проверок и перевода registration, membership lifecycle и worker на согласованные межбазовые workflows.
+
+## 21. Реализация TDM-4 — provisioning и migration orchestration
+
+### 21.1. Core baseline
+
+Создана первая Core baseline revision:
+
+- migrations_core/versions/0001_platform_core_baseline.py;
+- revision ID: core_0001;
+- независимая таблица состояния Alembic: alembic_version_core;
+- включены Identity (organizations, users, auth_sessions, memberships), Database Registry (database_clusters, tenant_database_placements), Platform Audit (platform_audit_log) и durable TDM operation ledger (tenant_database_operations).
+
+Baseline является отдельной миграцией для пустой Core DB. Она не применялась и не предназначена для запуска на legacy crystal_crm.
+
+### 21.2. Durable TDM operations
+
+В app/platform_core/database_registry/models.py добавлена Core-модель TenantDatabaseOperation. В ней хранятся idempotency key, tenant/placement, тип операции, JSON payload/result, attempts, lease owner/expiry, retry schedule, correlation ID и безопасный error code/message.
+
+app/platform_core/database_registry/operations.py реализует:
+- идемпотентную постановку операции с проверкой повторного ключа;
+- конкурентный claim через FOR UPDATE SKIP LOCKED;
+- повторное получение просроченной lease;
+- heartbeat;
+- success/failure transitions;
+- exponential backoff и немедленный terminal failure для non-retryable ошибок.
+
+Операционные записи не содержат connection URL или credentials.
+
+### 21.3. Tenant provisioning worker
+
+Добавлены provisioner.py и worker.py, composition root — database_registry/runtime.py.
+
+Worker:
+- запускается только при CRYSTAL_TDM_WORKER_ENABLED=true;
+- требует CRYSTAL_CORE_DATABASE_URL и доступную Core schema;
+- поддерживает на этом этапе только provision;
+- claim-ит операции в Core DB, обрабатывает их вне Core-транзакции и фиксирует результат отдельной Core-транзакцией;
+- использует lease heartbeat, безопасные ошибки и retry/backoff;
+- выключен по умолчанию и не запускается в staging/production без managed Provisioning SecretProvider.
+
+### 21.4. Provisioning security и tenant identity marker
+
+DatabaseCluster теперь хранит provisioning_secret_ref; TenantDatabasePlacement — отдельный migration_secret_ref и существующий runtime secret_ref.
+
+Provisioner требует три разные роли:
+1. provisioning role — создание PostgreSQL database;
+2. migration role — владелец новой database и выполнение Alembic;
+3. runtime role — только CRUD-доступ к бизнес-таблицам.
+
+Создание database защищено PostgreSQL advisory lock и повторной проверкой владельца. Имена баз проверяются по безопасному формату и экранируются dialect identifier preparer. После миграции назначаются runtime grants; runtime role не получает права изменять tenant_database_identity.
+
+Добавлена Tenant ORM-модель TenantDatabaseIdentity — неизменяемый marker с tenant ID, placement ID и database instance ID. Provisioner создаёт его идемпотентно либо отклоняет несовпадающий marker. Модель и таблица включены в Tenant baseline revision tenant_0001.
+
+### 21.5. Migration orchestration
+
+- Core и Tenant Alembic env используют разные fail-closed URL и независимые version tables.
+- В обе online migration chains добавлен transaction-scoped PostgreSQL advisory lock, сериализующий миграции одной физической базы.
+- Tenant migration runner запускает Alembic отдельным subprocess с CRYSTAL_TENANT_DATABASE_URL; legacy и Core DB URLs удаляются из child environment. Timeout/cancellation завершают migration subprocess. stdout/stderr не копируются в operation ledger или API errors.
+- Добавлен ProductMigrationManifest validator и release declarations с SHA-256 checksum для CRM, Tasks и Warehouse; проверяются revision availability, source path, checksum и dependency order.
+- Tenant baseline `tenant_0001` включает 14 общих Tenant-таблиц; product revisions включают CRM — 11 таблиц (`crm_0001`), Tasks — 6 (`tasks_0001`), Warehouse — 2 (`warehouse_0001`). Все 33 актуальные Tenant ORM-таблицы распределены между четырьмя revisions.
+- Tenant baseline и product revisions оформлены отдельными explicit Alembic snapshots с явным описанием всех колонок, типов, defaults, constraints, FK и индексов; runtime metadata reflection и `TenantBase.metadata.create_all()` не используются.
+- Tenant revision graph имеет общий baseline и отдельные product heads. CRM зависит от baseline; Tasks и Warehouse зависят от CRM. Warehouse остаётся optional и не применяется при provisioning.
+- Статическая сверка исходников подтвердила совпадение 33 Tenant table names и column sets; для Core baseline совпали все 8 Core tables и column sets. Проверены наборы check/FK/unique constraints и индексов; FK, объявленные в ORM как column-level `ForeignKey`, в migration snapshot представлены эквивалентными именованными `ForeignKeyConstraint`.
+- Provisioner применяет только `tenant_0001`, а не неоднозначный `head`; это не устанавливает optional products автоматически. Проверка schema revision поддерживает несколько строк в Alembic version table.
+
+**Оставшиеся блокировки:** product manifest validator подготовлен, но его вызов ещё не включён в product installation/upgrade workflow; миграционные product revisions пока не применялись и не проверялись на отдельной Tenant DB. Production SecretProvider adapter отсутствует. Другие TDM operation types (migrate/validate/backup/restore/move/decommission) пока не обрабатываются worker.
+
+### 21.6. Текущий статус
+
+TDM-4 — [~]. Core baseline core_0001, Tenant baseline tenant_0001 и product revisions crm_0001/tasks_0001/warehouse_0001 подготовлены как явные migration snapshots; release-bound ProductMigrationManifest declarations содержат SHA-256 checksums и зависимости. Статическая сверка подтвердила состав 8 Core и 33 Tenant ORM-таблиц, column sets и структуру продуктовых revision dependencies; все три product checksums совпадают с файлами. Provisioning применяет только Tenant baseline, продуктовые revisions устанавливаются отдельно. Manifest validator пока не подключён к product installation workflow; production SecretProvider и остальные TDM operation handlers отсутствуют. Миграции не применялись, Core/Tenant DB не подключались, Tenant DB не создавались и данные не перемещались. Тесты, линтеры, type checks и сборки не запускались. Следующий шаг TDM-4 — подключить проверенный manifest к product installation/upgrade workflow, затем подготовить managed SecretProvider и согласованный migration worker для остальных operation types. Отдельная проверка на изолированной тестовой базе выполняется только после разрешения.

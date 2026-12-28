@@ -1,1 +1,8 @@
-Baseline revisions are intentionally not generated yet. Create them only after Core/Tenant ownership and cross-database contracts are frozen, then validate against isolated target databases. Never point these chains at the legacy shared database.
+Tenant migration revisions are explicit, immutable schema snapshots. Do not replace them with runtime metadata reflection or `TenantBase.metadata.create_all()`.
+
+- `0001_tenant_baseline.py` / `tenant_0001`: shared Tenant infrastructure.
+- `0002_crm_product.py` / `crm_0001`: CRM product schema.
+- `0003_tasks_product.py` / `tasks_0001`: Tasks product schema; depends on CRM.
+- `0004_warehouse_product.py` / `warehouse_0001`: optional Warehouse product schema; depends on CRM and Tenant Relationship Service.
+
+The Tenant chain intentionally has multiple product heads. Apply an explicit product revision, never an ambiguous `upgrade head`. Never point these migrations at the legacy shared database. Application to a persistent database requires separate approval.
