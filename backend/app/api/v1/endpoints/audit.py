@@ -9,7 +9,7 @@ from app.core.schemas import ListQuery, ListResponse
 from app.core.tenant import TenantContext
 from app.modules.audit import service as audit_service
 from app.modules.audit.schemas import AuditLogResponse
-from app.modules.identity_access.permissions import PERMISSION_AUDIT_VIEW
+from app.platform_core.authorization.permissions import PERMISSION_AUDIT_VIEW
 
 router = APIRouter(prefix="/audit", tags=["Audit"])
 

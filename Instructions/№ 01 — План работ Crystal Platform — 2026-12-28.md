@@ -14,7 +14,7 @@
 
 Тесты — проверка production-кода, а не самостоятельная реализация функции. Fixture, mock и тестовый provider не считаются готовым продуктом.
 
-**Исторические результаты Pytest/Ruff/mypy/Frontend build не означают, что эти проверки были повторно запущены при составлении настоящего плана.** Текущая работа включала чтение локальных исходников и read-only проверку Alembic revision. Полный Backend suite и Frontend build сейчас не запускались.
+**Актуальные проверки после P0 (28.12.2026):** полный Backend suite — 156 passed, 1 предупреждение Starlette/httpx; целевые migration/Product Registry/Relationship/WMS tests — 45 passed; Ruff, mypy для WMS provider и compileall изменённых Backend-файлов прошли. Frontend-код в P0 не менялся, Frontend build не запускался.
 
 ##  Источники истины
 
@@ -35,11 +35,12 @@
 
 - [x] Приложение построено как модульный монолит: единый Backend FastAPI и Frontend Vue.
 - [x] Текущая tenant-изоляция логическая: единый SQLAlchemy Engine/Session factory из `CRYSTAL_DATABASE_URL`, tenant-aware запросы и ограничения.
-- [ ] Platform Core не выделен полностью в отдельный модуль/контур хранения. Identity, Organizations, Memberships и Authorization остаются в `identity_access`.
+- [~] Platform Core выделяется из `identity_access`: глобальные ORM-модели Identity/Organizations/Memberships перенесены в `app/platform_core/identity/models.py` с compatibility exports; политики ролей и разрешений перенесены в `app/platform_core/authorization/permissions.py`, 18 внутренних точек импорта переведены на Core-путь, старый `identity_access.permissions` оставлен compatibility facade. Identity Services, Product Registry, аудит, события и отдельные Core/Tenant metadata и migration contours ещё не отделены.
 - [ ] Отдельная Platform Core DB и отдельная Tenant DB для каждой организации не реализованы.
 - [x] Read-only проверка текущей Alembic revision основной БД показала `0034_warehouse_product_entities (head)`.
 - [x] Миграция 0034 содержит постоянные таблицы `warehouses` и `warehouse_products`. По ранее подтверждённой истории её применил пользователь; в рамках настоящей актуализации миграции не запускались.
-- [ ] Tenant Database Manager не обнаружен в Backend-коде. Технический документ TDM v0.1 остаётся проектом, а не реализацией.
+- [ ] Tenant Database Manager ещё не реализован в Backend-коде. Спецификация TDM v0.2 зафиксировала технические defaults; это подготовительный TDM-0, а не реализация маршрутизации или provisioning.
+- [x] TDM-0 — implementation baseline v0.2: определены границы Core/Tenant ownership, технические defaults, лимиты подключений, требования к секретам, миграциям и cutover.
 - [x] Alembic-цепочка включает миграции 0024–0034: отношения, policies, lifecycle, archive/restore, history, retention, Outbox/Inbox, Product Registry, repair Event Delivery, legacy product bootstrap и WMS entities.
 
 ## 2. Product Registry — фактическое состояние
@@ -50,7 +51,7 @@
 - [x] `provision_default_products()` создаёт стартовые продукты по manifest defaults; миграция 0033 отдельно backfill-ит только CRM и Tasks.
 - [x] Product Registry предоставляет каталог, tenant entitlement/install/configuration и lifecycle API; Backend защищает WMS через `require_product("warehouse")`.
 - [~] Frontend-навигация не управляется динамически через manifest/доступность продуктов.
-- [~] Тест `backend/tests/test_product_registry.py` содержит устаревшие ожидания: каталог и bootstrap проверяются как множество строго из двух продуктов `{crm, tasks}`, хотя локальный builtin registry уже возвращает также WMS. Текущий тестовый контракт расходится с кодом.
+- [x] Тест `backend/tests/test_product_registry.py` синхронизирован с каталогом из CRM, Tasks и WMS; проверены manifest_current и поведение нового tenant: CRM/Tasks подключены, WMS не выдан и не установлен.
 - [ ] Не подтверждена полная согласованность всех product registry сценариев, тестов, навигации и состояний WMS на всех организациях.
 
 ## 3. WMS — фактический состав
@@ -183,7 +184,7 @@ Production-инфраструктура тестирования присутс�
 - [x] Автоматическое подключение CRM/Tasks новым организациям.
 - [x] Legacy bootstrap CRM/Tasks миграцией 0033.
 - [x] WMS manifest и providers зарегистрированы в локальном runtime, но WMS не включается организациям по умолчанию.
-- [ ] Привести `backend/tests/test_product_registry.py` в соответствие с текущим реестром из трёх встроенных продуктов и правилами default availability.
+- [x] Привести `backend/tests/test_product_registry.py` в соответствие с текущим реестром из трёх встроенных продуктов и правилами default availability.
 - [ ] Проверить bootstrap, install/activate/disable и entitlement lifecycle для WMS на актуальных тестах.
 - [ ] Реализовать динамическое управление модулями, если оно входит в утверждённый объём первой версии.
 - [ ] Реализовать UI управления доступностью продуктов и модулей.
@@ -208,29 +209,29 @@ Production-инфраструктура тестирования присутс�
 
 Исторически проверены четыре generic definitions, entitlement, install/activate, default deny, capabilities, создание/чтение/удаление связей, archive/restore и tombstone lifecycle.
 
-Это **только архитектурная проверка**, а не реализация WMS. Тестовый provider находится в `backend/tests/support/warehouse_provider.py` и не используется текущими тестами постоянных WMS-сущностей: поиск вызовов его регистрации нашёл только определения внутри самого файла.
+Это **только архитектурная проверка**, а не реализация WMS. Test-only provider был временной архитектурной проверкой; локальный поиск подтвердил отсутствие зависимых вызовов, файл удалён. Текущие проверки используют постоянные WMS-модели и штатный provider.
 
 - [x] Исторический provider-контракт проверен тестами: 7 passed.
 - [x] После этой проверки появился отдельный production WMS-контур, описанный в разделе 3.3.
-- [ ] Удалить неиспользуемый test-only provider после проверки отсутствия зависимых тестов и переноса нужных контрактных сценариев на штатные providers.
+- [x] Неиспользуемый test-only provider удалён после проверки отсутствия зависимых тестов; контрактные сценарии перенесены на штатные providers.
 
 ## 13. Следующие работы
 
 ### P0. Согласовать локальный код, тесты и продуктовые контракты
 
-- [ ] Исправить устаревшие ожидания `test_product_registry.py`: каталог содержит CRM, Tasks и WMS; новый tenant по умолчанию получает CRM/Tasks, но не WMS.
-- [ ] Проверить manifest digest для всех встроенных продуктов и согласованность миграционного bootstrap.
-- [ ] Перенести проверки WMS relationships на реальные ORM-модели/providers; удалить неиспользуемый `backend/tests/support/warehouse_provider.py`, если не останется самостоятельного необходимого сценария.
-- [ ] Проверить, что `test_warehouse_relationships.py` покрывает все четыре определения, обе стороны чтения, policy, permissions, archive/restore, delete/tombstone и tenant isolation.
-- [ ] Расширить `conftest.py` cleanup по мере появления новых WMS таблиц и обеспечить правильный порядок очистки.
-- [ ] Проверить текущую Alembic revision и схему основной БД read-only способом перед DB-работами. Сейчас подтверждена revision 0034.
-- [ ] Запустить целевые тесты Product Registry/WMS после синхронизации тестов с production-кодом.
-- [ ] Запустить полный последовательный Backend suite на `crystal_crm_test` после согласования тестовых контрактов.
-- [ ] Повторить Ruff, mypy и compileall для изменённых Backend-модулей.
-- [ ] Проверить Frontend type-check/lint для затронутых WMS и relationship компонентов.
-- [ ] Не применять миграции автоматически и не менять `crystal_crm` без отдельного разрешения.
+- [x] Исправить устаревшие ожидания `test_product_registry.py`: каталог содержит CRM, Tasks и WMS; новый tenant по умолчанию получает CRM/Tasks, но не WMS.
+- [x] Проверить manifest digest для всех встроенных продуктов и согласованность миграционного bootstrap.
+- [x] Перенести проверки WMS relationships на реальные ORM-модели/providers; удалить неиспользуемый `backend/tests/support/warehouse_provider.py`, если не останется самостоятельного необходимого сценария.
+- [x] Проверить, что `test_warehouse_relationships.py` покрывает все четыре определения, обе стороны чтения, policy, permissions, archive/restore, delete/tombstone и tenant isolation.
+- [x] Проверить `conftest.py` cleanup: текущие WMS-таблицы `warehouses` и `warehouse_products` включены; новых WMS-таблиц в P0 не добавлялось.
+- [x] Проверить текущую Alembic revision и схему основной БД read-only способом перед DB-работами: `crystal_crm`, `0034_warehouse_product_entities (head)`.
+- [x] Запустить целевые тесты Product Registry/WMS после синхронизации тестов с production-кодом: 45 passed.
+- [x] Запустить полный последовательный Backend suite на `crystal_crm_test` после согласования тестовых контрактов: 156 passed, 0 failed.
+- [x] Повторить Ruff, mypy и compileall для изменённых Backend-модулей.
+- [x] Frontend type-check/lint не запускались: Frontend-код и компоненты в P0 не изменялись.
+- [x] Не применять миграции автоматически и не менять `crystal_crm` без отдельного разрешения.
 
-**Критерий готовности:** локальный код, manifests, tests, миграции и API-контракты согласованы; тесты проверяют production providers и модели, а не подменяют их фикстурами.
+**Критерий готовности:** локальный код, manifests, tests, миграции и API-контракты согласованы; тесты проверяют production providers и модели, а не подменяют их фикстурами. Подтверждение: целевые наборы — 45 passed; полный Backend suite — 156 passed, 0 failed; Ruff/mypy/compileall — успешно.
 
 ### P1. Завершить WMS как реальный складской продукт
 

@@ -1,11 +1,11 @@
 # Проект Tenant Database Manager Crystal Platform
 
-**Статус:** проектирование, черновик архитектурного решения v0.1  
+**Статус:** implementation baseline v0.2 — технические defaults зафиксированы; production rollout gated  
 **Дата:** 28.12.2026  
 **Область:** Platform Core, Tenant Database Manager, Backend infrastructure, migrations, operations  
 **Источник архитектурных решений:** `Архитектура ядра Crystal Platform.md`, разделы 2.3 и 5.3–5.4.
 
-> Документ описывает проектируемую целевую подсистему и рекомендуемый путь перехода. Это не утверждение, что маршрутизация, отдельные базы, provisioning или эксплуатационные процедуры уже реализованы. До начала реализации нужно согласовать этот проект и зафиксировать эксплуатационные параметры, перечисленные в разделе 15.
+> Целевая модель — отдельная Platform Core DB и отдельная Tenant DB для каждой организации. Документ фиксирует технические решения для реализации и безопасный путь перехода. Наличие кода TDM, отдельных баз или provisioning не предполагается до фактической реализации и проверок. Консервативные параметры реализации приведены в разделе 15; они не являются SLA. Production cutover запрещён до подключения production Secret Manager, проверки backup/restore и rehearsal переноса данных.
 
 ---
 
@@ -481,21 +481,61 @@ REQUESTED
 9. Существующие tenant isolation, RBAC, Membership и продуктовые тесты проходят.
 10. Данные не теряются, а назначения и история Membership сохраняют утверждённую семантику.
 
-## 15. Решения, которые ещё нужно зафиксировать перед реализацией
+## 15. Зафиксированные технические defaults реализации v0.2
 
-Архитектурная форма и направление уже определены утверждённым документом. Следующие параметры не зафиксированы и не должны выдумываться в реализации:
+Архитектурное направление и начальные эксплуатационные defaults определены. Значения ниже обеспечивают безопасную реализацию, но не являются обещанием производительности или SLA.
 
-- поддерживаемые среды/провайдеры Secret Manager;
-- стартовое число PostgreSQL clusters и правила размещения регионов;
-- connection budget: максимальное число tenant pools на процесс, pool_size, max_overflow, idle TTL;
-- backup retention, RPO, RTO и период restore drills;
-- допустимое окно недоступности при первом переносе legacy DB;
-- требуется ли zero/near-zero downtime при последующих tenant moves;
-- правила удаления организации и сроки удержания её базы/backups;
-- какие таблицы audit, notification и integration metadata должны быть доступны глобально, а какие tenant-local;
-- способ доставки Core↔Tenant событий при росте количества tenants (polling scheduler, queue или гибрид).
+### 15.1 Secret Manager
 
-До фиксации этих значений допускается проектировать контракты и тестовый прототип с безопасными лимитами, но нельзя обещать конкретные SLA и производительность.
+- В Backend вводится интерфейс `SecretProvider`; бизнес-код и TDM не читают секреты напрямую из таблиц.
+- Для local/test допускается `EnvironmentSecretProvider`, разрешающий `secret_ref` в переменную окружения.
+- Production-провайдер должен быть подключён к управляемому Secret Manager (Vault или cloud-native secret store). Пока он не настроен, production tenant routing и provisioning должны завершаться fail-closed.
+- В Database Registry хранятся только `secret_ref`, credential version и служебные метаданные; connection URL, пароль и ключи не сохраняются в открытом виде.
+
+### 15.2 PostgreSQL placement
+
+- Начальное размещение: один управляемый PostgreSQL cluster; модель Registry сразу поддерживает несколько clusters.
+- На организацию создаётся отдельная database, а не отдельный PostgreSQL server.
+- Имена database генерируются непрозрачно и не содержат email, slug или название организации.
+- Runtime role не имеет SUPERUSER, CREATEDB и прав миграционного владельца. Provisioning/migration role отделена от runtime role.
+
+### 15.3 Connection budget
+
+Консервативные стартовые defaults на один Backend-процесс:
+
+- `max_cached_tenant_engines = 8`;
+- `pool_size = 1`, `max_overflow = 1`;
+- `pool_timeout = 5s`, `pool_recycle = 1800s`, `pool_pre_ping = true`;
+- `idle_ttl = 300s`, LRU eviction и обязательный `engine.dispose()`;
+- Core DB pool: `pool_size = 5`, `max_overflow = 5`.
+
+Все значения конфигурируемы. Суммарный бюджет рассчитывается с учётом количества API/worker процессов и лимита PostgreSQL/PgBouncer. Pool cache без верхнего предела запрещён.
+
+### 15.4 Backup, restore и удаление
+
+- Backup policy Core DB и каждой Tenant DB независимы.
+- Для начального эксплуатационного профиля целевой retention backup — 7 дней после фактического внедрения backup worker и проверки restore drill.
+- RPO/RTO не объявляются и не гарантируются до автоматизации backup, проверки PITR и регулярных restore drills.
+- Удаление организации переводит placement в quarantine/deleting; физическое удаление базы и backup не выполняется автоматически. Purge требует отдельной retention/legal-hold policy и явной административной операции.
+
+### 15.5 Cutover и tenant move
+
+- Первый перенос из legacy DB выполняется в maintenance window с запретом записи, финальным delta copy, reconciliation и проверкой restore.
+- Dual-write в legacy и новые базы не используется.
+- Zero-downtime/near-zero-downtime для первого cutover не обещается.
+- Tenant move между clusters не входит в первоначальный runtime rollout; контракт операции и `placement_version` предусматриваются заранее, выполнение включается после отдельного rehearsal.
+
+### 15.6 Владение данными и события
+
+- Platform Core DB: Users, Organizations, Memberships, Auth Sessions, Product Registry control plane, Database Registry, Platform Audit и Core Outbox/Inbox.
+- Tenant DB: CRM/Tasks/WMS data, tenant relationships/policies, бизнес-аудит и Tenant Outbox/Inbox/Delivery.
+- Tenant-owned user references остаются UUID без cross-database FK; проверка активности пользователя и Membership выполняется через Core contracts.
+- Деактивация Membership фиксируется в Core и инициирует событие. Обработка Deal/Task assignments выполняется в соответствующей Tenant DB; назначения автоматически не очищаются, ручная обработка сохраняется.
+- Worker получает active placements через Core Registry и обрабатывает tenants ограниченными batch-сессиями; отказ одной Tenant DB не блокирует остальные.
+
+### 15.7 Production gate
+
+Production routing/cutover не включается, пока не выполнены все условия: production SecretProvider подключён; Core/Tenant migration chains независимы; runtime credentials ограничены; backup/restore drill пройден; миграция legacy данных сверена; tenant isolation и отказ одной Tenant DB проверены; worker и membership lifecycle работают через межбазовые Outbox/Inbox.
 
 ## 16. Graphify baseline и подтверждённые точки влияния
 
@@ -516,8 +556,8 @@ Graphify caller census неполон и помечен `partial`; его спи
 
 ## 17. Предлагаемая последовательность проектирования и реализации
 
-1. **TDM-0 — утвердить спецификацию:** закрыть таблицу ownership, cross-db events, audit, Membership lifecycle и эксплуатационные параметры.
-2. **TDM-1 — Core/Tenant metadata:** разделить ORM metadata и миграционные domains; без переноса production данных.
+1. **TDM-0 — зафиксировать implementation baseline:** ownership, cross-db events, audit, Membership lifecycle и консервативные технические defaults описаны в версии v0.2.
+2. **TDM-1 — Core/Tenant metadata:** разделить ORM metadata и независимые migration domains; без переноса production данных.
 3. **TDM-2 — Registry и pool manager:** cluster/placement registry, secret references, bounded Engine cache и тесты.
 4. **TDM-3 — Session boundaries:** Core/Tenant dependencies, TenantContext routing, постепенное разделение API и сервисов.
 5. **TDM-4 — Provisioning и migrations:** idempotent worker, tenant schema lifecycle, product migration manifests.

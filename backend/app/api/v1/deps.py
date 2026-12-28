@@ -12,9 +12,9 @@ from app.core.security import decode_access_token
 from app.core.tenant import TenantContext
 from app.modules.identity_access.errors import InactiveUserError, TenantAccessDeniedError
 from app.modules.identity_access.models import User
-from app.modules.identity_access.permissions import has_permission
 from app.modules.identity_access.service import get_active_membership
 from app.modules.product_registry import service as product_registry_service
+from app.platform_core.authorization.permissions import has_permission
 
 bearer_scheme = HTTPBearer(auto_error=False)
 

@@ -8,13 +8,13 @@ from app.api.v1.deps import require_permission, require_product
 from app.core.database import get_db_session
 from app.core.schemas import ListQuery, ListResponse
 from app.core.tenant import TenantContext
-from app.modules.identity_access.permissions import (
+from app.modules.leads import service as leads_service
+from app.modules.leads.schemas import LeadCreate, LeadResponse, LeadStatus, LeadUpdate
+from app.platform_core.authorization.permissions import (
     PERMISSION_LEAD_DELETE,
     PERMISSION_LEAD_MANAGE,
     PERMISSION_LEAD_VIEW,
 )
-from app.modules.leads import service as leads_service
-from app.modules.leads.schemas import LeadCreate, LeadResponse, LeadStatus, LeadUpdate
 
 router = APIRouter(prefix="/leads", tags=["Leads"], dependencies=[Depends(require_product("crm"))])
 

@@ -38,18 +38,24 @@ async def test_catalog_and_new_organization_product_bootstrap(client: AsyncClien
     catalog = await client.get("/api/v1/catalog/products", headers=headers)
     assert catalog.status_code == 200
     catalog_by_code = {item["product_code"]: item for item in catalog.json()}
-    assert set(catalog_by_code) == {"crm", "tasks"}
+    assert set(catalog_by_code) == {"crm", "tasks", "warehouse"}
     assert catalog_by_code["crm"]["version"] == "1.0.0"
     assert catalog_by_code["tasks"]["dependencies"][-1]["code"] == "crm"
+    assert catalog_by_code["warehouse"]["version"] == "1.0.0"
+    assert catalog_by_code["warehouse"]["dependencies"][-1]["code"] == "crm"
+    assert catalog_by_code["warehouse"]["available"] is True
     assert len(catalog_by_code["crm"]["modules"]) >= 1
 
     installed = await client.get("/api/v1/organizations/current/products", headers=headers)
     assert installed.status_code == 200
     by_code = {item["product_code"]: item for item in installed.json()}
-    assert set(by_code) == {"crm", "tasks"}
-    assert all(item["entitlement_status"] == "granted" for item in by_code.values())
-    assert all(item["installation_status"] == "active" for item in by_code.values())
+    assert set(by_code) == {"crm", "tasks", "warehouse"}
+    assert all(by_code[code]["entitlement_status"] == "granted" for code in ("crm", "tasks"))
+    assert all(by_code[code]["installation_status"] == "active" for code in ("crm", "tasks"))
     assert all(item["manifest_current"] for item in by_code.values())
+    assert by_code["warehouse"]["entitlement_status"] == "not_granted"
+    assert by_code["warehouse"]["installation_status"] is None
+    assert by_code["warehouse"]["can_install"] is False
 
     async with get_session_factory()() as session:
         entitlements = list(

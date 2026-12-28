@@ -16,16 +16,16 @@ from app.modules.identity_access.membership_lifecycle import (
     process_deactivation_assignment,
 )
 from app.modules.identity_access.models import Organization
-from app.modules.identity_access.permissions import (
-    PERMISSION_MEMBERSHIP_MANAGE,
-    PERMISSION_ORGANIZATION_VIEW,
-)
 from app.modules.identity_access.schemas import (
     MembershipAssignmentProcessRequest,
     MembershipDeactivationAssignmentResponse,
     MembershipDeactivationNoticeResponse,
     OrganizationMemberResponse,
     OrganizationResponse,
+)
+from app.platform_core.authorization.permissions import (
+    PERMISSION_MEMBERSHIP_MANAGE,
+    PERMISSION_ORGANIZATION_VIEW,
 )
 
 router = APIRouter(prefix="/organizations", tags=["Organizations"])

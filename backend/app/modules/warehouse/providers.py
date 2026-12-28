@@ -3,10 +3,10 @@ from uuid import UUID
 from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.identity_access.permissions import has_permission
 from app.modules.relationships.providers import TypedRelationshipRecord
 from app.modules.relationships.schemas import EntityPreview, EntityReference
 from app.modules.warehouse import service
+from app.platform_core.authorization.permissions import has_permission
 
 
 class _WarehouseProvider:
@@ -16,9 +16,20 @@ class _WarehouseProvider:
     async def lock(
         self, session: AsyncSession, tenant_id: UUID, reference: EntityReference
     ) -> None:
-        await service.lock_entity_for_lifecycle(
-            session, tenant_id, self.entity_type, reference.entity_id
-        )
+        try:
+            await service.lock_entity_for_lifecycle(
+                session, tenant_id, self.entity_type, reference.entity_id
+            )
+        except HTTPException as exc:
+            if exc.status_code == 404:
+                raise HTTPException(
+                    status_code=404,
+                    detail={
+                        "code": "relationship_endpoint_not_found",
+                        "message": "Объект недоступен.",
+                    },
+                ) from exc
+            raise
 
     async def get_preview(
         self, session: AsyncSession, tenant_id: UUID, reference: EntityReference

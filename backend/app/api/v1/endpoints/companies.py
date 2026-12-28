@@ -10,7 +10,7 @@ from app.core.schemas import ListQuery, ListResponse
 from app.core.tenant import TenantContext
 from app.modules.companies import service as companies_service
 from app.modules.companies.schemas import CompanyCreate, CompanyResponse, CompanyUpdate
-from app.modules.identity_access.permissions import (
+from app.platform_core.authorization.permissions import (
     PERMISSION_COMPANY_DELETE,
     PERMISSION_COMPANY_MANAGE,
     PERMISSION_COMPANY_VIEW,

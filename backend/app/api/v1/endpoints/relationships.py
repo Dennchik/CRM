@@ -8,11 +8,6 @@ from app.api.v1.deps import require_permission
 from app.core.database import get_db_session
 from app.core.schemas import ListQuery, ListResponse
 from app.core.tenant import TenantContext
-from app.modules.identity_access.permissions import (
-    PERMISSION_RELATIONSHIP_MANAGE,
-    PERMISSION_RELATIONSHIP_POLICY_MANAGE,
-    PERMISSION_RELATIONSHIP_VIEW,
-)
 from app.modules.relationships import history as relationships_history
 from app.modules.relationships import service as relationships_service
 from app.modules.relationships.schemas import (
@@ -23,6 +18,11 @@ from app.modules.relationships.schemas import (
     RelationshipPolicyResponse,
     RelationshipPolicyUpdate,
     RelationshipResponse,
+)
+from app.platform_core.authorization.permissions import (
+    PERMISSION_RELATIONSHIP_MANAGE,
+    PERMISSION_RELATIONSHIP_POLICY_MANAGE,
+    PERMISSION_RELATIONSHIP_VIEW,
 )
 
 router = APIRouter(tags=["Relationships"])

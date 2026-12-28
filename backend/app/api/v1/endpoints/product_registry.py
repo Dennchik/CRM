@@ -6,15 +6,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.v1.deps import require_permission
 from app.core.database import get_db_session
 from app.core.tenant import TenantContext
-from app.modules.identity_access.permissions import (
-    PERMISSION_PRODUCT_MANAGE,
-    PERMISSION_PRODUCT_VIEW,
-)
 from app.modules.product_registry import service as product_registry_service
 from app.modules.product_registry.schemas import (
     OrganizationProductResponse,
     ProductCatalogResponse,
     ProductConfigurationUpdate,
+)
+from app.platform_core.authorization.permissions import (
+    PERMISSION_PRODUCT_MANAGE,
+    PERMISSION_PRODUCT_VIEW,
 )
 
 router = APIRouter(tags=["Product Registry"])

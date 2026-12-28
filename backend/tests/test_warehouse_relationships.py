@@ -1,11 +1,12 @@
 from datetime import UTC, datetime
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import pytest
 from httpx import AsyncClient
 
 from app.core.database import get_session_factory
 from app.modules.product_registry.models import TenantProductEntitlement
+from tests.test_auth import REGISTER_PAYLOAD
 from tests.test_deals import _headers, _owner
 from tests.test_relationships import _deal
 
@@ -31,6 +32,10 @@ async def _activate_warehouse(client: AsyncClient, headers: dict[str, str], tena
         "/api/v1/organizations/current/products/warehouse/activate", headers=headers
     )
     assert activated.status_code == 200
+
+    products = await client.get("/api/v1/organizations/current/products", headers=headers)
+    warehouse = next(item for item in products.json() if item["product_code"] == "warehouse")
+    assert warehouse["manifest_current"] is True
 
 
 async def _warehouse(client: AsyncClient, headers: dict[str, str], code: str = "WH-01") -> dict:
@@ -98,39 +103,55 @@ async def test_warehouse_relationships_use_persistent_entities(
     else:
         target = await _deal(client, headers, "Сделка WMS")
 
-    await _enable_policy(client, headers, code)
-    created = await client.post(
-        "/api/v1/relationships",
-        json={
-            "relation_code": code,
-            "source": {
-                "product_code": "warehouse",
-                "entity_type": source_type,
-                "entity_id": source["id"],
-            },
-            "target": {
-                "product_code": "crm",
-                "entity_type": target_type,
-                "entity_id": target["id"],
-            },
-            "metadata": {},
+    payload = {
+        "relation_code": code,
+        "source": {
+            "product_code": "warehouse",
+            "entity_type": source_type,
+            "entity_id": source["id"],
         },
-        headers=headers,
-    )
+        "target": {
+            "product_code": "crm",
+            "entity_type": target_type,
+            "entity_id": target["id"],
+        },
+        "metadata": {},
+    }
+    denied = await client.post("/api/v1/relationships", json=payload, headers=headers)
+    assert denied.status_code == 403
+    assert denied.json()["error"]["code"] == "relationship_policy_denied"
+
+    await _enable_policy(client, headers, code)
+    created = await client.post("/api/v1/relationships", json=payload, headers=headers)
     assert created.status_code == 201
+    relationship_id = created.json()["id"]
     assert created.json()["storage"] == "generic"
 
-    listed = await client.get(
+    outgoing = await client.get(
         "/api/v1/relationships",
         params={
             "product_code": "warehouse",
             "entity_type": source_type,
             "entity_id": source["id"],
+            "direction": "outgoing",
         },
         headers=headers,
     )
-    assert listed.status_code == 200
-    assert any(item["id"] == created.json()["id"] for item in listed.json()["items"])
+    assert outgoing.status_code == 200
+    assert any(item["id"] == relationship_id for item in outgoing.json()["items"])
+
+    incoming = await client.get(
+        "/api/v1/relationships",
+        params={
+            "product_code": "crm",
+            "entity_type": target_type,
+            "entity_id": target["id"],
+            "direction": "incoming",
+        },
+        headers=headers,
+    )
+    assert incoming.status_code == 200
+    assert any(item["id"] == relationship_id for item in incoming.json()["items"])
 
 
 async def test_warehouse_product_is_registered_but_not_enabled_by_default(
@@ -143,6 +164,12 @@ async def test_warehouse_product_is_registered_but_not_enabled_by_default(
     assert catalog.status_code == 200
     warehouse = next(item for item in catalog.json() if item["product_code"] == "warehouse")
     assert warehouse["available"] is True
+
+    products = await client.get("/api/v1/organizations/current/products", headers=headers)
+    warehouse_state = next(item for item in products.json() if item["product_code"] == "warehouse")
+    assert warehouse_state["entitlement_status"] == "not_granted"
+    assert warehouse_state["installation_status"] is None
+    assert warehouse_state["manifest_current"] is True
 
     denied = await client.get("/api/v1/warehouse/warehouses", headers=headers)
     assert denied.status_code == 409
@@ -207,6 +234,19 @@ async def test_warehouse_archive_restore_and_relationship_tombstone(
     assert restored.status_code == 200
     assert restored.json()["archived_at"] is None
 
+    active_relationship = await client.get(
+        "/api/v1/relationships",
+        params={
+            "product_code": "warehouse",
+            "entity_type": "warehouse",
+            "entity_id": warehouse["id"],
+            "direction": "outgoing",
+        },
+        headers=headers,
+    )
+    assert active_relationship.status_code == 200
+    assert active_relationship.json()["items"][0]["source"]["lifecycle_state"] == "active"
+
     deleted = await client.delete(
         f"/api/v1/warehouse/warehouses/{warehouse['id']}", headers=headers
     )
@@ -218,8 +258,233 @@ async def test_warehouse_archive_restore_and_relationship_tombstone(
             "product_code": "crm",
             "entity_type": "deal",
             "entity_id": deal["id"],
+            "direction": "incoming",
         },
         headers=headers,
     )
     assert history.status_code == 200
-    assert history.json()["items"][0]["source"]["lifecycle_state"] == "deleted"
+    relationship = history.json()["items"][0]
+    assert relationship["source"]["lifecycle_state"] == "deleted"
+    assert relationship["source"]["display_name"] == "Основной склад"
+    assert relationship["source"]["route_key"] == ""
+
+
+async def test_warehouse_relationship_permissions_cover_both_endpoints(
+    client: AsyncClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    token, tenant_id = await _owner(client)
+    headers = _headers(token, tenant_id)
+    await _activate_warehouse(client, headers, tenant_id)
+    warehouse = await _warehouse(client, headers, "WH-PERM")
+    company_response = await client.post(
+        "/api/v1/companies", json={"name": "Компания для прав WMS"}, headers=headers
+    )
+    assert company_response.status_code == 201
+    company = company_response.json()
+    code = "warehouse.warehouse_company"
+    await _enable_policy(client, headers, code)
+
+    payload = {
+        "relation_code": code,
+        "source": {
+            "product_code": "warehouse",
+            "entity_type": "warehouse",
+            "entity_id": warehouse["id"],
+        },
+        "target": {
+            "product_code": "crm",
+            "entity_type": "company",
+            "entity_id": company["id"],
+        },
+    }
+
+    from app.modules.relationships.providers import get_provider
+    from app.modules.relationships.schemas import EntityReference
+
+    endpoints = (
+        (
+            EntityReference(
+                product_code="warehouse",
+                entity_type="warehouse",
+                entity_id=UUID(warehouse["id"]),
+            ),
+            {
+                "product_code": "warehouse",
+                "entity_type": "warehouse",
+                "entity_id": warehouse["id"],
+            },
+        ),
+        (
+            EntityReference(
+                product_code="crm",
+                entity_type="company",
+                entity_id=UUID(company["id"]),
+            ),
+            {
+                "product_code": "crm",
+                "entity_type": "company",
+                "entity_id": company["id"],
+            },
+        ),
+    )
+
+    for reference, _params in endpoints:
+        provider = get_provider(reference)
+        assert provider is not None
+        monkeypatch.setattr(provider, "can_manage", lambda _role_code: False)
+        denied = await client.post("/api/v1/relationships", json=payload, headers=headers)
+        assert denied.status_code == 404
+        assert denied.json()["error"]["code"] == "relationship_endpoint_forbidden"
+        monkeypatch.undo()
+
+    created = await client.post("/api/v1/relationships", json=payload, headers=headers)
+    assert created.status_code == 201
+
+    for reference, params in endpoints:
+        provider = get_provider(reference)
+        assert provider is not None
+        monkeypatch.setattr(provider, "can_view", lambda _role_code: False)
+        hidden = await client.get("/api/v1/relationships", params=params, headers=headers)
+        assert hidden.status_code == 200
+        assert hidden.json()["total"] == 0
+        monkeypatch.undo()
+
+
+async def test_warehouse_relationships_are_isolated_between_tenants(client: AsyncClient) -> None:
+    token_a, tenant_a = await _owner(client)
+    headers_a = _headers(token_a, tenant_a)
+    await _activate_warehouse(client, headers_a, tenant_a)
+    warehouse_a = await _warehouse(client, headers_a, "WH-A")
+    company_a_response = await client.post(
+        "/api/v1/companies", json={"name": "Компания A"}, headers=headers_a
+    )
+    assert company_a_response.status_code == 201
+    company_a = company_a_response.json()
+    code = "warehouse.warehouse_company"
+    await _enable_policy(client, headers_a, code)
+
+    own_a = await client.post(
+        "/api/v1/relationships",
+        json={
+            "relation_code": code,
+            "source": {
+                "product_code": "warehouse",
+                "entity_type": "warehouse",
+                "entity_id": warehouse_a["id"],
+            },
+            "target": {
+                "product_code": "crm",
+                "entity_type": "company",
+                "entity_id": company_a["id"],
+            },
+        },
+        headers=headers_a,
+    )
+    assert own_a.status_code == 201
+
+    suffix = uuid4().hex[:8]
+    registration = await client.post(
+        "/api/v1/auth/register",
+        json={
+            **REGISTER_PAYLOAD,
+            "organization_slug": f"warehouse-other-{suffix}",
+            "email": f"warehouse-other-{suffix}@example.com",
+        },
+    )
+    assert registration.status_code == 201
+    token_b = registration.json()["access_token"]
+    me_b = await client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {token_b}"})
+    tenant_b = me_b.json()["memberships"][0]["tenant_id"]
+    headers_b = _headers(token_b, tenant_b)
+    await _activate_warehouse(client, headers_b, tenant_b)
+    warehouse_b = await _warehouse(client, headers_b, "WH-B")
+    company_b_response = await client.post(
+        "/api/v1/companies", json={"name": "Компания B"}, headers=headers_b
+    )
+    assert company_b_response.status_code == 201
+    company_b = company_b_response.json()
+    await _enable_policy(client, headers_b, code)
+
+    foreign_read = await client.get(
+        "/api/v1/relationships",
+        params={
+            "product_code": "warehouse",
+            "entity_type": "warehouse",
+            "entity_id": warehouse_a["id"],
+        },
+        headers=headers_b,
+    )
+    assert foreign_read.status_code == 404
+    assert foreign_read.json()["error"]["code"] == "relationship_endpoint_not_found"
+
+    foreign_source = await client.post(
+        "/api/v1/relationships",
+        json={
+            "relation_code": code,
+            "source": {
+                "product_code": "warehouse",
+                "entity_type": "warehouse",
+                "entity_id": warehouse_a["id"],
+            },
+            "target": {
+                "product_code": "crm",
+                "entity_type": "company",
+                "entity_id": company_b["id"],
+            },
+        },
+        headers=headers_b,
+    )
+    assert foreign_source.status_code == 404
+    assert foreign_source.json()["error"]["code"] == "relationship_endpoint_not_found"
+
+    foreign_target = await client.post(
+        "/api/v1/relationships",
+        json={
+            "relation_code": code,
+            "source": {
+                "product_code": "warehouse",
+                "entity_type": "warehouse",
+                "entity_id": warehouse_b["id"],
+            },
+            "target": {
+                "product_code": "crm",
+                "entity_type": "company",
+                "entity_id": company_a["id"],
+            },
+        },
+        headers=headers_b,
+    )
+    assert foreign_target.status_code == 404
+    assert foreign_target.json()["error"]["code"] == "relationship_endpoint_not_found"
+
+    own_b = await client.post(
+        "/api/v1/relationships",
+        json={
+            "relation_code": code,
+            "source": {
+                "product_code": "warehouse",
+                "entity_type": "warehouse",
+                "entity_id": warehouse_b["id"],
+            },
+            "target": {
+                "product_code": "crm",
+                "entity_type": "company",
+                "entity_id": company_b["id"],
+            },
+        },
+        headers=headers_b,
+    )
+    assert own_b.status_code == 201
+    own_read = await client.get(
+        "/api/v1/relationships",
+        params={
+            "product_code": "warehouse",
+            "entity_type": "warehouse",
+            "entity_id": warehouse_b["id"],
+            "direction": "outgoing",
+        },
+        headers=headers_b,
+    )
+    assert own_read.status_code == 200
+    assert [item["id"] for item in own_read.json()["items"]] == [own_b.json()["id"]]

@@ -13,7 +13,12 @@ from app.modules.contacts import service as contacts_service
 from app.modules.contacts.errors import ContactNotFoundError
 from app.modules.deals import service as deals_service
 from app.modules.deals.errors import DealNotFoundError
-from app.modules.identity_access.permissions import (
+from app.modules.leads import service as leads_service
+from app.modules.leads.errors import LeadNotFoundError
+from app.modules.relationships.schemas import EntityPreview, EntityReference
+from app.modules.tasks import service as tasks_service
+from app.modules.tasks.errors import TaskNotFoundError
+from app.platform_core.authorization.permissions import (
     PERMISSION_COMPANY_MANAGE,
     PERMISSION_COMPANY_VIEW,
     PERMISSION_CONTACT_MANAGE,
@@ -26,11 +31,6 @@ from app.modules.identity_access.permissions import (
     PERMISSION_TASK_VIEW,
     has_permission,
 )
-from app.modules.leads import service as leads_service
-from app.modules.leads.errors import LeadNotFoundError
-from app.modules.relationships.schemas import EntityPreview, EntityReference
-from app.modules.tasks import service as tasks_service
-from app.modules.tasks.errors import TaskNotFoundError
 
 
 @dataclass(frozen=True, slots=True)

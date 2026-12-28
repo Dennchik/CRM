@@ -18,7 +18,7 @@ from app.modules.contacts.schemas import (
     ContactResponse,
     ContactUpdate,
 )
-from app.modules.identity_access.permissions import (
+from app.platform_core.authorization.permissions import (
     PERMISSION_CONTACT_DELETE,
     PERMISSION_CONTACT_MANAGE,
     PERMISSION_CONTACT_VIEW,

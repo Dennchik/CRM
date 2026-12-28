@@ -26,7 +26,7 @@ def test_migrations_downgrade_and_upgrade_roundtrip() -> None:
     _alembic("upgrade", "head")
 
     current = _alembic("current")
-    assert "0033_legacy_product_bootstrap (head)" in current.stdout
+    assert "0034_warehouse_product_entities (head)" in current.stdout
 
 
 async def test_migrations_snapshot_downgrade_guard(client: AsyncClient) -> None:
@@ -150,7 +150,7 @@ async def test_migrations_notice_downgrade_guard(client: AsyncClient) -> None:
     assert "Нельзя откатить 0023" in downgrade.stderr
     current = _alembic("current")
     # Alembic откатывает транзакцию целиком: 0024 также остаётся на месте.
-    assert "0033_legacy_product_bootstrap (head)" in current.stdout
+    assert "0034_warehouse_product_entities (head)" in current.stdout
     _alembic("upgrade", "head")
 
 
@@ -206,7 +206,7 @@ async def test_migrations_lifecycle_event_downgrade_guard(client: AsyncClient) -
     assert downgrade.returncode != 0
     assert "Нельзя откатить 0028" in downgrade.stderr
     current = _alembic("current")
-    assert "0033_legacy_product_bootstrap (head)" in current.stdout
+    assert "0034_warehouse_product_entities (head)" in current.stdout
 
 
 async def test_migrations_archive_downgrade_guard(client: AsyncClient) -> None:
@@ -247,7 +247,7 @@ async def test_migrations_archive_downgrade_guard(client: AsyncClient) -> None:
     assert downgrade.returncode != 0
     assert "Нельзя откатить 0027" in downgrade.stderr
     current = _alembic("current")
-    assert "0033_legacy_product_bootstrap (head)" in current.stdout
+    assert "0034_warehouse_product_entities (head)" in current.stdout
 
 
 async def test_migrations_outbox_downgrade_guard(client: AsyncClient) -> None:
@@ -278,15 +278,15 @@ async def test_migrations_outbox_downgrade_guard(client: AsyncClient) -> None:
     assert downgrade.returncode != 0
     assert "Нельзя откатить 0030_transactional_outbox_inbox" in downgrade.stderr
     current = _alembic("current")
-    assert "0033_legacy_product_bootstrap (head)" in current.stdout
+    assert "0034_warehouse_product_entities (head)" in current.stdout
 
 
 async def test_migrations_backfill_default_products_for_legacy_organizations(
     client: AsyncClient,
 ) -> None:
-    from sqlalchemy import delete, select
+    from sqlalchemy import delete, select, text
 
-    from app.core.database import get_session_factory
+    from app.core.database import get_engine, get_session_factory
     from app.modules.product_registry.models import (
         TenantProductConfiguration,
         TenantProductEntitlement,
@@ -310,6 +310,11 @@ async def test_migrations_backfill_default_products_for_legacy_organizations(
             delete(TenantProductEntitlement).where(TenantProductEntitlement.tenant_id == tenant_id)
         )
         await session.commit()
+
+    async with get_engine().begin() as connection:
+        # Согласуем физическую схему с revision 0032: WMS-таблицы принадлежат 0034.
+        await connection.execute(text("DROP TABLE IF EXISTS warehouse_products"))
+        await connection.execute(text("DROP TABLE IF EXISTS warehouses"))
 
     _alembic("stamp", "0032_event_schema_repair")
     _alembic("upgrade", "head")
@@ -352,6 +357,9 @@ async def test_migrations_repair_incomplete_event_delivery_schema(client: AsyncC
     async with get_engine().begin() as connection:
         await connection.execute(text("DROP TABLE event_delivery_attempts"))
         await connection.execute(text("ALTER TABLE event_deliveries DROP COLUMN replay_count"))
+        # Согласуем физическую схему с revision 0031: таблицы WMS принадлежат 0034.
+        await connection.execute(text("DROP TABLE IF EXISTS warehouse_products"))
+        await connection.execute(text("DROP TABLE IF EXISTS warehouses"))
 
     _alembic("stamp", "0031_product_registry")
     _alembic("upgrade", "head")
@@ -401,7 +409,7 @@ async def test_migrations_product_registry_downgrade_guard(client: AsyncClient) 
     assert downgrade.returncode != 0
     assert "Нельзя откатить 0031_product_registry" in downgrade.stderr
     current = _alembic("current")
-    assert "0033_legacy_product_bootstrap (head)" in current.stdout
+    assert "0034_warehouse_product_entities (head)" in current.stdout
 
 
 async def test_migrations_product_registry_backfills_existing_organizations(

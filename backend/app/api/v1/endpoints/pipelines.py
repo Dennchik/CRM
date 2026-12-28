@@ -18,7 +18,7 @@ from app.modules.deals.schemas import (
     PipelineStageUpdate,
     PipelineUpdate,
 )
-from app.modules.identity_access.permissions import (
+from app.platform_core.authorization.permissions import (
     PERMISSION_DEAL_DELETE,
     PERMISSION_DEAL_MANAGE,
     PERMISSION_DEAL_VIEW,

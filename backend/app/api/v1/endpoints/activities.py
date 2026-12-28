@@ -18,7 +18,7 @@ from app.modules.activities.schemas import (
     CommentResponse,
     CommentTargetType,
 )
-from app.modules.identity_access.permissions import (
+from app.platform_core.authorization.permissions import (
     PERMISSION_ACTIVITY_DELETE,
     PERMISSION_ACTIVITY_MANAGE,
     PERMISSION_ACTIVITY_VIEW,

@@ -8,11 +8,6 @@ from app.api.v1.deps import require_permission, require_product
 from app.core.database import get_db_session
 from app.core.schemas import ListQuery, ListResponse
 from app.core.tenant import TenantContext
-from app.modules.identity_access.permissions import (
-    PERMISSION_WAREHOUSE_DELETE,
-    PERMISSION_WAREHOUSE_MANAGE,
-    PERMISSION_WAREHOUSE_VIEW,
-)
 from app.modules.warehouse import service
 from app.modules.warehouse.models import Warehouse, WarehouseProduct
 from app.modules.warehouse.schemas import (
@@ -22,6 +17,11 @@ from app.modules.warehouse.schemas import (
     WarehouseProductUpdate,
     WarehouseResponse,
     WarehouseUpdate,
+)
+from app.platform_core.authorization.permissions import (
+    PERMISSION_WAREHOUSE_DELETE,
+    PERMISSION_WAREHOUSE_MANAGE,
+    PERMISSION_WAREHOUSE_VIEW,
 )
 
 router = APIRouter(

@@ -10,11 +10,6 @@ from app.core.schemas import ListQuery
 from app.core.tenant import TenantContext
 from app.modules.audit import service as audit_service
 from app.modules.events.service import publish_event
-from app.modules.identity_access.permissions import (
-    PERMISSION_RELATIONSHIP_MANAGE,
-    PERMISSION_RELATIONSHIP_POLICY_MANAGE,
-    has_permission,
-)
 from app.modules.product_registry.service import ensure_product_active
 from app.modules.relationships.definitions import get_definition, list_definitions
 from app.modules.relationships.models import ProductRelationship, TenantRelationshipPolicy
@@ -26,6 +21,11 @@ from app.modules.relationships.schemas import (
     RelationshipDefinitionResponse,
     RelationshipPolicyResponse,
     RelationshipResponse,
+)
+from app.platform_core.authorization.permissions import (
+    PERMISSION_RELATIONSHIP_MANAGE,
+    PERMISSION_RELATIONSHIP_POLICY_MANAGE,
+    has_permission,
 )
 
 

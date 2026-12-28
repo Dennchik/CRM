@@ -30,7 +30,7 @@ Copy-Item .env.example .env
 Из каталога `backend`:
 
 ```powershell
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8001 --reload
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8001 --reload --reload-dir app
 ```
 
 При запуске всего проекта используйте корневую команду `npm run dev` из README в корне репозитория.
