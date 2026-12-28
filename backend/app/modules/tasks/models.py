@@ -6,7 +6,6 @@ from sqlalchemy import (
     CheckConstraint,
     Date,
     DateTime,
-    ForeignKey,
     ForeignKeyConstraint,
     Index,
     Integer,
@@ -18,14 +17,14 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.db.base import Base
+from app.db.base import TenantBase
 from app.db.mixins import ArchivableMixin, TenantEntityMixin
 
 TASK_STATUSES = ("open", "in_progress", "review", "deferred", "done", "canceled")
 TASK_PRIORITIES = ("low", "normal", "high")
 
 
-class Project(TenantEntityMixin, Base):
+class Project(TenantEntityMixin, TenantBase):
     """Проект задачи: одна задача — не более одного проекта (MVP)."""
 
     __tablename__ = "projects"
@@ -38,7 +37,7 @@ class Project(TenantEntityMixin, Base):
     name: Mapped[str] = mapped_column(String(200), nullable=False)
 
 
-class Tag(TenantEntityMixin, Base):
+class Tag(TenantEntityMixin, TenantBase):
     __tablename__ = "tags"
     __table_args__ = (
         UniqueConstraint("tenant_id", "name", name="uq_tags_tenant_name"),
@@ -49,7 +48,7 @@ class Tag(TenantEntityMixin, Base):
     name: Mapped[str] = mapped_column(String(100), nullable=False)
 
 
-class TaskTag(TenantEntityMixin, Base):
+class TaskTag(TenantEntityMixin, TenantBase):
     __tablename__ = "task_tags"
     __table_args__ = (
         ForeignKeyConstraint(
@@ -72,7 +71,7 @@ class TaskTag(TenantEntityMixin, Base):
     tag_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
 
 
-class TaskTemplate(TenantEntityMixin, Base):
+class TaskTemplate(TenantEntityMixin, TenantBase):
     """Шаблон новой задачи: заранее заданные название, описание, статус и приоритет."""
 
     __tablename__ = "task_templates"
@@ -96,18 +95,12 @@ class TaskTemplate(TenantEntityMixin, Base):
     priority: Mapped[str] = mapped_column(String(10), nullable=False, default="normal")
 
 
-class Task(ArchivableMixin, TenantEntityMixin, Base):
+class Task(ArchivableMixin, TenantEntityMixin, TenantBase):
     __tablename__ = "tasks"
     __table_args__ = (
         CheckConstraint(
             "status IN ('open', 'in_progress', 'review', 'deferred', 'done', 'canceled')",
             name="ck_tasks_status",
-        ),
-        ForeignKeyConstraint(
-            ["tenant_id", "owner_id"],
-            ["memberships.tenant_id", "memberships.user_id"],
-            ondelete="RESTRICT",
-            name="fk_tasks_owner_membership",
         ),
         ForeignKeyConstraint(
             ["tenant_id", "deal_id"],
@@ -170,7 +163,7 @@ class Task(ArchivableMixin, TenantEntityMixin, Base):
     # Исполнитель — активный сотрудник организации (проверяется в сервисе).
     owner_id: Mapped[UUID | None] = mapped_column(Uuid(as_uuid=True), nullable=True)
     creator_id: Mapped[UUID | None] = mapped_column(
-        Uuid(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+        Uuid(as_uuid=True), nullable=True
     )
     deal_id: Mapped[UUID | None] = mapped_column(Uuid(as_uuid=True), nullable=True)
     project_id: Mapped[UUID | None] = mapped_column(Uuid(as_uuid=True), nullable=True)
@@ -179,7 +172,7 @@ class Task(ArchivableMixin, TenantEntityMixin, Base):
     lead_id: Mapped[UUID | None] = mapped_column(Uuid(as_uuid=True), nullable=True)
 
 
-class TaskParticipant(TenantEntityMixin, Base):
+class TaskParticipant(TenantEntityMixin, TenantBase):
     """Помощник или наблюдатель задачи в пределах организации."""
 
     __tablename__ = "task_participants"
@@ -189,12 +182,6 @@ class TaskParticipant(TenantEntityMixin, Base):
             ["tasks.tenant_id", "tasks.id"],
             ondelete="CASCADE",
             name="fk_task_participants_tenant_task",
-        ),
-        ForeignKeyConstraint(
-            ["tenant_id", "user_id"],
-            ["memberships.tenant_id", "memberships.user_id"],
-            ondelete="RESTRICT",
-            name="fk_task_participants_membership",
         ),
         CheckConstraint("role IN ('helper', 'observer')", name="ck_task_participants_role"),
         UniqueConstraint(

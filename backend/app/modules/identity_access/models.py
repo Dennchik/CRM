@@ -17,7 +17,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.db.base import Base
+from app.db.base import TenantBase
 from app.platform_core.identity.models import (
     AuthSession,  # noqa: F401
     Membership,  # noqa: F401
@@ -26,7 +26,7 @@ from app.platform_core.identity.models import (
 )
 
 
-class MembershipDeactivationNotice(Base):
+class MembershipDeactivationNotice(TenantBase):
     """Единое уведомление владельцу и администраторам о старых назначениях."""
 
     __tablename__ = "membership_deactivation_notices"
@@ -35,12 +35,6 @@ class MembershipDeactivationNotice(Base):
             "tenant_id", "membership_user_id", name="uq_membership_deactivation_notice_membership"
         ),
         UniqueConstraint("tenant_id", "id", name="uq_membership_deactivation_notice_tenant_id"),
-        ForeignKeyConstraint(
-            ["tenant_id", "membership_user_id"],
-            ["memberships.tenant_id", "memberships.user_id"],
-            ondelete="RESTRICT",
-            name="fk_membership_deactivation_notice_membership",
-        ),
         Index("ix_membership_deactivation_notices_tenant_status", "tenant_id", "status"),
         CheckConstraint(
             "status IN ('open', 'resolved')", name="ck_membership_deactivation_notice_status"
@@ -60,7 +54,7 @@ class MembershipDeactivationNotice(Base):
     resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
-class MembershipDeactivationAssignment(Base):
+class MembershipDeactivationAssignment(TenantBase):
     """Одна сохранённая роль назначения, требующая ручной обработки."""
 
     __tablename__ = "membership_deactivation_assignments"

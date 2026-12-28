@@ -1,11 +1,11 @@
 from sqlalchemy import Index, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.db.base import Base
+from app.db.base import TenantBase
 from app.db.mixins import ArchivableMixin, TenantEntityMixin
 
 
-class Warehouse(ArchivableMixin, TenantEntityMixin, Base):
+class Warehouse(ArchivableMixin, TenantEntityMixin, TenantBase):
     __tablename__ = "warehouses"
     __table_args__ = (
         UniqueConstraint("tenant_id", "id", name="uq_warehouses_tenant_id_id"),
@@ -18,7 +18,7 @@ class Warehouse(ArchivableMixin, TenantEntityMixin, Base):
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
 
 
-class WarehouseProduct(ArchivableMixin, TenantEntityMixin, Base):
+class WarehouseProduct(ArchivableMixin, TenantEntityMixin, TenantBase):
     __tablename__ = "warehouse_products"
     __table_args__ = (
         UniqueConstraint("tenant_id", "id", name="uq_warehouse_products_tenant_id_id"),

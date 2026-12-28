@@ -1,21 +1,20 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import DateTime, ForeignKey, Uuid, func
+from sqlalchemy import DateTime, Uuid, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 
 class TenantEntityMixin:
-    """Базовый контракт сущностей организации: UUID, tenant_id, метки времени.
+    """Базовый контракт сущностей организации.
 
-    Составные индексы и ограничения уникальности сущностей обязаны включать
-    tenant_id; удаление физическое, значимые операции фиксируются в аудите.
+    tenant_id — UUID-ссылка на Platform Core Organization. Межбазовый FK
+    намеренно отсутствует: принадлежность проверяется через verified context
+    и Core contracts, а не через cross-database constraint.
     """
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    tenant_id: Mapped[uuid.UUID] = mapped_column(
-        Uuid(as_uuid=True), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False
-    )
+    tenant_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
@@ -25,9 +24,7 @@ class TenantEntityMixin:
 
 
 class ArchivableMixin:
-    """Метки архива для бизнес-объектов, которые можно восстановить."""
+    """Метки архива; archived_by — UUID-ссылка на пользователя Core."""
 
     archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    archived_by: Mapped[uuid.UUID | None] = mapped_column(
-        Uuid(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
-    )
+    archived_by: Mapped[uuid.UUID | None] = mapped_column(Uuid(as_uuid=True), nullable=True)

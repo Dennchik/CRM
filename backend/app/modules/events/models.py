@@ -17,10 +17,10 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.db.base import Base
+from app.db.base import TenantBase
 
 
-class OutboxEvent(Base):
+class OutboxEvent(TenantBase):
     """Неизменяемый факт, записанный вместе с бизнес-изменением."""
 
     __tablename__ = "outbox_events"
@@ -38,7 +38,7 @@ class OutboxEvent(Base):
 
     id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
     tenant_id: Mapped[UUID] = mapped_column(
-        Uuid(as_uuid=True), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False
+        Uuid(as_uuid=True), nullable=False
     )
     event_type: Mapped[str] = mapped_column(String(160), nullable=False)
     schema_version: Mapped[int] = mapped_column(
@@ -57,7 +57,7 @@ class OutboxEvent(Base):
     dispatched_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
-class EventDelivery(Base):
+class EventDelivery(TenantBase):
     """Состояние доставки одного события одному consumer."""
 
     __tablename__ = "event_deliveries"
@@ -100,7 +100,7 @@ class EventDelivery(Base):
     )
 
 
-class EventDeliveryAttempt(Base):
+class EventDeliveryAttempt(TenantBase):
     """Неизменяемая запись результата каждой попытки доставки."""
 
     __tablename__ = "event_delivery_attempts"
@@ -133,7 +133,7 @@ class EventDeliveryAttempt(Base):
     error_type: Mapped[str | None] = mapped_column(String(200), nullable=True)
 
 
-class InboxMessage(Base):
+class InboxMessage(TenantBase):
     """Дедупликационный маркер consumer, фиксируемый с его побочным эффектом."""
 
     __tablename__ = "inbox_messages"

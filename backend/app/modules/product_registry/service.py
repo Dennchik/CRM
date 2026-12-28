@@ -8,22 +8,19 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.audit import service as audit_service
 from app.modules.events.service import publish_event
-from app.modules.product_registry.contracts import ProductManifest
 from app.modules.product_registry.models import (
     TenantProductConfiguration,
     TenantProductEntitlement,
     TenantProductInstallation,
 )
-from app.modules.product_registry.registry import (
+from app.modules.product_registry.schemas import OrganizationProductResponse
+from app.platform_core.product_registry.contracts import ProductManifest
+from app.platform_core.product_registry.registry import (
     get_product_manifest,
-    list_product_manifests,
     manifest_digest,
     product_installation_order,
 )
-from app.modules.product_registry.schemas import (
-    OrganizationProductResponse,
-    ProductCatalogResponse,
-)
+from app.platform_core.product_registry.schemas import ProductCatalogResponse
 
 
 def _not_found(product_code: str) -> HTTPException:
@@ -225,7 +222,10 @@ def _validate_configuration(manifest: ProductManifest, values: dict[str, Any]) -
 
 
 async def list_catalog() -> list[ProductCatalogResponse]:
-    return [ProductCatalogResponse.from_manifest(manifest) for manifest in list_product_manifests()]
+    """Совместимый фасад; глобальный каталог обслуживает Platform Core."""
+    from app.platform_core.product_registry.service import list_catalog as core_list_catalog
+
+    return await core_list_catalog()
 
 
 async def _organization_product_response(

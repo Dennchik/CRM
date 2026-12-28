@@ -10,5 +10,18 @@ NAMING_CONVENTION = {
 }
 
 
-class Base(DeclarativeBase):
+class CoreBase(DeclarativeBase):
+    """ORM metadata Platform Core DB."""
+
     metadata = MetaData(naming_convention=NAMING_CONVENTION)
+
+
+class TenantBase(DeclarativeBase):
+    """ORM metadata одной Tenant DB."""
+
+    metadata = MetaData(naming_convention=NAMING_CONVENTION)
+
+
+# Backward-compatible import for tenant-owned models and older integrations.
+# New Core models must inherit CoreBase explicitly.
+Base = TenantBase

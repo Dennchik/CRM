@@ -3,78 +3,19 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict
 
-from app.modules.product_registry.contracts import ProductManifest
+from app.platform_core.product_registry.schemas import (
+    ProductCatalogResponse,
+    ProductDependencyResponse,
+    ProductModuleResponse,
+)
 
-
-class ProductDependencyResponse(BaseModel):
-    code: str
-    kind: Literal["platform", "product"]
-    required: bool
-    minimum_version: str | None = None
-
-
-class ProductModuleResponse(BaseModel):
-    module_code: str
-    name: str
-    version: str
-    required: bool
-    capabilities: list[str]
-    permissions: list[str]
-
-
-class ProductCatalogResponse(BaseModel):
-    product_code: str
-    name: str
-    description: str
-    version: str
-    product_type: str
-    platform_api_version: str
-    platform_version_min: str
-    platform_version_max: str | None
-    dependencies: list[ProductDependencyResponse]
-    permissions: list[str]
-    capabilities: list[str]
-    modules: list[ProductModuleResponse]
-    publishes_events: list[str]
-    subscribes_events: list[str]
-    available: bool = True
-
-    @classmethod
-    def from_manifest(cls, manifest: ProductManifest) -> "ProductCatalogResponse":
-        return cls(
-            product_code=manifest.product_code,
-            name=manifest.name,
-            description=manifest.description,
-            version=manifest.version,
-            product_type=manifest.product_type,
-            platform_api_version=manifest.platform_api_version,
-            platform_version_min=manifest.platform_version_min,
-            platform_version_max=manifest.platform_version_max,
-            dependencies=[
-                ProductDependencyResponse(
-                    code=item.code,
-                    kind=item.kind,
-                    required=item.required,
-                    minimum_version=item.minimum_version,
-                )
-                for item in manifest.dependencies
-            ],
-            permissions=list(manifest.permissions),
-            capabilities=list(manifest.capabilities),
-            modules=[
-                ProductModuleResponse(
-                    module_code=item.module_code,
-                    name=item.name,
-                    version=item.version,
-                    required=item.required,
-                    capabilities=list(item.capabilities),
-                    permissions=list(item.permissions),
-                )
-                for item in manifest.modules
-            ],
-            publishes_events=list(manifest.publishes_events),
-            subscribes_events=list(manifest.subscribes_events),
-        )
+__all__ = [
+    "OrganizationProductResponse",
+    "ProductCatalogResponse",
+    "ProductConfigurationUpdate",
+    "ProductDependencyResponse",
+    "ProductModuleResponse",
+]
 
 
 class OrganizationProductResponse(BaseModel):

@@ -566,3 +566,37 @@ Graphify caller census неполон и помечен `partial`; его спи
 8. **TDM-7 — Cutover readiness:** backup/restore drills, tenant move rehearsal, нагрузочные и security tests, план переключения.
 
 Каждый этап завершается отдельным отчётом и не подразумевает автоматического применения миграций к основной БД. Тестовые миграции и проверки выполняются только на `crystal_crm_test` или отдельной временной тестовой базе. Применение миграций к любой постоянной базе требует отдельного разрешения.
+
+
+## 18. Реализация TDM-1 — фактическое состояние на 28.12.2026
+
+Подготовительный этап разделения ORM metadata и migration domains выполнен в исходном коде:
+
+- `CoreBase` содержит глобальные модели `Organization`, `User`, `AuthSession` и `Membership`.
+- `TenantBase` содержит tenant-owned CRM/Tasks/WMS, tenant Product Registry state, Relationship Service, tenant AuditLog/Outbox/Inbox и записи Membership deactivation workflow.
+- `TenantEntityMixin.tenant_id` и ссылки tenant-моделей на Core users/organizations/memberships представлены UUID без межбазовых FK. Внутри Tenant DB сохранены FK между локальными бизнес-сущностями, event delivery и deactivation notice/assignment.
+- `app/db/metadata.py` — единая точка импорта моделей для Alembic metadata domains.
+- Core migrations: `alembic-core.ini`, `migrations_core/env.py`, `migrations_core/versions/`; единственный разрешённый URL — `CRYSTAL_CORE_DATABASE_URL`.
+- Tenant migrations: `alembic-tenant.ini`, `migrations_tenant/env.py`, `migrations_tenant/versions/`; единственный разрешённый URL — `CRYSTAL_TENANT_DATABASE_URL`.
+- Оба новых migration env fail-closed и не используют fallback на `CRYSTAL_DATABASE_URL`. Таблицы версии Alembic имеют независимые имена.
+- Прежняя `migrations/` chain остаётся legacy-контуром для существующей общей БД. Autogenerate в ней отключён, чтобы новое раздельное ORM metadata не предложило удалить legacy cross-database FK до отдельного cutover.
+
+**Границы готовности:** baseline revisions для новых баз ещё не созданы; Core Audit/Outbox и отдельные Core/Tenant runtime sessions не реализованы. `CRYSTAL_DATABASE_URL` по-прежнему обслуживает текущее приложение. Никакие миграции и подключения к БД не запускались, данные не перемещались. Новые metadata/migration domains пока являются подготовленной целевой схемой, а не включённой маршрутизацией.
+
+
+## 19. Реализация TDM-2 — Registry, SecretProvider и Tenant Engine pool
+
+В Platform Core добавлен первый runtime-слой управления размещением Tenant DB:
+
+- `DatabaseCluster` хранит непубличные параметры PostgreSQL cluster: host, port, SSL mode и активность. Пароли и connection URLs в таблицу не записываются.
+- `TenantDatabasePlacement` связывает Organization с cluster и opaque database name; хранит только `secret_ref`, `credential_version`, `placement_version` и lifecycle status. В Core Registry разрешено только одно текущее placement на tenant.
+- `get_ready_tenant_placement()` возвращает размещение только при статусе `ready` и активном cluster; отсутствие готового размещения приводит к fail-closed ошибке.
+- `SecretProvider` — асинхронный порт. `EnvironmentSecretProvider` разрешён только в local/test, читает JSON credentials по валидированному имени переменной окружения и запрещён в staging/production. Production требует отдельный managed Secret Manager adapter.
+- `build_tenant_database_url()` строит SQLAlchemy URL из cluster, placement и credentials; пароль не сохраняется в Registry и скрывается из repr.
+- `TenantDatabaseResolver` читает placement через Core session, освобождает Core connection до обращения к SecretProvider и возвращает tenant session factory только после проверки совпадения TenantContext и placement.
+- `TenantEnginePoolManager` реализует bounded LRU/TTL cache: defaults 8 engines на процесс, `pool_size=1`, `max_overflow=1`, timeout 5s, recycle 1800s, idle TTL 300s, `pool_pre_ping`. Ключ включает tenant, cluster, database и placement/credential versions; смена версии инвалидирует старый pool. Предусмотрены `evict_idle`, `invalidate_tenant` и `dispose`.
+- Добавлены отдельные `get_core_engine()` и `get_core_session_factory()` с `CRYSTAL_CORE_DATABASE_URL` и Core pool 5+5.
+- В `Settings` добавлены конфигурируемые лимиты Tenant Engine pool.
+- Добавлены unit tests для secret provider, URL masking, повторного использования/инвалидации pool и несовпадающего TenantContext.
+
+**Ограничения этапа:** Resolver пока не подключён к FastAPI dependencies, API endpoints и worker; production SecretProvider отсутствует; Registry migrations/baseline ещё не созданы. Tenant DB provisioning и lifecycle операции не реализованы. Тесты не запускались, Core/Tenant DB не подключались, никакие миграции не применялись.

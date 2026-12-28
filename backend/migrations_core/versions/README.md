@@ -1,0 +1,1 @@
+Baseline revisions are intentionally not generated yet. Create them only after Core/Tenant ownership and cross-database contracts are frozen, then validate against isolated target databases. Never point these chains at the legacy shared database.

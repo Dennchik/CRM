@@ -19,6 +19,13 @@ class Settings(BaseSettings):
     debug: bool = False
     api_prefix: str = "/api/v1"
     database_url: str | None = None
+    core_database_url: str | None = None
+    tenant_db_max_cached_engines: int = Field(default=8, ge=1, le=128)
+    tenant_db_pool_size: int = Field(default=1, ge=1, le=20)
+    tenant_db_max_overflow: int = Field(default=1, ge=0, le=20)
+    tenant_db_pool_timeout_seconds: float = Field(default=5.0, ge=0.1, le=60)
+    tenant_db_pool_recycle_seconds: int = Field(default=1800, ge=60, le=86400)
+    tenant_db_idle_ttl_seconds: int = Field(default=300, ge=30, le=86400)
     secret_key: str | None = None
     access_token_expire_minutes: int = 15
     refresh_token_expire_days: int = 30

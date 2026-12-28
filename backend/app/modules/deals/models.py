@@ -5,7 +5,6 @@ from uuid import UUID
 from sqlalchemy import (
     CheckConstraint,
     Date,
-    ForeignKey,
     ForeignKeyConstraint,
     Index,
     Integer,
@@ -17,14 +16,14 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.db.base import Base
+from app.db.base import TenantBase
 from app.db.mixins import ArchivableMixin, TenantEntityMixin
 
 DEAL_STATUSES = ("open", "won", "lost")
 PIPELINE_STAGE_OUTCOMES = ("won", "lost")
 
 
-class Pipeline(TenantEntityMixin, Base):
+class Pipeline(TenantEntityMixin, TenantBase):
     __tablename__ = "pipelines"
     __table_args__ = (
         UniqueConstraint("tenant_id", "id", name="uq_pipelines_tenant_id_id"),
@@ -34,7 +33,7 @@ class Pipeline(TenantEntityMixin, Base):
     name: Mapped[str] = mapped_column(String(200), nullable=False)
 
 
-class PipelineStage(TenantEntityMixin, Base):
+class PipelineStage(TenantEntityMixin, TenantBase):
     __tablename__ = "pipeline_stages"
     __table_args__ = (
         CheckConstraint(
@@ -57,7 +56,7 @@ class PipelineStage(TenantEntityMixin, Base):
     outcome: Mapped[str | None] = mapped_column(String(10), nullable=True)
 
 
-class Deal(ArchivableMixin, TenantEntityMixin, Base):
+class Deal(ArchivableMixin, TenantEntityMixin, TenantBase):
     __tablename__ = "deals"
     __table_args__ = (
         CheckConstraint("status IN ('open', 'won', 'lost')", name="ck_deals_status"),
@@ -86,12 +85,6 @@ class Deal(ArchivableMixin, TenantEntityMixin, Base):
             ondelete="SET NULL (lead_id)",
             name="fk_deals_lead_tenant",
         ),
-        ForeignKeyConstraint(
-            ["tenant_id", "owner_id"],
-            ["memberships.tenant_id", "memberships.user_id"],
-            ondelete="RESTRICT",
-            name="fk_deals_owner_membership",
-        ),
         Index("ix_deals_tenant_id_status", "tenant_id", "status"),
         Index("ix_deals_tenant_id_stage_id", "tenant_id", "stage_id"),
         Index("ix_deals_tenant_id_title", "tenant_id", "title"),
@@ -111,7 +104,7 @@ class Deal(ArchivableMixin, TenantEntityMixin, Base):
     owner_id: Mapped[UUID | None] = mapped_column(Uuid(as_uuid=True), nullable=True)
 
 
-class DealParticipant(TenantEntityMixin, Base):
+class DealParticipant(TenantEntityMixin, TenantBase):
     """Участник или наблюдатель сделки; ответственный хранится в Deal.owner_id."""
 
     __tablename__ = "deal_participants"
@@ -126,12 +119,6 @@ class DealParticipant(TenantEntityMixin, Base):
             ondelete="CASCADE",
             name="fk_deal_participants_deal_tenant",
         ),
-        ForeignKeyConstraint(
-            ["tenant_id", "user_id"],
-            ["memberships.tenant_id", "memberships.user_id"],
-            ondelete="RESTRICT",
-            name="fk_deal_participants_membership",
-        ),
         UniqueConstraint(
             "tenant_id", "deal_id", "user_id", name="uq_deal_participants_tenant_deal_user"
         ),
@@ -143,7 +130,7 @@ class DealParticipant(TenantEntityMixin, Base):
     role: Mapped[str] = mapped_column(String(20), nullable=False, default="participant")
 
 
-class DealTransition(TenantEntityMixin, Base):
+class DealTransition(TenantEntityMixin, TenantBase):
     """История переходов сделки между этапами.
 
     Названия этапов и автора сохраняются снимками: история остаётся читаемой
@@ -184,6 +171,6 @@ class DealTransition(TenantEntityMixin, Base):
     to_stage_name: Mapped[str] = mapped_column(String(100), nullable=False)
     to_status: Mapped[str] = mapped_column(String(10), nullable=False)
     actor_id: Mapped[UUID | None] = mapped_column(
-        Uuid(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+        Uuid(as_uuid=True), nullable=True
     )
     actor_name: Mapped[str | None] = mapped_column(String(200), nullable=True)

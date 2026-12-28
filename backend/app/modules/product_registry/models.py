@@ -4,7 +4,6 @@ from datetime import datetime
 from sqlalchemy import (
     CheckConstraint,
     DateTime,
-    ForeignKey,
     ForeignKeyConstraint,
     Index,
     String,
@@ -16,10 +15,12 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.db.base import Base
+from app.db.base import TenantBase
 
 
-class TenantProductEntitlement(Base):
+# Tenant-owned состояние хранится в Tenant DB. tenant_id и user references —
+# UUID-контракты с Platform Core; межбазовые FK намеренно отсутствуют.
+class TenantProductEntitlement(TenantBase):
     """Платформенное право организации использовать продукт; не является фактом установки."""
 
     __tablename__ = "tenant_product_entitlements"
@@ -39,11 +40,7 @@ class TenantProductEntitlement(Base):
         Index("ix_tenant_product_entitlements_status", "tenant_id", "status"),
     )
 
-    tenant_id: Mapped[uuid.UUID] = mapped_column(
-        Uuid(as_uuid=True),
-        ForeignKey("organizations.id", ondelete="CASCADE"),
-        primary_key=True,
-    )
+    tenant_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True)
     product_code: Mapped[str] = mapped_column(String(64), primary_key=True)
     status: Mapped[str] = mapped_column(
         String(16), nullable=False, default="granted", server_default=text("'granted'")
@@ -58,7 +55,7 @@ class TenantProductEntitlement(Base):
     )
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     changed_by: Mapped[uuid.UUID | None] = mapped_column(
-        Uuid(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+        Uuid(as_uuid=True), nullable=True
     )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
@@ -68,7 +65,7 @@ class TenantProductEntitlement(Base):
     )
 
 
-class TenantProductInstallation(Base):
+class TenantProductInstallation(TenantBase):
     """Установка продукта в организации с зафиксированной версией manifest."""
 
     __tablename__ = "tenant_product_installations"
@@ -89,7 +86,7 @@ class TenantProductInstallation(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
     tenant_id: Mapped[uuid.UUID] = mapped_column(
-        Uuid(as_uuid=True), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False
+        Uuid(as_uuid=True), nullable=False
     )
     product_code: Mapped[str] = mapped_column(String(64), nullable=False)
     manifest_version: Mapped[str] = mapped_column(String(32), nullable=False)
@@ -104,10 +101,10 @@ class TenantProductInstallation(Base):
     suspended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     disabled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_by: Mapped[uuid.UUID | None] = mapped_column(
-        Uuid(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+        Uuid(as_uuid=True), nullable=True
     )
     updated_by: Mapped[uuid.UUID | None] = mapped_column(
-        Uuid(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+        Uuid(as_uuid=True), nullable=True
     )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
@@ -117,7 +114,7 @@ class TenantProductInstallation(Base):
     )
 
 
-class TenantProductConfiguration(Base):
+class TenantProductConfiguration(TenantBase):
     """Tenant-конфигурация установленного продукта без хранения секретов."""
 
     __tablename__ = "tenant_product_configurations"
@@ -140,7 +137,7 @@ class TenantProductConfiguration(Base):
         JSONB, nullable=False, default=dict, server_default=text("'{}'::jsonb")
     )
     updated_by: Mapped[uuid.UUID | None] = mapped_column(
-        Uuid(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+        Uuid(as_uuid=True), nullable=True
     )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()

@@ -1,42 +1,23 @@
-class IdentityError(Exception):
-    """Базовая доменная ошибка модуля Identity & Access."""
+"""Backward-compatible exports for Platform Core Identity errors."""
 
-    code: str = "identity_error"
-    message: str = "Ошибка операции с учётной записью."
+from app.platform_core.identity.errors import (
+    EmailAlreadyRegisteredError,
+    IdentityError,
+    InactiveUserError,
+    InvalidCredentialsError,
+    InvalidRefreshTokenError,
+    MemberNotFoundError,
+    OrganizationSlugTakenError,
+    TenantAccessDeniedError,
+)
 
-
-class EmailAlreadyRegisteredError(IdentityError):
-    code = "email_already_registered"
-    message = "Пользователь с таким email уже зарегистрирован."
-
-
-class OrganizationSlugTakenError(IdentityError):
-    code = "organization_slug_taken"
-    message = "Организация с таким slug уже существует."
-
-
-class InvalidCredentialsError(IdentityError):
-    code = "invalid_credentials"
-    message = "Неверный email или пароль."
-
-
-class InactiveUserError(IdentityError):
-    code = "user_inactive"
-    message = "Учётная запись пользователя отключена."
-
-
-class TenantAccessDeniedError(IdentityError):
-    code = "tenant_access_denied"
-    message = "Нет доступа к указанной организации."
-
-
-class InvalidRefreshTokenError(IdentityError):
-    code = "invalid_refresh"
-    message = "Сессия недействительна или истекла. Войдите снова."
-
-
-class MemberNotFoundError(Exception):
-    """Пользователь не является активным сотрудником организации (404)."""
-
-    code = "member_not_found"
-    message = "Пользователь не является сотрудником организации."
+__all__ = [
+    "EmailAlreadyRegisteredError",
+    "IdentityError",
+    "InactiveUserError",
+    "InvalidCredentialsError",
+    "InvalidRefreshTokenError",
+    "MemberNotFoundError",
+    "OrganizationSlugTakenError",
+    "TenantAccessDeniedError",
+]

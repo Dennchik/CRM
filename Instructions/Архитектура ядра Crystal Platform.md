@@ -992,3 +992,21 @@ CRM остаётся первым бизнес-продуктом, перепи�
 1С и другие внешние системы не становятся внутренними модулями: они интегрируются через отдельный слой подключений.
 
 Реализация Platform Core и Product Registry остаётся обязательной частью целевой архитектуры. При этом порядок ближайших инженерных этапов уточнён отдельным актуальным планом: после Graphify-аудита сначала проектируется универсальный механизм межпродуктовых отношений и публичные контракты на примере CRM ↔ Tasks. Это позволит определить, какие возможности должны предоставлять реестр продуктов, manifest и lifecycle. Сам реестр продуктов реализуется в согласованной последовательности, не подменяя проектирование межпродуктовых связей.
+
+
+## 18. Фактическая реализация TDM-1 (28.12.2026)
+
+В коде созданы независимые ORM metadata domains: `CoreBase` для глобальной Identity/Organizations/Memberships и `TenantBase` для данных продуктов и tenant-local инфраструктуры. Tenant-owned ссылки на Core Organization/User/Membership больше не моделируются межбазовыми FK: используются UUID, а проверка должна выполняться через Core contracts и межбазовые процессы. FK внутри Tenant DB сохранены.
+
+Подготовлены независимые Alembic entry points: `alembic-core.ini` / `migrations_core/env.py` и `alembic-tenant.ini` / `migrations_tenant/env.py`. Каждый принимает только свой URL (`CRYSTAL_CORE_DATABASE_URL` или `CRYSTAL_TENANT_DATABASE_URL`) и завершается fail-closed при его отсутствии. Старая `migrations/` цепочка сохранена как immutable legacy chain; её autogenerate отключён, чтобы не удалить исторические FK при работе с новой моделью.
+
+Это разделение metadata и migration tooling, а не включённое разделение БД: текущий Backend по-прежнему использует `CRYSTAL_DATABASE_URL` и один Engine/Session factory. Baseline revisions новых БД, Core Audit/Outbox, Database Registry, pool manager, provisioning и runtime routing ещё не созданы. Миграции и БД не запускались.
+
+
+## 19. Фактическая реализация TDM-2 (28.12.2026)
+
+Добавлены Core Registry модели `DatabaseCluster` и `TenantDatabasePlacement`, read-only resolver готового placement, асинхронный `SecretProvider` contract, local/test-only `EnvironmentSecretProvider`, безопасная сборка PostgreSQL URL, `TenantDatabaseResolver` и bounded LRU/TTL `TenantEnginePoolManager`. Отдельно подготовлены `get_core_engine()` / `get_core_session_factory()` с `CRYSTAL_CORE_DATABASE_URL` и конфигурируемые pool limits.
+
+Pool cache ограничен 8 engines на процесс по умолчанию, использует pool size 1 / overflow 1, timeout 5 секунд, recycle 1800 секунд и idle TTL 300 секунд. Cache key учитывает tenant, cluster, database, placement version и credential version; смена версии инвалидирует старый pool. Пароли не сохраняются в Registry и не включаются в repr URL/credentials. Environment secret provider намеренно не работает в staging/production.
+
+Реализация пока не подключена к API dependencies, worker и startup/shutdown lifecycle. Provisioning, managed production SecretProvider и baseline migrations остаются следующими задачами. DB и миграции не запускались.

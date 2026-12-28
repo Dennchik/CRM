@@ -6,7 +6,6 @@ from sqlalchemy import (
     Boolean,
     CheckConstraint,
     DateTime,
-    ForeignKey,
     Index,
     Integer,
     String,
@@ -17,10 +16,10 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.db.base import Base
+from app.db.base import TenantBase
 
 
-class ProductRelationship(Base):
+class ProductRelationship(TenantBase):
     """Дополнительная гибкая связь между объектами двух продуктов."""
 
     __tablename__ = "product_relationships"
@@ -95,9 +94,7 @@ class ProductRelationship(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
     tenant_id: Mapped[uuid.UUID] = mapped_column(
-        Uuid(as_uuid=True),
-        ForeignKey("organizations.id", ondelete="CASCADE"),
-        nullable=False,
+        Uuid(as_uuid=True), nullable=False
     )
     relation_code: Mapped[str] = mapped_column(String(100), nullable=False)
     definition_version: Mapped[int] = mapped_column(Integer, nullable=False)
@@ -115,7 +112,7 @@ class ProductRelationship(Base):
     )
 
     created_by: Mapped[uuid.UUID | None] = mapped_column(
-        Uuid(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+        Uuid(as_uuid=True), nullable=True
     )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
@@ -128,12 +125,12 @@ class ProductRelationship(Base):
     )
 
     archived_by: Mapped[uuid.UUID | None] = mapped_column(
-        Uuid(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+        Uuid(as_uuid=True), nullable=True
     )
     archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     deleted_by: Mapped[uuid.UUID | None] = mapped_column(
-        Uuid(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+        Uuid(as_uuid=True), nullable=True
     )
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
@@ -151,23 +148,21 @@ class ProductRelationship(Base):
     )
 
 
-class TenantRelationshipPolicy(Base):
+class TenantRelationshipPolicy(TenantBase):
     """Разрешение организации на использование конкретного типа отношений."""
 
     __tablename__ = "tenant_relationship_policies"
     __table_args__ = (Index("ix_tenant_relationship_policies_enabled", "tenant_id", "is_enabled"),)
 
     tenant_id: Mapped[uuid.UUID] = mapped_column(
-        Uuid(as_uuid=True),
-        ForeignKey("organizations.id", ondelete="CASCADE"),
-        primary_key=True,
+        Uuid(as_uuid=True), primary_key=True,
     )
     relation_code: Mapped[str] = mapped_column(String(100), primary_key=True)
     is_enabled: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default=text("false")
     )
     changed_by: Mapped[uuid.UUID | None] = mapped_column(
-        Uuid(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+        Uuid(as_uuid=True), nullable=True
     )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
@@ -180,7 +175,7 @@ class TenantRelationshipPolicy(Base):
     )
 
 
-class RelationshipLifecycleEvent(Base):
+class RelationshipLifecycleEvent(TenantBase):
     """Неизменяемая история lifecycle-события typed или generic отношения."""
 
     __tablename__ = "relationship_lifecycle_events"
@@ -222,7 +217,7 @@ class RelationshipLifecycleEvent(Base):
     operation_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
     relationship_id: Mapped[uuid.UUID | None] = mapped_column(Uuid(as_uuid=True), nullable=True)
     tenant_id: Mapped[uuid.UUID] = mapped_column(
-        Uuid(as_uuid=True), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False
+        Uuid(as_uuid=True), nullable=False
     )
     relation_code: Mapped[str] = mapped_column(String(100), nullable=False)
     definition_version: Mapped[int] = mapped_column(Integer, nullable=False)
@@ -241,7 +236,7 @@ class RelationshipLifecycleEvent(Base):
     )
     reason: Mapped[str] = mapped_column(String(80), nullable=False)
     actor_id: Mapped[uuid.UUID | None] = mapped_column(
-        Uuid(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+        Uuid(as_uuid=True), nullable=True
     )
     occurred_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()

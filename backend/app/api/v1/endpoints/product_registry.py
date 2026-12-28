@@ -9,13 +9,14 @@ from app.core.tenant import TenantContext
 from app.modules.product_registry import service as product_registry_service
 from app.modules.product_registry.schemas import (
     OrganizationProductResponse,
-    ProductCatalogResponse,
     ProductConfigurationUpdate,
 )
 from app.platform_core.authorization.permissions import (
     PERMISSION_PRODUCT_MANAGE,
     PERMISSION_PRODUCT_VIEW,
 )
+from app.platform_core.product_registry import service as platform_product_catalog_service
+from app.platform_core.product_registry.schemas import ProductCatalogResponse
 
 router = APIRouter(tags=["Product Registry"])
 
@@ -28,7 +29,7 @@ router = APIRouter(tags=["Product Registry"])
 async def list_product_catalog(
     _context: Annotated[TenantContext, Depends(require_permission(PERMISSION_PRODUCT_VIEW))],
 ) -> list[ProductCatalogResponse]:
-    return await product_registry_service.list_catalog()
+    return await platform_product_catalog_service.list_catalog()
 
 
 @router.get(

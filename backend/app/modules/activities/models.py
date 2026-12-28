@@ -4,7 +4,6 @@ from uuid import UUID
 from sqlalchemy import (
     CheckConstraint,
     DateTime,
-    ForeignKey,
     ForeignKeyConstraint,
     Index,
     String,
@@ -14,13 +13,13 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.db.base import Base
+from app.db.base import TenantBase
 from app.db.mixins import TenantEntityMixin
 
 ACTIVITY_KINDS = ("call", "email", "meeting", "note", "other")
 
 
-class Activity(TenantEntityMixin, Base):
+class Activity(TenantEntityMixin, TenantBase):
     """Зафиксированное взаимодействие с клиентом."""
 
     __tablename__ = "activities"
@@ -63,7 +62,7 @@ class Activity(TenantEntityMixin, Base):
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
     author_id: Mapped[UUID | None] = mapped_column(
-        Uuid(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+        Uuid(as_uuid=True), nullable=True
     )
     author_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
     deal_id: Mapped[UUID | None] = mapped_column(Uuid(as_uuid=True), nullable=True)
@@ -76,7 +75,7 @@ class Activity(TenantEntityMixin, Base):
     lead_title_snapshot: Mapped[str | None] = mapped_column(String(500), nullable=True)
 
 
-class Comment(TenantEntityMixin, Base):
+class Comment(TenantEntityMixin, TenantBase):
     """Комментарий к одной CRM-сущности; snapshot сохраняет цель после её удаления."""
 
     __tablename__ = "comments"
@@ -123,7 +122,7 @@ class Comment(TenantEntityMixin, Base):
 
     body: Mapped[str] = mapped_column(Text, nullable=False)
     author_id: Mapped[UUID | None] = mapped_column(
-        Uuid(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+        Uuid(as_uuid=True), nullable=True
     )
     author_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
     deal_id: Mapped[UUID | None] = mapped_column(Uuid(as_uuid=True), nullable=True)

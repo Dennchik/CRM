@@ -3,11 +3,11 @@ from uuid import UUID
 from sqlalchemy import ForeignKeyConstraint, Index, String, Text, UniqueConstraint, Uuid
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.db.base import Base
+from app.db.base import TenantBase
 from app.db.mixins import ArchivableMixin, TenantEntityMixin
 
 
-class Contact(ArchivableMixin, TenantEntityMixin, Base):
+class Contact(ArchivableMixin, TenantEntityMixin, TenantBase):
     __tablename__ = "contacts"
     __table_args__ = (
         UniqueConstraint("tenant_id", "id", name="uq_contacts_tenant_id_id"),
@@ -21,7 +21,7 @@ class Contact(ArchivableMixin, TenantEntityMixin, Base):
     comment: Mapped[str | None] = mapped_column(Text, nullable=True)
 
 
-class ContactCompanyLink(TenantEntityMixin, Base):
+class ContactCompanyLink(TenantEntityMixin, TenantBase):
     __tablename__ = "contact_company_links"
     __table_args__ = (
         ForeignKeyConstraint(

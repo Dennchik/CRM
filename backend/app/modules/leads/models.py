@@ -11,13 +11,13 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.db.base import Base
+from app.db.base import TenantBase
 from app.db.mixins import ArchivableMixin, TenantEntityMixin
 
 LEAD_STATUSES = ("new", "in_progress", "qualified", "converted", "rejected")
 
 
-class Lead(ArchivableMixin, TenantEntityMixin, Base):
+class Lead(ArchivableMixin, TenantEntityMixin, TenantBase):
     __tablename__ = "leads"
     __table_args__ = (
         CheckConstraint(

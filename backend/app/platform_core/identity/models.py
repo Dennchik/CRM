@@ -16,10 +16,10 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.db.base import Base
+from app.db.base import CoreBase
 
 
-class Organization(Base):
+class Organization(CoreBase):
     __tablename__ = "organizations"
     __table_args__ = (UniqueConstraint("slug", name="uq_organizations_slug"),)
 
@@ -37,7 +37,7 @@ class Organization(Base):
     )
 
 
-class User(Base):
+class User(CoreBase):
     __tablename__ = "users"
     __table_args__ = (UniqueConstraint("email", name="uq_users_email"),)
 
@@ -63,7 +63,7 @@ class User(Base):
     )
 
 
-class AuthSession(Base):
+class AuthSession(CoreBase):
     __tablename__ = "auth_sessions"
     __table_args__ = (
         UniqueConstraint("token_hash", name="uq_auth_sessions_token_hash"),
@@ -84,7 +84,7 @@ class AuthSession(Base):
     )
 
 
-class Membership(Base):
+class Membership(CoreBase):
     __tablename__ = "memberships"
     __table_args__ = (
         UniqueConstraint("tenant_id", "user_id", name="uq_memberships_tenant_user"),
