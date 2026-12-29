@@ -40,6 +40,7 @@ from app.modules.tasks.errors import (
     TaskTemplateNameTakenError,
     TaskTemplateNotFoundError,
 )
+from app.modules.warehouse.domain import StockError
 
 logger = logging.getLogger(__name__)
 
@@ -72,6 +73,11 @@ def _error_response(status_code: int, code: str, message: str) -> JSONResponse:
 
 
 def register_error_handlers(app: FastAPI) -> None:
+    @app.exception_handler(StockError)
+    async def stock_error_handler(request: Request, exc: StockError) -> JSONResponse:
+        code = 404 if exc.code == "stock_not_found" else 409
+        return _error_response(code, exc.code, str(exc))
+
     @app.exception_handler(HTTPException)
     async def http_exception_handler(request: Request, exc: HTTPException) -> JSONResponse:
         detail = exc.detail

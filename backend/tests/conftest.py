@@ -1,3 +1,4 @@
+import asyncio
 import os
 import subprocess
 import sys
@@ -147,6 +148,35 @@ def _apply_migrations(_test_database_lock: None) -> None:
         capture_output=True,
         text=True,
     )
+    # Legacy-набор использует общую тестовую БД. Добавляем снимок новой WMS-схемы
+    # только сюда, не переписывая историческую production-цепочку 0034.
+    from alembic.config import Config
+    from alembic.migration import MigrationContext
+    from alembic.operations import Operations
+    from alembic.script import ScriptDirectory
+    from sqlalchemy import inspect
+    from sqlalchemy.engine import Connection
+    from sqlalchemy.ext.asyncio import create_async_engine
+
+    configuration = Config(str(BACKEND_DIR / "alembic-tenant.ini"))
+    configuration.set_main_option("script_location", str(BACKEND_DIR / "migrations_tenant"))
+    revision = ScriptDirectory.from_config(configuration).get_revision("warehouse_0002")
+    assert revision is not None
+
+    def prepare(connection: Connection) -> None:
+        if not inspect(connection).has_table("warehouse_units"):
+            with Operations.context(MigrationContext.configure(connection)):
+                revision.module.upgrade()
+
+    async def prepare_schema() -> None:
+        engine = create_async_engine(_validate_test_database_url(TEST_DATABASE_URL))
+        try:
+            async with engine.begin() as connection:
+                await connection.run_sync(prepare)
+        finally:
+            await engine.dispose()
+
+    asyncio.run(prepare_schema())
 
 
 @pytest.fixture
@@ -165,7 +195,12 @@ async def client() -> AsyncIterator[AsyncClient]:
                         "companies, contacts, contact_company_links, leads, deals, "
                         "deal_transitions, deal_participants, tasks, task_tags, tags, projects, "
                         "task_templates, task_participants, activities, comments, "
-                        "pipeline_stages, pipelines, warehouses, warehouse_products CASCADE"
+                        "pipeline_stages, pipelines, warehouses, warehouse_products, "
+                        "warehouse_units, warehouse_documents, warehouse_document_lines, "
+                        "warehouse_stock_movements, warehouse_stock_balances, "
+                        "warehouse_reservations, "
+                        "warehouse_reservation_entries, warehouse_command_results, "
+                        "warehouse_document_history CASCADE"
                     )
                 )
         finally:

@@ -8,12 +8,6 @@ def register_builtin_products() -> None:
     if _registered:
         return
 
-    from app.platform_core.product_registry.manifests import (
-        CRM_MANIFEST,
-        TASKS_MANIFEST,
-        WAREHOUSE_MANIFEST,
-    )
-    from app.platform_core.product_registry.registry import register_products
     from app.modules.relationships.providers import (
         CompanyProvider,
         ContactProvider,
@@ -21,7 +15,18 @@ def register_builtin_products() -> None:
         LeadProvider,
         TaskProvider,
     )
-    from app.modules.warehouse.providers import WarehouseProductProvider, WarehouseProvider
+    from app.modules.warehouse.providers import (
+        WarehouseDocumentProvider,
+        WarehouseProductProvider,
+        WarehouseProvider,
+        WarehouseReservationProvider,
+    )
+    from app.platform_core.product_registry.manifests import (
+        CRM_MANIFEST,
+        TASKS_MANIFEST,
+        WAREHOUSE_MANIFEST,
+    )
+    from app.platform_core.product_registry.registry import register_products
 
     register_products(
         (
@@ -32,7 +37,12 @@ def register_builtin_products() -> None:
             (TASKS_MANIFEST, (TaskProvider(),)),
             (
                 WAREHOUSE_MANIFEST,
-                (WarehouseProvider(), WarehouseProductProvider()),
+                (
+                    WarehouseProvider(),
+                    WarehouseProductProvider(),
+                    WarehouseDocumentProvider(),
+                    WarehouseReservationProvider(),
+                ),
             ),
         )
     )

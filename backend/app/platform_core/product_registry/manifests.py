@@ -369,11 +369,35 @@ WAREHOUSE_RELATIONSHIPS = (
     ),
 )
 
+WAREHOUSE_STOCK_RELATIONSHIPS = tuple(
+    RelationshipDefinition(
+        relation_code=f"warehouse.{source}_{target}",
+        definition_version=1,
+        owner_product="warehouse",
+        source_product="warehouse",
+        source_type=source,
+        target_product="crm",
+        target_type=target,
+        source_label=label,
+        target_label=reverse_label,
+        storage="generic",
+        source_max=None,
+        target_max=None,
+        source_delete_policy="preserve_tombstone",
+        target_delete_policy="preserve_tombstone",
+    )
+    for source, target, label, reverse_label in (
+        ("document", "deal", "Сделки документа", "Складские документы"),
+        ("document", "company", "Компания документа", "Складские документы"),
+        ("reservation", "deal", "Сделки резерва", "Складские резервы"),
+    )
+)
+
 WAREHOUSE_MANIFEST = ProductManifest(
     product_code="warehouse",
     name="Складской учёт (WMS)",
-    description="Управление складами и каталогом товаров с межпродуктовыми связями Crystal.",
-    version="1.0.0",
+    description="Склады, товары, документы, движения, остатки и резервы.",
+    version="1.1.0",
     product_type="business_product",
     platform_api_version="v1",
     platform_version_min="0.1.0",
@@ -381,21 +405,40 @@ WAREHOUSE_MANIFEST = ProductManifest(
     dependencies=(
         *_PLATFORM_DEPENDENCIES,
         ProductDependency("platform.relationships"),
-        ProductDependency("crm", kind="product", minimum_version="1.0.0"),
     ),
     permissions=(
         "warehouse.view",
         "warehouse.manage",
         "warehouse.delete",
+        "warehouse.document.manage",
+        "warehouse.document.post",
+        "warehouse.document.reverse",
+        "warehouse.reservation.manage",
         "relationship.view",
         "relationship.manage",
     ),
-    capabilities=("warehouse.warehouses", "warehouse.products", "warehouse.relationships"),
+    capabilities=(
+        "warehouse.warehouses",
+        "warehouse.products",
+        "warehouse.relationships",
+        "warehouse.documents",
+        "warehouse.stock",
+        "warehouse.reservations",
+    ),
     modules=(
         ProductModuleManifest("warehouse.warehouses", "Склады", "1.0.0"),
         ProductModuleManifest("warehouse.products", "Каталог товаров", "1.0.0"),
     ),
-    publishes_events=("entity.archived", "entity.restored", "entity.deleted"),
+    publishes_events=(
+        "entity.archived",
+        "entity.restored",
+        "entity.deleted",
+        "warehouse.document.posted.v1",
+        "warehouse.document.reversed.v1",
+        "warehouse.reservation.created.v1",
+        "warehouse.reservation.consumed.v1",
+        "warehouse.reservation.released.v1",
+    ),
     navigation=(
         ProductNavigationItem(
             "warehouse.warehouses", "Склады", "/warehouse/warehouses", "warehouse.view"
@@ -404,8 +447,20 @@ WAREHOUSE_MANIFEST = ProductManifest(
             "warehouse.products", "Товары", "/warehouse/products", "warehouse.view"
         ),
     ),
-    data_ownership=("warehouses", "warehouse_products"),
-    relationship_definitions=WAREHOUSE_RELATIONSHIPS,
+    data_ownership=(
+        "warehouses",
+        "warehouse_products",
+        "warehouse_units",
+        "warehouse_documents",
+        "warehouse_document_lines",
+        "warehouse_stock_movements",
+        "warehouse_stock_balances",
+        "warehouse_reservations",
+        "warehouse_reservation_entries",
+        "warehouse_command_results",
+        "warehouse_document_history",
+    ),
+    relationship_definitions=WAREHOUSE_RELATIONSHIPS + WAREHOUSE_STOCK_RELATIONSHIPS,
     default_entitlement=False,
     default_install=False,
     default_activate=False,

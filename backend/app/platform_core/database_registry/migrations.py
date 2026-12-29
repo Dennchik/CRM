@@ -26,6 +26,7 @@ class ProductMigrationManifest:
     checksum_sha256: str
     branch_label: str
     dependencies: tuple[str, ...] = ()
+    ancestor_checksums: tuple[tuple[str, str], ...] = ()
 
 
 class MigrationManifestError(RuntimeError):
@@ -79,6 +80,14 @@ def validate_product_migrations(
             raise MigrationManifestError(f"Migration source for {manifest.revision_id} is missing")
         if migration_checksum(migration_file) != manifest.checksum_sha256:
             raise MigrationManifestError(f"Migration checksum mismatch for {manifest.revision_id}")
+        for ancestor_source, checksum in manifest.ancestor_checksums:
+            ancestor = (migration_root / ancestor_source).resolve(strict=True)
+            if not ancestor.is_relative_to(migration_root.resolve(strict=True)):
+                raise MigrationManifestError("Ancestor migration escapes the trusted root")
+            if migration_checksum(ancestor) != checksum:
+                raise MigrationManifestError(
+                    f"Ancestor migration checksum mismatch: {ancestor_source}"
+                )
         by_product[manifest.product_code] = manifest
 
     ordered: list[ProductMigrationManifest] = []
@@ -130,12 +139,17 @@ PRODUCT_MIGRATION_MANIFESTS = (
     ),
     ProductMigrationManifest(
         product_code="warehouse",
-        schema_version="1.0.0",
-        revision_id="warehouse_0001",
-        source_file="0004_warehouse_product.py",
-        checksum_sha256="d93f99a53e6f427b3ae64acbbb3eb4a8d291e8df43c8edc302155de266d7d131",
+        schema_version="1.1.0",
+        revision_id="warehouse_0002",
+        source_file="0005_warehouse_stock.py",
+        checksum_sha256="d65e159b7ffd7896240e9efd8307065ef2b55e6d01893dfef9aa6cbb98738276",
         branch_label="product_warehouse",
-        dependencies=("crm",),
+        ancestor_checksums=(
+            (
+                "0004_warehouse_product.py",
+                "d93f99a53e6f427b3ae64acbbb3eb4a8d291e8df43c8edc302155de266d7d131",
+            ),
+        ),
     ),
 )
 
@@ -181,32 +195,31 @@ def validate_release_product_migrations(
             content,
             re.MULTILINE,
         )
-        parent_match = re.search(
-            r"^down_revision:\s*Union\[str,\s*None\]\s*=\s*"
-            r"(?:['\"]([^'\"]+)['\"]|None)",
-            content,
-            re.MULTILINE,
-        )
-        branch_match = re.search(
-            r"""^branch_labels:.*=\s*\(['"]([^'"]+)['"]\s*,?\s*\)""",
-            content,
-            re.MULTILINE,
-        )
         if revision_match is None or revision_match.group(1) != manifest.revision_id:
             raise MigrationManifestError(
                 f"Revision declaration does not match manifest for {manifest.product_code}"
             )
-        expected_parent = (
-            by_product[manifest.dependencies[0]].revision_id
-            if manifest.dependencies
-            else "tenant_0001"
-        )
-        actual_parent = parent_match.group(1) if parent_match else None
-        if actual_parent != expected_parent:
+        ancestors = applied_tenant_revisions((manifest.revision_id,), migration_root=migration_root)
+        if "tenant_0001" not in ancestors or any(
+            by_product[dependency].revision_id not in ancestors
+            for dependency in manifest.dependencies
+        ):
             raise MigrationManifestError(
                 f"Alembic ancestry mismatch for product {manifest.product_code}"
             )
-        if branch_match is None or branch_match.group(1) != manifest.branch_label:
+        branch_roots = []
+        for candidate in migration_root.glob("*.py"):
+            declarations = _migration_declarations(candidate)
+            labels = declarations.get("branch_labels")
+            if isinstance(labels, str):
+                labels = (labels,)
+            if (
+                declarations.get("revision") in ancestors
+                and isinstance(labels, tuple)
+                and manifest.branch_label in labels
+            ):
+                branch_roots.append(declarations["revision"])
+        if len(branch_roots) != 1:
             raise MigrationManifestError(
                 f"Alembic branch label mismatch for product {manifest.product_code}"
             )
@@ -262,21 +275,35 @@ def registration_product_migrations(
     return tuple(item for item in migrations if item.product_code in selected)
 
 
+def _migration_declarations(source: Path) -> dict[str, object]:
+    declarations = {}
+    for node in ast.parse(source.read_text(encoding="utf-8-sig"), filename=str(source)).body:
+        if (
+            isinstance(node, ast.AnnAssign)
+            and isinstance(node.target, ast.Name)
+            and node.value is not None
+        ):
+            name, value = node.target.id, node.value
+        elif (
+            isinstance(node, ast.Assign)
+            and len(node.targets) == 1
+            and isinstance(node.targets[0], ast.Name)
+        ):
+            name, value = node.targets[0].id, node.value
+        else:
+            continue
+        if name in {"revision", "down_revision", "branch_labels"}:
+            declarations[name] = ast.literal_eval(value)
+    return declarations
+
+
 def applied_tenant_revisions(
     recorded_heads: Iterable[str], *, migration_root: Path
 ) -> frozenset[str]:
     """Восстанавливает применённые предки heads для безопасного повторения provisioning."""
     parents: dict[str, tuple[str, ...]] = {}
     for source in migration_root.glob("*.py"):
-        declarations: dict[str, object] = {}
-        for node in ast.parse(source.read_text(encoding="utf-8-sig")).body:
-            if (
-                isinstance(node, ast.AnnAssign)
-                and isinstance(node.target, ast.Name)
-                and node.target.id in {"revision", "down_revision"}
-                and node.value is not None
-            ):
-                declarations[node.target.id] = ast.literal_eval(node.value)
+        declarations = _migration_declarations(source)
         revision = declarations.get("revision")
         if not isinstance(revision, str):
             continue

@@ -31,6 +31,34 @@ PRODUCTS = (CRM_MANIFEST, TASKS_MANIFEST, WAREHOUSE_MANIFEST)
 
 
 class RegistrationMigrationTests(unittest.TestCase):
+    def test_warehouse_release_keeps_immutable_baseline_ancestry(self) -> None:
+        from app.platform_core.database_registry.migrations import (
+            validate_release_product_migrations,
+        )
+
+        manifests = validate_release_product_migrations(migration_root=MIGRATION_ROOT)
+        warehouse = next(item for item in manifests if item.product_code == "warehouse")
+        self.assertEqual(warehouse.revision_id, "warehouse_0002")
+        self.assertEqual(warehouse.dependencies, ())
+        self.assertIn(
+            "warehouse_0001",
+            applied_tenant_revisions((warehouse.revision_id,), migration_root=MIGRATION_ROOT),
+        )
+
+    def test_modified_historical_warehouse_migration_is_rejected(self) -> None:
+        from app.platform_core.database_registry.migrations import (
+            validate_release_product_migrations,
+        )
+
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            for source in MIGRATION_ROOT.glob("*.py"):
+                (root / source.name).write_bytes(source.read_bytes())
+            ancestor = root / "0004_warehouse_product.py"
+            ancestor.write_bytes(ancestor.read_bytes() + b"\n# changed\n")
+            with self.assertRaises(MigrationManifestError):
+                validate_release_product_migrations(migration_root=root)
+
     def test_default_schemas_follow_dependencies_and_exclude_warehouse(self) -> None:
         migrations = registration_product_migrations(PRODUCTS, migration_root=MIGRATION_ROOT)
         self.assertEqual([item.product_code for item in migrations], ["crm", "tasks"])

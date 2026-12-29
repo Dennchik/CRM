@@ -1,2 +1,5 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# Для проверки контрольных сумм миграций байты должны совпадать во всех ОС.
+backend/migrations_tenant/versions/*.py text eol=lf

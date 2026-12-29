@@ -41,8 +41,10 @@ async def test_catalog_and_new_organization_product_bootstrap(client: AsyncClien
     assert set(catalog_by_code) == {"crm", "tasks", "warehouse"}
     assert catalog_by_code["crm"]["version"] == "1.0.0"
     assert catalog_by_code["tasks"]["dependencies"][-1]["code"] == "crm"
-    assert catalog_by_code["warehouse"]["version"] == "1.0.0"
-    assert catalog_by_code["warehouse"]["dependencies"][-1]["code"] == "crm"
+    assert catalog_by_code["warehouse"]["version"] == "1.1.0"
+    assert all(
+        dependency["code"] != "crm" for dependency in catalog_by_code["warehouse"]["dependencies"]
+    )
     assert catalog_by_code["warehouse"]["available"] is True
     assert len(catalog_by_code["crm"]["modules"]) >= 1
 

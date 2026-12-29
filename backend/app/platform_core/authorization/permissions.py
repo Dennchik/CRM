@@ -37,6 +37,14 @@ PERMISSION_RELATIONSHIP_POLICY_MANAGE = "relationship.policy_manage"
 PERMISSION_WAREHOUSE_VIEW = "warehouse.view"
 PERMISSION_WAREHOUSE_MANAGE = "warehouse.manage"
 PERMISSION_WAREHOUSE_DELETE = "warehouse.delete"
+WAREHOUSE_STOCK_ADMIN_PERMISSIONS = frozenset(
+    {
+        "warehouse.document.manage",
+        "warehouse.document.post",
+        "warehouse.document.reverse",
+        "warehouse.reservation.manage",
+    }
+)
 
 ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
     ROLE_OWNER: frozenset(
@@ -137,6 +145,11 @@ ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
         }
     ),
 }
+
+
+ROLE_PERMISSIONS[ROLE_OWNER] |= WAREHOUSE_STOCK_ADMIN_PERMISSIONS
+ROLE_PERMISSIONS[ROLE_ADMIN] |= WAREHOUSE_STOCK_ADMIN_PERMISSIONS
+ROLE_PERMISSIONS[ROLE_MEMBER] |= {"warehouse.document.manage"}
 
 
 def has_permission(role_code: str, permission: str) -> bool:

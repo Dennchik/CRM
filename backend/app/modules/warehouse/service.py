@@ -20,6 +20,7 @@ from app.modules.warehouse.schemas import (
     WarehouseProductUpdate,
     WarehouseUpdate,
 )
+from app.modules.warehouse.stock_service import ensure_unit, guard_catalogue, lock_catalogue
 
 
 @overload
@@ -180,7 +181,8 @@ async def get_product(session: AsyncSession, tenant_id: UUID, entity_id: UUID) -
 async def create_product(
     session: AsyncSession, context: TenantContext, data: WarehouseProductCreate
 ) -> WarehouseProduct:
-    item = WarehouseProduct(tenant_id=context.tenant_id, **data.model_dump())
+    unit = await ensure_unit(session, context.tenant_id, data.unit)
+    item = WarehouseProduct(tenant_id=context.tenant_id, unit_id=unit.id, **data.model_dump())
     session.add(item)
     try:
         await session.flush()
@@ -203,6 +205,17 @@ async def update_product(
     session: AsyncSession, context: TenantContext, entity_id: UUID, data: WarehouseProductUpdate
 ) -> WarehouseProduct:
     item = await get_product(session, context.tenant_id, entity_id)
+    unit = None
+    if "unit" in data.model_fields_set:
+        if data.unit is None:
+            raise HTTPException(status_code=422, detail="Единица товара обязательна.")
+        unit = await ensure_unit(session, context.tenant_id, data.unit)
+    await lock_catalogue(
+        session, context.tenant_id, "product", entity_id, extra_units={unit.id} if unit else None
+    )
+    if unit is not None and item.unit_id != unit.id:
+        await guard_catalogue(session, context.tenant_id, "product", entity_id, changing_unit=True)
+        item.unit_id = unit.id
     ensure_entity_active(item, "warehouse product")
     for field, value in data.model_dump(exclude_unset=True).items():
         setattr(item, field, value)
@@ -230,7 +243,10 @@ async def _lifecycle(
     archived: bool,
 ) -> Warehouse | WarehouseProduct:
     model = Warehouse if entity_type == "warehouse" else WarehouseProduct
+    await lock_catalogue(session, context.tenant_id, entity_type, entity_id)
     item = await _get(session, model, context.tenant_id, entity_id)
+    if archived:
+        await guard_catalogue(session, context.tenant_id, entity_type, entity_id)
     await set_entity_archive_state(
         session,
         context,
@@ -260,7 +276,9 @@ async def delete_entity(
     session: AsyncSession, context: TenantContext, entity_type: str, entity_id: UUID
 ) -> None:
     model = Warehouse if entity_type == "warehouse" else WarehouseProduct
+    await lock_catalogue(session, context.tenant_id, entity_type, entity_id)
     item = await _get(session, model, context.tenant_id, entity_id)
+    await guard_catalogue(session, context.tenant_id, entity_type, entity_id, deleting=True)
     await prepare_endpoint_deletion(
         session,
         context,

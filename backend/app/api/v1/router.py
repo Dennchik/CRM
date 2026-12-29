@@ -13,9 +13,10 @@ from app.api.v1.endpoints.pipelines import router as pipelines_router
 from app.api.v1.endpoints.product_registry import router as product_registry_router
 from app.api.v1.endpoints.relationships import router as relationships_router
 from app.api.v1.endpoints.task_templates import router as task_templates_router
-from app.api.v1.endpoints.warehouse import router as warehouse_router
 from app.api.v1.endpoints.tasks import router as tasks_router
 from app.api.v1.endpoints.tdm_admin import router as tdm_admin_router
+from app.api.v1.endpoints.warehouse import router as warehouse_router
+from app.api.v1.endpoints.warehouse_stock import router as warehouse_stock_router
 
 api_router = APIRouter()
 api_router.include_router(health_router)
@@ -35,3 +36,4 @@ api_router.include_router(task_templates_router)
 api_router.include_router(activities_router)
 api_router.include_router(comments_router)
 api_router.include_router(warehouse_router)
+api_router.include_router(warehouse_stock_router)

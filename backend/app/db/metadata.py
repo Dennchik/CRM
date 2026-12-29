@@ -2,11 +2,6 @@
 
 from app.db.base import CoreBase, TenantBase
 
-# Platform Core owns global identity, audit and database registry state.
-from app.platform_core.audit import models as platform_audit_models  # noqa: F401
-from app.platform_core.database_registry import models as database_registry_models  # noqa: F401
-from app.platform_core.identity import models as identity_models  # noqa: F401
-
 # Tenant DB owns product data, tenant audit, tenant events and tenant lifecycle.
 from app.modules.activities import models as activities_models  # noqa: F401
 from app.modules.audit import models as audit_models  # noqa: F401
@@ -20,6 +15,12 @@ from app.modules.product_registry import models as product_registry_models  # no
 from app.modules.relationships import models as relationships_models  # noqa: F401
 from app.modules.tasks import models as tasks_models  # noqa: F401
 from app.modules.warehouse import models as warehouse_models  # noqa: F401
+from app.modules.warehouse import stock_models as warehouse_stock_models  # noqa: F401
+
+# Platform Core owns global identity, audit and database registry state.
+from app.platform_core.audit import models as platform_audit_models  # noqa: F401
+from app.platform_core.database_registry import models as database_registry_models  # noqa: F401
+from app.platform_core.identity import models as identity_models  # noqa: F401
 
 CORE_METADATA = CoreBase.metadata
 TENANT_METADATA = TenantBase.metadata
