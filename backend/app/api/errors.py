@@ -41,6 +41,7 @@ from app.modules.tasks.errors import (
     TaskTemplateNotFoundError,
 )
 from app.modules.warehouse.domain import StockError
+from app.platform_core.database_registry.deletion_governance import DeletionGovernanceError
 
 logger = logging.getLogger(__name__)
 
@@ -73,6 +74,12 @@ def _error_response(status_code: int, code: str, message: str) -> JSONResponse:
 
 
 def register_error_handlers(app: FastAPI) -> None:
+    @app.exception_handler(DeletionGovernanceError)
+    async def deletion_governance_error_handler(
+        request: Request, exc: DeletionGovernanceError,
+    ) -> JSONResponse:
+        return _error_response(exc.status_code, exc.code, str(exc))
+
     @app.exception_handler(StockError)
     async def stock_error_handler(request: Request, exc: StockError) -> JSONResponse:
         code = 404 if exc.code == "stock_not_found" else 409

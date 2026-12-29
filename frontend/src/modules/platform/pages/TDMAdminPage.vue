@@ -1,8 +1,12 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 
 import { api, extractApiError } from '@/core/api';
+import CustomSelect from '@/core/CustomSelect.vue';
 import '@/scss/components/TDMAdminPage.scss';
+import TDMLegalHolds from '../components/TDMLegalHolds.vue';
+import TDMDeletionApprovals from '../components/TDMDeletionApprovals.vue';
+import { isTdmUuid, type DeletionApproval } from '../types/tdmGovernance';
 
 type OperationStatus =
    'queued' | 'running' | 'retry' | 'succeeded' | 'failed' | 'cancelled';
@@ -30,8 +34,8 @@ const operations = ref<TDMOperation[]>([]);
 const tenantId = ref('');
 const backupOperationId = ref('');
 const targetClusterId = ref('');
-const approvalReference = ref('');
-const approverToken = ref('');
+const selectedApproval = ref<DeletionApproval | null>(null);
+const approvalRefresh = ref(0);
 const sourceDatabase = ref(false);
 const statusFilter = ref<OperationStatus | ''>('');
 const loading = ref(false);
@@ -50,7 +54,7 @@ const statusOptions: { value: OperationStatus | ''; label: string }[] = [
 ];
 
 const canSubmitTenantOperation = computed(() =>
-   /^[0-9a-f-]{36}$/i.test(tenantId.value.trim())
+   isTdmUuid(tenantId.value.trim())
 );
 const canRestore = computed(
    () =>
@@ -62,12 +66,13 @@ const canMove = computed(
       canSubmitTenantOperation.value &&
       /^[0-9a-f-]{36}$/i.test(targetClusterId.value.trim())
 );
-const canDecommission = computed(
-   () =>
-      canRestore.value &&
-      approvalReference.value.trim().length >= 8 &&
-      approverToken.value.trim().length > 20
-);
+const canDecommission = computed(() => canSubmitTenantOperation.value
+   && selectedApproval.value?.tenant_id === tenantId.value.trim()
+   && selectedApproval.value.status === 'approved'
+   && !selectedApproval.value.operation_id
+   && new Date(selectedApproval.value.expires_at).getTime() > Date.now());
+watch([tenantId, backupOperationId, sourceDatabase], () => { selectedApproval.value = null; });
+
 
 function clearMessages() {
    errorMessage.value = '';
@@ -118,10 +123,12 @@ async function loadOperations() {
 
 async function enqueueOperation(type: OperationType) {
    if (!canSubmitTenantOperation.value) return;
+   const approval = selectedApproval.value;
+   if (type === 'decommission' && (!approval || !canDecommission.value)) return;
    if (
       type === 'decommission' &&
       !window.confirm(
-         'Операция необратимо удалит текущую Tenant DB после проверки резервной копии. Продолжить?'
+         `Необратимо удалить базу «${approval?.target.database_name}» по заявке «${approval?.reference}»?`
       )
    )
       return;
@@ -137,16 +144,8 @@ async function enqueueOperation(type: OperationType) {
       body = { backup_operation_id: backupOperationId.value.trim() };
    } else if (type === 'move') {
       body = { target_cluster_id: targetClusterId.value.trim() };
-   } else if (type === 'decommission') {
-      body = {
-         backup_operation_id: backupOperationId.value.trim(),
-         approval_reference: approvalReference.value.trim(),
-         retention_confirmed: true,
-         legal_hold_cleared: true,
-         source_database: sourceDatabase.value,
-      };
-      headers['X-TDM-Approver-Authorization'] =
-         `Bearer ${approverToken.value.trim()}`;
+   } else if (type === 'decommission' && approval) {
+      body = { approval_id: approval.id };
    }
 
    try {
@@ -156,6 +155,10 @@ async function enqueueOperation(type: OperationType) {
          { headers }
       );
       successMessage.value = `Операция «${operationLabel(type)}» поставлена в очередь.`;
+      if (type === 'decommission') {
+         selectedApproval.value = null;
+         approvalRefresh.value += 1;
+      }
       await loadOperations();
    } catch (error) {
       errorMessage.value = extractApiError(error);
@@ -187,6 +190,10 @@ async function cancelOperation(operation: TDMOperation) {
    try {
       await api.post(`/platform/tdm/operations/${operation.id}/cancel`);
       successMessage.value = 'Операция отменена.';
+      if (operation.operation_type === 'decommission') {
+         selectedApproval.value = null;
+         approvalRefresh.value += 1;
+      }
       await loadOperations();
    } catch (error) {
       errorMessage.value = extractApiError(error);
@@ -325,8 +332,8 @@ onMounted(loadOperations);
                удалена после проверок.
             </p>
             <p>
-               В обоих сценариях требуется отдельное подтверждение второго
-               Platform Operator.
+               В обоих сценариях требуется постоянная заявка, согласованная
+               другим оператором под его учётной записью.
             </p>
             <label class="tdm-admin__field tdm-admin__source-toggle">
                <input v-model="sourceDatabase" type="checkbox" />
@@ -335,36 +342,34 @@ onMounted(loadOperations);
                   должен ссылаться на move operation)</span
                >
             </label>
-            <div class="tdm-admin__form-grid">
-               <label class="tdm-admin__field">
-                  <span>Ссылка на согласование</span>
-                  <input
-                     v-model="approvalReference"
-                     type="text"
-                     autocomplete="off"
-                     placeholder="Номер заявки / approval reference"
-                  />
-               </label>
-               <label class="tdm-admin__field">
-                  <span>Access token второго оператора</span>
-                  <input
-                     v-model="approverToken"
-                     type="password"
-                     autocomplete="off"
-                     placeholder="JWT без префикса Bearer"
-                  />
-               </label>
+            <div v-if="selectedApproval" class="tdm-admin__governance-record">
+               <strong>Выбрана заявка {{ selectedApproval.reference }}</strong>
+               <p>База: {{ selectedApproval.target.database_name }}</p>
+               <p>Экземпляр: {{ selectedApproval.target.backup_database_instance_id }}</p>
+               <p>Резервная копия: {{ selectedApproval.target.backup_operation_id }}</p>
+               <p>Согласующий: {{ selectedApproval.approved_by }}</p>
             </div>
+            <p v-else>Выберите согласованную заявку в реестре ниже. Без неё запуск недоступен.</p>
             <button
-               class="tdm-admin__button tdm-admin__button--danger"
+               class="button tdm-admin__button tdm-admin__button--danger"
                type="button"
                :disabled="!canDecommission || !!busyAction"
                @click="enqueueOperation('decommission')"
             >
-               Запросить decommission
+               <span>Запустить согласованное удаление</span>
             </button>
          </div>
       </section>
+
+      <TDMLegalHolds :tenant-id="tenantId.trim()" @changed="selectedApproval = null" />
+      <TDMDeletionApprovals
+         :tenant-id="tenantId.trim()"
+         :backup-operation-id="backupOperationId.trim()"
+         :source-database="sourceDatabase"
+         :refresh-key="approvalRefresh"
+         @select="selectedApproval = $event"
+         @changed="selectedApproval = null"
+      />
 
       <section class="tdm-admin__panel" aria-labelledby="tdm-journal-title">
          <div class="tdm-admin__journal-heading">
@@ -374,15 +379,12 @@ onMounted(loadOperations);
             </div>
             <label class="tdm-admin__filter">
                <span>Состояние</span>
-               <select v-model="statusFilter" @change="loadOperations">
-                  <option
-                     v-for="option in statusOptions"
-                     :key="option.value"
-                     :value="option.value"
-                  >
-                     {{ option.label }}
-                  </option>
-               </select>
+               <CustomSelect
+                  v-model="statusFilter"
+                  :options="statusOptions"
+                  accessible-label="Состояние операций TDM"
+                  @update:model-value="loadOperations"
+               />
             </label>
          </div>
 

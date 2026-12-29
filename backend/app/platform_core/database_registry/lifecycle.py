@@ -1254,28 +1254,64 @@ class TenantDatabaseLifecycleService:
         finally:
             await engine.dispose()
 
+    async def _authorize_decommission(
+        self,
+        approval_id: UUID,
+        operation_id: UUID,
+        expected: dict[str, object],
+        *,
+        begin: bool,
+    ) -> str:
+        from app.platform_core.database_registry.deletion_governance import (
+            DeletionGovernanceError,
+            check_execution,
+        )
+
+        try:
+            async with self._core_session_factory() as session, session.begin():
+                approval = await check_execution(session, approval_id, operation_id, begin=begin)
+                if any(
+                    approval.target_payload.get(key) != value for key, value in expected.items()
+                ):
+                    raise DeletionGovernanceError(
+                        "decommission_target_mismatch",
+                        "Физическая цель не соответствует согласованию.",
+                    )
+                return approval.reference
+        except DeletionGovernanceError as exc:
+            raise TenantProvisioningError(exc.code, str(exc), retryable=False) from None
+
     async def decommission(
         self,
         cluster: DatabaseCluster,
         placement: TenantDatabasePlacement,
         *,
         database_name: str,
-        approval_reference: str,
+        approval_id: UUID,
+        operation_id: UUID,
         backup_object_key: str,
         backup_sha256: str,
         backup_database_instance_id: str,
-        retention_confirmed: bool,
-        legal_hold_cleared: bool,
         organization_deactivated: bool,
         source_migration_secret_ref: str | None = None,
         source_runtime_secret_ref: str | None = None,
     ) -> dict[str, object]:
-        if not (approval_reference.strip() and retention_confirmed and legal_hold_cleared):
-            raise TenantProvisioningError(
-                "decommission_approval_incomplete",
-                "Decommission requires explicit approval, retention and legal-hold clearance.",
-                retryable=False,
-            )
+        expected: dict[str, object] = {
+            "database_name": database_name,
+            "database_cluster_id": str(cluster.id),
+            "backup_object_key": backup_object_key,
+            "backup_sha256": backup_sha256,
+            "backup_database_instance_id": backup_database_instance_id,
+            "organization_deactivated": organization_deactivated,
+            "source_migration_secret_ref": source_migration_secret_ref,
+            "source_runtime_secret_ref": source_runtime_secret_ref,
+        }
+        approval_reference = await self._authorize_decommission(
+            approval_id,
+            operation_id,
+            expected,
+            begin=False,
+        )
         if self._artifact_store is None:
             raise TenantProvisioningError(
                 "decommission_backup_storage_unavailable",
@@ -1318,6 +1354,7 @@ class TenantDatabaseLifecycleService:
                 "Database name does not satisfy the platform naming policy.",
                 retryable=False,
             )
+        await self._authorize_decommission(approval_id, operation_id, expected, begin=False)
         retained_secret_refs: set[str] = set()
         async with self._core_session_factory() as session:
             organization = await session.get(Organization, placement.tenant_id)
@@ -1431,6 +1468,10 @@ class TenantDatabaseLifecycleService:
                                 "Database role ownership marker does not match this tenant.",
                                 retryable=False,
                             )
+                    # Последняя проверка и постоянная граница начала перед необратимым шагом.
+                    await self._authorize_decommission(
+                        approval_id, operation_id, expected, begin=True
+                    )
                     await connection.execute(
                         text(
                             "SELECT pg_terminate_backend(pid) FROM pg_stat_activity "
@@ -1464,6 +1505,8 @@ class TenantDatabaseLifecycleService:
                             retryable=False,
                         )
 
+                # При повторе база могла быть уже удалена: очистка ролей тоже требует согласования.
+                await self._authorize_decommission(approval_id, operation_id, expected, begin=True)
                 for credentials, purpose in (
                     (expected_migration, "migration"),
                     (expected_runtime, "runtime"),

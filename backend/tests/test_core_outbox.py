@@ -11,6 +11,7 @@ from sqlalchemy import func, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.application.identity_access.deactivate_core_member import deactivate_core_member
 from app.core.config import get_settings
 from app.core.database import get_core_session_factory
 from app.core.tenant import TenantContext
@@ -22,7 +23,11 @@ from app.platform_core.database_registry.models import (
 from app.platform_core.database_registry.operations import complete_operation
 from app.platform_core.events.handlers import core_subscriptions
 from app.platform_core.events.models import CoreEventAttempt, CoreInboxMessage, CoreOutboxEvent
-from app.platform_core.events.schemas import OperationCompleted, ProvisionRequested
+from app.platform_core.events.schemas import (
+    MembershipDeactivated,
+    OperationCompleted,
+    ProvisionRequested,
+)
 from app.platform_core.events.service import (
     CoreEventConflict,
     CoreSubscription,
@@ -271,3 +276,85 @@ async def test_tdm_completion_and_core_fact_commit_together(client: AsyncClient)
             )
             == 1
         )
+
+
+async def _member(context: TenantContext, placement_id: UUID) -> UUID:
+    async with get_core_session_factory()() as session, session.begin():
+        placement = await session.get(TenantDatabasePlacement, placement_id)
+        assert placement is not None
+        placement.status = "ready"
+        member = User(
+            email=uuid4().hex + "@example.com", full_name="Сотрудник", password_hash="unused"
+        )
+        session.add(member)
+        await session.flush()
+        session.add(Membership(tenant_id=context.tenant_id, user_id=member.id, role_code="member"))
+        return member.id
+
+
+async def test_core_concurrent_deactivation_publishes_one_fact(client: AsyncClient) -> None:
+    context, placement_id = await _context(client)
+    member_id = await _member(context, placement_id)
+
+    async def deactivate() -> None:
+        async with get_core_session_factory()() as session:
+            await deactivate_core_member(session, context, member_id)
+
+    await asyncio.gather(deactivate(), deactivate())
+    async with get_core_session_factory()() as session:
+        assert (
+            await session.scalar(
+                select(Membership.is_active).where(
+                    Membership.tenant_id == context.tenant_id, Membership.user_id == member_id
+                )
+            )
+            is False
+        )
+        assert (
+            await session.scalar(
+                select(func.count())
+                .select_from(CoreOutboxEvent)
+                .where(CoreOutboxEvent.event_type == MembershipDeactivated.event_type)
+            )
+            == 1
+        )
+    await run_core_cycle(get_core_session_factory(), get_settings())
+    async with get_core_session_factory()() as session:
+        assert await session.scalar(select(func.count()).select_from(TenantDatabaseOperation)) == 1
+
+
+@pytest.mark.parametrize("stage", ["core", "tenant"])
+async def test_core_deactivation_retries_only_failed_stage(client: AsyncClient, stage: str) -> None:
+    context, placement_id = await _context(client)
+    member_id = await _member(context, placement_id)
+    async with get_core_session_factory()() as session:
+        await deactivate_core_member(session, context, member_id)
+    if stage == "tenant":
+        await run_core_cycle(get_core_session_factory(), get_settings())
+    async with get_core_session_factory()() as session, session.begin():
+        event = await session.scalar(select(CoreOutboxEvent))
+        assert event is not None
+        event_id = event.id
+        if stage == "core":
+            event.status = "dead"
+            event.attempts = 8
+        else:
+            operation = await session.scalar(select(TenantDatabaseOperation))
+            assert operation is not None
+            operation_id = operation.id
+            operation.status = "failed"
+            operation.attempt_count = 8
+            operation.error_code = "membership_deactivation_tenant_step_failed"
+    async with get_core_session_factory()() as session:
+        await deactivate_core_member(session, context, member_id)
+    async with get_core_session_factory()() as session:
+        events = list(await session.scalars(select(CoreOutboxEvent)))
+        assert len(events) == 1 and events[0].id == event_id
+        if stage == "core":
+            assert events[0].status == "pending" and events[0].replay_count == 1
+        else:
+            assert events[0].status == "dispatched" and events[0].replay_count == 0
+            operations = list(await session.scalars(select(TenantDatabaseOperation)))
+            assert len(operations) == 1 and operations[0].id == operation_id
+            assert operations[0].status == "queued" and operations[0].attempt_count == 0
+            assert operations[0].error_code is None

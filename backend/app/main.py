@@ -17,6 +17,7 @@ from app.core.database import (
 from app.core.logging import configure_logging
 from app.modules.events.tenant_worker import run_tenant_worker
 from app.modules.events.worker import run_worker
+from app.platform_core.database_registry.maintenance import run_pool_maintenance
 from app.platform_core.database_registry.runtime import create_tenant_database_resolver
 from app.platform_core.events.worker import run_core_worker
 
@@ -46,6 +47,13 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
     worker_stop = asyncio.Event()
     worker_tasks: list[asyncio.Task[None]] = []
+    if tenant_resolver is not None:
+        worker_tasks.append(
+            asyncio.create_task(
+                run_pool_maintenance(worker_stop, tenant_resolver, runtime_settings),
+                name="crystal-tenant-pool-maintenance",
+            )
+        )
     if runtime_settings.event_worker_enabled:
         if tenant_resolver is not None:
             worker_tasks.append(

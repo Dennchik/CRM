@@ -5,8 +5,12 @@ from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 from app.platform_core.identity.schemas import (
     MembershipResponse,
-    OrganizationMemberResponse,  # noqa: F401
-    ProfileUpdate,  # noqa: F401
+)
+from app.platform_core.identity.schemas import (
+    OrganizationMemberResponse as OrganizationMemberResponse,
+)
+from app.platform_core.identity.schemas import (
+    ProfileUpdate as ProfileUpdate,
 )
 
 

@@ -19,10 +19,16 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import TenantBase
 from app.platform_core.identity.models import (
-    AuthSession,  # noqa: F401
-    Membership,  # noqa: F401
-    Organization,  # noqa: F401
-    User,  # noqa: F401
+    AuthSession as AuthSession,
+)
+from app.platform_core.identity.models import (
+    Membership as Membership,
+)
+from app.platform_core.identity.models import (
+    Organization as Organization,
+)
+from app.platform_core.identity.models import (
+    User as User,
 )
 
 

@@ -172,6 +172,18 @@ async def complete_operation(
     worker_id: str,
     result: dict[str, Any] | None = None,
 ) -> bool:
+    operation = await session.get(TenantDatabaseOperation, operation_id)
+    if operation is not None and operation.operation_type == "decommission":
+        from app.platform_core.identity.models import Organization
+
+        # Общий порядок блокировок для запретов, решений и начала/завершения удаления.
+        await session.scalar(
+            select(Organization)
+            .where(
+                Organization.id == operation.tenant_id,
+            )
+            .with_for_update()
+        )
     now = _utcnow()
     statement = (
         update(TenantDatabaseOperation)
@@ -203,6 +215,23 @@ async def complete_operation(
     ).one_or_none()
     if completed is None:
         return False
+    if completed.operation_type == "decommission":
+        from app.platform_core.database_registry.deletion_governance import DeletionGovernanceError
+        from app.platform_core.database_registry.deletion_models import TenantDeletionApproval
+
+        approval = await session.scalar(
+            select(TenantDeletionApproval)
+            .where(
+                TenantDeletionApproval.operation_id == operation_id,
+            )
+            .execution_options(populate_existing=True)
+        )
+        if approval is None or approval.status != "executing":
+            raise DeletionGovernanceError(
+                "decommission_not_started",
+                "Не зафиксировано начало согласованного удаления.",
+            )
+        approval.status = "executed"
     from app.platform_core.events.schemas import OperationCompleted
     from app.platform_core.events.service import publish_core_event
 

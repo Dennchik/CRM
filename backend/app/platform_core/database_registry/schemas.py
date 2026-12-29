@@ -1,8 +1,7 @@
 from datetime import datetime
-from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict
 
 
 class TDMRestoreRequest(BaseModel):
@@ -20,11 +19,7 @@ class TDMMoveRequest(BaseModel):
 class TDMDecommissionRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    backup_operation_id: UUID
-    approval_reference: str = Field(min_length=8, max_length=160)
-    retention_confirmed: Literal[True]
-    legal_hold_cleared: Literal[True]
-    source_database: bool = False
+    approval_id: UUID
 
 
 class TDMOperationResponse(BaseModel):

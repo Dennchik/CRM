@@ -86,44 +86,46 @@ class TenantEnginePoolManager:
             placement.credential_version,
         )
         engines_to_dispose: list[AsyncEngine] = []
-        async with self._lock:
-            now = monotonic()
-            engines_to_dispose.extend(self._evict_idle_locked(now))
+        try:
+            async with self._lock:
+                now = monotonic()
+                engines_to_dispose.extend(self._evict_idle_locked(now))
 
-            # A placement or credential version change invalidates every old pool
-            # for this tenant before the new factory is published.
-            stale_keys = [
-                cached_key
-                for cached_key in self._entries
-                if cached_key[0] == placement.tenant_id and cached_key != key
-            ]
-            for stale_key in stale_keys:
-                engines_to_dispose.append(self._entries.pop(stale_key).engine)
+                # A placement or credential version change invalidates every old pool
+                # for this tenant before the new factory is published.
+                stale_keys = [
+                    cached_key
+                    for cached_key in self._entries
+                    if cached_key[0] == placement.tenant_id and cached_key != key
+                ]
+                for stale_key in stale_keys:
+                    engines_to_dispose.append(self._entries.pop(stale_key).engine)
 
-            entry = self._entries.get(key)
-            if entry is not None:
-                entry.last_used_at = now
-                self._entries.move_to_end(key)
-                factory = entry.session_factory
-            else:
-                while len(self._entries) >= self._settings.max_cached_engines:
-                    _, evicted = self._entries.popitem(last=False)
-                    engines_to_dispose.append(evicted.engine)
-                engine = create_async_engine(
-                    database_url,
-                    pool_size=self._settings.pool_size,
-                    max_overflow=self._settings.max_overflow,
-                    pool_timeout=self._settings.pool_timeout_seconds,
-                    pool_recycle=self._settings.pool_recycle_seconds,
-                    pool_pre_ping=True,
-                )
-                factory = async_sessionmaker(engine, expire_on_commit=False)
-                self._entries[key] = _PoolEntry(
-                    engine=engine, session_factory=factory, last_used_at=now
-                )
+                entry = self._entries.get(key)
+                if entry is not None:
+                    entry.last_used_at = now
+                    self._entries.move_to_end(key)
+                    factory = entry.session_factory
+                else:
+                    while len(self._entries) >= self._settings.max_cached_engines:
+                        _, evicted = self._entries.popitem(last=False)
+                        engines_to_dispose.append(evicted.engine)
+                    engine = create_async_engine(
+                        database_url,
+                        pool_size=self._settings.pool_size,
+                        max_overflow=self._settings.max_overflow,
+                        pool_timeout=self._settings.pool_timeout_seconds,
+                        pool_recycle=self._settings.pool_recycle_seconds,
+                        pool_pre_ping=True,
+                    )
+                    factory = async_sessionmaker(engine, expire_on_commit=False)
+                    self._entries[key] = _PoolEntry(
+                        engine=engine, session_factory=factory, last_used_at=now
+                    )
 
-        for engine in engines_to_dispose:
-            await engine.dispose()
+        finally:
+            for engine in engines_to_dispose:
+                await engine.dispose()
         return factory
 
     async def evict_idle(self) -> int:

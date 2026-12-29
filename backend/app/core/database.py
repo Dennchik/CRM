@@ -83,6 +83,8 @@ async def check_core_database_connection() -> None:
         "core_outbox_events",
         "core_inbox_messages",
         "core_event_attempts",
+        "tenant_legal_holds",
+        "tenant_deletion_approvals",
         "tenant_database_operations",
     )
     async with get_core_engine().connect() as connection:

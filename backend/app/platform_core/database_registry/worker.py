@@ -336,111 +336,50 @@ class TenantProvisionOperationHandler:
                 member_name=member_name,
             )
         if operation.operation_type == "decommission":
-            database_name = payload.get("database_name")
-            approval_reference = payload.get("approval_reference")
-            source_migration_ref = payload.get("source_migration_secret_ref")
-            source_runtime_ref = payload.get("source_runtime_secret_ref")
-            source_cluster_raw = payload.get("database_cluster_id")
-            decommission_cluster = cluster
-            if source_cluster_raw is not None:
-                if not isinstance(source_cluster_raw, str):
-                    raise TenantProvisioningError(
-                        "decommission_payload_invalid",
-                        "Source database cluster identifier is invalid.",
-                        retryable=False,
-                    )
-                try:
-                    source_cluster_id = UUID(source_cluster_raw)
-                except ValueError:
-                    raise TenantProvisioningError(
-                        "decommission_payload_invalid",
-                        "Source database cluster identifier is invalid.",
-                        retryable=False,
-                    ) from None
-                async with self._core_session_factory() as session:
-                    source_cluster = await session.get(DatabaseCluster, source_cluster_id)
-                if source_cluster is None:
-                    raise TenantProvisioningError(
-                        "decommission_cluster_not_found",
-                        "Source database cluster is missing from the registry.",
-                        retryable=False,
-                    )
-                decommission_cluster = source_cluster
-            backup_operation_raw = payload.get("backup_operation_id")
-            retention_confirmed = payload.get("retention_confirmed")
-            legal_hold_cleared = payload.get("legal_hold_cleared")
-            organization_deactivated = payload.get("organization_deactivated")
-            if (
-                not isinstance(database_name, str)
-                or not isinstance(approval_reference, str)
-                or not isinstance(backup_operation_raw, str)
-                or not isinstance(retention_confirmed, bool)
-                or not isinstance(legal_hold_cleared, bool)
-                or not isinstance(organization_deactivated, bool)
-                or (source_migration_ref is not None and not isinstance(source_migration_ref, str))
-                or (source_runtime_ref is not None and not isinstance(source_runtime_ref, str))
-            ):
-                raise TenantProvisioningError(
-                    "decommission_payload_invalid",
-                    "Decommission operation does not contain complete approval metadata.",
-                    retryable=False,
-                )
+            from app.platform_core.database_registry.deletion_governance import (
+                DeletionGovernanceError,
+                check_execution,
+            )
+
             try:
-                backup_operation_id = UUID(backup_operation_raw)
+                approval_id = UUID(str(payload.get("approval_id")))
             except ValueError:
                 raise TenantProvisioningError(
-                    "decommission_backup_reference_invalid",
-                    "Backup operation identifier is invalid.",
+                    "decommission_approval_required",
+                    "Нужно постоянное согласование удаления.",
                     retryable=False,
                 ) from None
-            async with self._core_session_factory() as session:
-                backup_operation = await session.get(TenantDatabaseOperation, backup_operation_id)
-                if (
-                    backup_operation is None
-                    or backup_operation.tenant_id != operation.tenant_id
-                    or backup_operation.placement_id != operation.placement_id
-                    or backup_operation.status != "succeeded"
-                    or backup_operation.operation_type not in {"backup", "move"}
-                    or not isinstance(backup_operation.result, dict)
-                ):
-                    raise TenantProvisioningError(
-                        "decommission_backup_not_found",
-                        "Decommission requires a successful backup or move operation for this "
-                        "placement.",
-                        retryable=False,
+            try:
+                async with self._core_session_factory() as session, session.begin():
+                    approval = await check_execution(session, approval_id, operation.id)
+                    target = dict(approval.target_payload)
+                    target_cluster = await session.get(
+                        DatabaseCluster, UUID(str(target["database_cluster_id"]))
                     )
-                backup_result = dict(backup_operation.result)
-            if backup_operation.operation_type == "backup":
-                backup_object_key = backup_result.get("object_key")
-                backup_sha256 = backup_result.get("sha256")
-                backup_database_instance_id = backup_result.get("database_instance_id")
-            else:
-                backup_object_key = backup_result.get("backup_object_key")
-                backup_sha256 = backup_result.get("backup_sha256")
-                backup_database_instance_id = backup_result.get("backup_database_instance_id")
-            if (
-                not isinstance(backup_object_key, str)
-                or not isinstance(backup_sha256, str)
-                or not isinstance(backup_database_instance_id, str)
-            ):
+            except DeletionGovernanceError as exc:
+                raise TenantProvisioningError(exc.code, str(exc), retryable=False) from None
+            if target_cluster is None:
                 raise TenantProvisioningError(
-                    "decommission_backup_metadata_invalid",
-                    "Referenced operation does not contain a complete backup artifact.",
+                    "decommission_cluster_not_found",
+                    "Кластер согласованной базы не найден.",
                     retryable=False,
                 )
+            migration_ref = target.get("source_migration_secret_ref")
+            runtime_ref = target.get("source_runtime_secret_ref")
             return await self._lifecycle_service.decommission(
-                decommission_cluster,
+                target_cluster,
                 placement,
-                database_name=database_name,
-                approval_reference=approval_reference,
-                backup_object_key=backup_object_key,
-                backup_sha256=backup_sha256,
-                backup_database_instance_id=backup_database_instance_id,
-                retention_confirmed=retention_confirmed,
-                legal_hold_cleared=legal_hold_cleared,
-                organization_deactivated=organization_deactivated,
-                source_migration_secret_ref=source_migration_ref,
-                source_runtime_secret_ref=source_runtime_ref,
+                database_name=str(target["database_name"]),
+                approval_id=approval_id,
+                operation_id=operation.id,
+                backup_object_key=str(target["backup_object_key"]),
+                backup_sha256=str(target["backup_sha256"]),
+                backup_database_instance_id=str(target["backup_database_instance_id"]),
+                organization_deactivated=target["organization_deactivated"] is True,
+                source_migration_secret_ref=migration_ref
+                if isinstance(migration_ref, str)
+                else None,
+                source_runtime_secret_ref=runtime_ref if isinstance(runtime_ref, str) else None,
             )
         raise TenantProvisioningError(
             "unsupported_operation",

@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.audit import service as audit_service
 from app.platform_core.identity import service as core_service
+from app.platform_core.identity.models import User
 from app.platform_core.identity.ports import IdentityAuditRecorder
 
 
@@ -42,13 +43,13 @@ get_member_avatar_key = core_service.get_member_avatar_key
 create_session = core_service.create_session
 
 
-async def authenticate(session: AsyncSession, email: str, password: str):
+async def authenticate(session: AsyncSession, email: str, password: str) -> tuple[User, str]:
     return await core_service.authenticate(
         session, email, password, audit_recorder=_audit_recorder
     )
 
 
-async def rotate_session(session: AsyncSession, refresh_token: str):
+async def rotate_session(session: AsyncSession, refresh_token: str) -> tuple[User, str]:
     return await core_service.rotate_session(
         session, refresh_token, audit_recorder=_audit_recorder
     )

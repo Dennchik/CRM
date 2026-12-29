@@ -1,3 +1,4 @@
+from typing import cast
 from uuid import UUID
 
 from sqlalchemy import Select, func, select
@@ -30,11 +31,11 @@ from app.modules.deals.schemas import (
     PipelineStageUpdate,
 )
 from app.modules.events.service import publish_event
-from app.platform_core.identity import directory as identity_directory
 from app.modules.leads import service as leads_service
 from app.modules.leads.models import Lead
 from app.modules.relationships.lifecycle import prepare_endpoint_deletion
 from app.modules.relationships.schemas import EntityReference
+from app.platform_core.identity import directory as identity_directory
 
 DEFAULT_PIPELINE_NAME = "Воронка продаж"
 DEFAULT_STAGES: tuple[tuple[str, str | None], ...] = (
@@ -47,6 +48,7 @@ DEFAULT_STAGES: tuple[tuple[str, str | None], ...] = (
 )
 
 DealRow = tuple[Deal, str, UUID, str, str | None, str | None, str | None, str | None]
+DealQueryRow = tuple[Deal, str, UUID, str, str | None, str | None, str | None]
 
 
 def _status_for_outcome(outcome: str | None) -> str:
@@ -321,7 +323,9 @@ async def _validate_links(
         ensure_entity_active(lead, "lead")
 
 
-def _row_statement(deal_id: UUID | None, tenant_id: UUID) -> Select:
+def _row_statement(
+    deal_id: UUID | None, tenant_id: UUID
+) -> Select[*DealQueryRow]:
     statement = (
         select(
             Deal,
@@ -341,7 +345,7 @@ def _row_statement(deal_id: UUID | None, tenant_id: UUID) -> Select:
     )
     if deal_id is not None:
         statement = statement.where(Deal.id == deal_id)
-    return statement
+    return cast(Select[*DealQueryRow], statement)
 
 
 async def _validate_member(tenant_id: UUID, user_id: UUID) -> None:
@@ -437,7 +441,7 @@ async def list_deals(
             row[4],
             row[5],
             row[6],
-            owner_names.get(row[0].owner_id),
+            owner_names.get(row[0].owner_id) if row[0].owner_id is not None else None,
         )
         for row in rows
     ], total or 0

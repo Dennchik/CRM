@@ -1,9 +1,9 @@
 from collections.abc import Sequence
 from datetime import UTC, date, datetime, timedelta
-from typing import Any
+from typing import Any, cast
 from uuid import UUID
 
-from sqlalchemy import Select, case, func, or_, select
+from sqlalchemy import Row, Select, case, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.entity_lifecycle import ensure_entity_active, set_entity_archive_state
@@ -18,7 +18,6 @@ from app.modules.contacts.models import Contact
 from app.modules.deals import service as deals_service
 from app.modules.deals.models import Deal
 from app.modules.events.service import publish_event
-from app.platform_core.identity import directory as identity_directory
 from app.modules.leads import service as leads_service
 from app.modules.leads.models import Lead
 from app.modules.relationships.lifecycle import prepare_endpoint_deletion
@@ -45,10 +44,12 @@ from app.modules.tasks.schemas import (
     TaskTemplateUpdate,
     TaskUpdate,
 )
+from app.platform_core.identity import directory as identity_directory
 
 BaseTaskRow = tuple[
     Task, str | None, str | None, str | None, str | None, str | None, str | None, str | None
 ]
+TaskQueryRow = tuple[Task, str | None, str | None, str | None, str | None, str | None]
 TaskRow = tuple[
     Task,
     str | None,
@@ -65,7 +66,7 @@ TaskRow = tuple[
 
 
 async def _with_participants(
-    session: AsyncSession, tenant_id: UUID, rows: list[object]
+    session: AsyncSession, tenant_id: UUID, rows: Sequence[Row[*TaskQueryRow]]
 ) -> list[TaskRow]:
     base_rows = [_row_to_tuple(row) for row in rows]
     user_ids = {
@@ -78,8 +79,8 @@ async def _with_participants(
     base_rows = [
         (
             row[0],
-            user_names.get(row[0].owner_id),
-            user_names.get(row[0].creator_id),
+            user_names.get(row[0].owner_id) if row[0].owner_id is not None else None,
+            user_names.get(row[0].creator_id) if row[0].creator_id is not None else None,
             *row[3:],
         )
         for row in base_rows
@@ -170,7 +171,7 @@ async def _validate_refs(
 
 def _row_statement(
     task_id: UUID | None, tenant_id: UUID
-) -> tuple[Select, dict[str, Any]]:
+) -> tuple[Select[*TaskQueryRow], dict[str, Any]]:
     statement = (
         select(
             Task,
@@ -201,13 +202,13 @@ def _row_statement(
         .scalar_subquery()
     )
     # Сортировка по связям — те же выражения, что и в выборке.
-    return statement, {
+    return cast(Select[*TaskQueryRow], statement), {
         "project_name": Project.name,
         "tag_name": first_tag,
     }
 
 
-def _row_to_tuple(row: object) -> BaseTaskRow:
+def _row_to_tuple(row: Row[*TaskQueryRow]) -> BaseTaskRow:
     return (
         row[0],
         None,
@@ -217,7 +218,7 @@ def _row_to_tuple(row: object) -> BaseTaskRow:
         row[3],
         row[4],
         row[5],
-    )  # type: ignore[index]
+    )
 
 
 async def create_task(session: AsyncSession, context: TenantContext, data: TaskCreate) -> TaskRow:

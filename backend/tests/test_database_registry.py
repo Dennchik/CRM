@@ -32,7 +32,7 @@ async def test_environment_secret_provider_resolves_local_credentials(monkeypatc
 async def test_environment_secret_provider_fails_closed_outside_local_test() -> None:
     provider = EnvironmentSecretProvider(environment="staging")
 
-    with pytest.raises(RuntimeError, match="только в local/test"):
+    with pytest.raises(RuntimeError, match="only in local/test"):
         await provider.resolve("CRYSTAL_TENANT_DB_SECRET")
 
 

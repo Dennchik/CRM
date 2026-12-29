@@ -139,7 +139,7 @@ def _test_database_lock() -> Iterator[None]:
 
 @pytest.fixture(scope="session", autouse=True)
 def _apply_migrations(_test_database_lock: None) -> None:
-    env = {**os.environ, "CRYSTAL_DATABASE_URL": TEST_DATABASE_URL}
+    env = {**os.environ, "CRYSTAL_DATABASE_URL": TEST_DATABASE_URL, "PYTHONUTF8": "1"}
     subprocess.run(
         [sys.executable, "-m", "alembic", "upgrade", "head"],
         cwd=BACKEND_DIR,
@@ -148,52 +148,15 @@ def _apply_migrations(_test_database_lock: None) -> None:
         capture_output=True,
         text=True,
     )
-    # Legacy-набор использует общую тестовую БД. Добавляем снимок новой WMS-схемы
-    # только сюда, не переписывая историческую production-цепочку 0034.
-    from alembic.config import Config
-    from alembic.migration import MigrationContext
-    from alembic.operations import Operations
-    from alembic.script import ScriptDirectory
-    from sqlalchemy import inspect
-    from sqlalchemy.engine import Connection
     from sqlalchemy.ext.asyncio import create_async_engine
 
-    configuration = Config(str(BACKEND_DIR / "alembic-tenant.ini"))
-    configuration.set_main_option("script_location", str(BACKEND_DIR / "migrations_tenant"))
-    revision = ScriptDirectory.from_config(configuration).get_revision("warehouse_0002")
-    assert revision is not None
-    core_configuration = Config(str(BACKEND_DIR / "alembic-core.ini"))
-    core_configuration.set_main_option("script_location", str(BACKEND_DIR / "migrations_core"))
-    core_revision = ScriptDirectory.from_config(core_configuration).get_revision("core_0002")
-    assert core_revision is not None
-
-    def prepare(connection: Connection) -> None:
-        if not inspect(connection).has_table("warehouse_units"):
-            with Operations.context(MigrationContext.configure(connection)):
-                revision.module.upgrade()
-        # Core-only обработчики проверяются без доступа к действующей Core DB.
-        # Legacy identity-таблицы здесь уже существуют; добавляем недостающие
-        # registry/audit таблицы и применяем настоящий снимок core_0002.
-        from app.db.metadata import CORE_METADATA
-
-        CORE_METADATA.create_all(
-            connection,
-            tables=[
-                CORE_METADATA.tables[name] for name in (
-                    "database_clusters", "tenant_database_placements",
-                    "tenant_database_operations", "platform_audit_log",
-                )
-            ],
-        )
-        if not inspect(connection).has_table("core_outbox_events"):
-            with Operations.context(MigrationContext.configure(connection)):
-                core_revision.module.upgrade()
+    from tests.support.compat_schema import prepare_test_extensions
 
     async def prepare_schema() -> None:
         engine = create_async_engine(_validate_test_database_url(TEST_DATABASE_URL))
         try:
             async with engine.begin() as connection:
-                await connection.run_sync(prepare)
+                await connection.run_sync(prepare_test_extensions)
         finally:
             await engine.dispose()
 
@@ -222,7 +185,8 @@ async def client() -> AsyncIterator[AsyncClient]:
                         "warehouse_reservations, "
                         "warehouse_reservation_entries, warehouse_command_results, "
                         "warehouse_document_history, core_event_attempts, core_inbox_messages, "
-                        "core_outbox_events, tenant_database_operations, "
+                        "core_outbox_events, tenant_legal_holds, tenant_deletion_approvals, "
+                        "tenant_database_operations, "
                         "tenant_database_placements, "
                         "database_clusters, platform_audit_log CASCADE"
                     )

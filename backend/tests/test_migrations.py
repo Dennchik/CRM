@@ -1,24 +1,49 @@
 import os
 import subprocess
 import sys
+from collections.abc import AsyncIterator
 from uuid import UUID
 
+import pytest
 from httpx import AsyncClient
 from sqlalchemy import select
 
 from tests.conftest import BACKEND_DIR, TEST_DATABASE_URL
+from tests.support.compat_schema import prepare_test_extensions, remove_test_extensions
 
 
 def _alembic(*args: str) -> subprocess.CompletedProcess[str]:
-    env = {**os.environ, "CRYSTAL_DATABASE_URL": TEST_DATABASE_URL}
-    return subprocess.run(
+    env = {**os.environ, "CRYSTAL_DATABASE_URL": TEST_DATABASE_URL, "PYTHONUTF8": "1"}
+    result = subprocess.run(
         [sys.executable, "-m", "alembic", *args],
         cwd=BACKEND_DIR,
         env=env,
-        check=True,
+        check=False,
         capture_output=True,
         text=True,
+        encoding="utf-8",
     )
+    assert result.returncode == 0, result.stderr
+    return result
+
+
+@pytest.fixture(autouse=True)
+async def _legacy_migration_schema(client: AsyncClient) -> AsyncIterator[None]:
+    """Поздние схемы не должны блокировать проверки старых защит от отката."""
+    from app.core.database import dispose_core_database, dispose_database, get_engine
+
+    async with get_engine().begin() as connection:
+        await connection.run_sync(remove_test_extensions)
+    await dispose_database()
+    try:
+        yield
+    finally:
+        await dispose_core_database()
+        await dispose_database()
+        _alembic("upgrade", "head")
+        async with get_engine().begin() as connection:
+            await connection.run_sync(prepare_test_extensions)
+        await dispose_database()
 
 
 def test_migrations_downgrade_and_upgrade_roundtrip() -> None:
@@ -27,6 +52,20 @@ def test_migrations_downgrade_and_upgrade_roundtrip() -> None:
 
     current = _alembic("current")
     assert "0034_warehouse_product_entities (head)" in current.stdout
+
+
+def test_legacy_autogeneration_remains_disabled() -> None:
+    # check строит различия схемы, но не создаёт файл и не применяет изменения.
+    result = subprocess.run(
+        [sys.executable, "-m", "alembic", "check"],
+        cwd=BACKEND_DIR,
+        env={**os.environ, "CRYSTAL_DATABASE_URL": TEST_DATABASE_URL, "PYTHONUTF8": "1"},
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+    )
+    assert result.returncode != 0
+    assert "Автогенерация legacy-миграций запрещена" in result.stderr
 
 
 async def test_migrations_snapshot_downgrade_guard(client: AsyncClient) -> None:
@@ -78,7 +117,7 @@ async def test_migrations_snapshot_downgrade_guard(client: AsyncClient) -> None:
 
     # Удаление выполняется на актуальной схеме; затем проверяется защита истории 0022.
     _alembic("downgrade", "0022_history_snapshots")
-    env = {**os.environ, "CRYSTAL_DATABASE_URL": TEST_DATABASE_URL}
+    env = {**os.environ, "CRYSTAL_DATABASE_URL": TEST_DATABASE_URL, "PYTHONUTF8": "1"}
     downgrade = subprocess.run(
         [sys.executable, "-m", "alembic", "downgrade", "0021_crm_tenant_fk"],
         cwd=BACKEND_DIR,
@@ -138,7 +177,7 @@ async def test_migrations_notice_downgrade_guard(client: AsyncClient) -> None:
     ).status_code == 204
     await _clear_product_registry_data()
 
-    env = {**os.environ, "CRYSTAL_DATABASE_URL": TEST_DATABASE_URL}
+    env = {**os.environ, "CRYSTAL_DATABASE_URL": TEST_DATABASE_URL, "PYTHONUTF8": "1"}
     downgrade = subprocess.run(
         [sys.executable, "-m", "alembic", "downgrade", "0022_history_snapshots"],
         cwd=BACKEND_DIR,
@@ -195,7 +234,7 @@ async def test_migrations_lifecycle_event_downgrade_guard(client: AsyncClient) -
         await session.commit()
     await _clear_product_registry_data()
 
-    env = {**os.environ, "CRYSTAL_DATABASE_URL": TEST_DATABASE_URL}
+    env = {**os.environ, "CRYSTAL_DATABASE_URL": TEST_DATABASE_URL, "PYTHONUTF8": "1"}
     downgrade = subprocess.run(
         [sys.executable, "-m", "alembic", "downgrade", "0025_typed_relationship_policies"],
         cwd=BACKEND_DIR,
@@ -236,7 +275,7 @@ async def test_migrations_archive_downgrade_guard(client: AsyncClient) -> None:
         await session.commit()
     await _clear_product_registry_data()
 
-    env = {**os.environ, "CRYSTAL_DATABASE_URL": TEST_DATABASE_URL}
+    env = {**os.environ, "CRYSTAL_DATABASE_URL": TEST_DATABASE_URL, "PYTHONUTF8": "1"}
     downgrade = subprocess.run(
         [sys.executable, "-m", "alembic", "downgrade", "0026_relationship_lifecycle"],
         cwd=BACKEND_DIR,
@@ -267,7 +306,7 @@ async def test_migrations_outbox_downgrade_guard(client: AsyncClient) -> None:
             )
     await _clear_product_registry_data()
 
-    env = {**os.environ, "CRYSTAL_DATABASE_URL": TEST_DATABASE_URL}
+    env = {**os.environ, "CRYSTAL_DATABASE_URL": TEST_DATABASE_URL, "PYTHONUTF8": "1"}
     downgrade = subprocess.run(
         [sys.executable, "-m", "alembic", "downgrade", "0029_relationship_retention"],
         cwd=BACKEND_DIR,
@@ -398,7 +437,7 @@ async def test_migrations_product_registry_downgrade_guard(client: AsyncClient) 
     from tests.test_deals import _owner
 
     await _owner(client)
-    env = {**os.environ, "CRYSTAL_DATABASE_URL": TEST_DATABASE_URL}
+    env = {**os.environ, "CRYSTAL_DATABASE_URL": TEST_DATABASE_URL, "PYTHONUTF8": "1"}
     downgrade = subprocess.run(
         [sys.executable, "-m", "alembic", "downgrade", "0030_transactional_outbox_inbox"],
         cwd=BACKEND_DIR,
@@ -419,7 +458,7 @@ async def test_migrations_product_registry_backfills_existing_organizations(
 
     _, tenant_id = await _owner(client)
     await _clear_product_registry_data()
-    env = {**os.environ, "CRYSTAL_DATABASE_URL": TEST_DATABASE_URL}
+    env = {**os.environ, "CRYSTAL_DATABASE_URL": TEST_DATABASE_URL, "PYTHONUTF8": "1"}
 
     downgrade = subprocess.run(
         [sys.executable, "-m", "alembic", "downgrade", "0030_transactional_outbox_inbox"],

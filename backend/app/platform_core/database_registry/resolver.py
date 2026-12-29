@@ -43,6 +43,10 @@ class TenantDatabaseResolver:
     async def invalidate_tenant(self, tenant_id: UUID) -> int:
         return await self._pool_manager.invalidate_tenant(tenant_id)
 
+    async def evict_idle(self) -> int:
+        """Освобождает простаивающие пулы, даже если новых запросов больше нет."""
+        return await self._pool_manager.evict_idle()
+
     async def get_background_session_factory(
         self, tenant_id: UUID
     ) -> async_sessionmaker[AsyncSession]:

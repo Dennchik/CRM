@@ -19,6 +19,7 @@ from app.modules.warehouse import stock_models as warehouse_stock_models  # noqa
 
 # Platform Core owns global identity, audit and database registry state.
 from app.platform_core.audit import models as platform_audit_models  # noqa: F401
+from app.platform_core.database_registry import deletion_models  # noqa: F401
 from app.platform_core.database_registry import models as database_registry_models  # noqa: F401
 from app.platform_core.events import models as core_events_models  # noqa: F401
 from app.platform_core.identity import models as identity_models  # noqa: F401
