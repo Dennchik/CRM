@@ -13,10 +13,20 @@ export interface Membership {
    department: string | null;
 }
 
-export function otherOrganizations(memberships: readonly Membership[], currentTenantId: string | null): Membership[] {
+export function otherOrganizations(
+   memberships: readonly Membership[],
+   currentTenantId: string | null
+): Membership[] {
    const active = memberships.filter((membership) => membership.is_active);
-   if (!currentTenantId || active.length < 2 || !active.some((membership) => membership.tenant_id === currentTenantId)) return [];
-   return active.filter((membership) => membership.tenant_id !== currentTenantId);
+   if (
+      !currentTenantId ||
+      active.length < 2 ||
+      !active.some((membership) => membership.tenant_id === currentTenantId)
+   )
+      return [];
+   return active.filter(
+      (membership) => membership.tenant_id !== currentTenantId
+   );
 }
 
 export interface MeResponse {
@@ -53,4 +63,16 @@ export interface RegisterPayload {
    email: string;
    password: string;
    full_name: string;
+}
+
+export interface CreateOrganizationPayload {
+   organization_name: string;
+   organization_slug: string;
+}
+
+export interface OrganizationProvisioningResponse {
+   id: string;
+   name: string;
+   slug: string;
+   provisioning_status: 'provisioning';
 }

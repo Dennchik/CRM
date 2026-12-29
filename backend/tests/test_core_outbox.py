@@ -11,10 +11,17 @@ from sqlalchemy import func, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.application.identity_access.create_organization import (
+    create_organization_for_existing_user,
+)
 from app.application.identity_access.deactivate_core_member import deactivate_core_member
+from app.application.identity_access.transfer_organization_ownership import (
+    transfer_organization_ownership,
+)
 from app.core.config import get_settings
 from app.core.database import get_core_session_factory
 from app.core.tenant import TenantContext
+from app.modules.identity_access.schemas import CreateOrganizationRequest
 from app.platform_core.database_registry.models import (
     DatabaseCluster,
     TenantDatabaseOperation,
@@ -35,19 +42,13 @@ from app.platform_core.events.service import (
     retry_core_event,
     run_core_cycle,
 )
-from app.platform_core.identity.models import Membership, User
-from tests.test_product_registry import _owner
+from app.platform_core.identity.models import Membership, Organization, User
 
 
-async def _context(client: AsyncClient) -> tuple[TenantContext, UUID]:
-    _headers, tenant_id = await _owner(client)
+async def _context(_client: AsyncClient) -> tuple[TenantContext, UUID]:
+    tenant_id = uuid4()
+    owner_id = uuid4()
     async with get_core_session_factory()() as session, session.begin():
-        owner_id = await session.scalar(
-            select(Membership.user_id).where(
-                Membership.tenant_id == tenant_id, Membership.role_code == "owner"
-            )
-        )
-        assert owner_id is not None
         cluster = DatabaseCluster(
             code="core-test-" + uuid4().hex[:12],
             host="127.0.0.1",
@@ -55,8 +56,26 @@ async def _context(client: AsyncClient) -> tuple[TenantContext, UUID]:
             ssl_mode="disable",
             provisioning_secret_ref="test/absent",
         )
-        session.add(cluster)
+        session.add_all(
+            [
+                Organization(
+                    id=tenant_id,
+                    name="Core test organization",
+                    slug="core-test-" + tenant_id.hex[:12],
+                ),
+                User(
+                    id=owner_id,
+                    email=f"core-test-{owner_id.hex[:12]}@example.com",
+                    full_name="Core Test Owner",
+                    password_hash="unused-test-hash",
+                ),
+                cluster,
+            ]
+        )
         await session.flush()
+        session.add(
+            Membership(tenant_id=tenant_id, user_id=owner_id, role_code="owner")
+        )
         placement = TenantDatabasePlacement(
             tenant_id=tenant_id,
             cluster_id=cluster.id,
@@ -358,3 +377,93 @@ async def test_core_deactivation_retries_only_failed_stage(client: AsyncClient, 
             assert len(operations) == 1 and operations[0].id == operation_id
             assert operations[0].status == "queued" and operations[0].attempt_count == 0
             assert operations[0].error_code is None
+
+
+async def test_existing_user_can_create_second_independent_organization(
+    client: AsyncClient,
+) -> None:
+    from unittest.mock import AsyncMock
+
+    context, placement_id = await _context(client)
+    async with get_core_session_factory()() as session:
+        placement = await session.get(TenantDatabasePlacement, placement_id)
+        assert placement is not None
+        cluster = await session.get(DatabaseCluster, placement.cluster_id)
+        assert cluster is not None
+
+    settings = get_settings().model_copy(
+        update={"tdm_default_cluster_code": cluster.code}
+    )
+    secret_provider = AsyncMock()
+    payload = CreateOrganizationRequest(
+        organization_name="Вторая независимая компания",
+        organization_slug="second-independent-company",
+    )
+
+    async with get_core_session_factory()() as session:
+        organization = await create_organization_for_existing_user(
+            session,
+            context.user_id,
+            payload,
+            settings=settings,
+            secret_provider=secret_provider,
+        )
+
+    assert organization.is_active is False
+    secret_provider.store.assert_awaited()
+    async with get_core_session_factory()() as session:
+        original_membership = await session.scalar(
+            select(Membership).where(
+                Membership.tenant_id == context.tenant_id,
+                Membership.user_id == context.user_id,
+            )
+        )
+        new_membership = await session.scalar(
+            select(Membership).where(
+                Membership.tenant_id == organization.id,
+                Membership.user_id == context.user_id,
+            )
+        )
+        new_placement = await session.scalar(
+            select(TenantDatabasePlacement).where(
+                TenantDatabasePlacement.tenant_id == organization.id
+            )
+        )
+        provision_event = await session.scalar(
+            select(CoreOutboxEvent).where(
+                CoreOutboxEvent.event_type == ProvisionRequested.event_type,
+                CoreOutboxEvent.tenant_id == organization.id,
+            )
+        )
+
+    assert original_membership is not None and original_membership.role_code == "owner"
+    assert new_membership is not None and new_membership.role_code == "owner"
+    assert new_placement is not None and new_placement.status == "provisioning"
+    assert provision_event is not None
+
+
+async def test_ownership_transfer_keeps_former_owner_as_admin(
+    client: AsyncClient,
+) -> None:
+    context, placement_id = await _context(client)
+    new_owner_id = await _member(context, placement_id)
+
+    async with get_core_session_factory()() as session:
+        await transfer_organization_ownership(session, context, new_owner_id)
+
+    async with get_core_session_factory()() as session:
+        former_owner = await session.scalar(
+            select(Membership).where(
+                Membership.tenant_id == context.tenant_id,
+                Membership.user_id == context.user_id,
+            )
+        )
+        new_owner = await session.scalar(
+            select(Membership).where(
+                Membership.tenant_id == context.tenant_id,
+                Membership.user_id == new_owner_id,
+            )
+        )
+
+    assert former_owner is not None and former_owner.role_code == "admin"
+    assert new_owner is not None and new_owner.role_code == "owner"

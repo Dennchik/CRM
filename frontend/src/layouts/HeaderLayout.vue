@@ -5,6 +5,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { useAppStore } from '@/stores/app';
 import { useAuthStore } from '@/stores/auth';
 import { ROLE_LABELS, otherOrganizations } from '@/modules/auth/types';
+import CreateOrganizationDialog from '@/modules/auth/components/CreateOrganizationDialog.vue';
 
 const emit = defineEmits<{ openProfileSettings: [] }>();
 
@@ -14,6 +15,7 @@ const router = useRouter();
 const route = useRoute();
 const profileOpen = shallowRef(false);
 const switchingOrganization = shallowRef(false);
+const createOrganizationOpen = shallowRef(false);
 const timeFormatter = new Intl.DateTimeFormat('ru-RU', {
    hour: '2-digit',
    minute: '2-digit',
@@ -59,9 +61,7 @@ const sectionMenus: Record<
    string,
    { label: string; route?: string; section?: string }[]
 > = {
-   platform: [
-      { label: 'TDM', route: 'platform-tdm', section: 'platform' },
-   ],
+   platform: [{ label: 'TDM', route: 'platform-tdm', section: 'platform' }],
    tasks: [
       { label: 'Задачи', route: 'tasks', section: 'tasks' },
       { label: 'Проекты' },
@@ -207,6 +207,11 @@ async function onTenantChange(tenantId: string) {
    } finally {
       switchingOrganization.value = false;
    }
+}
+
+function openCreateOrganization() {
+   closeProfile();
+   createOrganizationOpen.value = true;
 }
 
 async function logout() {
@@ -406,6 +411,17 @@ async function logout() {
                   </ul>
                </section>
 
+               <div class="header__menu-section">
+                  <button
+                     type="button"
+                     class="button header__future-action"
+                     @click="openCreateOrganization"
+                  >
+                     <i class="pi pi-plus-circle" aria-hidden="true"></i>
+                     <span>Создать организацию</span>
+                  </button>
+               </div>
+
                <div class="header__panel-footer">
                   <button
                      type="button"
@@ -423,4 +439,8 @@ async function logout() {
          >Foundation · {{ appStore.version }}</span
       >
    </header>
+   <CreateOrganizationDialog
+      v-if="createOrganizationOpen"
+      @close="createOrganizationOpen = false"
+   />
 </template>

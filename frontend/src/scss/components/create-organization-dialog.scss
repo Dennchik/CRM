@@ -1,0 +1,118 @@
+.create-organization-dialog {
+   overflow: auto;
+
+   width: min(34rem, calc(100vw - 2rem));
+   max-width: none;
+   max-height: min(90vh, 46rem);
+   padding: 0;
+   border: 1px solid var(--color-border, #dce1e8);
+   border-radius: 1rem;
+
+   color: var(--color-text, #20242b);
+
+   background: var(--color-surface, #fff);
+   box-shadow: 0 1.5rem 5rem rgb(15 23 42 / 24%);
+}
+
+.create-organization-dialog::backdrop {
+   background: rgb(12 18 30 / 54%);
+   backdrop-filter: blur(3px);
+}
+
+.create-organization-dialog__surface {
+   display: grid;
+   gap: 1.25rem;
+   padding: 1.5rem;
+}
+
+.create-organization-dialog__header,
+.create-organization-dialog__actions {
+   display: flex;
+   gap: 1rem;
+   align-items: center;
+   justify-content: space-between;
+}
+
+.create-organization-dialog__header h2,
+.create-organization-dialog__success h3 {
+   margin: 0;
+}
+
+.create-organization-dialog__eyebrow {
+   margin: 0 0 .35rem;
+
+   font-size: .75rem;
+   color: var(--color-text-muted, #737d8c);
+   text-transform: uppercase;
+   letter-spacing: .08em;
+}
+
+.create-organization-dialog__close {
+   flex: 0 0 auto;
+}
+
+.create-organization-dialog__description,
+.create-organization-dialog__success p {
+   margin: 0;
+   line-height: 1.55;
+   color: var(--color-text-secondary, #657080);
+}
+
+.create-organization-dialog__field {
+   display: grid;
+   gap: .45rem;
+   font-size: .875rem;
+   font-weight: 600;
+}
+
+.create-organization-dialog__field input {
+   width: 100%;
+   min-height: 2.75rem;
+   padding: .65rem .8rem;
+   border: 1px solid var(--color-border, #cfd6df);
+   border-radius: .55rem;
+
+   font: inherit;
+   font-weight: 400;
+   color: inherit;
+
+   background: var(--color-input, #fff);
+}
+
+.create-organization-dialog__field input:focus-visible {
+   outline: 2px solid var(--color-primary, #5675bd);
+   outline-offset: 2px;
+}
+
+.create-organization-dialog__field small {
+   font-size: .75rem;
+   font-weight: 400;
+   line-height: 1.4;
+   color: var(--color-text-muted, #737d8c);
+}
+
+.create-organization-dialog__error {
+   margin: 0;
+   font-size: .875rem;
+   color: var(--color-danger, #bd3434);
+}
+
+.create-organization-dialog__success {
+   display: grid;
+   gap: .75rem;
+   justify-items: center;
+
+   padding: .75rem 0;
+
+   text-align: center;
+}
+
+.create-organization-dialog__success > i {
+   font-size: 2.25rem;
+   color: var(--color-success, #21865b);
+}
+
+.create-organization-dialog__actions {
+   flex-wrap: wrap;
+   justify-content: flex-end;
+}

@@ -1,8 +1,20 @@
 import { acceptHMRUpdate, defineStore } from 'pinia';
 
-import { api, clearSessionHint, refreshSession, setAccessToken } from '@/core/api';
+import {
+   api,
+   clearSessionHint,
+   refreshSession,
+   setAccessToken,
+} from '@/core/api';
 import { AUTH_TENANT_KEY } from '@/core/constants';
-import type { LoginPayload, MeResponse, ProfileUpdate, RegisterPayload } from '@/modules/auth/types';
+import type {
+   CreateOrganizationPayload,
+   LoginPayload,
+   MeResponse,
+   OrganizationProvisioningResponse,
+   ProfileUpdate,
+   RegisterPayload,
+} from '@/modules/auth/types';
 
 let restorePromise: Promise<boolean> | null = null;
 
@@ -18,17 +30,26 @@ export const useAuthStore = defineStore('auth', {
    }),
    getters: {
       isAuthenticated: (state) => Boolean(state.token),
-      memberships: (state) => state.user?.memberships.filter((item) => item.is_active) ?? [],
+      memberships: (state) =>
+         state.user?.memberships.filter((item) => item.is_active) ?? [],
       currentMembership: (state) =>
-         state.user?.memberships.find((item) => item.tenant_id === state.tenantId) ?? null,
+         state.user?.memberships.find(
+            (item) => item.tenant_id === state.tenantId
+         ) ?? null,
    },
    actions: {
       async register(payload: RegisterPayload) {
-         const { data } = await api.post<{ access_token: string }>('/auth/register', payload);
+         const { data } = await api.post<{ access_token: string }>(
+            '/auth/register',
+            payload
+         );
          await this.startSession(data.access_token);
       },
       async login(payload: LoginPayload) {
-         const { data } = await api.post<{ access_token: string }>('/auth/login', payload);
+         const { data } = await api.post<{ access_token: string }>(
+            '/auth/login',
+            payload
+         );
          await this.startSession(data.access_token);
       },
       // Сессия сохраняется только целиком: токен без загруженного пользователя
@@ -56,7 +77,9 @@ export const useAuthStore = defineStore('auth', {
          await this.fetchAvatar();
 
          const active = data.memberships.filter((item) => item.is_active);
-         const tenantIsValid = active.some((item) => item.tenant_id === this.tenantId);
+         const tenantIsValid = active.some(
+            (item) => item.tenant_id === this.tenantId
+         );
          if (!tenantIsValid) {
             this.setTenant(active[0]?.tenant_id ?? null);
          }
@@ -65,16 +88,31 @@ export const useAuthStore = defineStore('auth', {
       async fetchPlatformAccess() {
          this.isPlatformOperator = false;
          try {
-            const { data } = await api.get<{ is_platform_operator: boolean }>('/platform/tdm/access');
+            const { data } = await api.get<{ is_platform_operator: boolean }>(
+               '/platform/tdm/access'
+            );
             this.isPlatformOperator = data.is_platform_operator;
          } catch {
             this.isPlatformOperator = false;
          }
       },
+      async createOrganization(
+         payload: CreateOrganizationPayload
+      ): Promise<OrganizationProvisioningResponse> {
+         const { data } = await api.post<OrganizationProvisioningResponse>(
+            '/organizations',
+            payload
+         );
+         return data;
+      },
       async updateProfile(payload: ProfileUpdate, tenantId: string) {
-         const { data } = await api.patch<MeResponse>('/auth/profile', payload, {
-            headers: { 'X-Tenant-ID': tenantId },
-         });
+         const { data } = await api.patch<MeResponse>(
+            '/auth/profile',
+            payload,
+            {
+               headers: { 'X-Tenant-ID': tenantId },
+            }
+         );
          this.user = data;
       },
       async fetchAvatar() {
@@ -82,7 +120,9 @@ export const useAuthStore = defineStore('auth', {
          this.avatarUrl = null;
          if (!this.user?.has_avatar) return;
          try {
-            const { data } = await api.get<Blob>('/auth/avatar', { responseType: 'blob' });
+            const { data } = await api.get<Blob>('/auth/avatar', {
+               responseType: 'blob',
+            });
             this.avatarUrl = URL.createObjectURL(data);
          } catch {
             // Ошибка загрузки фото не прерывает восстановление сессии.

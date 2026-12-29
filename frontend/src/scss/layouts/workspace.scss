@@ -28,11 +28,13 @@
       padding: 0 2rem;
       border-bottom: 1px solid $color-sidebar-border;
 
-      background: linear-gradient(
-         160deg,
-         var(--crystal-sidebar-start) 20%,
-         var(--crystal-sidebar-end) 100%
-      );
+      background:
+         radial-gradient(
+            circle at 100% 0,
+            rgb(22 170 211 / 28%),
+            transparent 45%
+         ),
+         linear-gradient(230deg, #081433 0%, #102b56 62%, #075277 100%);
       backdrop-filter: blur(80px);
    }
 
@@ -51,8 +53,16 @@
       gap: 12px;
       align-items: center;
 
-      padding: 0.8rem 0;
+      padding: 0.8rem 1rem;
       border-bottom: 1px solid $color-sidebar-border;
+
+      background:
+         radial-gradient(
+            circle at 100% 0,
+            rgb(22 170 211 / 28%),
+            transparent 45%
+         ),
+         linear-gradient(230deg, #081433 0%, #102b56 62%, #075277 100%);
    }
 
    // .workspace__brand
@@ -75,6 +85,8 @@
       flex: 1;
       flex-direction: column;
       gap: 6px;
+
+      padding: 0 0.8rem 1rem;
    }
 
    // .workspace__nav-item

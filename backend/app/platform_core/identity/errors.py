@@ -15,6 +15,18 @@ class OrganizationSlugTakenError(IdentityError):
     message = "Организация с таким slug уже существует."
 
 
+class OrganizationNotFoundError(IdentityError):
+    code = "organization_not_found"
+    message = "Организация не найдена или недоступна."
+
+
+class OwnershipTransferConflictError(IdentityError):
+    code = "ownership_transfer_conflict"
+    message = (
+        "Передача владения невозможна. Проверьте владельца и активное членство нового владельца."
+    )
+
+
 class InvalidCredentialsError(IdentityError):
     code = "invalid_credentials"
     message = "Неверный email или пароль."

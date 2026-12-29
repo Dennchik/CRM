@@ -22,6 +22,20 @@ class RegisterRequest(BaseModel):
     full_name: str = Field(min_length=1, max_length=160)
 
 
+class CreateOrganizationRequest(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+
+    organization_name: str = Field(min_length=2, max_length=160)
+    organization_slug: str = Field(pattern=r"^[a-z0-9][a-z0-9-]{2,79}$")
+
+
+class OrganizationProvisioningResponse(BaseModel):
+    id: UUID
+    name: str
+    slug: str
+    provisioning_status: str = "provisioning"
+
+
 class LoginRequest(BaseModel):
     email: EmailStr
     password: str = Field(min_length=1, max_length=128)

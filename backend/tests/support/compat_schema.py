@@ -51,13 +51,26 @@ def prepare_test_extensions(connection: Connection) -> None:
         ("tenant", "warehouse_0002", "warehouse_units"),
         ("core", "core_0002", "core_outbox_events"),
         ("core", "core_0003", "tenant_legal_holds"),
+        ("core", "core_0004", "uq_memberships_active_owner_per_tenant"),
+        ("core", "core_0005", "ck_memberships_role_code"),
     ):
         if domain == "core":
             CORE_METADATA.create_all(
                 connection,
                 tables=[CORE_METADATA.tables[name] for name in CORE_EXTENSION_TABLES[:4]],
             )
-        if inspect(connection).has_table(marker):
+        inspector = inspect(connection)
+        if revision == "core_0004":
+            indexes = {item["name"] for item in inspector.get_indexes("memberships")}
+            if marker in indexes:
+                continue
+        elif revision == "core_0005":
+            checks = {
+                item["name"] for item in inspector.get_check_constraints("memberships")
+            }
+            if marker in checks:
+                continue
+        elif inspector.has_table(marker):
             continue
         configuration = Config(str(BACKEND_DIR / f"alembic-{domain}.ini"))
         configuration.set_main_option("script_location", str(BACKEND_DIR / f"migrations_{domain}"))

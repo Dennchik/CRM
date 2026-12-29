@@ -28,7 +28,9 @@ from app.modules.identity_access.errors import (
     InvalidCredentialsError,
     InvalidRefreshTokenError,
     MemberNotFoundError,
+    OrganizationNotFoundError,
     OrganizationSlugTakenError,
+    OwnershipTransferConflictError,
     TenantAccessDeniedError,
 )
 from app.modules.leads.errors import LeadNotFoundError
@@ -48,6 +50,8 @@ logger = logging.getLogger(__name__)
 _DOMAIN_ERROR_STATUS: dict[type[IdentityError], int] = {
     EmailAlreadyRegisteredError: status.HTTP_409_CONFLICT,
     OrganizationSlugTakenError: status.HTTP_409_CONFLICT,
+    OrganizationNotFoundError: status.HTTP_404_NOT_FOUND,
+    OwnershipTransferConflictError: status.HTTP_409_CONFLICT,
     InvalidCredentialsError: status.HTTP_401_UNAUTHORIZED,
     InvalidRefreshTokenError: status.HTTP_401_UNAUTHORIZED,
     InactiveUserError: status.HTTP_403_FORBIDDEN,

@@ -29,7 +29,6 @@
       width: var(--workspace-sidebar-width);
       min-width: 0;
       height: calc(100lvh - $window-taskbar-height);
-      padding: 0 0.8rem 1rem;
       border-right: 1px solid $color-sidebar-border;
 
       color: var(--crystal-text-inverse-muted);

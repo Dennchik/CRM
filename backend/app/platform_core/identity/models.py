@@ -5,6 +5,7 @@ from datetime import datetime
 
 from sqlalchemy import (
     Boolean,
+    CheckConstraint,
     DateTime,
     ForeignKey,
     Index,
@@ -88,15 +89,23 @@ class Membership(CoreBase):
     __tablename__ = "memberships"
     __table_args__ = (
         UniqueConstraint("tenant_id", "user_id", name="uq_memberships_tenant_user"),
+        CheckConstraint("role_code IN ('owner', 'admin', 'member')", name="role_code"),
+        CheckConstraint("role_code <> 'owner' OR is_active IS TRUE", name="owner_active"),
         Index("ix_memberships_user_id", "user_id"),
+        Index(
+            "uq_memberships_active_owner_per_tenant",
+            "tenant_id",
+            unique=True,
+            postgresql_where=text("role_code = 'owner' AND is_active IS TRUE"),
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
     tenant_id: Mapped[uuid.UUID] = mapped_column(
-        Uuid(as_uuid=True), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False
+        Uuid(as_uuid=True), ForeignKey("organizations.id", ondelete="RESTRICT"), nullable=False
     )
     user_id: Mapped[uuid.UUID] = mapped_column(
-        Uuid(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+        Uuid(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT"), nullable=False
     )
     role_code: Mapped[str] = mapped_column(
         String(32), nullable=False, default="member", server_default=text("'member'")

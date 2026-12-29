@@ -97,7 +97,10 @@ async def list_memberships(session: AsyncSession, user_id: UUID) -> list[Members
     rows = await session.execute(
         select(Membership, Organization.name)
         .join(Organization, Organization.id == Membership.tenant_id)
-        .where(Membership.user_id == user_id)
+        .where(
+            Membership.user_id == user_id,
+            Organization.is_active.is_(True),
+        )
         .order_by(Membership.created_at)
     )
     return [

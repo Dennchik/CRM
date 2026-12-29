@@ -1,0 +1,30 @@
+@use '../core/variables' as *;
+@use '../core/mixins' as *;
+
+.sidebar {
+   height: 100%;
+
+   // .sidebar__nav
+   &__nav {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      gap: 1rem;
+      align-items: stretch;
+      justify-content: space-between;
+
+      height: 100%;
+   }
+
+   // .sidebar__section
+   .sidebar__section {
+      display: flex;
+      flex-direction: column;
+      gap: 0.8rem;
+
+      .button--danger {
+         align-self: flex-start;
+         width: 100%;
+      }
+   }
+}

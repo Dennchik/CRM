@@ -7,7 +7,9 @@ from app.platform_core.identity.errors import (
     InvalidCredentialsError,
     InvalidRefreshTokenError,
     MemberNotFoundError,
+    OrganizationNotFoundError,
     OrganizationSlugTakenError,
+    OwnershipTransferConflictError,
     TenantAccessDeniedError,
 )
 
@@ -19,5 +21,7 @@ __all__ = [
     "InvalidRefreshTokenError",
     "MemberNotFoundError",
     "OrganizationSlugTakenError",
+    "OrganizationNotFoundError",
+    "OwnershipTransferConflictError",
     "TenantAccessDeniedError",
 ]

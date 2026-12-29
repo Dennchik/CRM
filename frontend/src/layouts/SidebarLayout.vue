@@ -2,6 +2,7 @@
 import { computed, nextTick, onUnmounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { useAuthStore } from '@/stores/auth';
+import '@/scss/components/sidebar.scss';
 
 const collapsed = defineModel<boolean>('collapsed', { default: false });
 const route = useRoute();
@@ -74,10 +75,7 @@ function updateSettingsPosition() {
    const rect = trigger.getBoundingClientRect();
    const bottom = Math.min(
       window.innerHeight - VIEWPORT_PADDING_PX,
-      Math.max(
-         VIEWPORT_PADDING_PX,
-         window.innerHeight - rect.top + MENU_GAP_PX
-      )
+      Math.max(VIEWPORT_PADDING_PX, window.innerHeight - rect.top + MENU_GAP_PX)
    );
    const left = Math.max(VIEWPORT_PADDING_PX, rect.left);
    settingsMenuStyle.value = { left: `${left}px`, bottom: `${bottom}px` };
@@ -128,9 +126,7 @@ function onSubmenuKeydownRight() {
    }
    void nextTick(() => {
       document
-         .querySelector<HTMLButtonElement>(
-            '[data-settings-submenu-action]'
-         )
+         .querySelector<HTMLButtonElement>('[data-settings-submenu-action]')
          ?.focus({ preventScroll: true });
    });
 }
@@ -206,22 +202,26 @@ function onWindowScroll(event: Event) {
    closeSettings();
 }
 
-watch(settingsOpen, (open) => {
-   if (open) {
-      document.addEventListener('pointerdown', onOutsidePointer);
-      document.addEventListener('keydown', onDocumentKeydown, true);
-      window.addEventListener('resize', updateSettingsPosition);
-      window.addEventListener('scroll', onWindowScroll, {
-         capture: true,
-         passive: true,
-      });
-      return;
-   }
-   document.removeEventListener('pointerdown', onOutsidePointer);
-   document.removeEventListener('keydown', onDocumentKeydown, true);
-   window.removeEventListener('resize', updateSettingsPosition);
-   window.removeEventListener('scroll', onWindowScroll, true);
-}, { flush: 'post' });
+watch(
+   settingsOpen,
+   (open) => {
+      if (open) {
+         document.addEventListener('pointerdown', onOutsidePointer);
+         document.addEventListener('keydown', onDocumentKeydown, true);
+         window.addEventListener('resize', updateSettingsPosition);
+         window.addEventListener('scroll', onWindowScroll, {
+            capture: true,
+            passive: true,
+         });
+         return;
+      }
+      document.removeEventListener('pointerdown', onOutsidePointer);
+      document.removeEventListener('keydown', onDocumentKeydown, true);
+      window.removeEventListener('resize', updateSettingsPosition);
+      window.removeEventListener('scroll', onWindowScroll, true);
+   },
+   { flush: 'post' }
+);
 
 watch(
    () => route.path,
@@ -238,7 +238,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-   <aside class="workspace__sidebar">
+   <aside class="workspace__sidebar sidebar">
       <div class="workspace__sidebar-header">
          <button
             type="button"
@@ -256,146 +256,162 @@ onUnmounted(() => {
             <span class="workspace__brand-name">Crystal CRM</span>
          </RouterLink>
       </div>
-      <nav class="workspace__nav">
-         <RouterLink
-            class="workspace__nav-item"
-            :class="{
-               'workspace__nav-item--active': isCurrentSection('/overview'),
-            }"
-            :to="{ name: 'overview' }"
-            aria-label="Обзор"
-         >
-            <i class="pi pi-chart-bar" aria-hidden="true" />
-            <span v-show="!collapsed">Обзор</span>
-         </RouterLink>
-         <RouterLink
-            class="workspace__nav-item"
-            :class="{ 'workspace__nav-item--active': isCurrentSection('/') }"
-            :to="{ name: 'dashboard' }"
-            aria-label="Рабочий стол"
-         >
-            <i class="pi pi-th-large" aria-hidden="true" />
-            <span v-show="!collapsed">Рабочий стол</span>
-         </RouterLink>
-         <RouterLink
-            class="workspace__nav-item"
-            :class="{
-               'workspace__nav-item--active': isCurrentSection('/companies'),
-            }"
-            :to="{ name: 'companies' }"
-            aria-label="Компании"
-         >
-            <i class="pi pi-building" aria-hidden="true" />
-            <span v-show="!collapsed">Компании</span>
-         </RouterLink>
-         <RouterLink
-            class="workspace__nav-item"
-            :class="{
-               'workspace__nav-item--active': isCurrentSection('/contacts'),
-            }"
-            :to="{ name: 'contacts' }"
-            aria-label="Контакты"
-         >
-            <i class="pi pi-users" aria-hidden="true" />
-            <span v-show="!collapsed">Контакты</span>
-         </RouterLink>
-         <RouterLink
-            class="workspace__nav-item"
-            :class="{
-               'workspace__nav-item--active': isCurrentSection('/leads'),
-            }"
-            :to="{ name: 'leads' }"
-            aria-label="Лиды"
-         >
-            <i class="pi pi-inbox" aria-hidden="true" />
-            <span v-show="!collapsed">Лиды</span>
-         </RouterLink>
-         <RouterLink
-            class="workspace__nav-item"
-            :class="{
-               'workspace__nav-item--active': isCurrentSection('/deals'),
-            }"
-            :to="{ name: 'deals' }"
-            aria-label="Сделки"
-         >
-            <i class="pi pi-shopping-cart" aria-hidden="true" />
-            <span v-show="!collapsed">Сделки</span>
-         </RouterLink>
-         <RouterLink
-            class="workspace__nav-item"
-            :class="{
-               'workspace__nav-item--active': isCurrentSection('/pipelines'),
-            }"
-            :to="{ name: 'pipelines' }"
-            aria-label="Воронки"
-         >
-            <i class="pi pi-sitemap" aria-hidden="true" />
-            <span v-show="!collapsed">Воронки</span>
-         </RouterLink>
-         <RouterLink
-            class="workspace__nav-item"
-            :class="{
-               'workspace__nav-item--active': isCurrentSection('/tasks'),
-            }"
-            :to="{ name: 'tasks' }"
-            aria-label="Задачи"
-         >
-            <i class="pi pi-check-square" aria-hidden="true" />
-            <span v-show="!collapsed">Задачи</span>
-         </RouterLink>
-         <RouterLink
-            class="workspace__nav-item"
-            :class="{
-               'workspace__nav-item--active': isCurrentSection('/activities'),
-            }"
-            :to="{ name: 'activities' }"
-            aria-label="Активности"
-         >
-            <i class="pi pi-history" aria-hidden="true" />
-            <span v-show="!collapsed">Активности</span>
-         </RouterLink>
-         <RouterLink
-            class="workspace__nav-item"
-            :class="{
-               'workspace__nav-item--active': isCurrentSection('/warehouse'),
-            }"
-            :to="{ name: 'warehouse-warehouses' }"
-            aria-label="Складской учёт"
-         >
-            <i class="pi pi-box" aria-hidden="true" />
-            <span v-show="!collapsed">Складской учёт</span>
-         </RouterLink>
-         <button
-            v-if="canManageProducts"
-            type="button"
-            data-sidebar-settings
-            data-sidebar-settings-trigger
-            class="button workspace__nav-item workspace__settings-trigger"
-            :class="{
-               'workspace__nav-item--active':
-                  settingsOpen || isCurrentSection('/platform/products'),
-            }"
-            aria-label="Настройки"
-            :aria-expanded="settingsOpen"
-            aria-controls="sidebar-settings-panel"
-            @click="toggleSettings"
-            @keydown.down.prevent="openSettings"
-         >
-            <i class="pi pi-cog" aria-hidden="true" />
-            <span v-show="!collapsed">Настройки</span>
-         </button>
-         <RouterLink
-            v-if="authStore.isPlatformOperator"
-            class="workspace__nav-item"
-            :class="{
-               'workspace__nav-item--active': isCurrentSection('/platform/tdm'),
-            }"
-            :to="{ name: 'platform-tdm' }"
-            aria-label="Администрирование платформы"
-         >
-            <i class="pi pi-server" aria-hidden="true" />
-            <span v-show="!collapsed">TDM</span>
-         </RouterLink>
+
+      <nav class="sidebar__nav workspace__nav">
+         <div class="sidebar__section">
+            <RouterLink
+               class="workspace__nav-item"
+               :class="{
+                  'workspace__nav-item--active': isCurrentSection('/overview'),
+               }"
+               :to="{ name: 'overview' }"
+               aria-label="Обзор"
+            >
+               <i class="pi pi-chart-bar" aria-hidden="true" />
+               <span v-show="!collapsed">Обзор</span>
+            </RouterLink>
+            <RouterLink
+               class="workspace__nav-item"
+               :class="{ 'workspace__nav-item--active': isCurrentSection('/') }"
+               :to="{ name: 'dashboard' }"
+               aria-label="Рабочий стол"
+            >
+               <i class="pi pi-th-large" aria-hidden="true" />
+               <span v-show="!collapsed">Рабочий стол</span>
+            </RouterLink>
+            <RouterLink
+               class="workspace__nav-item"
+               :class="{
+                  'workspace__nav-item--active': isCurrentSection('/companies'),
+               }"
+               :to="{ name: 'companies' }"
+               aria-label="Компании"
+            >
+               <i class="pi pi-building" aria-hidden="true" />
+               <span v-show="!collapsed">Компании</span>
+            </RouterLink>
+            <RouterLink
+               class="workspace__nav-item"
+               :class="{
+                  'workspace__nav-item--active': isCurrentSection('/contacts'),
+               }"
+               :to="{ name: 'contacts' }"
+               aria-label="Контакты"
+            >
+               <i class="pi pi-users" aria-hidden="true" />
+               <span v-show="!collapsed">Контакты</span>
+            </RouterLink>
+            <RouterLink
+               class="workspace__nav-item"
+               :class="{
+                  'workspace__nav-item--active': isCurrentSection('/leads'),
+               }"
+               :to="{ name: 'leads' }"
+               aria-label="Лиды"
+            >
+               <i class="pi pi-inbox" aria-hidden="true" />
+               <span v-show="!collapsed">Лиды</span>
+            </RouterLink>
+            <RouterLink
+               class="workspace__nav-item"
+               :class="{
+                  'workspace__nav-item--active': isCurrentSection('/deals'),
+               }"
+               :to="{ name: 'deals' }"
+               aria-label="Сделки"
+            >
+               <i class="pi pi-shopping-cart" aria-hidden="true" />
+               <span v-show="!collapsed">Сделки</span>
+            </RouterLink>
+            <RouterLink
+               class="workspace__nav-item"
+               :class="{
+                  'workspace__nav-item--active': isCurrentSection('/pipelines'),
+               }"
+               :to="{ name: 'pipelines' }"
+               aria-label="Воронки"
+            >
+               <i class="pi pi-sitemap" aria-hidden="true" />
+               <span v-show="!collapsed">Воронки</span>
+            </RouterLink>
+            <RouterLink
+               class="workspace__nav-item"
+               :class="{
+                  'workspace__nav-item--active': isCurrentSection('/tasks'),
+               }"
+               :to="{ name: 'tasks' }"
+               aria-label="Задачи"
+            >
+               <i class="pi pi-check-square" aria-hidden="true" />
+               <span v-show="!collapsed">Задачи</span>
+            </RouterLink>
+            <RouterLink
+               class="workspace__nav-item"
+               :class="{
+                  'workspace__nav-item--active':
+                     isCurrentSection('/activities'),
+               }"
+               :to="{ name: 'activities' }"
+               aria-label="Активности"
+            >
+               <i class="pi pi-history" aria-hidden="true" />
+               <span v-show="!collapsed">Активности</span>
+            </RouterLink>
+            <RouterLink
+               class="workspace__nav-item"
+               :class="{
+                  'workspace__nav-item--active': isCurrentSection('/warehouse'),
+               }"
+               :to="{ name: 'warehouse-warehouses' }"
+               aria-label="Складской учёт"
+            >
+               <i class="pi pi-box" aria-hidden="true" />
+               <span v-show="!collapsed">Складской учёт</span>
+            </RouterLink>
+            <RouterLink
+               v-if="authStore.isPlatformOperator"
+               class="workspace__nav-item"
+               :class="{
+                  'workspace__nav-item--active':
+                     isCurrentSection('/platform/tdm'),
+               }"
+               :to="{ name: 'platform-tdm' }"
+               aria-label="Администрирование платформы"
+            >
+               <i class="pi pi-server" aria-hidden="true" />
+               <span v-show="!collapsed">TDM</span>
+            </RouterLink>
+         </div>
+         <div class="sidebar__section">
+            <button
+               v-if="canManageProducts"
+               type="button"
+               data-sidebar-settings
+               data-sidebar-settings-trigger
+               class="button workspace__nav-item workspace__settings-trigger"
+               :class="{
+                  'workspace__nav-item--active':
+                     settingsOpen || isCurrentSection('/platform/products'),
+               }"
+               aria-label="Настройки"
+               :aria-expanded="settingsOpen"
+               aria-controls="sidebar-settings-panel"
+               @click="toggleSettings"
+               @keydown.down.prevent="openSettings"
+            >
+               <i class="pi pi-cog" aria-hidden="true" />
+               <span v-show="!collapsed">Настройки</span>
+            </button>
+            <button
+               class="button button--danger header__section-tool"
+               type="button"
+               disabled
+               title="Тариф — скоро"
+            >
+               <i class="icon icon-bulb"></i>
+               <span>Обновить тариф</span>
+            </button>
+         </div>
       </nav>
 
       <Teleport to="body">
@@ -416,7 +432,10 @@ onUnmounted(() => {
                @mouseenter="cancelSubmenuClose"
                @mouseleave="scheduleSubmenuClose"
             >
-               <div class="workspace__settings-group" @mouseenter="closeSubmenuNow">
+               <div
+                  class="workspace__settings-group"
+                  @mouseenter="closeSubmenuNow"
+               >
                   <RouterLink
                      v-if="canManageProducts"
                      data-settings-autofocus
@@ -456,10 +475,7 @@ onUnmounted(() => {
                   </button>
                </div>
 
-               <div
-                  class="workspace__settings-divider"
-                  role="separator"
-               ></div>
+               <div class="workspace__settings-divider" role="separator"></div>
 
                <div class="workspace__settings-group">
                   <button
@@ -479,12 +495,12 @@ onUnmounted(() => {
                   </button>
                </div>
 
-               <div
-                  class="workspace__settings-divider"
-                  role="separator"
-               ></div>
+               <div class="workspace__settings-divider" role="separator"></div>
 
-               <div class="workspace__settings-group" @mouseenter="closeSubmenuNow">
+               <div
+                  class="workspace__settings-group"
+                  @mouseenter="closeSubmenuNow"
+               >
                   <button
                      type="button"
                      class="button workspace__settings-item"
@@ -536,7 +552,9 @@ onUnmounted(() => {
                   data-settings-submenu-action
                   @click="toggleSidebarCollapsed"
                >
-                  <span>{{ collapsed ? 'Развернуть меню' : 'Свернуть меню' }}</span>
+                  <span>{{
+                     collapsed ? 'Развернуть меню' : 'Свернуть меню'
+                  }}</span>
                </button>
                <button
                   type="button"
