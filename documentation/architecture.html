@@ -1,230 +1,476 @@
 <!doctype html>
 <html lang="ru">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="description" content="Актуальная обзорная архитектура Crystal Platform: Platform Core, бизнес-продукты, контракты, взаимодействие и модель развёртывания." />
-  <meta name="theme-color" content="#111827" />
-  <title>Архитектура Crystal Platform</title>
-  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
-  <link rel="stylesheet" href="assets/css/style.css" />
-  <script type="module" src="assets/js/main.js"></script>
+   <meta charset="utf-8" />
+   <meta name="viewport" content="width=device-width, initial-scale=1" />
+   <meta name="description"
+      content="Актуальная обзорная архитектура Crystal Platform: Platform Core, бизнес-продукты, контракты, взаимодействие и модель развёртывания." />
+   <meta name="theme-color" content="#111827" />
+   <title>Архитектура Crystal Platform</title>
+   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml" />
+   <link rel="stylesheet" href="assets/css/style.css" />
+   <script type="module" src="assets/js/main.js"></script>
 </head>
 <body>
 <div class="layout">
-  <aside class="sidebar" id="sidebar" data-sidebar>
-    <a class="brand" href="index.html">
-      <img class="brand-icon" src="assets/logo.svg" alt="" />
-      <span><b>Crystal</b><small>Бизнес-платформа</small></span>
-    </a>
-    <div class="caption">ДОКУМЕНТАЦИЯ</div>
-    <nav aria-label="Основная навигация">
-      <a class="nav-link active" data-sidebar-link href="architecture.html">Архитектура платформы</a>
-      <a class="nav-link" data-sidebar-link href="database-architecture.html">Архитектура БД</a>
-      <a class="nav-link" data-sidebar-link href="strategy.html">Стратегия продукта</a>
-    </nav>
-    <div class="sidebar-footer"><i></i> Архитектурная основа · v1.0</div>
-  </aside>
+   <aside class="sidebar" id="sidebar" data-sidebar>
+      <a class="brand" href="index.html">
+         <img class="brand-icon" src="assets/img/logo.svg" alt="" />
+         <span><b>Crystal</b><small>Бизнес-платформа</small></span>
+      </a>
+      <div class="caption">ДОКУМЕНТАЦИЯ</div>
+      <nav aria-label="Основная навигация">
+         <a class="nav-link active" data-sidebar-link href="architecture.html">Архитектура платформы</a>
+         <a class="nav-link" data-sidebar-link href="database-architecture.html">Архитектура БД</a>
+         <a class="nav-link" data-sidebar-link href="strategy.html">Стратегия продукта</a>
+      </nav>
+      <div class="sidebar-footer"><i></i> Архитектурная основа · v1.0</div>
+   </aside>
 
-  <main class="main">
-    <header class="topbar offset-header" data-scroll-header>
-      <button class="button menu-toggle" type="button" id="menuToggle" data-menu-toggle data-close-sidebar aria-label="Открыть меню" aria-expanded="false"><span>☰</span></button>
-      <div class="crumb">Crystal <span>/</span> Архитектура платформы</div>
-      <div class="top-label">CRYSTAL PLATFORM · SYSTEM ARCHITECTURE</div>
-    </header>
+   <main class="main">
+      <header class="topbar offset-header" data-scroll-header>
+         <button class="button menu-toggle"
+            type="button"
+            id="menuToggle"
+            data-menu-toggle
+            data-close-sidebar
+            aria-label="Открыть меню"
+            aria-expanded="false"><span>☰</span></button>
+         <div class="crumb">Crystal <span>/</span> Архитектура платформы</div>
+         <div class="top-label">CRYSTAL PLATFORM · SYSTEM ARCHITECTURE</div>
+      </header>
 
-    <article class="article platform-architecture">
-      <div class="article-layout">
-        <div class="article-content">
-          <section class="platform-hero">
-            <div class="eyebrow">SYSTEM ARCHITECTURE · APPROVED FOUNDATION</div>
-            <div class="platform-hero-inner">
-              <div>
-                <div class="platform-kicker">ЕДИНАЯ БИЗНЕС-ЭКОСИСТЕМА</div>
-                <h1 id="overview" data-anchor="overview">Архитектура Crystal Platform</h1>
-                <p class="lead">Crystal — не одна CRM с дополнительными разделами, а единая платформа с общим ядром и самостоятельными бизнес-продуктами. Организация подключает нужные продукты и определяет, как они взаимодействуют между собой.</p>
-                <div class="platform-tags"><span>Единое ядро</span><span>Самостоятельные продукты</span><span>Публичные контракты</span><span>Модульный монолит</span></div>
-              </div>
-              <div class="platform-hero-visual" aria-hidden="true">
-                <div class="platform-visual-ring ring-a"></div><div class="platform-visual-ring ring-b"></div>
-                <div class="platform-visual-core"><b>CRYSTAL</b><small>PLATFORM CORE</small></div>
-                <span class="platform-visual-node node-a">CRM</span><span class="platform-visual-node node-b">TASKS</span><span class="platform-visual-node node-c">WMS</span><span class="platform-visual-node node-d">MES</span>
-              </div>
+      <article class="article platform-architecture">
+         <div class="article-layout">
+            <div class="article-content">
+               <section class="platform-hero">
+                  <div class="eyebrow">SYSTEM ARCHITECTURE · APPROVED FOUNDATION</div>
+                  <div class="platform-hero-inner">
+                     <div>
+                        <div class="platform-kicker">ЕДИНАЯ БИЗНЕС-ЭКОСИСТЕМА</div>
+                        <h1 id="overview" data-anchor="overview">Архитектура Crystal Platform</h1>
+                        <p class="lead">Crystal — не одна CRM с дополнительными разделами, а единая платформа с общим
+                           ядром и самостоятельными бизнес-продуктами. Организация подключает нужные продукты и
+                           определяет, как они взаимодействуют между собой.</p>
+                        <div class="platform-tags"><span>Единое ядро</span><span>Самостоятельные продукты</span><span>Публичные контракты</span><span>Модульный монолит</span>
+                        </div>
+                     </div>
+                     <div class="platform-hero-visual" aria-hidden="true">
+                        <div class="platform-visual-ring ring-a"></div>
+                        <div class="platform-visual-ring ring-b"></div>
+                        <div class="platform-visual-core"><b>CRYSTAL</b><small>PLATFORM CORE</small></div>
+                        <span class="platform-visual-node node-a">CRM</span><span class="platform-visual-node node-b">TASKS</span><span
+                        class="platform-visual-node node-c">WMS</span><span class="platform-visual-node node-d">MES</span>
+                     </div>
+                  </div>
+                  <div class="platform-hero-foot"><span></span><b>Утверждённая архитектурная основа</b><small>Целевая
+                     модель · версия 1.0 · 27.12.2026</small></div>
+               </section>
+
+               <section id="organization-model"
+                  data-anchor="organization-model"
+                  data-article-section
+                  class="org-architecture">
+                  <div class="org-section-heading">
+                     <div>
+                        <span class="org-eyebrow">ORGANIZATION MODEL · FUTURE-READY FOUNDATION</span>
+                        <h2 data-article-heading>Как будет выглядеть архитектура организаций</h2>
+                        <p>Каждая компания остаётся самостоятельным пространством. Группа компаний — дополнительный
+                           управленческий модуль, который связывает организации контрактами, но не объединяет их данные
+                           и права.</p>
+                     </div>
+                     <span class="org-status">ЦЕЛЕВАЯ МОДЕЛЬ</span>
+                  </div>
+
+                  <div class="org-diagram"
+                     role="img"
+                     aria-label="Схема: Platform Core управляет независимыми организациями; каждая организация имеет собственные членства, подписку, базу данных и продукты; будущая группа компаний подключается через контракты и разрешённые полномочия">
+                     <div class="org-platform">
+                        <div class="org-platform-mark"><span>CP</span></div>
+                        <div class="org-platform-copy">
+                           <small>ЕДИНЫЙ ПЛАТФОРМЕННЫЙ УРОВЕНЬ</small>
+                           <b>Crystal Platform · Platform Core</b>
+                           <span>Глобальные User · Organizations · Memberships · Access Control · Product Registry · TDM</span>
+                        </div>
+                        <div class="org-platform-side">ОДИН ФУНДАМЕНТ</div>
+                     </div>
+
+                     <div class="org-flow-label"><i></i><span>Изолированные контексты организаций</span><i></i></div>
+
+                     <div class="org-companies">
+                        <article class="org-company">
+                           <div class="org-company-head">
+                              <span class="org-company-icon">A</span>
+                              <div><small>НЕЗАВИСИМАЯ ОРГАНИЗАЦИЯ</small><b>Organization A</b></div>
+                              <span class="org-lock">ИЗОЛИРОВАНА</span>
+                           </div>
+                           <div class="org-company-body">
+                              <div class="org-resource"><b>Memberships</b><span>Сотрудники и роли только этой организации</span>
+                              </div>
+                              <div class="org-resource"><b>Subscription</b><span>Собственный тариф и лимиты</span></div>
+                              <div class="org-resource"><b>Tenant DB</b><span>Отдельная база данных организации</span>
+                              </div>
+                              <div class="org-resource org-resource-products"><b>Продукты</b><span>CRM · WMS · Tasks · другие подключённые продукты</span>
+                              </div>
+                              <div class="org-branch"><span>Branch / Division</span><small>Филиалы и подразделения
+                                 внутри Organization A</small></div>
+                           </div>
+                        </article>
+
+                        <article class="org-company">
+                           <div class="org-company-head">
+                              <span class="org-company-icon org-company-icon-b">B</span>
+                              <div><small>НЕЗАВИСИМАЯ ОРГАНИЗАЦИЯ</small><b>Organization B</b></div>
+                              <span class="org-lock">ИЗОЛИРОВАНА</span>
+                           </div>
+                           <div class="org-company-body">
+                              <div class="org-resource">
+                                 <b>Memberships</b><span>Собственный состав сотрудников и ролей</span></div>
+                              <div class="org-resource"><b>Subscription</b><span>Отдельный тариф и лимиты</span></div>
+                              <div class="org-resource"><b>Tenant DB</b><span>Другая база данных организации</span>
+                              </div>
+                              <div class="org-resource org-resource-products"><b>Продукты</b><span>Свой набор CRM · WMS · Tasks и настроек</span>
+                              </div>
+                              <div class="org-branch"><span>Branch / Division</span><small>Филиалы и подразделения
+                                 внутри Organization B</small></div>
+                           </div>
+                        </article>
+                     </div>
+
+                     <div class="org-group-connector"><span>Публичные API-контракты · события · явно разрешённые полномочия</span>
+                     </div>
+
+                     <div class="org-group-module">
+                        <div class="org-group-symbol">◎</div>
+                        <div class="org-group-copy">
+                           <small>БУДУЩИЙ ОТДЕЛЬНЫЙ МОДУЛЬ PLATFORM CORE</small>
+                           <b>Organization Group · Группа компаний</b>
+                           <span>Общая управленческая панель · агрегированная аналитика · управление связями организаций</span>
+                        </div>
+                        <span class="org-future-tag">НЕ РЕАЛИЗУЕТСЯ СЕЙЧАС</span>
+                     </div>
+                     <p class="org-diagram-note">Группа не получает прямого доступа к базам и таблицам организаций.
+                        Данные доступны только через разрешённые контракты; членство в группе не заменяет Membership в
+                        каждой Organization.</p>
+                  </div>
+
+                  <div class="org-principles-grid">
+                     <div><span>01</span><b>Независимая идентичность</b>
+                        <p>Организации не превращаются в подразделения одной общей компании.</p></div>
+                     <div><span>02</span><b>Собственное членство</b>
+                        <p>Пользователь получает отдельные роли и доступ в каждой организации.</p></div>
+                     <div><span>03</span><b>Своя подписка</b>
+                        <p>Тариф, лимиты и платежи относятся к Organization, а не автоматически к группе.</p></div>
+                     <div><span>04</span><b>Изоляция баз</b>
+                        <p>TDM управляет размещением и жизненным циклом базы каждой организации отдельно.</p></div>
+                     <div><span>05</span><b>Контрактное взаимодействие</b>
+                        <p>Группа и продукты используют публичные API и события, не внутренние таблицы друг друга.</p>
+                     </div>
+                  </div>
+
+                  <div class="org-callout"><b>Что делаем сейчас</b><span>Проверяем и укрепляем пять архитектурных условий в текущем фундаменте. Сам модуль Organization Group, его таблицы, API и интерфейс оставляем на отдельный будущий этап.</span>
+                  </div>
+               </section>
+
+               <section id="platform-map" data-anchor="platform-map" data-article-section>
+                  <h2 data-article-heading>Схема взаимодействия компонентов</h2>
+                  <p>Общая структура Crystal Platform: единое ядро предоставляет общие механизмы и контракты,
+                     продуктовые модули реализуют предметные процессы, а интеграционные интерфейсы связывают платформу с
+                     внешними системами.</p>
+                  <div class="platform-map"
+                     role="img"
+                     aria-label="Схема Crystal Platform: ядро платформы, продуктовые модули, общие контракты и внешние системы">
+                     <div class="platform-map-core">
+                        <div class="platform-map-core-heading">
+                           <b>CRYSTAL PLATFORM</b>
+                           <strong>Ядро платформы</strong>
+                           <span>Единая идентичность · Организации · Авторизация · RBAC · Безопасность · API · Аудит</span>
+                        </div>
+                     </div>
+                     <div class="platform-map-connector">
+                        <span aria-hidden="true">↕</span>
+                        <b>Общие контракты и сервисы платформы</b>
+                     </div>
+                     <div class="platform-map-products">
+                        <div class="platform-map-product">
+                           <span class="platform-map-icon" aria-hidden="true">▦</span>
+                           <div><b>CRM</b><small>Клиенты, сделки, продажи</small></div>
+                        </div>
+                        <div class="platform-map-product">
+                           <span class="platform-map-icon" aria-hidden="true">▤</span>
+                           <div><b>Склад</b><small>Остатки, движения, учёт</small></div>
+                        </div>
+                        <div class="platform-map-product">
+                           <span class="platform-map-icon" aria-hidden="true">☷</span>
+                           <div><b>Задачи</b><small>Проекты, исполнение</small></div>
+                        </div>
+                        <div class="platform-map-product">
+                           <span class="platform-map-icon" aria-hidden="true">▥</span>
+                           <div><b>Производство</b><small>Операции, ресурсы, планы</small></div>
+                        </div>
+                        <div class="platform-map-product">
+                           <span class="platform-map-icon" aria-hidden="true">⇄</span>
+                           <div><b>Интеграции 1С</b><small>Обмен данными и синхронизация</small></div>
+                        </div>
+                        <div class="platform-map-product">
+                           <span class="platform-map-icon" aria-hidden="true">◇</span>
+                           <div><b>Другие продукты</b><small>Новые модули и сервисы</small></div>
+                        </div>
+                     </div>
+                     <div class="platform-map-connector platform-map-connector-bottom">
+                        <span aria-hidden="true">↕</span>
+                        <b>Интеграционные интерфейсы</b>
+                     </div>
+                     <div class="platform-map-external">
+                        <b>Внешние системы и приложения</b>
+                        <p>1С:Предприятие · ERP · WMS · MES · сторонние API · мобильные приложения · партнёрские
+                           сервисы</p>
+                     </div>
+                  </div>
+               </section>
+
+               <section id="vision" data-anchor="vision" data-article-section>
+                  <h2 data-article-heading>1. Архитектурное видение</h2>
+                  <p>Платформа объединяет общую идентичность пользователей, организации, безопасность и инфраструктурные
+                     сервисы. Каждый бизнес-продукт сохраняет собственную предметную область, правила и ответственность
+                     за свои данные.</p>
+                  <div class="platform-principles">
+                     <div><span>01</span><b>Единое ядро</b>
+                        <p>Общие пользователи, организации, членства, авторизация, настройки и системный аудит.</p>
+                     </div>
+                     <div><span>02</span><b>Независимые продукты</b>
+                        <p>CRM, Tasks, WMS, MES и будущие продукты развиваются в своих границах.</p></div>
+                     <div><span>03</span><b>Связанная экосистема</b>
+                        <p>Продукты обмениваются данными и запускают процессы через публичные контракты и события.</p>
+                     </div>
+                     <div><span>04</span><b>Управление организацией</b>
+                        <p>Каждая организация выбирает подключённые продукты и разрешённые взаимодействия.</p></div>
+                  </div>
+                  <div class="platform-callout"><b>Ключевой принцип Crystal</b>Платформа проектируется как единая
+                     взаимосвязанная бизнес-экосистема, а не как набор изолированных приложений. При этом ни один
+                     продукт не получает прямого доступа к внутренним таблицам и бизнес-правилам другого продукта.
+                  </div>
+               </section>
+
+               <section id="layers" data-anchor="layers" data-article-section>
+                  <h2 data-article-heading>2. Логические слои платформы</h2>
+                  <div class="platform-layer-stack">
+                     <div class="platform-layer layer-client"><span>05</span>
+                        <div><b>Клиентские приложения</b><small>Единый Web Workspace · мобильные приложения · внешние
+                           API-клиенты</small></div>
+                        <em>CLIENTS</em></div>
+                     <div class="platform-layer layer-products"><span>04</span>
+                        <div><b>Бизнес-продукты</b><small>CRM · Tasks & Projects · Warehouse / WMS · Manufacturing / MES
+                           · ERP</small></div>
+                        <em>PRODUCTS</em></div>
+                     <div class="platform-layer layer-contracts"><span>03</span>
+                        <div><b>Публичные контракты и интеграции</b><small>Application API · типизированные связи ·
+                           события · адаптеры внешних систем</small></div>
+                        <em>CONTRACTS</em></div>
+                     <div class="platform-layer layer-core"><span>02</span>
+                        <div><b>Platform Core</b><small>Identity · Authentication · Organizations · Memberships ·
+                           Authorization · Product Registry · Audit</small></div>
+                        <em>CORE</em></div>
+                     <div class="platform-layer layer-infra"><span>01</span>
+                        <div><b>Инфраструктура</b><small>PostgreSQL · кэш и очереди по необходимости · файловое
+                           хранилище · наблюдаемость</small></div>
+                        <em>INFRASTRUCTURE</em></div>
+                  </div>
+                  <p class="muted">Это логическое разделение ответственности. Оно не означает, что каждому слою или
+                     продукту требуется отдельный микросервис.</p>
+               </section>
+
+               <section id="core" data-anchor="core" data-article-section>
+                  <h2 data-article-heading>3. Platform Core — общее ядро</h2>
+                  <p>Ядро предоставляет фундаментальные механизмы, которыми пользуются все продукты. Оно не содержит
+                     предметную логику CRM, склада или производства.</p>
+                  <div class="platform-core-grid">
+                     <div><b>Identity & Authentication</b>
+                        <p>Единая глобальная учётная запись, вход, сессии, восстановление доступа и MFA.</p></div>
+                     <div><b>Organizations & Memberships</b>
+                        <p>Организации, членство пользователей, приглашения, статусы и переключение контекста.</p></div>
+                     <div><b>Authorization</b>
+                        <p>Общие механизмы RBAC + ABAC, продуктовые разрешения и контекстная проверка доступа.</p></div>
+                     <div><b>Product Registry</b>
+                        <p>Доверенные manifests CRM, Tasks и WMS, версии контрактов, зависимости, permissions,
+                           capabilities и product-owned relationship definitions.</p></div>
+                     <div><b>Product Lifecycle</b>
+                        <p>Entitlement отдельно от установки и активации; dependency-aware
+                           install/activate/suspend/disable без удаления данных.</p></div>
+                     <div><b>Platform Services</b>
+                        <p>Системный аудит, события, уведомления, конфигурация и общие инфраструктурные сервисы.</p>
+                     </div>
+                  </div>
+                  <div class="platform-callout"><b>Реализация Product Registry v1</b>Backend регистрирует встроенные
+                     продукты CRM, Tasks и WMS из доверенных code-based manifests. Manifest фиксирует версии, Platform
+                     API compatibility, зависимости, модули, разрешения, события, навигацию и relationship definitions.
+                     Tenant availability хранится отдельно от каталога: entitlement, installation и activation. API
+                     продукта и межпродуктовые providers проверяют активность продуктов на Backend. В интерфейсе
+                     организации доступен раздел «Продукты» для установки, обновления схемы, активации и отключения
+                     продуктов; выдача прав (entitlement) и независимое управление модулями из интерфейса пока не
+                     выполняются. Произвольный внешний код не загружается и не исполняется.
+                  </div>
+                  <div class="platform-callout platform-callout-warn"><b>Граница ответственности ядра</b>Platform Core
+                     управляет доступом и взаимодействием, но не становится владельцем сделок CRM, складских остатков
+                     или производственных заказов.
+                  </div>
+               </section>
+
+               <section id="products" data-anchor="products" data-article-section>
+                  <h2 data-article-heading>4. Бизнес-продукты и владение данными</h2>
+                  <p>Продукт — самостоятельная бизнес-система с собственными моделями, сервисами, разрешениями и
+                     публичным контрактом. Подключение продукта к одной организации не должно автоматически включать его
+                     другим организациям.</p>
+                  <div class="platform-product-grid">
+                     <div class="platform-product-card"><span>01 · CUSTOMER OPERATIONS</span><b>CRM</b>
+                        <p>Компании, контакты, лиды, сделки и клиентские процессы.</p></div>
+                     <div class="platform-product-card"><span>02 · TEAM EXECUTION</span><b>Tasks & Projects</b>
+                        <p>Задачи, проекты, исполнители, сроки и зависимости.</p></div>
+                     <div class="platform-product-card"><span>03 · SUPPLY & STORAGE</span><b>Warehouse / WMS</b>
+                        <p>Склады, товары, остатки, движения и складские операции.</p></div>
+                     <div class="platform-product-card"><span>04 · OPERATIONS</span><b>Manufacturing / MES</b>
+                        <p>Производственные заказы, операции, ресурсы и исполнение.</p></div>
+                     <div class="platform-product-card"><span>05 · BUSINESS SYSTEMS</span><b>ERP и отраслевые
+                        решения</b>
+                        <p>Финансовые и отраслевые процессы через самостоятельные продукты.</p></div>
+                     <div class="platform-product-card platform-product-future"><span>06 · EXTENSIBILITY</span><b>Будущие
+                        продукты</b>
+                        <p>Новые направления подключаются по тем же контрактным правилам.</p></div>
+                  </div>
+                  <p>Каждый продукт владеет своей бизнес-логикой и источником истины. Общие справочники допустимы, но их
+                     модель и владелец должны быть определены явно.</p>
+               </section>
+
+               <section id="interaction" data-anchor="interaction" data-article-section>
+                  <h2 data-article-heading>5. Межпродуктовое взаимодействие</h2>
+                  <p>Продукты могут взаимодействовать в обе стороны, если соответствующие возможности объявлены
+                     контрактами, разрешены организацией и доступны пользователю.</p>
+                  <div class="platform-interaction">
+                     <div class="platform-interaction-node"><b>CRM</b><small>Сделка · Компания</small></div>
+                     <div class="platform-interaction-middle">
+                        <i></i><span>Публичные контракты<br />Typed Relationships<br />Events / Outbox</span><i></i>
+                     </div>
+                     <div class="platform-interaction-node node-task"><b>Tasks</b><small>Задача · Проект</small></div>
+                     <div class="platform-interaction-caption">Контекстная навигация и согласованные действия доступны с
+                        обеих сторон связи
+                     </div>
+                  </div>
+                  <ul>
+                     <li>Продукт предоставляет операции и данные через публичный application-контракт.</li>
+                     <li>Типизированные связи поддерживают навигацию, контекст и проверку доступа к обеим сущностям.
+                     </li>
+                     <li>Изменения публикуются событиями; целевой механизм надёжной доставки — Transactional Outbox.
+                     </li>
+                     <li>Отключение продукта не должно уничтожать историю отношений и бизнес-данных.</li>
+                     <li>Прямое изменение чужих таблиц и обход доменных правил продукта-владельца запрещены.</li>
+                  </ul>
+                  <a class="platform-inline-link" href="database-architecture.html">Как межпродуктовые связи работают
+                     при раздельных базах — в архитектуре БД →</a>
+               </section>
+
+               <section id="deployment" data-anchor="deployment" data-article-section>
+                  <h2 data-article-heading>6. Физическая архитектура и развёртывание</h2>
+                  <div class="platform-deployment">
+                     <div><span>APPLICATION</span><b>Модульный монолит</b>
+                        <p>Единый Backend на FastAPI, внутренние продуктовые модули с чёткими границами и единый
+                           Frontend Shell.</p></div>
+                     <div><span>DATA</span><b>PostgreSQL</b>
+                        <p>Текущий этап использует одну основную БД. Целевая многобазовая изоляция организаций описана
+                           отдельно.</p><a href="database-architecture.html">Архитектура БД →</a></div>
+                     <div><span>EVOLUTION</span><b>Выделение сервисов по необходимости</b>
+                        <p>Микросервисы вводятся только при подтверждённой нагрузочной, организационной или
+                           эксплуатационной необходимости.</p></div>
+                  </div>
+                  <p>Архитектурные контракты и владение данными проектируются так, чтобы продукт можно было выделить в
+                     отдельный сервис позднее без переписывания бизнес-логики и ядра.</p>
+               </section>
+
+               <section id="security" data-anchor="security" data-article-section>
+                  <h2 data-article-heading>7. Безопасность и жизненный цикл</h2>
+                  <div class="platform-security-grid">
+                     <div><b>Tenant context</b>
+                        <p>Каждая операция выполняется в проверенном контексте организации. Переданный клиентом tenant
+                           ID сам по себе не подтверждает доступ.</p></div>
+                     <div><b>Product permissions</b>
+                        <p>Доступ к продукту и разрешения на конкретные действия проверяются на Backend.</p></div>
+                     <div><b>Trusted modules</b>
+                        <p>В основном приложении исполняются только доверенные поставляемые модули. Сторонний код
+                           требует отдельной изоляции.</p></div>
+                     <div><b>Data lifecycle</b>
+                        <p>Отключение продукта не удаляет данные. Удаление выполняется отдельно, с проверкой
+                           зависимостей и сохранности истории.</p></div>
+                  </div>
+               </section>
+
+               <section id="status" data-anchor="status" data-article-section>
+                  <h2 data-article-heading>8. Статус архитектуры</h2>
+                  <div class="platform-status-grid">
+                     <div><span class="platform-status-label status-approved">УТВЕРЖДЕНО</span><b>Целевая
+                        архитектура</b>
+                        <p>Общее ядро, самостоятельные продукты, модульный монолит, публичные контракты, единая
+                           идентичность и взаимосвязанная экосистема.</p></div>
+                     <div><span class="platform-status-label status-current">ТЕКУЩАЯ РЕАЛИЗАЦИЯ</span><b>Typed
+                        providers, lifecycle, Product Registry и динамический каталог отношений</b>
+                        <p>Подключены typed-связи Deal/Task с Company, Contact и Lead, Company↔Contact через
+                           ContactCompanyLink и Lead↔Company/Contact. Typed FK остаются источниками истины;
+                           generic-хранилище используется только для дополнительных отношений. Физическое удаление
+                           обрабатывает policies, lifecycle events, tombstones, allowlist snapshots и endpoint locks.
+                           Archive/Restore доступен для пяти сущностей. Публичная typed/generic lifecycle history
+                           проверяет tenant и доступ к обеим сторонам; tombstones отображаются в RelationshipPanel.
+                           Динамический каталог definitions подключён к карточкам Company, Contact, Lead, Deal и Task;
+                           действия учитывают активность продуктов, tenant policy и capabilities пользователя.
+                           Реализованы безопасное восстановление generic-связей и bounded retention/purge. Transactional
+                           Outbox/Inbox записывает событие в бизнес-транзакции, доставляет его доверенным consumers с
+                           retry, Inbox-дедупликацией и dead-letter. Worker запускается вместе с приложением и выполняет
+                           retention по расписанию. Локальный проект использует отдельную Core DB и четыре базы
+                           организаций. WMS 1.1.0 в проверочной организации поддерживает складские документы, проведение
+                           и сторно, неизменяемые движения, остатки и резервы. Схема warehouse_0002 применена через TDM;
+                           конкурентные операции, права и сохранность истории проверены на API/PostgreSQL. Реализован
+                           экран организации «Продукты» с установкой, активацией, обновлением схемы и отключением
+                           продуктов, отображением статусов, причин блокировки и асинхронных операций. Пользовательские
+                           экраны документов и остатков ещё не созданы.</p></div>
+                     <div><span class="platform-status-label status-next">СЛЕДУЮЩИЕ ПОДСИСТЕМЫ</span><b>Пользовательские
+                        сценарии WMS и эксплуатация платформы</b>
+                        <p>Экраны складских документов, проведения, остатков и движений, а также навигация с проверкой
+                           доступности продукта остаются следующим продуктовым этапом. Связь складского документа с
+                           компанией уже проверена через публичный контракт и явную политику организации. Центральная
+                           очередь событий (Core Outbox) и реальные обработчики регистрации организации и деактивации
+                           сотрудника реализованы и проверены локально. Пулы подключений очищаются по сроку простоя даже
+                           без новых запросов. Полная нагрузочная и аварийная приёмка, постоянные согласования удаления,
+                           продуктовые обработчики событий и промышленная приёмка резервного копирования ещё
+                           предстоят.</p></div>
+                  </div>
+                  <div class="platform-doc-links">
+                     <a href="database-architecture.html"><span>01</span>
+                        <div><b>Архитектура БД</b><small>Core DB, Tenant DB, маршрутизация и масштабирование</small>
+                        </div>
+                        <em>→</em></a>
+                     <a href="strategy.html"><span>02</span>
+                        <div><b>Стратегия продукта</b><small>Позиционирование, аудитория и направления развития</small>
+                        </div>
+                        <em>→</em></a>
+                     <a href="../Instructions/Спецификация%20универсальных%20межпродуктовых%20связей%20Crystal%20Platform.md"><span>03</span>
+                        <div><b>Межпродуктовые связи</b><small>Техническая спецификация публичных отношений и
+                           providers</small></div>
+                        <em>→</em></a>
+                  </div>
+                  <p class="muted">Подробная утверждённая спецификация Platform Core хранится в проектной документации
+                     Instructions. Эта страница — обзор для навигации и понимания общей архитектуры.</p>
+               </section>
+
+               <footer class="footer">
+                  <div><b>Crystal Platform ·
+                     Архитектура</b><span>Обзорная страница целевой архитектуры платформы.</span></div>
+                  <span>Версия 1.3 · 29 декабря 2026</span>
+               </footer>
             </div>
-            <div class="platform-hero-foot"><span></span><b>Утверждённая архитектурная основа</b><small>Целевая модель · версия 1.0 · 27.12.2026</small></div>
-          </section>
-
-          <section id="platform-map" data-anchor="platform-map" data-article-section>
-            <h2 data-article-heading>Схема взаимодействия компонентов</h2>
-            <p>Общая структура Crystal Platform: единое ядро предоставляет общие механизмы и контракты, продуктовые модули реализуют предметные процессы, а интеграционные интерфейсы связывают платформу с внешними системами.</p>
-            <div class="platform-map" role="img" aria-label="Схема Crystal Platform: ядро платформы, продуктовые модули, общие контракты и внешние системы">
-              <div class="platform-map-core">
-                <div class="platform-map-core-heading">
-                  <b>CRYSTAL PLATFORM</b>
-                  <strong>Ядро платформы</strong>
-                  <span>Единая идентичность · Организации · Авторизация · RBAC · Безопасность · API · Аудит</span>
-                </div>
-              </div>
-              <div class="platform-map-connector">
-                <span aria-hidden="true">↕</span>
-                <b>Общие контракты и сервисы платформы</b>
-              </div>
-              <div class="platform-map-products">
-                <div class="platform-map-product">
-                  <span class="platform-map-icon" aria-hidden="true">▦</span>
-                  <div><b>CRM</b><small>Клиенты, сделки, продажи</small></div>
-                </div>
-                <div class="platform-map-product">
-                  <span class="platform-map-icon" aria-hidden="true">▤</span>
-                  <div><b>Склад</b><small>Остатки, движения, учёт</small></div>
-                </div>
-                <div class="platform-map-product">
-                  <span class="platform-map-icon" aria-hidden="true">☷</span>
-                  <div><b>Задачи</b><small>Проекты, исполнение</small></div>
-                </div>
-                <div class="platform-map-product">
-                  <span class="platform-map-icon" aria-hidden="true">▥</span>
-                  <div><b>Производство</b><small>Операции, ресурсы, планы</small></div>
-                </div>
-                <div class="platform-map-product">
-                  <span class="platform-map-icon" aria-hidden="true">⇄</span>
-                  <div><b>Интеграции 1С</b><small>Обмен данными и синхронизация</small></div>
-                </div>
-                <div class="platform-map-product">
-                  <span class="platform-map-icon" aria-hidden="true">◇</span>
-                  <div><b>Другие продукты</b><small>Новые модули и сервисы</small></div>
-                </div>
-              </div>
-              <div class="platform-map-connector platform-map-connector-bottom">
-                <span aria-hidden="true">↕</span>
-                <b>Интеграционные интерфейсы</b>
-              </div>
-              <div class="platform-map-external">
-                <b>Внешние системы и приложения</b>
-                <p>1С:Предприятие · ERP · WMS · MES · сторонние API · мобильные приложения · партнёрские сервисы</p>
-              </div>
-            </div>
-          </section>
-
-          <section id="vision" data-anchor="vision" data-article-section>
-            <h2 data-article-heading>1. Архитектурное видение</h2>
-            <p>Платформа объединяет общую идентичность пользователей, организации, безопасность и инфраструктурные сервисы. Каждый бизнес-продукт сохраняет собственную предметную область, правила и ответственность за свои данные.</p>
-            <div class="platform-principles">
-              <div><span>01</span><b>Единое ядро</b><p>Общие пользователи, организации, членства, авторизация, настройки и системный аудит.</p></div>
-              <div><span>02</span><b>Независимые продукты</b><p>CRM, Tasks, WMS, MES и будущие продукты развиваются в своих границах.</p></div>
-              <div><span>03</span><b>Связанная экосистема</b><p>Продукты обмениваются данными и запускают процессы через публичные контракты и события.</p></div>
-              <div><span>04</span><b>Управление организацией</b><p>Каждая организация выбирает подключённые продукты и разрешённые взаимодействия.</p></div>
-            </div>
-            <div class="platform-callout"><b>Ключевой принцип Crystal</b>Платформа проектируется как единая взаимосвязанная бизнес-экосистема, а не как набор изолированных приложений. При этом ни один продукт не получает прямого доступа к внутренним таблицам и бизнес-правилам другого продукта.</div>
-          </section>
-
-          <section id="layers" data-anchor="layers" data-article-section>
-            <h2 data-article-heading>2. Логические слои платформы</h2>
-            <div class="platform-layer-stack">
-              <div class="platform-layer layer-client"><span>05</span><div><b>Клиентские приложения</b><small>Единый Web Workspace · мобильные приложения · внешние API-клиенты</small></div><em>CLIENTS</em></div>
-              <div class="platform-layer layer-products"><span>04</span><div><b>Бизнес-продукты</b><small>CRM · Tasks & Projects · Warehouse / WMS · Manufacturing / MES · ERP</small></div><em>PRODUCTS</em></div>
-              <div class="platform-layer layer-contracts"><span>03</span><div><b>Публичные контракты и интеграции</b><small>Application API · типизированные связи · события · адаптеры внешних систем</small></div><em>CONTRACTS</em></div>
-              <div class="platform-layer layer-core"><span>02</span><div><b>Platform Core</b><small>Identity · Authentication · Organizations · Memberships · Authorization · Product Registry · Audit</small></div><em>CORE</em></div>
-              <div class="platform-layer layer-infra"><span>01</span><div><b>Инфраструктура</b><small>PostgreSQL · кэш и очереди по необходимости · файловое хранилище · наблюдаемость</small></div><em>INFRASTRUCTURE</em></div>
-            </div>
-            <p class="muted">Это логическое разделение ответственности. Оно не означает, что каждому слою или продукту требуется отдельный микросервис.</p>
-          </section>
-
-          <section id="core" data-anchor="core" data-article-section>
-            <h2 data-article-heading>3. Platform Core — общее ядро</h2>
-            <p>Ядро предоставляет фундаментальные механизмы, которыми пользуются все продукты. Оно не содержит предметную логику CRM, склада или производства.</p>
-            <div class="platform-core-grid">
-              <div><b>Identity & Authentication</b><p>Единая глобальная учётная запись, вход, сессии, восстановление доступа и MFA.</p></div>
-              <div><b>Organizations & Memberships</b><p>Организации, членство пользователей, приглашения, статусы и переключение контекста.</p></div>
-              <div><b>Authorization</b><p>Общие механизмы RBAC + ABAC, продуктовые разрешения и контекстная проверка доступа.</p></div>
-              <div><b>Product Registry</b><p>Доверенные manifests CRM, Tasks и WMS, версии контрактов, зависимости, permissions, capabilities и product-owned relationship definitions.</p></div>
-              <div><b>Product Lifecycle</b><p>Entitlement отдельно от установки и активации; dependency-aware install/activate/suspend/disable без удаления данных.</p></div>
-              <div><b>Platform Services</b><p>Системный аудит, события, уведомления, конфигурация и общие инфраструктурные сервисы.</p></div>
-            </div>
-            <div class="platform-callout"><b>Реализация Product Registry v1</b>Backend регистрирует встроенные продукты CRM, Tasks и WMS из доверенных code-based manifests. Manifest фиксирует версии, Platform API compatibility, зависимости, модули, разрешения, события, навигацию и relationship definitions. Tenant availability хранится отдельно от каталога: entitlement, installation и activation. API продукта и межпродуктовые providers проверяют активность продуктов на Backend. В интерфейсе организации доступен раздел «Продукты» для установки, обновления схемы, активации и отключения продуктов; выдача прав (entitlement) и независимое управление модулями из интерфейса пока не выполняются. Произвольный внешний код не загружается и не исполняется.</div>
-            <div class="platform-callout platform-callout-warn"><b>Граница ответственности ядра</b>Platform Core управляет доступом и взаимодействием, но не становится владельцем сделок CRM, складских остатков или производственных заказов.</div>
-          </section>
-
-          <section id="products" data-anchor="products" data-article-section>
-            <h2 data-article-heading>4. Бизнес-продукты и владение данными</h2>
-            <p>Продукт — самостоятельная бизнес-система с собственными моделями, сервисами, разрешениями и публичным контрактом. Подключение продукта к одной организации не должно автоматически включать его другим организациям.</p>
-            <div class="platform-product-grid">
-              <div class="platform-product-card"><span>01 · CUSTOMER OPERATIONS</span><b>CRM</b><p>Компании, контакты, лиды, сделки и клиентские процессы.</p></div>
-              <div class="platform-product-card"><span>02 · TEAM EXECUTION</span><b>Tasks & Projects</b><p>Задачи, проекты, исполнители, сроки и зависимости.</p></div>
-              <div class="platform-product-card"><span>03 · SUPPLY & STORAGE</span><b>Warehouse / WMS</b><p>Склады, товары, остатки, движения и складские операции.</p></div>
-              <div class="platform-product-card"><span>04 · OPERATIONS</span><b>Manufacturing / MES</b><p>Производственные заказы, операции, ресурсы и исполнение.</p></div>
-              <div class="platform-product-card"><span>05 · BUSINESS SYSTEMS</span><b>ERP и отраслевые решения</b><p>Финансовые и отраслевые процессы через самостоятельные продукты.</p></div>
-              <div class="platform-product-card platform-product-future"><span>06 · EXTENSIBILITY</span><b>Будущие продукты</b><p>Новые направления подключаются по тем же контрактным правилам.</p></div>
-            </div>
-            <p>Каждый продукт владеет своей бизнес-логикой и источником истины. Общие справочники допустимы, но их модель и владелец должны быть определены явно.</p>
-          </section>
-
-          <section id="interaction" data-anchor="interaction" data-article-section>
-            <h2 data-article-heading>5. Межпродуктовое взаимодействие</h2>
-            <p>Продукты могут взаимодействовать в обе стороны, если соответствующие возможности объявлены контрактами, разрешены организацией и доступны пользователю.</p>
-            <div class="platform-interaction">
-              <div class="platform-interaction-node"><b>CRM</b><small>Сделка · Компания</small></div>
-              <div class="platform-interaction-middle"><i></i><span>Публичные контракты<br/>Typed Relationships<br/>Events / Outbox</span><i></i></div>
-              <div class="platform-interaction-node node-task"><b>Tasks</b><small>Задача · Проект</small></div>
-              <div class="platform-interaction-caption">Контекстная навигация и согласованные действия доступны с обеих сторон связи</div>
-            </div>
-            <ul>
-              <li>Продукт предоставляет операции и данные через публичный application-контракт.</li>
-              <li>Типизированные связи поддерживают навигацию, контекст и проверку доступа к обеим сущностям.</li>
-              <li>Изменения публикуются событиями; целевой механизм надёжной доставки — Transactional Outbox.</li>
-              <li>Отключение продукта не должно уничтожать историю отношений и бизнес-данных.</li>
-              <li>Прямое изменение чужих таблиц и обход доменных правил продукта-владельца запрещены.</li>
-            </ul>
-            <a class="platform-inline-link" href="database-architecture.html">Как межпродуктовые связи работают при раздельных базах — в архитектуре БД →</a>
-          </section>
-
-          <section id="deployment" data-anchor="deployment" data-article-section>
-            <h2 data-article-heading>6. Физическая архитектура и развёртывание</h2>
-            <div class="platform-deployment">
-              <div><span>APPLICATION</span><b>Модульный монолит</b><p>Единый Backend на FastAPI, внутренние продуктовые модули с чёткими границами и единый Frontend Shell.</p></div>
-              <div><span>DATA</span><b>PostgreSQL</b><p>Текущий этап использует одну основную БД. Целевая многобазовая изоляция организаций описана отдельно.</p><a href="database-architecture.html">Архитектура БД →</a></div>
-              <div><span>EVOLUTION</span><b>Выделение сервисов по необходимости</b><p>Микросервисы вводятся только при подтверждённой нагрузочной, организационной или эксплуатационной необходимости.</p></div>
-            </div>
-            <p>Архитектурные контракты и владение данными проектируются так, чтобы продукт можно было выделить в отдельный сервис позднее без переписывания бизнес-логики и ядра.</p>
-          </section>
-
-          <section id="security" data-anchor="security" data-article-section>
-            <h2 data-article-heading>7. Безопасность и жизненный цикл</h2>
-            <div class="platform-security-grid">
-              <div><b>Tenant context</b><p>Каждая операция выполняется в проверенном контексте организации. Переданный клиентом tenant ID сам по себе не подтверждает доступ.</p></div>
-              <div><b>Product permissions</b><p>Доступ к продукту и разрешения на конкретные действия проверяются на Backend.</p></div>
-              <div><b>Trusted modules</b><p>В основном приложении исполняются только доверенные поставляемые модули. Сторонний код требует отдельной изоляции.</p></div>
-              <div><b>Data lifecycle</b><p>Отключение продукта не удаляет данные. Удаление выполняется отдельно, с проверкой зависимостей и сохранности истории.</p></div>
-            </div>
-          </section>
-
-          <section id="status" data-anchor="status" data-article-section>
-            <h2 data-article-heading>8. Статус архитектуры</h2>
-            <div class="platform-status-grid">
-              <div><span class="platform-status-label status-approved">УТВЕРЖДЕНО</span><b>Целевая архитектура</b><p>Общее ядро, самостоятельные продукты, модульный монолит, публичные контракты, единая идентичность и взаимосвязанная экосистема.</p></div>
-              <div><span class="platform-status-label status-current">ТЕКУЩАЯ РЕАЛИЗАЦИЯ</span><b>Typed providers, lifecycle, Product Registry и динамический каталог отношений</b><p>Подключены typed-связи Deal/Task с Company, Contact и Lead, Company↔Contact через ContactCompanyLink и Lead↔Company/Contact. Typed FK остаются источниками истины; generic-хранилище используется только для дополнительных отношений. Физическое удаление обрабатывает policies, lifecycle events, tombstones, allowlist snapshots и endpoint locks. Archive/Restore доступен для пяти сущностей. Публичная typed/generic lifecycle history проверяет tenant и доступ к обеим сторонам; tombstones отображаются в RelationshipPanel. Динамический каталог definitions подключён к карточкам Company, Contact, Lead, Deal и Task; действия учитывают активность продуктов, tenant policy и capabilities пользователя. Реализованы безопасное восстановление generic-связей и bounded retention/purge. Transactional Outbox/Inbox записывает событие в бизнес-транзакции, доставляет его доверенным consumers с retry, Inbox-дедупликацией и dead-letter. Worker запускается вместе с приложением и выполняет retention по расписанию. Локальный проект использует отдельную Core DB и четыре базы организаций. WMS 1.1.0 в проверочной организации поддерживает складские документы, проведение и сторно, неизменяемые движения, остатки и резервы. Схема warehouse_0002 применена через TDM; конкурентные операции, права и сохранность истории проверены на API/PostgreSQL. Реализован экран организации «Продукты» с установкой, активацией, обновлением схемы и отключением продуктов, отображением статусов, причин блокировки и асинхронных операций. Пользовательские экраны документов и остатков ещё не созданы.</p></div>
-              <div><span class="platform-status-label status-next">СЛЕДУЮЩИЕ ПОДСИСТЕМЫ</span><b>Пользовательские сценарии WMS и эксплуатация платформы</b><p>Экраны складских документов, проведения, остатков и движений, а также навигация с проверкой доступности продукта остаются следующим продуктовым этапом. Связь складского документа с компанией уже проверена через публичный контракт и явную политику организации. Центральная очередь событий (Core Outbox) и реальные обработчики регистрации организации и деактивации сотрудника реализованы и проверены локально. Пулы подключений очищаются по сроку простоя даже без новых запросов. Полная нагрузочная и аварийная приёмка, постоянные согласования удаления, продуктовые обработчики событий и промышленная приёмка резервного копирования ещё предстоят.</p></div>
-            </div>
-            <div class="platform-doc-links">
-              <a href="database-architecture.html"><span>01</span><div><b>Архитектура БД</b><small>Core DB, Tenant DB, маршрутизация и масштабирование</small></div><em>→</em></a>
-              <a href="strategy.html"><span>02</span><div><b>Стратегия продукта</b><small>Позиционирование, аудитория и направления развития</small></div><em>→</em></a>
-              <a href="../Instructions/Спецификация%20универсальных%20межпродуктовых%20связей%20Crystal%20Platform.md"><span>03</span><div><b>Межпродуктовые связи</b><small>Техническая спецификация публичных отношений и providers</small></div><em>→</em></a>
-            </div>
-            <p class="muted">Подробная утверждённая спецификация Platform Core хранится в проектной документации Instructions. Эта страница — обзор для навигации и понимания общей архитектуры.</p>
-          </section>
-
-          <footer class="footer">
-            <div><b>Crystal Platform · Архитектура</b><span>Обзорная страница целевой архитектуры платформы.</span></div>
-            <span>Версия 1.3 · 29 декабря 2026</span>
-          </footer>
-        </div>
-        <aside class="article-toc" aria-label="Содержание статьи">
-          <div class="article-toc-title">В разделе:</div>
-          <nav id="articleToc" data-article-toc></nav>
-        </aside>
-      </div>
-    </article>
-  </main>
+            <aside class="article-toc" aria-label="Содержание статьи">
+               <div class="article-toc-title">В разделе:</div>
+               <nav id="articleToc" data-article-toc></nav>
+            </aside>
+         </div>
+      </article>
+   </main>
 </div>
 </body>
 </html>
