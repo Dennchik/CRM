@@ -138,8 +138,9 @@ async def register_organization_core(
         DatabaseCluster,
         TenantDatabasePlacement,
     )
-    from app.platform_core.database_registry.operations import enqueue_operation
     from app.platform_core.database_registry.ports import DatabaseCredentials
+    from app.platform_core.events.schemas import ProvisionRequested
+    from app.platform_core.events.service import publish_core_event
     from app.platform_core.identity.service import create_session as create_core_session
 
     if not settings.core_database_url:
@@ -230,19 +231,13 @@ async def register_organization_core(
         )
         if placement is None:
             raise RuntimeError("Tenant database placement was not persisted.")
-        await enqueue_operation(
+        await publish_core_event(
             session,
-            idempotency_key=f"tenant-provision:{organization_id}",
-            tenant_id=organization_id,
-            placement_id=placement.id,
-            operation_type="provision",
-            payload={
-                "registration": {
-                    "owner_user_id": str(user_id),
-                    "organization_id": str(organization_id),
-                }
-            },
-            requested_by=user_id,
+            ProvisionRequested(
+                tenant_id=organization_id, placement_id=placement.id, owner_user_id=user_id
+            ),
+            event_key=f"tenant-provision-requested:{organization_id}",
+            producer="platform.identity",
         )
         await identity_audit_recorder.record(
             session,

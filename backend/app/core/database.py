@@ -80,6 +80,9 @@ async def check_core_database_connection() -> None:
         "database_clusters",
         "tenant_database_placements",
         "platform_audit_log",
+        "core_outbox_events",
+        "core_inbox_messages",
+        "core_event_attempts",
         "tenant_database_operations",
     )
     async with get_core_engine().connect() as connection:

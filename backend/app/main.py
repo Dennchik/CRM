@@ -18,6 +18,7 @@ from app.core.logging import configure_logging
 from app.modules.events.tenant_worker import run_tenant_worker
 from app.modules.events.worker import run_worker
 from app.platform_core.database_registry.runtime import create_tenant_database_resolver
+from app.platform_core.events.worker import run_core_worker
 
 settings = get_settings()
 
@@ -44,33 +45,44 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.tenant_database_resolver = tenant_resolver
 
     worker_stop = asyncio.Event()
-    worker_task: asyncio.Task[None] | None = None
+    worker_tasks: list[asyncio.Task[None]] = []
     if runtime_settings.event_worker_enabled:
         if tenant_resolver is not None:
-            worker_task = asyncio.create_task(
-                run_tenant_worker(
-                    worker_stop, get_core_session_factory(), tenant_resolver, runtime_settings
-                ),
-                name="crystal-tenant-event-worker",
+            worker_tasks.append(
+                asyncio.create_task(
+                    run_core_worker(worker_stop, get_core_session_factory(), runtime_settings),
+                    name="crystal-core-event-worker",
+                )
+            )
+            worker_tasks.append(
+                asyncio.create_task(
+                    run_tenant_worker(
+                        worker_stop, get_core_session_factory(), tenant_resolver, runtime_settings
+                    ),
+                    name="crystal-tenant-event-worker",
+                )
             )
         else:
-            worker_task = asyncio.create_task(
-                run_worker(worker_stop, get_session_factory(), runtime_settings),
-                name="crystal-event-worker",
+            worker_tasks.append(
+                asyncio.create_task(
+                    run_worker(worker_stop, get_session_factory(), runtime_settings),
+                    name="crystal-event-worker",
+                )
             )
     try:
         yield
     finally:
-        if worker_task is not None:
+        if worker_tasks:
             worker_stop.set()
             try:
                 await asyncio.wait_for(
-                    asyncio.shield(worker_task),
+                    asyncio.shield(asyncio.gather(*worker_tasks)),
                     timeout=runtime_settings.event_worker_shutdown_timeout_seconds,
                 )
             except TimeoutError:
-                worker_task.cancel()
-                await asyncio.gather(worker_task, return_exceptions=True)
+                for worker_task in worker_tasks:
+                    worker_task.cancel()
+                await asyncio.gather(*worker_tasks, return_exceptions=True)
         if tenant_resolver is not None:
             await tenant_resolver.dispose()
         await dispose_core_database()

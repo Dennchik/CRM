@@ -1133,6 +1133,20 @@ class TenantDatabaseLifecycleService:
                 current.placement_version += 1
                 current.credential_version += 1
                 current.status = "ready"
+                from app.platform_core.events.schemas import PlacementChanged
+                from app.platform_core.events.service import publish_core_event
+
+                await publish_core_event(
+                    session,
+                    PlacementChanged(
+                        tenant_id=current.tenant_id,
+                        placement_id=current.id,
+                        placement_version=current.placement_version,
+                    ),
+                    event_key=f"placement-changed:{current.id}:{current.placement_version}",
+                    producer="platform.tdm",
+                    correlation_id=operation_id,
+                )
         return {
             **result,
             "source_cluster_id": str(source_cluster.id),

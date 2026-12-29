@@ -162,11 +162,32 @@ def _apply_migrations(_test_database_lock: None) -> None:
     configuration.set_main_option("script_location", str(BACKEND_DIR / "migrations_tenant"))
     revision = ScriptDirectory.from_config(configuration).get_revision("warehouse_0002")
     assert revision is not None
+    core_configuration = Config(str(BACKEND_DIR / "alembic-core.ini"))
+    core_configuration.set_main_option("script_location", str(BACKEND_DIR / "migrations_core"))
+    core_revision = ScriptDirectory.from_config(core_configuration).get_revision("core_0002")
+    assert core_revision is not None
 
     def prepare(connection: Connection) -> None:
         if not inspect(connection).has_table("warehouse_units"):
             with Operations.context(MigrationContext.configure(connection)):
                 revision.module.upgrade()
+        # Core-only обработчики проверяются без доступа к действующей Core DB.
+        # Legacy identity-таблицы здесь уже существуют; добавляем недостающие
+        # registry/audit таблицы и применяем настоящий снимок core_0002.
+        from app.db.metadata import CORE_METADATA
+
+        CORE_METADATA.create_all(
+            connection,
+            tables=[
+                CORE_METADATA.tables[name] for name in (
+                    "database_clusters", "tenant_database_placements",
+                    "tenant_database_operations", "platform_audit_log",
+                )
+            ],
+        )
+        if not inspect(connection).has_table("core_outbox_events"):
+            with Operations.context(MigrationContext.configure(connection)):
+                core_revision.module.upgrade()
 
     async def prepare_schema() -> None:
         engine = create_async_engine(_validate_test_database_url(TEST_DATABASE_URL))
@@ -200,7 +221,10 @@ async def client() -> AsyncIterator[AsyncClient]:
                         "warehouse_stock_movements, warehouse_stock_balances, "
                         "warehouse_reservations, "
                         "warehouse_reservation_entries, warehouse_command_results, "
-                        "warehouse_document_history CASCADE"
+                        "warehouse_document_history, core_event_attempts, core_inbox_messages, "
+                        "core_outbox_events, tenant_database_operations, "
+                        "tenant_database_placements, "
+                        "database_clusters, platform_audit_log CASCADE"
                     )
                 )
         finally:

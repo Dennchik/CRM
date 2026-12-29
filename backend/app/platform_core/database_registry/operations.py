@@ -190,9 +190,35 @@ async def complete_operation(
             error_message=None,
         )
     )
-    return (
-        await session.execute(statement.returning(TenantDatabaseOperation.id))
-    ).scalar_one_or_none() is not None
+    completed = (
+        await session.execute(
+            statement.returning(
+                TenantDatabaseOperation.id,
+                TenantDatabaseOperation.tenant_id,
+                TenantDatabaseOperation.placement_id,
+                TenantDatabaseOperation.operation_type,
+                TenantDatabaseOperation.correlation_id,
+            )
+        )
+    ).one_or_none()
+    if completed is None:
+        return False
+    from app.platform_core.events.schemas import OperationCompleted
+    from app.platform_core.events.service import publish_core_event
+
+    await publish_core_event(
+        session,
+        OperationCompleted(
+            tenant_id=completed.tenant_id,
+            operation_id=completed.id,
+            placement_id=completed.placement_id,
+            operation_type=completed.operation_type,
+        ),
+        event_key=f"tdm-completed:{completed.id}",
+        producer="platform.tdm",
+        correlation_id=completed.correlation_id,
+    )
+    return True
 
 
 async def fail_operation(
