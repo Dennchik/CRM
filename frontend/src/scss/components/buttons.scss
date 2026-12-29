@@ -43,12 +43,12 @@
 
    // .button--primary
    &--primary {
-      border: 1px solid $color-primary;
+      border: 1px solid var(--color-button-primary);
 
       font-size: var(--crystal-font-size-small, 14px);
       color: $color-on-primary;
 
-      background: $color-primary;
+      background: var(--color-button-primary);
       box-shadow: 0 1px 2px rgb(11 23 56 / 12%);
 
       .icon {

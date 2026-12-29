@@ -391,9 +391,46 @@ watch(searchOpen, (open) => {
    animateSearchWidth(false);
 });
 
+const CREATE_PANEL_GUTTER_PX = 16;
+
+function fitCreatePanel(panel: HTMLElement | null) {
+   if (!panel || panel.hidden) return;
+   panel.style.left = '';
+   const rect = panel.getBoundingClientRect();
+   let shift = 0;
+   if (rect.right > window.innerWidth - CREATE_PANEL_GUTTER_PX) {
+      shift = window.innerWidth - CREATE_PANEL_GUTTER_PX - rect.right;
+   }
+   if (rect.left + shift < CREATE_PANEL_GUTTER_PX) {
+      shift = CREATE_PANEL_GUTTER_PX - rect.left;
+   }
+   if (shift !== 0) panel.style.left = `${shift}px`;
+}
+
+function fitCreatePanels() {
+   fitCreatePanel(
+      document.querySelector<HTMLElement>('[data-task-create-menu]')
+   );
+   fitCreatePanel(
+      document.querySelector<HTMLElement>('[data-task-create-submenu]')
+   );
+}
+
+function scheduleCreatePanelFit() {
+   window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(fitCreatePanels);
+   });
+}
+
+function onViewportResize() {
+   if (!createMenuOpen.value && !createSubMenuOpen.value) return;
+   fitCreatePanels();
+}
+
 watch(createMenuOpen, (open) => {
    if (open) {
       createMenuCollapse?.show();
+      scheduleCreatePanelFit();
       return;
    }
    createSubMenuOpen.value = false;
@@ -435,12 +472,14 @@ watch(createSubMenuOpen, (open) => {
       if (createMenuOpen.value) {
          createSubmenuCollapse?.hide();
          createMenuCollapse?.show();
+         scheduleCreatePanelFit();
       }
       return;
    }
    if (createMenuOpen.value) {
       createMenuCollapse?.hide();
       createSubmenuCollapse?.show();
+      scheduleCreatePanelFit();
    }
    if (templateSearch.value) {
       resettingTemplateSearch = true;
@@ -624,6 +663,7 @@ function onSearchOutside(event: PointerEvent) {
 
 onMounted(() => {
    document.addEventListener('pointerdown', onSearchOutside);
+   window.addEventListener('resize', onViewportResize);
    const menu = document.querySelector<HTMLElement>('[data-task-create-menu]');
    const submenu = document.querySelector<HTMLElement>(
       '[data-task-create-submenu]'
@@ -633,6 +673,7 @@ onMounted(() => {
 });
 onUnmounted(() => {
    document.removeEventListener('pointerdown', onSearchOutside);
+   window.removeEventListener('resize', onViewportResize);
    createMenuCollapse?.destroy();
    createSubmenuCollapse?.destroy();
    window.clearTimeout(templateSearchTimer);

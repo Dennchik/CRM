@@ -7,6 +7,7 @@ import type { DealList } from '@/modules/deals/types';
 import type { LeadList } from '@/modules/leads/types';
 import type { Task, TaskList } from '@/modules/tasks/types';
 import { useAuthStore } from '@/stores/auth';
+import '@/scss/components/overview.scss';
 
 const authStore = useAuthStore();
 const loading = shallowRef(true);
@@ -107,7 +108,9 @@ async function loadOverview() {
          : null;
    upcomingTasks.value =
       upcomingTaskResult.status === 'fulfilled'
-         ? upcomingTaskResult.value.data.items.filter((task) => task.due_date !== null)
+         ? upcomingTaskResult.value.data.items.filter(
+              (task) => task.due_date !== null
+           )
          : [];
    hasError.value = [
       openDealResult,
@@ -138,7 +141,10 @@ onMounted(() => void loadOverview());
             <p class="overview__intro">
                Сделки, задачи и новые обращения на одном экране.
             </p>
-            <RouterLink class="overview__create" :to="{ name: 'deal-create' }">
+            <RouterLink
+               class="overview__create button button--primary"
+               :to="{ name: 'deal-create' }"
+            >
                <i class="icon icon-plus" aria-hidden="true" />
                <span>Новая сделка</span>
             </RouterLink>
@@ -324,7 +330,3 @@ onMounted(() => void loadOverview());
       </div>
    </section>
 </template>
-
-<style lang="scss" scoped>
-@use '../../../scss/layouts/overview.scss';
-</style>

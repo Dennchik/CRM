@@ -1,10 +1,15 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import { useRoute } from 'vue-router';
 import { useAuthStore } from '@/stores/auth';
 
 const collapsed = defineModel<boolean>('collapsed', { default: false });
 const route = useRoute();
 const authStore = useAuthStore();
+const canManageProducts = computed(() => {
+   const role = authStore.currentMembership?.role_code;
+   return role === 'owner' || role === 'admin';
+});
 
 function isCurrentSection(path: string) {
    return path === '/'
@@ -140,6 +145,20 @@ function isCurrentSection(path: string) {
          >
             <i class="pi pi-box" aria-hidden="true" />
             <span v-show="!collapsed">Складской учёт</span>
+         </RouterLink>
+         <RouterLink
+            v-if="canManageProducts"
+            class="workspace__nav-item"
+            :class="{
+               'workspace__nav-item--active': isCurrentSection(
+                  '/platform/products'
+               ),
+            }"
+            :to="{ name: 'platform-products' }"
+            aria-label="Продукты организации"
+         >
+            <i class="pi pi-cog" aria-hidden="true" />
+            <span v-show="!collapsed">Продукты</span>
          </RouterLink>
          <RouterLink
             v-if="authStore.isPlatformOperator"

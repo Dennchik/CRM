@@ -32,6 +32,12 @@ const router = createRouter({
                meta: { requiresPlatformOperator: true },
             },
             {
+               path: 'platform/products',
+               name: 'platform-products',
+               component: () =>
+                  import('@/modules/platform/pages/ProductsPage.vue'),
+            },
+            {
                path: 'companies',
                name: 'companies',
                component: () =>
