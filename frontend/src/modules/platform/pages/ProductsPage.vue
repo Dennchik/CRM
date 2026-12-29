@@ -279,7 +279,7 @@ onUnmounted(() => stopPolling());
          <div class="products__heading">
             <p class="products__eyebrow">CRYSTAL PLATFORM · PRODUCT REGISTRY</p>
             <h1 id="products-title" class="products__title">
-               Продукты организации
+               Инструменты организации
             </h1>
             <p class="products__description">
                Подключайте и отключайте продукты платформы. Отключение

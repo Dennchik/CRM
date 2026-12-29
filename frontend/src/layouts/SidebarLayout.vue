@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, nextTick, onUnmounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { useAuthStore } from '@/stores/auth';
 
@@ -11,11 +11,230 @@ const canManageProducts = computed(() => {
    return role === 'owner' || role === 'admin';
 });
 
+const MENU_GAP_PX = 6;
+const VIEWPORT_PADDING_PX = 8;
+const SUBMENU_CLOSE_DELAY_MS = 180;
+
+const settingsOpen = ref(false);
+const submenuOpen = ref(false);
+const settingsMenuStyle = ref<Record<string, string>>({});
+const submenuMenuStyle = ref<Record<string, string>>({});
+let submenuCloseTimer: ReturnType<typeof setTimeout> | undefined;
+
 function isCurrentSection(path: string) {
    return path === '/'
       ? route.path === '/'
       : route.path === path || route.path.startsWith(`${path}/`);
 }
+
+function getSettingsTrigger() {
+   return document.querySelector<HTMLButtonElement>(
+      '[data-sidebar-settings-trigger]'
+   );
+}
+
+function updateSubmenuPosition() {
+   const panel = document.querySelector<HTMLElement>(
+      '[data-sidebar-settings-panel]'
+   );
+   const anchor = document.querySelector<HTMLElement>(
+      '[data-settings-submenu-trigger]'
+   );
+   if (!panel || !anchor) return;
+
+   const submenu = document.querySelector<HTMLElement>(
+      '[data-sidebar-settings-submenu]'
+   );
+   const panelRect = panel.getBoundingClientRect();
+   const anchorRect = anchor.getBoundingClientRect();
+   const submenuWidth = submenu?.offsetWidth ?? 280;
+   const submenuHeight = submenu?.offsetHeight ?? 230;
+
+   const left = Math.max(
+      VIEWPORT_PADDING_PX,
+      Math.min(
+         panelRect.right + MENU_GAP_PX,
+         window.innerWidth - submenuWidth - VIEWPORT_PADDING_PX
+      )
+   );
+   const top = Math.max(
+      VIEWPORT_PADDING_PX,
+      Math.min(
+         anchorRect.top,
+         window.innerHeight - submenuHeight - VIEWPORT_PADDING_PX
+      )
+   );
+   submenuMenuStyle.value = { left: `${left}px`, top: `${top}px` };
+}
+
+function updateSettingsPosition() {
+   const trigger = getSettingsTrigger();
+   if (!trigger) return;
+
+   const rect = trigger.getBoundingClientRect();
+   const bottom = Math.min(
+      window.innerHeight - VIEWPORT_PADDING_PX,
+      Math.max(
+         VIEWPORT_PADDING_PX,
+         window.innerHeight - rect.top + MENU_GAP_PX
+      )
+   );
+   const left = Math.max(VIEWPORT_PADDING_PX, rect.left);
+   settingsMenuStyle.value = { left: `${left}px`, bottom: `${bottom}px` };
+
+   if (submenuOpen.value) updateSubmenuPosition();
+}
+
+function cancelSubmenuClose() {
+   if (submenuCloseTimer === undefined) return;
+   clearTimeout(submenuCloseTimer);
+   submenuCloseTimer = undefined;
+}
+
+function closeSubmenuNow() {
+   cancelSubmenuClose();
+   submenuOpen.value = false;
+}
+
+function openSubmenu() {
+   if (!settingsOpen.value) return;
+   cancelSubmenuClose();
+   if (submenuOpen.value) {
+      updateSubmenuPosition();
+      return;
+   }
+   submenuOpen.value = true;
+   void nextTick(updateSubmenuPosition);
+}
+
+function scheduleSubmenuClose() {
+   cancelSubmenuClose();
+   submenuCloseTimer = setTimeout(() => {
+      submenuCloseTimer = undefined;
+      submenuOpen.value = false;
+   }, SUBMENU_CLOSE_DELAY_MS);
+}
+
+function focusSubmenuTrigger() {
+   document
+      .querySelector<HTMLButtonElement>('[data-settings-submenu-trigger]')
+      ?.focus({ preventScroll: true });
+}
+
+function onSubmenuKeydownRight() {
+   if (!submenuOpen.value) {
+      openSubmenu();
+      return;
+   }
+   void nextTick(() => {
+      document
+         .querySelector<HTMLButtonElement>(
+            '[data-settings-submenu-action]'
+         )
+         ?.focus({ preventScroll: true });
+   });
+}
+
+function closeSettings(restoreFocus = false) {
+   settingsOpen.value = false;
+   closeSubmenuNow();
+   if (restoreFocus) {
+      void nextTick(() => getSettingsTrigger()?.focus({ preventScroll: true }));
+   }
+}
+
+function openSettings() {
+   if (settingsOpen.value) return;
+   updateSettingsPosition();
+   settingsOpen.value = true;
+   void nextTick(() => {
+      updateSettingsPosition();
+      document
+         .querySelector<HTMLElement>('[data-settings-autofocus]')
+         ?.focus({ preventScroll: true });
+   });
+}
+
+function prepareSettingsEnter(element: Element) {
+   element.removeAttribute('inert');
+}
+
+function prepareSettingsLeave(element: Element) {
+   element.setAttribute('inert', '');
+}
+
+function toggleSettings() {
+   if (settingsOpen.value) {
+      closeSettings();
+      return;
+   }
+   openSettings();
+}
+
+function toggleSidebarCollapsed() {
+   collapsed.value = !collapsed.value;
+   closeSettings();
+}
+
+function onOutsidePointer(event: PointerEvent) {
+   if (!settingsOpen.value) return;
+   const target = event.target;
+   if (target instanceof Element && target.closest('[data-sidebar-settings]')) {
+      return;
+   }
+   closeSettings();
+}
+
+function onDocumentKeydown(event: KeyboardEvent) {
+   if (!settingsOpen.value || event.key !== 'Escape') return;
+   event.preventDefault();
+   event.stopPropagation();
+   if (submenuOpen.value) {
+      closeSubmenuNow();
+      focusSubmenuTrigger();
+      return;
+   }
+   closeSettings(true);
+}
+
+function onWindowScroll(event: Event) {
+   if (!settingsOpen.value) return;
+   const target = event.target;
+   if (target instanceof Element && target.closest('[data-sidebar-settings]')) {
+      return;
+   }
+   closeSettings();
+}
+
+watch(settingsOpen, (open) => {
+   if (open) {
+      document.addEventListener('pointerdown', onOutsidePointer);
+      document.addEventListener('keydown', onDocumentKeydown, true);
+      window.addEventListener('resize', updateSettingsPosition);
+      window.addEventListener('scroll', onWindowScroll, {
+         capture: true,
+         passive: true,
+      });
+      return;
+   }
+   document.removeEventListener('pointerdown', onOutsidePointer);
+   document.removeEventListener('keydown', onDocumentKeydown, true);
+   window.removeEventListener('resize', updateSettingsPosition);
+   window.removeEventListener('scroll', onWindowScroll, true);
+}, { flush: 'post' });
+
+watch(
+   () => route.path,
+   () => closeSettings()
+);
+
+onUnmounted(() => {
+   closeSettings();
+   document.removeEventListener('pointerdown', onOutsidePointer);
+   document.removeEventListener('keydown', onDocumentKeydown, true);
+   window.removeEventListener('resize', updateSettingsPosition);
+   window.removeEventListener('scroll', onWindowScroll, true);
+});
 </script>
 
 <template>
@@ -146,20 +365,25 @@ function isCurrentSection(path: string) {
             <i class="pi pi-box" aria-hidden="true" />
             <span v-show="!collapsed">Складской учёт</span>
          </RouterLink>
-         <RouterLink
+         <button
             v-if="canManageProducts"
-            class="workspace__nav-item"
+            type="button"
+            data-sidebar-settings
+            data-sidebar-settings-trigger
+            class="button workspace__nav-item workspace__settings-trigger"
             :class="{
-               'workspace__nav-item--active': isCurrentSection(
-                  '/platform/products'
-               ),
+               'workspace__nav-item--active':
+                  settingsOpen || isCurrentSection('/platform/products'),
             }"
-            :to="{ name: 'platform-products' }"
-            aria-label="Продукты организации"
+            aria-label="Настройки"
+            :aria-expanded="settingsOpen"
+            aria-controls="sidebar-settings-panel"
+            @click="toggleSettings"
+            @keydown.down.prevent="openSettings"
          >
             <i class="pi pi-cog" aria-hidden="true" />
-            <span v-show="!collapsed">Продукты</span>
-         </RouterLink>
+            <span v-show="!collapsed">Настройки</span>
+         </button>
          <RouterLink
             v-if="authStore.isPlatformOperator"
             class="workspace__nav-item"
@@ -173,5 +397,173 @@ function isCurrentSection(path: string) {
             <span v-show="!collapsed">TDM</span>
          </RouterLink>
       </nav>
+
+      <Teleport to="body">
+         <Transition
+            name="header-profile"
+            @before-enter="prepareSettingsEnter"
+            @before-leave="prepareSettingsLeave"
+         >
+            <div
+               v-if="settingsOpen"
+               id="sidebar-settings-panel"
+               data-sidebar-settings
+               data-sidebar-settings-panel
+               class="workspace__settings-menu"
+               :style="settingsMenuStyle"
+               role="region"
+               aria-label="Настройки"
+               @mouseenter="cancelSubmenuClose"
+               @mouseleave="scheduleSubmenuClose"
+            >
+               <div class="workspace__settings-group" @mouseenter="closeSubmenuNow">
+                  <RouterLink
+                     v-if="canManageProducts"
+                     data-settings-autofocus
+                     class="button workspace__settings-item"
+                     :class="{
+                        'workspace__settings-item--active':
+                           isCurrentSection('/platform/products'),
+                     }"
+                     :to="{ name: 'platform-products' }"
+                     @click="closeSettings()"
+                  >
+                     <span>Инструменты</span>
+                  </RouterLink>
+                  <button
+                     type="button"
+                     class="button workspace__settings-item"
+                     disabled
+                     title="Настройки мессенджера — скоро"
+                  >
+                     <span>Настройки мессенджера</span>
+                  </button>
+                  <button
+                     type="button"
+                     class="button workspace__settings-item"
+                     disabled
+                     title="Сменить главный инструмент — скоро"
+                  >
+                     <span>Сменить главный инструмент</span>
+                  </button>
+                  <button
+                     type="button"
+                     class="button workspace__settings-item"
+                     disabled
+                     title="Пригласить сотрудников — скоро"
+                  >
+                     <span>Пригласить сотрудников</span>
+                  </button>
+               </div>
+
+               <div
+                  class="workspace__settings-divider"
+                  role="separator"
+               ></div>
+
+               <div class="workspace__settings-group">
+                  <button
+                     type="button"
+                     data-settings-submenu-trigger
+                     class="button workspace__settings-item"
+                     :class="{ 'workspace__settings-item--open': submenuOpen }"
+                     :aria-expanded="submenuOpen"
+                     aria-controls="sidebar-settings-submenu"
+                     @click="openSubmenu"
+                     @mouseenter="openSubmenu"
+                     @focus="openSubmenu"
+                     @keydown.right.prevent="onSubmenuKeydownRight"
+                  >
+                     <span>Настройка левого меню</span>
+                     <i class="pi pi-chevron-right" aria-hidden="true"></i>
+                  </button>
+               </div>
+
+               <div
+                  class="workspace__settings-divider"
+                  role="separator"
+               ></div>
+
+               <div class="workspace__settings-group" @mouseenter="closeSubmenuNow">
+                  <button
+                     type="button"
+                     class="button workspace__settings-item"
+                     disabled
+                     title="Карта сайта — скоро"
+                  >
+                     <span>Карта сайта</span>
+                  </button>
+                  <button
+                     type="button"
+                     class="button workspace__settings-item"
+                     disabled
+                     title="Помощь — скоро"
+                  >
+                     <span>Помощь</span>
+                  </button>
+               </div>
+            </div>
+         </Transition>
+
+         <Transition
+            name="header-profile"
+            @before-enter="prepareSettingsEnter"
+            @before-leave="prepareSettingsLeave"
+         >
+            <div
+               v-if="settingsOpen && submenuOpen"
+               id="sidebar-settings-submenu"
+               data-sidebar-settings
+               data-sidebar-settings-submenu
+               class="workspace__settings-menu workspace__settings-menu--submenu"
+               :style="submenuMenuStyle"
+               role="region"
+               aria-label="Настройка левого меню"
+               @mouseenter="cancelSubmenuClose"
+               @mouseleave="scheduleSubmenuClose"
+            >
+               <button
+                  type="button"
+                  class="button workspace__settings-item"
+                  disabled
+                  title="Настроить пункты — скоро"
+               >
+                  <span>Настроить пункты</span>
+               </button>
+               <button
+                  type="button"
+                  class="button workspace__settings-item"
+                  data-settings-submenu-action
+                  @click="toggleSidebarCollapsed"
+               >
+                  <span>{{ collapsed ? 'Развернуть меню' : 'Свернуть меню' }}</span>
+               </button>
+               <button
+                  type="button"
+                  class="button workspace__settings-item"
+                  disabled
+                  title="Добавить ссылку в меню — скоро"
+               >
+                  <span>Добавить ссылку в меню</span>
+               </button>
+               <button
+                  type="button"
+                  class="button workspace__settings-item"
+                  disabled
+                  title="Установить моё меню для всех — скоро"
+               >
+                  <span>Установить моё меню для всех</span>
+               </button>
+               <button
+                  type="button"
+                  class="button workspace__settings-item"
+                  disabled
+                  title="Вернуть меню по умолчанию — скоро"
+               >
+                  <span>Вернуть меню по умолчанию</span>
+               </button>
+            </div>
+         </Transition>
+      </Teleport>
    </aside>
 </template>

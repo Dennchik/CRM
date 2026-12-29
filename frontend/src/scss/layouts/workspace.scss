@@ -137,6 +137,122 @@
       }
    }
 
+   // .workspace__settings-trigger
+   &__settings-trigger {
+      width: 100%;
+      text-align: left;
+   }
+
+   // .workspace__settings-menu — всплывающее меню настроек в цветах темы Crystal CRM.
+   // .workspace__settings-menu
+   &__settings-menu {
+      position: fixed;
+      z-index: 1000;
+      transform-origin: bottom left;
+
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+
+      width: max-content;
+      min-width: 24rem;
+      max-width: calc(100vw - 1.6rem);
+      max-height: calc(100dvh - 1.6rem);
+      padding: 0.6rem;
+      border: 1px solid $color-sidebar-border;
+      border-radius: $border-radius;
+
+      font-size: 1.4rem;
+      color: $color-on-dark;
+
+      background: linear-gradient(
+         160deg,
+         rgb(24 33 57 / 90%) 0%,
+         rgb(2 5 14 / 97%) 100%
+      );
+      backdrop-filter: blur(18px);
+      box-shadow: $shadow-custom;
+
+      // .workspace__settings-menu--submenu
+      &--submenu {
+         transform-origin: top left;
+         min-width: 27rem;
+      }
+   }
+
+   // .workspace__settings-group
+   &__settings-group {
+      display: flex;
+      flex-direction: column;
+   }
+
+   // .workspace__settings-divider
+   &__settings-divider {
+      height: 1px;
+      margin: 0.5rem 0.8rem;
+      background: $color-sidebar-border;
+   }
+
+   // .workspace__settings-item
+   &__settings-item {
+      display: flex;
+      gap: 1rem;
+      align-items: center;
+      justify-content: flex-start;
+
+      width: 100%;
+      padding: 0.9rem 1.2rem;
+      border-radius: 0.6rem;
+
+      font-size: 1.4rem;
+      font-weight: 400;
+      line-height: 1.3;
+      color: $color-on-dark-muted;
+      text-align: left;
+      white-space: nowrap;
+
+      span {
+         flex: 1;
+
+         min-width: 0;
+
+         font-size: inherit;
+         line-height: inherit;
+         color: inherit;
+      }
+
+      i {
+         flex: 0 0 auto;
+         font-size: 1.2rem;
+         color: $color-icon;
+      }
+
+      &:disabled {
+         cursor: default;
+         opacity: 0.62;
+      }
+
+      @include screen-hover {
+         &:hover:not(:disabled) {
+            color: $color-on-dark;
+            background: $color-sidebar-hover;
+         }
+      }
+
+      // .workspace__settings-item--active
+      &--active {
+         color: $color-on-dark;
+         background: $color-sidebar-active;
+         box-shadow: inset 0.3rem 0 0 $color-primary;
+      }
+
+      // .workspace__settings-item--open
+      &--open {
+         color: $color-on-dark;
+         background: $color-sidebar-active;
+      }
+   }
+
    // .workspace__collapse-btn
    &__collapse-btn {
       cursor: pointer;
