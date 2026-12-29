@@ -54,6 +54,8 @@ export default defineConfig(({ command }) => {
 
       build: {
          outDir: resolve(__dirname, '../backend/dist'),
+         // Явно разрешаем Vite очищать outDir, даже если он вне корня проекта
+         emptyOutDir: true,
          rolldownOptions: {
             output: {
                codeSplitting: {
