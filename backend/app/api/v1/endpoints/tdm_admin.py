@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.v1.deps import get_core_current_user, get_core_db_session
 from app.core.config import get_settings
 from app.platform_core.audit.service import identity_audit_recorder
+from app.platform_core.database_registry.catalog import list_tenant_databases
 from app.platform_core.database_registry.deletion_governance import (
     cancel_deletion_approval,
     configured_operator_ids,
@@ -25,10 +26,12 @@ from app.platform_core.database_registry.operations import (
     enqueue_operation,
 )
 from app.platform_core.database_registry.schemas import (
+    TDMClusterResponse,
     TDMDecommissionRequest,
     TDMMoveRequest,
     TDMOperationResponse,
     TDMRestoreRequest,
+    TDMTenantDatabasePage,
 )
 from app.platform_core.identity.models import Organization, User
 
@@ -47,7 +50,7 @@ async def require_platform_operator(
             status_code=status.HTTP_403_FORBIDDEN,
             detail={
                 "code": "platform_operator_required",
-                "message": "Операция доступна только назначенному platform operator.",
+                "message": "Операция доступна только назначенному оператору платформы.",
             },
         )
     return user
@@ -149,6 +152,41 @@ async def _enqueue(
 
 
 @router.get(
+    "/tenants", response_model=TDMTenantDatabasePage, summary="Организации и состояние их баз"
+)
+async def list_tdm_tenants(
+    _actor: Annotated[User, Depends(require_platform_operator)],
+    session: Annotated[AsyncSession, Depends(get_core_db_session)],
+    search: str | None = Query(default=None, max_length=200),
+    limit: int = Query(default=50, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
+    tenant_id: UUID | None = None,
+) -> TDMTenantDatabasePage:
+    return await list_tenant_databases(
+        session,
+        search=search,
+        limit=limit,
+        offset=offset,
+        tenant_id=tenant_id,
+    )
+
+
+@router.get(
+    "/clusters", response_model=list[TDMClusterResponse], summary="Серверные группы для переноса"
+)
+async def list_tdm_clusters(
+    _actor: Annotated[User, Depends(require_platform_operator)],
+    session: Annotated[AsyncSession, Depends(get_core_db_session)],
+) -> list[TDMClusterResponse]:
+    rows = await session.execute(
+        select(DatabaseCluster.id, DatabaseCluster.code, DatabaseCluster.is_active)
+        .order_by(DatabaseCluster.code)
+        .limit(200)
+    )
+    return [TDMClusterResponse.model_validate(row) for row in rows.mappings()]
+
+
+@router.get(
     "/operations",
     response_model=list[TDMOperationResponse],
     summary="Журнал административных операций TDM",
@@ -161,18 +199,30 @@ async def list_tdm_operations(
         default=None, alias="status", pattern="^(queued|running|retry|succeeded|failed|cancelled)$"
     ),
     limit: int = Query(default=50, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
+    operation_type: str | None = Query(
+        default=None,
+        pattern="^(provision|migrate|validate|backup|restore|move|decommission|deactivate_membership)$",
+    ),
 ) -> list[TDMOperationResponse]:
     statement = (
-        select(TenantDatabaseOperation)
-        .order_by(TenantDatabaseOperation.created_at.desc())
+        select(TenantDatabaseOperation, Organization.name)
+        .outerjoin(Organization, Organization.id == TenantDatabaseOperation.tenant_id)
+        .order_by(TenantDatabaseOperation.created_at.desc(), TenantDatabaseOperation.id)
         .limit(limit)
+        .offset(offset)
     )
     if tenant_id is not None:
         statement = statement.where(TenantDatabaseOperation.tenant_id == tenant_id)
     if operation_status is not None:
         statement = statement.where(TenantDatabaseOperation.status == operation_status)
-    operations = list((await session.scalars(statement)).all())
-    return [TDMOperationResponse.from_operation(item) for item in operations]
+    if operation_type is not None:
+        statement = statement.where(TenantDatabaseOperation.operation_type == operation_type)
+    operations = await session.execute(statement)
+    return [
+        TDMOperationResponse.from_operation(item).model_copy(update={"organization_name": name})
+        for item, name in operations
+    ]
 
 
 @router.post(

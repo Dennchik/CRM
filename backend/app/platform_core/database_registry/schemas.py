@@ -37,7 +37,35 @@ class TDMOperationResponse(BaseModel):
     created_at: datetime
     started_at: datetime | None
     completed_at: datetime | None
+    organization_name: str | None = None
 
     @classmethod
     def from_operation(cls, operation: object) -> "TDMOperationResponse":
         return cls.model_validate(operation, from_attributes=True)
+
+
+class TDMTenantDatabaseResponse(BaseModel):
+    tenant_id: UUID
+    organization_name: str
+    organization_slug: str
+    organization_active: bool
+    placement_id: UUID | None
+    placement_status: str | None
+    database_name: str | None
+    cluster_id: UUID | None
+    cluster_code: str | None
+    cluster_active: bool | None
+    updated_at: datetime | None
+
+
+class TDMTenantDatabasePage(BaseModel):
+    items: list[TDMTenantDatabaseResponse]
+    total: int
+    limit: int
+    offset: int
+
+
+class TDMClusterResponse(BaseModel):
+    id: UUID
+    code: str
+    is_active: bool

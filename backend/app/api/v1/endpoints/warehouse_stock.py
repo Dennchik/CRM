@@ -1,6 +1,6 @@
 """Транспортный слой документов и количественного учёта WMS."""
 
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, Query
@@ -13,7 +13,6 @@ from app.modules.warehouse import stock_service as service
 from app.modules.warehouse.stock_models import (
     StockDocument,
     StockHistory,
-    StockMovement,
     StockReservation,
     StockUnit,
 )
@@ -67,9 +66,23 @@ async def create_document(
 
 @router.get("/documents", response_model=DocumentPage, summary="Складские документы")
 async def list_documents(
-    context: Viewer, session: Session, limit: Limit = 50, offset: Offset = 0
+    context: Viewer,
+    session: Session,
+    limit: Limit = 50,
+    offset: Offset = 0,
+    search: Annotated[str | None, Query(max_length=200)] = None,
+    kind: Literal["receipt", "issue", "transfer", "adjustment", "reversal"] | None = None,
+    status: Literal["draft", "posted", "cancelled", "reversed"] | None = None,
 ) -> dict[str, Any]:
-    return await service.list_documents(session, context.tenant_id, limit, offset)
+    return await service.list_documents(
+        session,
+        context.tenant_id,
+        limit,
+        offset,
+        search=search,
+        kind=kind,
+        status=status,
+    )
 
 
 @router.get(
@@ -133,9 +146,10 @@ async def balances(
     product_id: UUID | None = None,
     limit: Limit = 50,
     offset: Offset = 0,
+    search: Annotated[str | None, Query(max_length=200)] = None,
 ) -> dict[str, Any]:
     return await service.stock_balances(
-        session, context.tenant_id, warehouse_id, product_id, limit, offset
+        session, context.tenant_id, warehouse_id, product_id, limit, offset, search
     )
 
 
@@ -193,32 +207,9 @@ async def movements(
     limit: Limit = 50,
     offset: Offset = 0,
 ) -> list[dict[str, Any]]:
-    conditions = [StockMovement.tenant_id == context.tenant_id]
-    if warehouse_id is not None:
-        conditions.append(StockMovement.warehouse_id == warehouse_id)
-    if product_id is not None:
-        conditions.append(StockMovement.product_id == product_id)
-    rows = await session.scalars(
-        select(StockMovement)
-        .where(*conditions)
-        .order_by(StockMovement.created_at, StockMovement.id)
-        .limit(limit)
-        .offset(offset)
+    return await service.stock_movements(
+        session, context.tenant_id, warehouse_id, product_id, limit, offset
     )
-    return [
-        {
-            "id": str(row.id),
-            "document_line_id": str(row.document_line_id),
-            "warehouse_id": str(row.warehouse_id),
-            "product_id": str(row.product_id),
-            "quantity": str(row.signed_quantity),
-            "created_at": row.created_at.isoformat(),
-            "reverses_movement_id": str(row.reverses_movement_id)
-            if row.reverses_movement_id
-            else None,
-        }
-        for row in rows
-    ]
 
 
 @router.get(

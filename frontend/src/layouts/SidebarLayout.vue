@@ -376,10 +376,10 @@ onUnmounted(() => {
                      isCurrentSection('/platform/tdm'),
                }"
                :to="{ name: 'platform-tdm' }"
-               aria-label="Администрирование платформы"
+               aria-label="Базы организаций — администрирование платформы"
             >
                <i class="pi pi-server" aria-hidden="true" />
-               <span v-show="!collapsed">TDM</span>
+               <span v-show="!collapsed">Базы организаций</span>
             </RouterLink>
          </div>
          <div class="sidebar__section">
@@ -403,7 +403,7 @@ onUnmounted(() => {
                <span v-show="!collapsed">Настройки</span>
             </button>
             <button
-               class="button button--danger header__section-tool"
+               class="button button--danger header__section-tool workspace__nav-item workspace__settings-trigger"
                type="button"
                disabled
                title="Тариф — скоро"

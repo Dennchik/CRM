@@ -77,10 +77,7 @@ watch(() => props.entityType, () => { void load(); }, { immediate: true });
                {{ isWarehouse() ? 'Управление складскими площадками организации.' : 'Единый справочник номенклатуры для складских операций.' }}
             </p>
          </div>
-         <nav class="warehouse-page__switch" aria-label="Разделы WMS">
-            <RouterLink :to="{ name: 'warehouse-warehouses' }">Склады</RouterLink>
-            <RouterLink :to="{ name: 'warehouse-products' }">Товары</RouterLink>
-         </nav>
+
       </header>
 
       <form class="warehouse-page__create" @submit.prevent="create">

@@ -10,7 +10,7 @@ from functools import wraps
 from typing import Any, ParamSpec, TypeVar
 from uuid import UUID, uuid4
 
-from sqlalchemy import case, delete, func, select
+from sqlalchemy import case, delete, func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -261,14 +261,38 @@ async def _event(
     )
 
 
-async def document_result(session: AsyncSession, document: StockDocument) -> dict[str, Any]:
-    lines = list(
-        await session.scalars(
-            select(StockLine)
-            .where(StockLine.tenant_id == document.tenant_id, StockLine.document_id == document.id)
-            .order_by(StockLine.line_no)
+async def document_result(
+    session: AsyncSession,
+    document: StockDocument,
+    *,
+    lines: list[StockLine] | None = None,
+    warehouse_names: dict[UUID, str] | None = None,
+) -> dict[str, Any]:
+    if lines is None:
+        lines = list(
+            await session.scalars(
+                select(StockLine)
+                .where(
+                    StockLine.tenant_id == document.tenant_id, StockLine.document_id == document.id
+                )
+                .order_by(StockLine.line_no)
+            )
         )
-    )
+    if warehouse_names is None:
+        warehouse_names = dict(
+            (
+                await session.execute(
+                    select(Warehouse.id, Warehouse.name).where(
+                        Warehouse.tenant_id == document.tenant_id,
+                        Warehouse.id.in_(
+                            {document.warehouse_id, document.target_warehouse_id} - {None}
+                        ),
+                    )
+                )
+            )
+            .tuples()
+            .all()
+        )
     return {
         "id": str(document.id),
         "number": document.number,
@@ -276,6 +300,10 @@ async def document_result(session: AsyncSession, document: StockDocument) -> dic
         "status": document.status,
         "version": document.version,
         "warehouse_id": str(document.warehouse_id),
+        "warehouse_name": warehouse_names.get(document.warehouse_id),
+        "target_warehouse_name": warehouse_names.get(document.target_warehouse_id)
+        if document.target_warehouse_id
+        else None,
         "target_warehouse_id": str(document.target_warehouse_id)
         if document.target_warehouse_id
         else None,
@@ -802,20 +830,78 @@ async def get_document(session: AsyncSession, tenant_id: UUID, document_id: UUID
 
 
 async def list_documents(
-    session: AsyncSession, tenant_id: UUID, limit: int, offset: int
+    session: AsyncSession,
+    tenant_id: UUID,
+    limit: int,
+    offset: int,
+    *,
+    search: str | None = None,
+    kind: str | None = None,
+    status: str | None = None,
 ) -> dict[str, Any]:
-    condition = StockDocument.tenant_id == tenant_id
-    rows = await session.scalars(
-        select(StockDocument)
-        .where(condition)
-        .order_by(StockDocument.created_at.desc(), StockDocument.id)
-        .limit(limit)
-        .offset(offset)
+    conditions = [StockDocument.tenant_id == tenant_id]
+    if search and search.strip():
+        conditions.append(
+            or_(
+                StockDocument.number.icontains(search.strip(), autoescape=True),
+                StockDocument.comment.icontains(search.strip(), autoescape=True),
+            )
+        )
+    if kind is not None:
+        conditions.append(StockDocument.kind == kind)
+    if status is not None:
+        conditions.append(StockDocument.status == status)
+    documents = list(
+        await session.scalars(
+            select(StockDocument)
+            .where(*conditions)
+            .order_by(StockDocument.created_at.desc(), StockDocument.id)
+            .limit(limit)
+            .offset(offset)
+        )
     )
+    # Строки и названия загружаются на страницу, а не отдельными запросами на каждый документ.
+    grouped_lines: dict[UUID, list[StockLine]] = {}
+    warehouse_names: dict[UUID, str] = {}
+    if documents:
+        lines = await session.scalars(
+            select(StockLine)
+            .where(
+                StockLine.tenant_id == tenant_id,
+                StockLine.document_id.in_([item.id for item in documents]),
+            )
+            .order_by(StockLine.document_id, StockLine.line_no)
+        )
+        for line in lines:
+            grouped_lines.setdefault(line.document_id, []).append(line)
+        warehouse_ids = {item.warehouse_id for item in documents}
+        warehouse_ids.update(
+            item.target_warehouse_id for item in documents if item.target_warehouse_id is not None
+        )
+        warehouse_names = dict(
+            (
+                await session.execute(
+                    select(Warehouse.id, Warehouse.name).where(
+                        Warehouse.tenant_id == tenant_id,
+                        Warehouse.id.in_(warehouse_ids),
+                    )
+                )
+            )
+            .tuples()
+            .all()
+        )
     return {
-        "items": [await document_result(session, row) for row in rows],
+        "items": [
+            await document_result(
+                session,
+                row,
+                lines=grouped_lines.get(row.id, []),
+                warehouse_names=warehouse_names,
+            )
+            for row in documents
+        ],
         "total": await session.scalar(
-            select(func.count()).select_from(StockDocument).where(condition)
+            select(func.count()).select_from(StockDocument).where(*conditions)
         ),
         "limit": limit,
         "offset": offset,
@@ -829,16 +915,44 @@ async def stock_balances(
     product_id: UUID | None,
     limit: int,
     offset: int,
+    search: str | None = None,
 ) -> dict[str, Any]:
     conditions = [StockBalance.tenant_id == tenant_id]
     if warehouse_id is not None:
         conditions.append(StockBalance.warehouse_id == warehouse_id)
     if product_id is not None:
         conditions.append(StockBalance.product_id == product_id)
-    rows = await session.scalars(
-        select(StockBalance)
+    if search and search.strip():
+        conditions.append(
+            or_(
+                Warehouse.name.icontains(search.strip(), autoescape=True),
+                Warehouse.code.icontains(search.strip(), autoescape=True),
+                WarehouseProduct.name.icontains(search.strip(), autoescape=True),
+                WarehouseProduct.sku.icontains(search.strip(), autoescape=True),
+            )
+        )
+    selection = (
+        select(
+            StockBalance,
+            Warehouse.name,
+            WarehouseProduct.name,
+            WarehouseProduct.sku,
+            WarehouseProduct.unit,
+        )
+        .join(
+            Warehouse,
+            (Warehouse.id == StockBalance.warehouse_id)
+            & (Warehouse.tenant_id == StockBalance.tenant_id),
+        )
+        .join(
+            WarehouseProduct,
+            (WarehouseProduct.id == StockBalance.product_id)
+            & (WarehouseProduct.tenant_id == StockBalance.tenant_id),
+        )
         .where(*conditions)
-        .order_by(StockBalance.warehouse_id, StockBalance.product_id)
+    )
+    rows = await session.execute(
+        selection.order_by(StockBalance.warehouse_id, StockBalance.product_id)
         .limit(limit)
         .offset(offset)
     )
@@ -847,19 +961,77 @@ async def stock_balances(
             {
                 "warehouse_id": str(row.warehouse_id),
                 "product_id": str(row.product_id),
+                "warehouse_name": warehouse_name,
+                "product_name": product_name,
+                "product_sku": sku,
+                "unit": unit,
                 "on_hand": str(row.on_hand),
                 "reserved": str(row.reserved),
                 "available": str(row.on_hand - row.reserved),
                 "stock_version": row.stock_version,
             }
-            for row in rows
+            for row, warehouse_name, product_name, sku, unit in rows
         ],
-        "total": await session.scalar(
-            select(func.count()).select_from(StockBalance).where(*conditions)
-        ),
+        "total": await session.scalar(select(func.count()).select_from(selection.subquery())),
         "limit": limit,
         "offset": offset,
     }
+
+
+async def stock_movements(
+    session: AsyncSession,
+    tenant_id: UUID,
+    warehouse_id: UUID | None,
+    product_id: UUID | None,
+    limit: int,
+    offset: int,
+) -> list[dict[str, Any]]:
+    conditions = [StockMovement.tenant_id == tenant_id]
+    if warehouse_id is not None:
+        conditions.append(StockMovement.warehouse_id == warehouse_id)
+    if product_id is not None:
+        conditions.append(StockMovement.product_id == product_id)
+    rows = await session.execute(
+        select(
+            StockMovement,
+            Warehouse.name,
+            WarehouseProduct.name,
+            WarehouseProduct.sku,
+            WarehouseProduct.unit,
+        )
+        .join(
+            Warehouse,
+            (Warehouse.id == StockMovement.warehouse_id)
+            & (Warehouse.tenant_id == StockMovement.tenant_id),
+        )
+        .join(
+            WarehouseProduct,
+            (WarehouseProduct.id == StockMovement.product_id)
+            & (WarehouseProduct.tenant_id == StockMovement.tenant_id),
+        )
+        .where(*conditions)
+        .order_by(StockMovement.created_at, StockMovement.id)
+        .limit(limit)
+        .offset(offset)
+    )
+    return [
+        {
+            "id": str(row.id),
+            "document_line_id": str(row.document_line_id),
+            "warehouse_id": str(row.warehouse_id),
+            "product_id": str(row.product_id),
+            "warehouse_name": warehouse_name,
+            "product_name": product_name,
+            "product_sku": sku,
+            "unit": unit,
+            "quantity": str(row.signed_quantity),
+            "created_at": row.created_at.isoformat(),
+            "reverses_movement_id": str(row.reverses_movement_id)
+            if row.reverses_movement_id
+            else None,
+        }
+        for row, warehouse_name, product_name, sku, unit in rows
+    ]
 
 
 async def ensure_unit(

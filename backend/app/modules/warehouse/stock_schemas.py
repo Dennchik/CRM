@@ -107,6 +107,8 @@ class DocumentResponse(CommandModel):
     version: int
     warehouse_id: UUID
     target_warehouse_id: UUID | None
+    warehouse_name: str | None = None
+    target_warehouse_name: str | None = None
     reversal_of_id: UUID | None
     document_at: datetime
     created_at: datetime | None = None
@@ -127,6 +129,10 @@ class DocumentPage(CommandModel):
 class BalanceResponse(CommandModel):
     warehouse_id: UUID
     product_id: UUID
+    warehouse_name: str
+    product_name: str
+    product_sku: str
+    unit: str
     on_hand: str
     reserved: str
     available: str
@@ -157,6 +163,10 @@ class MovementResponse(CommandModel):
     document_line_id: UUID
     warehouse_id: UUID
     product_id: UUID
+    warehouse_name: str
+    product_name: str
+    product_sku: str
+    unit: str
     quantity: str
     created_at: datetime
     reverses_movement_id: UUID | None

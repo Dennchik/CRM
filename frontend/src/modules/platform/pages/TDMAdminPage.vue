@@ -1,472 +1,591 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, shallowRef, watch } from 'vue';
 
 import { api, extractApiError } from '@/core/api';
+import { confirmAction } from '@/core/confirmation';
 import CustomSelect from '@/core/CustomSelect.vue';
-import '@/scss/components/TDMAdminPage.scss';
 import TDMLegalHolds from '../components/TDMLegalHolds.vue';
 import TDMDeletionApprovals from '../components/TDMDeletionApprovals.vue';
-import { isTdmUuid, type DeletionApproval } from '../types/tdmGovernance';
+import TdmDisclosure from '../components/TdmDisclosure.vue';
+import TdmOperationJournal from '../components/TdmOperationJournal.vue';
+import TdmOperationPicker from '../components/TdmOperationPicker.vue';
+import { useTdmOrganizations } from '../composables/useTdmOrganizations';
+import {
+   formatTdmDate,
+   isTdmUuid,
+   type DeletionApproval,
+} from '../types/tdmGovernance';
+import {
+   maintenanceAllowed,
+   placementLabel,
+   TDM_OPERATION_LABELS,
+} from '../types/tdmOverview';
+import '@/scss/components/TDMAdminPage.scss';
 
-type OperationStatus =
-   'queued' | 'running' | 'retry' | 'succeeded' | 'failed' | 'cancelled';
-type OperationType =
-   'validate' | 'backup' | 'restore' | 'move' | 'decommission';
-
-interface TDMOperation {
+type Section = 'maintenance' | 'recovery' | 'protection' | 'history';
+type Command = 'validate' | 'backup' | 'restore' | 'move' | 'decommission';
+interface Cluster {
    id: string;
-   tenant_id: string;
-   placement_id: string;
-   operation_type: string;
-   status: OperationStatus;
-   attempt_count: number;
-   max_attempts: number;
-   requested_by: string | null;
-   correlation_id: string | null;
-   error_code: string | null;
-   error_message: string | null;
-   created_at: string;
-   started_at: string | null;
-   completed_at: string | null;
+   code: string;
+   is_active: boolean;
 }
-
-const operations = ref<TDMOperation[]>([]);
-const tenantId = ref('');
-const backupOperationId = ref('');
-const targetClusterId = ref('');
-const selectedApproval = ref<DeletionApproval | null>(null);
-const approvalRefresh = ref(0);
-const sourceDatabase = ref(false);
-const statusFilter = ref<OperationStatus | ''>('');
-const loading = ref(false);
-const busyAction = ref('');
-const errorMessage = ref('');
-const successMessage = ref('');
-
-const statusOptions: { value: OperationStatus | ''; label: string }[] = [
-   { value: '', label: 'Все состояния' },
-   { value: 'queued', label: 'В очереди' },
-   { value: 'running', label: 'Выполняется' },
-   { value: 'retry', label: 'Повтор' },
-   { value: 'succeeded', label: 'Успешно' },
-   { value: 'failed', label: 'Ошибка' },
-   { value: 'cancelled', label: 'Отменено' },
+const sections: { value: Section; label: string }[] = [
+   { value: 'maintenance', label: 'Обслуживание' },
+   { value: 'recovery', label: 'Восстановление и перенос' },
+   { value: 'protection', label: 'Защита и удаление' },
+   { value: 'history', label: 'История заданий' },
 ];
-
-const canSubmitTenantOperation = computed(() =>
-   isTdmUuid(tenantId.value.trim())
-);
-const canRestore = computed(
+const section = shallowRef<Section>('maintenance');
+const {
+   selected,
+   tenantId,
+   options: organizationOptions,
+   loading: organizationsLoading,
+   error: organizationsError,
+   more: moreOrganizations,
+   load: loadOrganizations,
+   filter,
+   choose,
+} = useTdmOrganizations();
+const clusters = shallowRef<Cluster[]>([]);
+const clusterError = shallowRef('');
+const restoreBackupId = shallowRef('');
+const deletionBackupId = shallowRef('');
+const targetClusterId = shallowRef('');
+const sourceDatabase = shallowRef(false);
+const selectedApproval = shallowRef<DeletionApproval | null>(null);
+const refreshKey = shallowRef(0);
+const approvalRefresh = shallowRef(0);
+const busy = shallowRef(false);
+const error = shallowRef('');
+const success = shallowRef('');
+let request: AbortController | undefined;
+const clusterRequest = new AbortController();
+const canMaintain = computed(
    () =>
-      canSubmitTenantOperation.value &&
-      /^[0-9a-f-]{36}$/i.test(backupOperationId.value.trim())
+      maintenanceAllowed(selected.value) &&
+      !organizationsLoading.value &&
+      !organizationsError.value
+);
+const clusterOptions = computed(() =>
+   clusters.value.map((cluster) => ({
+      value: cluster.id,
+      label:
+         cluster.code +
+         (!cluster.is_active
+            ? ' (недоступна)'
+            : cluster.id === selected.value?.cluster_id
+              ? ' (текущее размещение)'
+              : ''),
+      disabled: !cluster.is_active || cluster.id === selected.value?.cluster_id,
+   }))
 );
 const canMove = computed(
    () =>
-      canSubmitTenantOperation.value &&
-      /^[0-9a-f-]{36}$/i.test(targetClusterId.value.trim())
+      canMaintain.value &&
+      clusters.value.some(
+         (cluster) =>
+            cluster.id === targetClusterId.value &&
+            cluster.is_active &&
+            cluster.id !== selected.value?.cluster_id
+      )
 );
-const canDecommission = computed(() => canSubmitTenantOperation.value
-   && selectedApproval.value?.tenant_id === tenantId.value.trim()
-   && selectedApproval.value.status === 'approved'
-   && !selectedApproval.value.operation_id
-   && new Date(selectedApproval.value.expires_at).getTime() > Date.now());
-watch([tenantId, backupOperationId, sourceDatabase], () => { selectedApproval.value = null; });
+const canDelete = computed(
+   () =>
+      !!selectedApproval.value &&
+      selectedApproval.value.tenant_id === tenantId.value &&
+      selectedApproval.value.status === 'approved' &&
+      !selectedApproval.value.operation_id &&
+      Date.parse(selectedApproval.value.expires_at) > Date.now()
+);
+watch(
+   tenantId,
+   () => {
+      request?.abort();
+      busy.value = false;
+      error.value = '';
+      success.value = '';
+      restoreBackupId.value = '';
+      deletionBackupId.value = '';
+      targetClusterId.value = '';
+      selectedApproval.value = null;
+      sourceDatabase.value = false;
+   },
+   { flush: 'sync' }
+);
+watch([deletionBackupId, sourceDatabase], () => {
+   selectedApproval.value = null;
+});
 
-
-function clearMessages() {
-   errorMessage.value = '';
-   successMessage.value = '';
-}
-
-function formatDate(value: string | null) {
-   return value ? new Date(value).toLocaleString('ru-RU') : '—';
-}
-
-function statusLabel(value: OperationStatus) {
-   return statusOptions.find((item) => item.value === value)?.label ?? value;
-}
-
-function operationLabel(value: string) {
-   const labels: Record<string, string> = {
-      provision: 'Создание БД',
-      migrate: 'Миграция',
-      validate: 'Проверка',
-      backup: 'Резервная копия',
-      restore: 'Восстановление',
-      move: 'Перенос',
-      decommission: 'Вывод из эксплуатации',
-      deactivate_membership: 'Деактивация участника',
-   };
-   return labels[value] ?? value;
-}
-
-async function loadOperations() {
-   loading.value = true;
+async function loadClusters() {
+   clusterError.value = '';
    try {
-      const { data } = await api.get<TDMOperation[]>(
-         '/platform/tdm/operations',
-         {
-            params: {
-               limit: 100,
-               ...(statusFilter.value ? { status: statusFilter.value } : {}),
-            },
-         }
-      );
-      operations.value = data;
-   } catch (error) {
-      errorMessage.value = extractApiError(error);
-   } finally {
-      loading.value = false;
+      const { data } = await api.get<Cluster[]>('/platform/tdm/clusters', {
+         signal: clusterRequest.signal,
+      });
+      if (!clusterRequest.signal.aborted) clusters.value = data;
+   } catch (failure) {
+      if (!clusterRequest.signal.aborted)
+         clusterError.value = extractApiError(failure);
    }
 }
-
-async function enqueueOperation(type: OperationType) {
-   if (!canSubmitTenantOperation.value) return;
+async function enqueue(type: Command) {
+   if (busy.value || !selected.value) return;
+   if (type !== 'decommission' && !canMaintain.value) return;
+   const target = tenantId.value;
+   const name = selected.value.organization_name;
    const approval = selectedApproval.value;
-   if (type === 'decommission' && (!approval || !canDecommission.value)) return;
-   if (
-      type === 'decommission' &&
-      !window.confirm(
-         `Необратимо удалить базу «${approval?.target.database_name}» по заявке «${approval?.reference}»?`
+   let body: Record<string, unknown> = {};
+   let question = '';
+   if (type === 'restore') {
+      if (!isTdmUuid(restoreBackupId.value)) return;
+      body = { backup_operation_id: restoreBackupId.value };
+      question = `Восстановить организацию «${name}» из выбранной копии? Организация будет переключена на восстановленную базу. Изменения после создания копии в неё не попадут. Доступ на время работ может быть приостановлен.`;
+   } else if (type === 'move') {
+      if (!canMove.value) return;
+      body = { target_cluster_id: targetClusterId.value };
+      question = `Перенести базу организации «${name}» в серверную группу «${clusters.value.find((item) => item.id === targetClusterId.value)?.code}»? Доступ на время переноса может быть приостановлен.`;
+   } else if (type === 'decommission') {
+      if (
+         !approval ||
+         !canDelete.value ||
+         Date.parse(approval.expires_at) <= Date.now()
       )
+         return;
+      body = { approval_id: approval.id };
+      question = `Необратимо удалить базу «${approval.target.database_name}» организации «${name}» по согласованной заявке «${approval.reference}»? Проверьте, что выбрана именно нужная база.`;
+   }
+   if (
+      question &&
+      !(await confirmAction(question, {
+         title: TDM_OPERATION_LABELS[type],
+         confirmLabel:
+            type === 'decommission'
+               ? 'Удалить согласованную базу'
+               : 'Поставить задание в очередь',
+         tone: type === 'decommission' ? 'danger' : 'default',
+      }))
    )
       return;
-   if (busyAction.value) return;
-   clearMessages();
-   busyAction.value = type;
-   const headers: Record<string, string> = {
-      'Idempotency-Key': crypto.randomUUID(),
-   };
-   let body: Record<string, unknown> = {};
-
-   if (type === 'restore') {
-      body = { backup_operation_id: backupOperationId.value.trim() };
-   } else if (type === 'move') {
-      body = { target_cluster_id: targetClusterId.value.trim() };
-   } else if (type === 'decommission' && approval) {
-      body = { approval_id: approval.id };
-   }
-
-   try {
-      await api.post(
-         `/platform/tdm/tenants/${tenantId.value.trim()}/${type}`,
-         body,
-         { headers }
-      );
-      successMessage.value = `Операция «${operationLabel(type)}» поставлена в очередь.`;
-      if (type === 'decommission') {
-         selectedApproval.value = null;
-         approvalRefresh.value += 1;
-      }
-      await loadOperations();
-   } catch (error) {
-      errorMessage.value = extractApiError(error);
-   } finally {
-      busyAction.value = '';
-   }
-}
-
-async function retryOperation(operation: TDMOperation) {
-   if (busyAction.value) return;
-   clearMessages();
-   busyAction.value = operation.id;
-   try {
-      await api.post(`/platform/tdm/operations/${operation.id}/retry`);
-      successMessage.value = 'Операция повторно поставлена в очередь.';
-      await loadOperations();
-   } catch (error) {
-      errorMessage.value = extractApiError(error);
-   } finally {
-      busyAction.value = '';
-   }
-}
-
-async function cancelOperation(operation: TDMOperation) {
-   if (busyAction.value || !window.confirm('Отменить ожидающую операцию?'))
+   if (target !== tenantId.value || busy.value) return;
+   if (
+      type === 'decommission' &&
+      (selectedApproval.value?.id !== approval?.id ||
+         !canDelete.value ||
+         Date.parse(approval!.expires_at) <= Date.now())
+   )
       return;
-   clearMessages();
-   busyAction.value = operation.id;
+   request = new AbortController();
+   const current = request;
+   busy.value = true;
+   error.value = '';
+   success.value = '';
    try {
-      await api.post(`/platform/tdm/operations/${operation.id}/cancel`);
-      successMessage.value = 'Операция отменена.';
-      if (operation.operation_type === 'decommission') {
-         selectedApproval.value = null;
-         approvalRefresh.value += 1;
-      }
-      await loadOperations();
-   } catch (error) {
-      errorMessage.value = extractApiError(error);
+      await api.post(`/platform/tdm/tenants/${target}/${type}`, body, {
+         signal: current.signal,
+         headers: { 'Idempotency-Key': crypto.randomUUID() },
+      });
+      if (current.signal.aborted) return;
+      success.value = `Задание «${TDM_OPERATION_LABELS[type]}» принято. Следите за его выполнением в истории.`;
+      selectedApproval.value = null;
+      approvalRefresh.value += 1;
+      refreshKey.value += 1;
+      section.value = 'history';
+      void loadOrganizations();
+   } catch (failure) {
+      if (!current.signal.aborted)
+         error.value = `${extractApiError(failure)} Перед повторной отправкой проверьте историю заданий.`;
    } finally {
-      busyAction.value = '';
+      if (request === current) busy.value = false;
    }
 }
-
-onMounted(loadOperations);
+function journalChanged() {
+   selectedApproval.value = null;
+   approvalRefresh.value += 1;
+   void loadOrganizations();
+}
+onMounted(() => {
+   void loadOrganizations();
+   void loadClusters();
+});
+onBeforeUnmount(() => {
+   request?.abort();
+   clusterRequest.abort();
+});
 </script>
 
 <template>
-   <section
-      class="tdm-admin"
-      aria-label="Администрирование Tenant Database Manager"
-   >
+   <section class="tdm-admin" aria-label="Базы организаций">
       <header class="tdm-admin__header">
          <div>
-            <p class="tdm-admin__eyebrow">PLATFORM CORE / CONTROL PLANE</p>
-            <h1>Tenant Database Manager</h1>
+            <p class="tdm-admin__eyebrow">Администрирование платформы</p>
+            <h1>Базы организаций</h1>
             <p class="tdm-admin__description">
-               Управление жизненным циклом баз организаций и журналом фоновых
-               операций.
+               У каждой организации своя база с рабочими данными. Здесь оператор
+               платформы обслуживает эти базы, создаёт копии и разбирает ошибки.
             </p>
          </div>
-         <button
-            class="tdm-admin__button tdm-admin__button--secondary"
-            type="button"
-            :disabled="loading"
-            @click="loadOperations"
-         >
-            <i class="pi pi-refresh" aria-hidden="true" />
-            Обновить журнал
-         </button>
       </header>
-
+      <section class="tdm-admin__panel" aria-labelledby="tdm-context-title">
+         <header class="tdm-admin__panel-heading">
+            <div>
+               <h2 id="tdm-context-title">С какой организацией работаем?</h2>
+               <p>
+                  Выберите организацию по названию. Все действия ниже относятся
+                  только к ней.
+               </p>
+            </div>
+            <button
+               class="button tdm-admin__button tdm-admin__button--secondary"
+               type="button"
+               :disabled="organizationsLoading || busy"
+               @click="loadOrganizations"
+            >
+               <span>Обновить сведения</span>
+            </button>
+         </header>
+         <div class="tdm-admin__field">
+            <span>Организация для обслуживания</span
+            ><CustomSelect
+               :model-value="tenantId"
+               :options="organizationOptions"
+               accessible-label="Организация для обслуживания"
+               placeholder="Найдите организацию по названию…"
+               filter
+               remote-filter
+               show-clear
+               :loading="organizationsLoading"
+               :disabled="busy"
+               fluid
+               @filter="filter"
+               @update:model-value="choose"
+            />
+         </div>
+         <p
+            v-if="organizationsError"
+            class="tdm-admin__notice tdm-admin__notice--error"
+            role="alert"
+         >
+            {{ organizationsError }}
+         </p>
+         <p v-if="moreOrganizations">
+            Показаны первые 50 организаций. Уточните название в поиске.
+         </p>
+         <div v-if="selected" class="tdm-admin__context">
+            <div>
+               <h3>{{ selected.organization_name }}</h3>
+               <p>
+                  {{
+                     selected.organization_active
+                        ? 'Организация активна'
+                        : 'Организация деактивирована'
+                  }}
+                  · {{ placementLabel(selected.placement_status) }}
+               </p>
+               <p
+                  v-if="selected.cluster_active === false"
+                  class="tdm-admin__notice tdm-admin__notice--error"
+               >
+                  Серверная группа отключена. Обслуживание сейчас недоступно.
+               </p>
+               <p>
+                  Состояние взято из реестра размещений. Для проверки
+                  фактического подключения запустите «Проверить базу».
+               </p>
+            </div>
+            <TdmDisclosure title="Технические сведения размещения"
+               ><p>Идентификатор организации: {{ tenantId }}</p>
+               <p>
+                  База данных: {{ selected.database_name || 'Не назначена' }}
+               </p>
+               <p>
+                  Серверная группа:
+                  {{ selected.cluster_code || 'Не назначена' }}
+               </p>
+               <p>
+                  Состояние в реестре:
+                  {{ selected.placement_status || 'Нет размещения' }}
+               </p>
+               <p>
+                  Изменено в реестре: {{ formatTdmDate(selected.updated_at) }}
+               </p></TdmDisclosure
+            >
+         </div>
+         <p v-else-if="!organizationsLoading && !organizationsError">
+            Организация ещё не выбрана. Можно посмотреть общую историю заданий;
+            для обслуживания сначала выберите организацию.
+         </p>
+      </section>
+      <nav class="tdm-admin__sections" aria-label="Разделы управления базами">
+         <button
+            v-for="item in sections"
+            :key="item.value"
+            class="button tdm-admin__section"
+            :class="{ 'tdm-admin__section--active': section === item.value }"
+            type="button"
+            :aria-pressed="section === item.value"
+            :disabled="busy"
+            @click="section = item.value"
+         >
+            <span>{{ item.label }}</span>
+         </button>
+      </nav>
       <p
-         v-if="errorMessage"
+         v-if="error"
          class="tdm-admin__notice tdm-admin__notice--error"
          role="alert"
       >
-         {{ errorMessage }}
+         {{ error }}
       </p>
       <p
-         v-if="successMessage"
+         v-if="success"
          class="tdm-admin__notice tdm-admin__notice--success"
          role="status"
       >
-         {{ successMessage }}
+         {{ success }}
       </p>
-
-      <section class="tdm-admin__panel" aria-labelledby="tdm-create-title">
-         <div class="tdm-admin__panel-heading">
-            <div>
-               <h2 id="tdm-create-title">Новая операция</h2>
-               <p>
-                  Операции выполняются Worker асинхронно. Все запросы защищены
-                  Idempotency-Key.
-               </p>
-            </div>
-         </div>
-
-         <div class="tdm-admin__form-grid">
-            <label class="tdm-admin__field tdm-admin__field--wide">
-               <span>UUID организации (Tenant ID)</span>
-               <input
-                  v-model="tenantId"
-                  type="text"
-                  autocomplete="off"
-                  placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
-               />
-            </label>
-            <label class="tdm-admin__field">
-               <span>UUID успешной backup или move operation</span>
-               <input
-                  v-model="backupOperationId"
-                  type="text"
-                  autocomplete="off"
-                  placeholder="Для restore / decommission"
-               />
-            </label>
-            <label class="tdm-admin__field">
-               <span>UUID целевого кластера</span>
-               <input
-                  v-model="targetClusterId"
-                  type="text"
-                  autocomplete="off"
-                  placeholder="Для move"
-               />
-            </label>
-         </div>
-
-         <div class="tdm-admin__actions">
-            <button
-               class="tdm-admin__button"
-               type="button"
-               :disabled="!canSubmitTenantOperation || !!busyAction"
-               @click="enqueueOperation('validate')"
-            >
-               Проверить БД
-            </button>
-            <button
-               class="tdm-admin__button"
-               type="button"
-               :disabled="!canSubmitTenantOperation || !!busyAction"
-               @click="enqueueOperation('backup')"
-            >
-               Создать backup
-            </button>
-            <button
-               class="tdm-admin__button"
-               type="button"
-               :disabled="!canRestore || !!busyAction"
-               @click="enqueueOperation('restore')"
-            >
-               Восстановить
-            </button>
-            <button
-               class="tdm-admin__button"
-               type="button"
-               :disabled="!canMove || !!busyAction"
-               @click="enqueueOperation('move')"
-            >
-               Перенести
-            </button>
-         </div>
-
-         <div class="tdm-admin__danger-zone">
-            <h3>Вывод базы из эксплуатации</h3>
-            <p v-if="sourceDatabase">
-               Для исходной БД укажите успешную move operation. Текущая БД и
-               активность организации не меняются.
-            </p>
-            <p v-else>
-               Организация должна быть деактивирована. Текущая Tenant DB будет
-               удалена после проверок.
-            </p>
+      <template v-if="section === 'maintenance'">
+         <section class="tdm-admin__panel">
+            <h2>Проверка и резервные копии</h2>
             <p>
-               В обоих сценариях требуется постоянная заявка, согласованная
-               другим оператором под его учётной записью.
+               Эти действия нужны для проверки настроек и подготовки к
+               восстановлению. Обычным сотрудникам организации заходить сюда не
+               требуется.
             </p>
-            <label class="tdm-admin__field tdm-admin__source-toggle">
-               <input v-model="sourceDatabase" type="checkbox" />
-               <span
-                  >Удалить исходную БД после успешного переноса (UUID выше
-                  должен ссылаться на move operation)</span
+            <p v-if="selected && !canMaintain">
+               Дождитесь готовности базы и доступности серверной группы. При
+               ошибке откройте историю заданий.
+            </p>
+            <div class="tdm-admin__action-list">
+               <article>
+                  <h3>Проверить базу</h3>
+                  <p>
+                     Проверяет подключение, структуру базы и настройки доступа.
+                     Результат появится в истории заданий.
+                  </p>
+                  <button
+                     class="button button--primary"
+                     type="button"
+                     :disabled="!canMaintain || busy"
+                     @click="enqueue('validate')"
+                  >
+                     <span>Проверить базу</span>
+                  </button>
+               </article>
+               <article>
+                  <h3>Создать резервную копию</h3>
+                  <p>
+                     Сохраняет копию данных для последующего восстановления. Для
+                     выполнения должно быть настроено хранилище копий.
+                  </p>
+                  <button
+                     class="button tdm-admin__button tdm-admin__button--secondary"
+                     type="button"
+                     :disabled="!canMaintain || busy"
+                     @click="enqueue('backup')"
+                  >
+                     <span>Создать резервную копию</span>
+                  </button>
+               </article>
+            </div>
+         </section>
+      </template>
+      <template v-else-if="section === 'recovery'">
+         <section class="tdm-admin__panel">
+            <h2>Восстановить данные из копии</h2>
+            <p>
+               Организация переключится на базу из выбранной копии. Изменения
+               после создания копии в восстановленную базу не попадут. Доступ на
+               время работ может быть приостановлен.
+            </p>
+            <template v-if="selected"
+               ><TdmOperationPicker
+                  v-model="restoreBackupId"
+                  :tenant-id="tenantId"
+                  kind="backup"
+                  label="Резервная копия для восстановления"
+                  :disabled="busy"
+               /><button
+                  class="button tdm-admin__button"
+                  type="button"
+                  :disabled="
+                     !canMaintain || !isTdmUuid(restoreBackupId) || busy
+                  "
+                  @click="enqueue('restore')"
                >
-            </label>
-            <div v-if="selectedApproval" class="tdm-admin__governance-record">
-               <strong>Выбрана заявка {{ selectedApproval.reference }}</strong>
-               <p>База: {{ selectedApproval.target.database_name }}</p>
-               <p>Экземпляр: {{ selectedApproval.target.backup_database_instance_id }}</p>
-               <p>Резервная копия: {{ selectedApproval.target.backup_operation_id }}</p>
-               <p>Согласующий: {{ selectedApproval.approved_by }}</p>
-            </div>
-            <p v-else>Выберите согласованную заявку в реестре ниже. Без неё запуск недоступен.</p>
-            <button
-               class="button tdm-admin__button tdm-admin__button--danger"
-               type="button"
-               :disabled="!canDecommission || !!busyAction"
-               @click="enqueueOperation('decommission')"
+                  <span>Восстановить из выбранной копии</span>
+               </button></template
             >
-               <span>Запустить согласованное удаление</span>
-            </button>
-         </div>
-      </section>
-
-      <TDMLegalHolds :tenant-id="tenantId.trim()" @changed="selectedApproval = null" />
-      <TDMDeletionApprovals
-         :tenant-id="tenantId.trim()"
-         :backup-operation-id="backupOperationId.trim()"
-         :source-database="sourceDatabase"
-         :refresh-key="approvalRefresh"
-         @select="selectedApproval = $event"
-         @changed="selectedApproval = null"
-      />
-
-      <section class="tdm-admin__panel" aria-labelledby="tdm-journal-title">
-         <div class="tdm-admin__journal-heading">
-            <div>
-               <h2 id="tdm-journal-title">Журнал операций</h2>
-               <p>{{ operations.length }} записей в текущей выборке</p>
-            </div>
-            <label class="tdm-admin__filter">
-               <span>Состояние</span>
-               <CustomSelect
-                  v-model="statusFilter"
-                  :options="statusOptions"
-                  accessible-label="Состояние операций TDM"
-                  @update:model-value="loadOperations"
+            <p v-else>Сначала выберите организацию.</p>
+         </section>
+         <section class="tdm-admin__panel">
+            <h2>Перенести базу на другой сервер</h2>
+            <p>
+               Перенос меняет место хранения данных организации. Это техническая
+               работа оператора; она не объединяет организации. Во время
+               переноса доступ может быть приостановлен.
+            </p>
+            <template v-if="selected"
+               ><div class="tdm-admin__field">
+                  <span>Куда перенести</span
+                  ><CustomSelect
+                     v-model="targetClusterId"
+                     :options="clusterOptions"
+                     accessible-label="Серверная группа назначения"
+                     placeholder="Выберите другую серверную группу"
+                     :disabled="busy"
+                     fluid
+                  />
+               </div>
+               <p v-if="clusterError" role="alert">{{ clusterError }}</p>
+               <p
+                  v-else-if="
+                     !clusters.some(
+                        (item) =>
+                           item.is_active && item.id !== selected?.cluster_id
+                     )
+                  "
+               >
+                  Другой доступной серверной группы нет. Сначала подготовьте её
+                  в настройках инфраструктуры.
+               </p>
+               <button
+                  class="button tdm-admin__button"
+                  type="button"
+                  :disabled="!canMove || busy"
+                  @click="enqueue('move')"
+               >
+                  <span>Перенести базу</span>
+               </button></template
+            >
+            <p v-else>Сначала выберите организацию.</p>
+         </section>
+      </template>
+      <template v-else-if="section === 'protection'">
+         <section class="tdm-admin__panel">
+            <h2>Защита данных и удаление</h2>
+            <p>
+               Запрет защищает базу от физического удаления. Удаление
+               выполняется отдельно, после заявки и согласования другим
+               оператором. Отключение продукта не требует удаления базы.
+            </p>
+            <ol class="tdm-admin__steps">
+               <li>
+                  Проверьте действующие запреты и выберите, какую базу нужно
+                  удалить.
+               </li>
+               <li>
+                  Выберите завершённую резервную копию или перенос и создайте
+                  заявку с основанием.
+               </li>
+               <li>
+                  Другой оператор проверяет и согласовывает заявку под своей
+                  учётной записью.
+               </li>
+               <li>
+                  Инициатор выбирает согласованную заявку и отдельно запускает
+                  удаление.
+               </li>
+            </ol>
+            <p v-if="!selected">
+               Для просмотра запретов и заявок выберите организацию.
+            </p>
+         </section>
+         <template v-if="selected">
+            <TDMLegalHolds
+               :tenant-id="tenantId"
+               @changed="selectedApproval = null"
+            />
+            <section class="tdm-admin__panel">
+               <h2>Какую базу готовим к удалению?</h2>
+               <label class="tdm-admin__field tdm-admin__source-toggle"
+                  ><input
+                     v-model="sourceDatabase"
+                     type="checkbox"
+                     :disabled="busy"
+                  /><span
+                     >Старую базу, оставшуюся после успешного переноса</span
+                  ></label
+               >
+               <p>
+                  {{
+                     sourceDatabase
+                        ? 'Рабочая база организации остаётся на новом месте. Удаляется только прежняя база, указанная в завершённом переносе.'
+                        : 'Будет удалена текущая база организации. Для этого организация должна быть деактивирована.'
+                  }}
+               </p>
+               <p
+                  v-if="!sourceDatabase && selected.organization_active"
+                  class="tdm-admin__notice tdm-admin__notice--error"
+               >
+                  Организация активна. Подготовка заявки на удаление текущей
+                  базы сейчас недоступна.
+               </p>
+               <TdmOperationPicker
+                  v-model="deletionBackupId"
+                  :tenant-id="tenantId"
+                  :kind="sourceDatabase ? 'move' : 'backup'"
+                  :label="
+                     sourceDatabase
+                        ? 'Завершённый перенос старой базы'
+                        : 'Резервная копия удаляемой базы'
+                  "
+                  :disabled="busy"
                />
-            </label>
-         </div>
-
-         <div v-if="loading" class="tdm-admin__empty">Загрузка журнала…</div>
-         <div v-else-if="!operations.length" class="tdm-admin__empty">
-            Операций пока нет.
-         </div>
-         <div v-else class="tdm-admin__table-wrap">
-            <table class="tdm-admin__table">
-               <thead>
-                  <tr>
-                     <th>Операция</th>
-                     <th>Tenant</th>
-                     <th>Состояние</th>
-                     <th>Попытки</th>
-                     <th>Создана</th>
-                     <th>Завершена</th>
-                     <th>Действия</th>
-                  </tr>
-               </thead>
-               <tbody>
-                  <tr v-for="operation in operations" :key="operation.id">
-                     <td>
-                        <strong>{{
-                           operationLabel(operation.operation_type)
-                        }}</strong>
-                        <small>{{ operation.id }}</small>
-                        <small
-                           v-if="operation.error_code"
-                           class="tdm-admin__error-code"
-                           >{{ operation.error_code }}</small
-                        >
-                        <small
-                           v-if="operation.error_message"
-                           class="tdm-admin__error-message"
-                           >{{ operation.error_message }}</small
-                        >
-                     </td>
-                     <td>
-                        <code>{{ operation.tenant_id }}</code>
-                     </td>
-                     <td>
-                        <span
-                           class="tdm-admin__status"
-                           :class="`tdm-admin__status--${operation.status}`"
-                           >{{ statusLabel(operation.status) }}</span
-                        >
-                     </td>
-                     <td>
-                        {{ operation.attempt_count }} /
-                        {{ operation.max_attempts }}
-                     </td>
-                     <td>{{ formatDate(operation.created_at) }}</td>
-                     <td>{{ formatDate(operation.completed_at) }}</td>
-                     <td>
-                        <div class="tdm-admin__row-actions">
-                           <button
-                              v-if="operation.status === 'failed'"
-                              class="tdm-admin__text-button"
-                              type="button"
-                              :disabled="!!busyAction"
-                              @click="retryOperation(operation)"
-                           >
-                              Повторить
-                           </button>
-                           <button
-                              v-if="
-                                 ['queued', 'retry'].includes(operation.status)
-                              "
-                              class="tdm-admin__text-button tdm-admin__text-button--danger"
-                              type="button"
-                              :disabled="!!busyAction"
-                              @click="cancelOperation(operation)"
-                           >
-                              Отменить
-                           </button>
-                        </div>
-                     </td>
-                  </tr>
-               </tbody>
-            </table>
-         </div>
-      </section>
+            </section>
+            <TDMDeletionApprovals
+               :tenant-id="tenantId"
+               :backup-operation-id="deletionBackupId"
+               :source-database="sourceDatabase"
+               :refresh-key="approvalRefresh"
+               :request-disabled="
+                  !sourceDatabase && selected.organization_active
+               "
+               @select="selectedApproval = $event"
+               @changed="selectedApproval = null"
+            />
+            <section class="tdm-admin__panel tdm-admin__panel--danger">
+               <h2>Запустить согласованное удаление</h2>
+               <p>
+                  Это необратимое действие. Наличие резервной копии и
+                  согласования не запускает его автоматически.
+               </p>
+               <div
+                  v-if="selectedApproval"
+                  class="tdm-admin__governance-record"
+               >
+                  <strong>Заявка {{ selectedApproval.reference }}</strong>
+                  <p>
+                     Будет удалена база:
+                     {{ selectedApproval.target.database_name }}
+                  </p>
+                  <p>
+                     {{
+                        selectedApproval.target.source_database
+                           ? 'Старая база после переноса'
+                           : 'Текущая база организации'
+                     }}
+                  </p>
+               </div>
+               <p v-else>
+                  Сначала выберите согласованную заявку в списке выше.
+               </p>
+               <button
+                  class="button tdm-admin__button tdm-admin__button--danger"
+                  type="button"
+                  :disabled="!canDelete || busy"
+                  @click="enqueue('decommission')"
+               >
+                  <span>Удалить базу по согласованной заявке</span>
+               </button>
+            </section>
+         </template>
+      </template>
+      <TdmOperationJournal
+         v-else
+         :tenant-id="tenantId"
+         :refresh-key="refreshKey"
+         @changed="journalChanged"
+      />
    </section>
 </template>

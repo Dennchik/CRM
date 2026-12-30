@@ -147,6 +147,31 @@ const router = createRouter({
                component: () => import('@/modules/activities/pages/ActivitiesPage.vue'),
             },
             {
+               path: 'warehouse/documents',
+               name: 'warehouse-documents',
+               component: () => import('@/modules/warehouse/pages/StockDocumentListPage.vue'),
+            },
+            {
+               path: 'warehouse/documents/new',
+               name: 'warehouse-document-create',
+               component: () => import('@/modules/warehouse/pages/StockDocumentFormPage.vue'),
+            },
+            {
+               path: 'warehouse/documents/:id',
+               name: 'warehouse-document-edit',
+               component: () => import('@/modules/warehouse/pages/StockDocumentFormPage.vue'),
+            },
+            {
+               path: 'warehouse/stock',
+               name: 'warehouse-stock',
+               component: () => import('@/modules/warehouse/pages/WarehouseStockPage.vue'),
+            },
+            {
+               path: 'warehouse/stock/:warehouseId/:productId',
+               name: 'warehouse-stock-movements',
+               component: () => import('@/modules/warehouse/pages/StockMovementPage.vue'),
+            },
+            {
                path: 'warehouse/warehouses',
                name: 'warehouse-warehouses',
                component: () => import('@/modules/warehouse/pages/WarehouseListPage.vue'),

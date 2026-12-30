@@ -539,6 +539,7 @@ onUnmounted(() => {
                            aria-disabled="true"
                            title="Скоро"
                         >
+                           <i class="icon icon-settings-options"></i>
                            <span>Настроить меню</span>
                         </button>
                         <button

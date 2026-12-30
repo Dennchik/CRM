@@ -28,6 +28,12 @@
       letter-spacing: -0.02em;
    }
 
+   // .task__archive
+   &__archive {
+      max-height: 3.2rem;
+      border: 1px solid rgb(255 255 255 / 20%);
+   }
+
    // .tasks__pin
    &__pin {
       padding: 0.4rem;
@@ -1149,7 +1155,6 @@
          padding: $padding-12-16;
          border-bottom: 1px solid $color-border;
          font-size: 1.4rem;
-         text-align: center;
       }
 
       th {
@@ -1209,7 +1214,8 @@
 
    // .tasks__name-cell
    &__name-cell {
-      min-width: 22rem;
+      //      min-width: 22rem;
+      width: min-content;
    }
 
    // .tasks__name-line
@@ -1217,7 +1223,6 @@
       display: flex;
       gap: 0.8rem;
       align-items: center;
-      justify-content: center;
    }
 
    // .tasks__time

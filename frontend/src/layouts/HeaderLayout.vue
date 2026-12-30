@@ -53,6 +53,7 @@ const sectionLabel = computed(() => {
       pipelines: 'Воронки',
       tasks: 'Задачи',
       activities: 'Активности',
+      warehouse: 'Складской учёт',
    };
    return labels[section ?? ''] ?? 'Рабочее пространство';
 });
@@ -61,6 +62,12 @@ const sectionMenus: Record<
    string,
    { label: string; route?: string; section?: string }[]
 > = {
+   warehouse: [
+      { label: 'Склады', route: 'warehouse-warehouses' },
+      { label: 'Товары', route: 'warehouse-products' },
+      { label: 'Остатки', route: 'warehouse-stock' },
+      { label: 'Документы', route: 'warehouse-documents' },
+   ],
    platform: [{ label: 'TDM', route: 'platform-tdm', section: 'platform' }],
    tasks: [
       { label: 'Задачи', route: 'tasks', section: 'tasks' },
@@ -127,6 +134,10 @@ function isSectionNavActive(item: { route?: string; section?: string }) {
       return item.route === 'task-templates';
    if (name === 'tasks' || name === 'task-create' || name === 'task-edit')
       return item.route === 'tasks';
+   if (sectionKey.value === 'warehouse') {
+      const subsection = route.path.split('/')[2];
+      return item.route === `warehouse-${subsection}`;
+   }
    return item.section === sectionKey.value;
 }
 

@@ -30,6 +30,10 @@ function close(force = false) {
    emit('close');
 }
 
+function handleClose() {
+   close();
+}
+
 function slugify(value: string) {
    const transliteration: Record<string, string> = {
       а: 'a',
@@ -143,8 +147,8 @@ async function checkProvisioning() {
       ref="dialog"
       class="create-organization-dialog"
       aria-labelledby="create-organization-title"
-      @cancel.prevent="close"
-      @click.self="close"
+      @cancel.prevent="handleClose"
+      @click.self="handleClose"
    >
       <form
          class="create-organization-dialog__surface"
@@ -162,7 +166,7 @@ async function checkProvisioning() {
                type="button"
                aria-label="Закрыть"
                :disabled="saving || checking"
-               @click="close"
+               @click="handleClose"
             >
                <i class="pi pi-times" aria-hidden="true"></i>
             </button>
@@ -228,7 +232,7 @@ async function checkProvisioning() {
                   class="button"
                   type="button"
                   :disabled="saving"
-                  @click="close"
+                  @click="handleClose"
                >
                   Отмена
                </button>
@@ -265,7 +269,7 @@ async function checkProvisioning() {
                   class="button"
                   type="button"
                   :disabled="checking"
-                  @click="close"
+                  @click="handleClose"
                >
                   Закрыть
                </button>

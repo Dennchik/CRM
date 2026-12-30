@@ -18,8 +18,8 @@
       border-color 0.3s ease;
 
    span {
-      font-size: 1.3rem;
-      line-height: 1;
+      font-size: var(--crystal-font-size-small);
+      line-height: 138.5%;
       color: inherit;
    }
 
@@ -43,20 +43,13 @@
 
    // .button--primary
    &--primary {
-      border: 1px solid var(--color-button-primary);
-
-      font-size: var(--crystal-font-size-small, 14px);
+      font-size: var(--crystal-font-size-small);
       color: $color-on-primary;
-
       background: var(--color-button-primary);
       box-shadow: 0 1px 2px rgb(11 23 56 / 12%);
 
       .icon {
          color: inherit;
-      }
-
-      span {
-         line-height: 1;
       }
 
       // .button--primary:hover
