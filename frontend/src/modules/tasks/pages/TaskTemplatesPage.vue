@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import InputText from 'primevue/inputtext';
 
 import { api, extractApiError } from '@/core/api';
 import { confirmAction } from '@/core/confirmation';
-import ContentPreloader from '@/core/ContentPreloader.vue';
+import DataTable from '@/components/DataTable.vue';
+import type { DataTableColumn } from '@/components/data-table.types';
+import { useAuthStore } from '@/stores/auth';
 import ListPagination from '@/core/ListPagination.vue';
 import { useListQuery } from '@/core/useListQuery';
 import type { TaskTemplate, TaskTemplateList } from '@/modules/tasks/types';
@@ -13,6 +15,21 @@ import {
    TASK_PRIORITY_LABELS,
    TASK_STATUS_LABELS,
 } from '@/modules/tasks/types';
+
+const TABLE_COLUMNS: DataTableColumn[] = [
+   { key: 'name', label: 'Название' },
+   { key: 'title', label: 'Название задачи' },
+   { key: 'priority', label: 'Приоритет' },
+   { key: 'status', label: 'Статус' },
+   { key: 'updated_at', label: 'Обновлён' },
+   { key: 'actions', label: 'Действия' },
+];
+const auth = useAuthStore();
+const tableStorageKey = computed(
+   () =>
+      `tasks:TaskTemplatesPage:${auth.user?.id ?? 'guest'}:${auth.tenantId ?? 'no-tenant'}`
+);
+const rowKey = (template: TaskTemplate) => template.id;
 
 const router = useRouter();
 const items = ref<TaskTemplate[]>([]);
@@ -25,8 +42,19 @@ const loading = ref(false);
 const hasAppliedFilters = ref(false);
 
 let loadSequence = 0;
+let loadController: AbortController | undefined;
 async function load() {
+   loadController?.abort();
    const request = ++loadSequence;
+   const tenantId = auth.tenantId;
+   if (!tenantId) {
+      items.value = [];
+      total.value = 0;
+      loading.value = false;
+      return;
+   }
+   const controller = new AbortController();
+   loadController = controller;
    loading.value = true;
    const filtered = Boolean(search.value.trim());
    error.value = '';
@@ -39,18 +67,36 @@ async function load() {
       };
       if (search.value.trim()) params.search = search.value.trim();
       const { data } = await api.get<TaskTemplateList>('/task-templates', {
+         signal: controller.signal,
+         headers: { 'X-Tenant-ID': tenantId },
          params,
       });
-      if (request !== loadSequence) return;
+      if (request !== loadSequence || controller.signal.aborted) return;
       items.value = data.items;
       total.value = data.total;
       hasAppliedFilters.value = filtered;
    } catch (e) {
-      if (request === loadSequence) error.value = extractApiError(e);
+      if (request === loadSequence && !controller.signal.aborted)
+         error.value = extractApiError(e);
    } finally {
       if (request === loadSequence) loading.value = false;
    }
 }
+
+watch(
+   () => auth.tenantId,
+   () => {
+      items.value = [];
+      total.value = 0;
+      offset.value = 0;
+      void load();
+   },
+   { flush: 'sync' }
+);
+onBeforeUnmount(() => {
+   loadSequence += 1;
+   loadController?.abort();
+});
 
 const { sync } = useListQuery(
    offset,
@@ -145,108 +191,96 @@ async function remove(template: TaskTemplate) {
       <p v-if="error && items.length" role="status">
          Показаны предыдущие результаты.
       </p>
-      <div
-         class="workspace__data"
-         :class="{ 'workspace__data--loading': loading }"
-         :aria-busy="loading"
-      >
+      <div class="workspace__data" :aria-busy="loading">
          <div
             class="workspace__table-scroll"
             role="region"
             aria-label="Таблица шаблонов задач, прокрутка по горизонтали"
             tabindex="0"
          >
-            <table class="task-templates__table">
-               <thead>
-                  <tr>
-                     <th>Название</th>
-                     <th>Название задачи</th>
-                     <th>Приоритет</th>
-                     <th>Статус</th>
-                     <th>Обновлён</th>
-                     <th>Действия</th>
-                  </tr>
-               </thead>
-               <tbody>
-                  <tr v-for="template in items" :key="template.id">
-                     <td>
-                        <RouterLink
-                           class="task-templates__link"
-                           :to="{
-                              name: 'task-template-edit',
-                              params: { id: template.id },
-                           }"
+            <DataTable
+               :rows="items"
+               :columns="TABLE_COLUMNS"
+               :row-key="rowKey"
+               :loading="loading"
+               :storage-key="tableStorageKey"
+               :settings-open="false"
+               settings-title="Настройка списка «Шаблоны задач»"
+               table-label="Шаблоны задач"
+               table-class="task-templates__table"
+               :empty="!items.length && !loading && !error"
+            >
+               <template #cell-name="{ row: template }">
+                  <RouterLink
+                     class="task-templates__link"
+                     :to="{
+                        name: 'task-template-edit',
+                        params: { id: template.id },
+                     }"
+                  >
+                     {{ template.name }}
+                  </RouterLink>
+               </template>
+               <template #cell-title="{ row: template }">{{
+                  template.title
+               }}</template>
+               <template #cell-priority="{ row: template }">{{
+                  TASK_PRIORITY_LABELS[template.priority]
+               }}</template>
+               <template #cell-status="{ row: template }">{{
+                  TASK_STATUS_LABELS[template.status]
+               }}</template>
+               <template #cell-updated_at="{ row: template }">
+                  {{
+                     new Date(template.updated_at).toLocaleDateString('ru-RU')
+                  }}
+               </template>
+               <template #cell-actions="{ row: template }">
+                  <div class="task-templates__actions">
+                     <button
+                        class="button button--primary"
+                        type="button"
+                        @click="createTask(template)"
+                     >
+                        <span>Создать задачу</span>
+                     </button>
+                     <button
+                        class="button button--danger"
+                        type="button"
+                        :aria-label="`Удалить шаблон ${template.name}`"
+                        @click="remove(template)"
+                     >
+                        <span>Удалить</span>
+                     </button>
+                  </div>
+               </template>
+               <template #empty>
+                  <div class="workspace__empty" role="status">
+                     <template v-if="hasAppliedFilters">
+                        <span
+                           >Шаблоны не найдены. Измените условия или сбросьте
+                           фильтры.</span
                         >
-                           {{ template.name }}
-                        </RouterLink>
-                     </td>
-                     <td>{{ template.title }}</td>
-                     <td>{{ TASK_PRIORITY_LABELS[template.priority] }}</td>
-                     <td>{{ TASK_STATUS_LABELS[template.status] }}</td>
-                     <td>
-                        {{
-                           new Date(template.updated_at).toLocaleDateString(
-                              'ru-RU'
-                           )
-                        }}
-                     </td>
-                     <td>
-                        <div class="task-templates__actions">
-                           <button
-                              class="button button--primary"
-                              type="button"
-                              @click="createTask(template)"
-                           >
-                              <span>Создать задачу</span>
-                           </button>
-                           <button
-                              class="button button--danger"
-                              type="button"
-                              :aria-label="`Удалить шаблон ${template.name}`"
-                              @click="remove(template)"
-                           >
-                              <span>Удалить</span>
-                           </button>
-                        </div>
-                     </td>
-                  </tr>
-                  <tr v-if="!items.length && !loading && !error">
-                     <td colspan="6">
-                        <div class="workspace__empty" role="status">
-                           <template v-if="hasAppliedFilters">
-                              <span
-                                 >Шаблоны не найдены. Измените условия или
-                                 сбросьте фильтры.</span
-                              >
-                              <button
-                                 type="button"
-                                 class="button button--primary"
-                                 @click="resetFilters"
-                              >
-                                 <span>Сбросить фильтры</span>
-                              </button>
-                           </template>
-                           <template v-else>
-                              <span>Шаблонов пока нет.</span>
-                              <RouterLink
-                                 class="workspace__empty-action"
-                                 :to="{ name: 'task-template-create' }"
-                                 >Создать шаблон</RouterLink
-                              >
-                           </template>
-                        </div>
-                     </td>
-                  </tr>
-               </tbody>
-            </table>
+                        <button
+                           type="button"
+                           class="button button--primary"
+                           @click="resetFilters"
+                        >
+                           <span>Сбросить фильтры</span>
+                        </button>
+                     </template>
+                     <template v-else>
+                        <span>Шаблонов пока нет.</span>
+                        <RouterLink
+                           class="workspace__empty-action"
+                           :to="{ name: 'task-template-create' }"
+                           >Создать шаблон</RouterLink
+                        >
+                     </template>
+                  </div>
+               </template>
+            </DataTable>
          </div>
-         <ContentPreloader
-            :loading="loading"
-            overlay
-            :label="
-               items.length ? 'Обновляем данные…' : 'Загрузка шаблонов…'
-            "
-         />
       </div>
       <ListPagination
          class="task-templates__pagination"

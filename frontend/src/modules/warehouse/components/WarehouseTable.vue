@@ -25,6 +25,7 @@ const props = defineProps<{
    rowLink?: (row: T) => RouteLocationRaw;
    selected?: string[];
    disabled?: boolean;
+   loading?: boolean;
    sortField?: string;
    sortDirection?: 'asc' | 'desc';
 }>();
@@ -158,16 +159,18 @@ watch(storageKey, () => {
       <DataTable
          v-model:settings-open="settingsOpen"
          :rows="rows"
+         :loading="loading"
          :columns="tableColumns"
          :row-key="rowKey"
          :sort-field="sortField"
          :sort-direction="sortDirection"
-         @sort="emit('sort', $event)"
-         :storage-key="storageKey" :shared-key="`warehouse:${tableKey}`"
+         @sort="!disabled && emit('sort', $event)"
+         :storage-key="storageKey"
+         :shared-key="`warehouse:${tableKey}`"
          :settings-title="`Настройка списка «${label}»`"
          :table-label="label"
          table-class="warehouse-register__table"
-         :empty="!rows.length && !!$slots.empty"
+         :empty="!loading && !rows.length && !!$slots.empty"
       >
          <template #header-__selection>
             <div class="warehouse-register__selection-tools" @click.stop>
@@ -236,7 +239,7 @@ watch(storageKey, () => {
                v-if="column.sortable"
                class="button warehouse-register__sort"
                type="button"
-               :disabled="disabled"
+               :aria-disabled="disabled"
                :aria-label="`Сортировать: ${column.label}`"
             >
                <span>{{ column.label }}</span><span

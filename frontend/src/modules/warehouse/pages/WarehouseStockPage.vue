@@ -97,6 +97,7 @@ function applySearch() {
          в списке.
       </p>
       <WarehouseTable
+         :loading="loading"
          :row-link="
             (row) => ({
                name: 'warehouse-stock-movements',

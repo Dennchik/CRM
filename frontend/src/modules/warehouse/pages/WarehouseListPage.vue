@@ -69,9 +69,9 @@ async function load() {
    const pending = new AbortController();
    request = pending;
    const tenantId = auth.tenantId;
-   items.value = [];
-   total.value = 0;
    if (!tenantId) {
+      items.value = [];
+      total.value = 0;
       loading.value = false;
       return;
    }
@@ -135,6 +135,8 @@ async function toggleArchive(item: Warehouse | WarehouseProduct) {
 watch(
    () => [props.entityType, auth.tenantId],
    () => {
+      items.value = [];
+      total.value = 0;
       offset.value = 0;
       void load();
    },
@@ -208,6 +210,7 @@ onBeforeUnmount(() => {
             {{ error }}
          </p>
          <WarehouseTable
+            :loading="loading"
             :row-link="
                (row) => ({
                   name: isWarehouse()
@@ -265,45 +268,43 @@ onBeforeUnmount(() => {
                   }}</span>
                </button></template
             >
+            <template #empty>
+               <div class="warehouse-register__empty" role="status">
+                  <h2>
+                     {{
+                        loading
+                           ? 'Загрузка…'
+                           : error
+                             ? 'Не удалось загрузить список'
+                             : search
+                               ? 'Ничего не найдено'
+                               : isWarehouse()
+                                 ? 'Добавьте первый склад'
+                                 : 'Добавьте первый товар'
+                     }}
+                  </h2>
+                  <p>
+                     {{
+                        search
+                           ? 'Попробуйте другое название или код.'
+                           : isWarehouse()
+                             ? 'Создайте склад, чтобы оформлять поступления и учитывать остатки товаров.'
+                             : 'Сохраните название, артикул и единицу измерения. Затем товар можно добавлять в складские документы.'
+                     }}
+                  </p>
+                  <button
+                     v-if="!loading && !error && !search"
+                     class="button warehouse-register__text-button"
+                     type="button"
+                     @click="create"
+                  >
+                     <span>{{
+                        isWarehouse() ? 'Создать склад' : 'Создать товар'
+                     }}</span>
+                  </button>
+               </div>
+            </template>
          </WarehouseTable>
-         <div
-            v-if="!items.length"
-            class="warehouse-register__empty"
-            role="status"
-         >
-            <h2>
-               {{
-                  loading
-                     ? 'Загрузка…'
-                     : error
-                       ? 'Не удалось загрузить список'
-                       : search
-                         ? 'Ничего не найдено'
-                         : isWarehouse()
-                           ? 'Добавьте первый склад'
-                           : 'Добавьте первый товар'
-               }}
-            </h2>
-            <p>
-               {{
-                  search
-                     ? 'Попробуйте другое название или код.'
-                     : isWarehouse()
-                       ? 'Создайте склад, чтобы оформлять поступления и учитывать остатки товаров.'
-                       : 'Сохраните название, артикул и единицу измерения. Затем товар можно добавлять в складские документы.'
-               }}
-            </p>
-            <button
-               v-if="!loading && !error && !search"
-               class="button warehouse-register__text-button"
-               type="button"
-               @click="create"
-            >
-               <span>{{
-                  isWarehouse() ? 'Создать склад' : 'Создать товар'
-               }}</span>
-            </button>
-         </div>
          <WarehousePagination
             :selected-count="selected.length"
             :row-count="items.length"

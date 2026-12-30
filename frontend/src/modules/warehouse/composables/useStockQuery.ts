@@ -65,11 +65,15 @@ export function useStockQuery<T extends object>(query: () => StockQuery) {
    }
 
    async function load(targetOffset = offset.value) {
-      clear();
+      controller?.abort();
+      error.value = '';
       layout.clearSelection();
       const tenantId = auth.tenantId;
       const target = query();
-      if (!tenantId || target.enabled === false) return;
+      if (!tenantId || target.enabled === false) {
+         clear();
+         return;
+      }
       const request = new AbortController();
       controller = request;
       loading.value = true;
@@ -132,7 +136,8 @@ export function useStockQuery<T extends object>(query: () => StockQuery) {
 
    watch(
       () => [auth.tenantId, query()] as const,
-      () => {
+      (value, previous) => {
+         if (!previous || value[0] !== previous[0]) clear();
          offset.value = 0;
          void load(0);
       },

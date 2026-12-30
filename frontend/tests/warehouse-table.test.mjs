@@ -11,6 +11,11 @@ import ts from 'typescript';
 // Компилируем реальные компоненты, чтобы проверить запасной вывод ячеек в шаблоне.
 registerHooks({
    resolve(specifier, context, nextResolve) {
+      if (
+         specifier === './useTableLoading' ||
+         specifier === './useTablePreferences'
+      )
+         return nextResolve(`${specifier}.ts`, context);
       if (specifier === './collapse')
          return nextResolve('./collapse.ts', context);
       if (specifier.startsWith('@/'))
@@ -137,7 +142,11 @@ for (const variant of [
          setElementText(node, text) {
             node.text = text;
          },
-         createElement: (tag) => ({ tag, children: [] }),
+         createElement: (tag) => ({
+            tag,
+            children: [],
+            getBoundingClientRect: () => ({ height: 48 }),
+         }),
          createText: (text) => ({ text, children: [] }),
          createComment: () => ({ children: [] }),
          parentNode: (node) => parents.get(node),

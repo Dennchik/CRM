@@ -1097,41 +1097,10 @@
          min-height: 9.7rem;
       }
 
-      .workspace__table-scroll,
-      .tasks__summary,
-      .tasks__bulk {
-         transition: opacity 160ms ease;
-      }
-
-      // Лёгкое затемнение вместо белой вспышки; фон не меняется при снятии состояния загрузки.
-      .preloader--overlay {
-         justify-content: flex-start;
-         padding-top: 2.2rem;
-         background: rgb(255 255 255 / 16%);
-         backdrop-filter: none;
-      }
-
-      // Таблица не мигает построчной анимацией: содержимое плавно приглушается на время запроса.
+      // Обновление строк и прелоадер принадлежат DataTable; шапка остаётся неподвижной.
+      // .tasks__sheet.workspace__data table tbody tr
       &.workspace__data table tbody tr {
          animation: none;
-      }
-
-      // .tasks__sheet--loading
-      &--loading {
-         .workspace__table-scroll,
-         .tasks__summary,
-         .tasks__bulk {
-            pointer-events: none;
-            opacity: 0.55;
-         }
-      }
-
-      @include reduced-motion {
-         .workspace__table-scroll,
-         .tasks__summary,
-         .tasks__bulk {
-            transition: none;
-         }
       }
    }
 

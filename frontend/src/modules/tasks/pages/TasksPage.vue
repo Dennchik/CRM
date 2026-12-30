@@ -7,7 +7,6 @@ import { useTableLayout } from '@/assets/table-layout';
 import CustomSelect from '@/core/CustomSelect.vue';
 import { api, extractApiError } from '@/core/api';
 import { confirmAction } from '@/core/confirmation';
-import ContentPreloader from '@/core/ContentPreloader.vue';
 import DataTable from '@/components/DataTable.vue';
 import type { DataTableColumn } from '@/components/data-table.types';
 import { useAuthStore } from '@/stores/auth';
@@ -271,6 +270,7 @@ watch(items, (list) => {
 });
 
 let loadSequence = 0;
+let loadController: AbortController | undefined;
 
 function toggleArchived() {
    includeArchived.value = !includeArchived.value;
@@ -279,7 +279,17 @@ function toggleArchived() {
 }
 
 async function load() {
+   loadController?.abort();
    const request = ++loadSequence;
+   const tenantId = authStore.tenantId;
+   if (!tenantId) {
+      items.value = [];
+      total.value = 0;
+      loading.value = false;
+      return;
+   }
+   const controller = new AbortController();
+   loadController = controller;
    loading.value = true;
    const filtered = Boolean(
       search.value ||
@@ -303,8 +313,12 @@ async function load() {
       if (dueFilter.value) params.set('due_filter', dueFilter.value);
       statusFilters.value.forEach((status) => params.append('status', status));
       selectedRoles.value.forEach((role) => params.append('roles', role));
-      const { data } = await api.get<TaskList>('/tasks', { params });
-      if (request !== loadSequence) return;
+      const { data } = await api.get<TaskList>('/tasks', {
+         params,
+         signal: controller.signal,
+         headers: { 'X-Tenant-ID': tenantId },
+      });
+      if (request !== loadSequence || controller.signal.aborted) return;
       if (offset.value > 0 && data.total <= offset.value) {
          offset.value =
             Math.max(0, Math.ceil(data.total / limit.value) - 1) * limit.value;
@@ -316,11 +330,26 @@ async function load() {
       tableLayout.clearSelection();
       hasAppliedFilters.value = filtered;
    } catch (e) {
-      if (request === loadSequence) error.value = extractApiError(e);
+      if (request === loadSequence && !controller.signal.aborted)
+         error.value = extractApiError(e);
    } finally {
       if (request === loadSequence) loading.value = false;
    }
 }
+
+watch(
+   () => authStore.tenantId,
+   () => {
+      loadController?.abort();
+      items.value = [];
+      total.value = 0;
+      offset.value = 0;
+      tableLayout.clearSelection();
+      columnSettingsOpen.value = false;
+      void load();
+   },
+   { flush: 'sync' }
+);
 
 const { sync } = useListQuery(
    offset,
@@ -749,6 +778,8 @@ onMounted(() => {
    if (submenu) createSubmenuCollapse = new Collapse(submenu);
 });
 onUnmounted(() => {
+   loadSequence += 1;
+   loadController?.abort();
    document.removeEventListener('pointerdown', onSearchOutside);
    window.removeEventListener('resize', onViewportResize);
    createMenuCollapse?.destroy();
@@ -1704,11 +1735,7 @@ async function applyBulkAction() {
          </div>
       </div>
 
-      <div
-         class="tasks__sheet workspace__data"
-         :class="{ 'tasks__sheet--loading': loading }"
-         :aria-busy="loading"
-      >
+      <div class="tasks__sheet" :aria-busy="loading">
          <div
             class="workspace__table-scroll"
             role="region"
@@ -1718,9 +1745,11 @@ async function applyBulkAction() {
             <DataTable
                v-model:settings-open="columnSettingsOpen"
                :rows="items"
+               :loading="loading"
                :columns="TASK_TABLE_COLUMNS"
                :row-key="taskRowKey"
-               :storage-key="tableStorageKey" shared-key="tasks:my-tasks"
+               :storage-key="tableStorageKey"
+               shared-key="tasks:my-tasks"
                settings-title="Настройка списка «Мои задачи»"
                table-class="tasks__table"
                table-label="Список задач"
@@ -1984,11 +2013,6 @@ async function applyBulkAction() {
                </template>
             </DataTable>
          </div>
-         <ContentPreloader
-            :loading="loading"
-            overlay
-            :label="items.length ? 'Обновляем данные…' : 'Загрузка задач…'"
-         />
          <div v-if="items.length" class="tasks__actions">
             <div class="tasks__summary">
                <span

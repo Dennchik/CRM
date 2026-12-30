@@ -90,6 +90,7 @@ function formatDate(value: string) {
          фактический остаток и в этот журнал не входит.
       </p>
       <WarehouseTable
+         :loading="loading"
          v-if="valid"
          v-model:selected="selected"
          :sort-field="sortField"

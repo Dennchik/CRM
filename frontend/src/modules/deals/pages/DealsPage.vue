@@ -1,12 +1,14 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import InputText from 'primevue/inputtext';
 import CustomSelect from '@/core/CustomSelect.vue';
 
 import { api, extractApiError } from '@/core/api';
 import { confirmAction } from '@/core/confirmation';
-import ContentPreloader from '@/core/ContentPreloader.vue';
+import DataTable from '@/components/DataTable.vue';
+import type { DataTableColumn } from '@/components/data-table.types';
+import { useAuthStore } from '@/stores/auth';
 import EntitySelect from '@/core/EntitySelect.vue';
 import { useListQuery } from '@/core/useListQuery';
 import type { Deal, DealList, DealStatus } from '@/modules/deals/types';
@@ -16,6 +18,23 @@ import {
    displayStageName,
    formatDealAmount,
 } from '@/modules/deals/types';
+
+const TABLE_COLUMNS: DataTableColumn[] = [
+   { key: 'title', label: 'Название' },
+   { key: 'stage', label: 'Этап' },
+   { key: 'pipeline', label: 'Воронка' },
+   { key: 'status', label: 'Статус' },
+   { key: 'amount', label: 'Сумма' },
+   { key: 'company', label: 'Компания' },
+   { key: 'owner', label: 'Ответственный' },
+   { key: 'actions', label: 'Действия' },
+];
+const auth = useAuthStore();
+const tableStorageKey = computed(
+   () =>
+      `deals:DealsPage:${auth.user?.id ?? 'guest'}:${auth.tenantId ?? 'no-tenant'}`
+);
+const rowKey = (deal: Deal) => deal.id;
 
 const router = useRouter();
 const items = ref<Deal[]>([]);
@@ -31,15 +50,31 @@ const loading = ref(false);
 const hasAppliedFilters = ref(false);
 
 let loadSequence = 0;
+let loadController: AbortController | undefined;
 async function load() {
+   loadController?.abort();
    const request = ++loadSequence;
+   const tenantId = auth.tenantId;
+   if (!tenantId) {
+      items.value = [];
+      total.value = 0;
+      loading.value = false;
+      return;
+   }
+   const controller = new AbortController();
+   loadController = controller;
    loading.value = true;
    const filtered = Boolean(
-      search.value || statusFilter.value || pipelineFilter.value || includeArchived.value
+      search.value ||
+      statusFilter.value ||
+      pipelineFilter.value ||
+      includeArchived.value
    );
    error.value = '';
    try {
       const dealsResponse = await api.get<DealList>('/deals', {
+         signal: controller.signal,
+         headers: { 'X-Tenant-ID': tenantId },
          params: {
             limit,
             offset: offset.value,
@@ -51,16 +86,32 @@ async function load() {
             include_archived: includeArchived.value,
          },
       });
-      if (request !== loadSequence) return;
+      if (request !== loadSequence || controller.signal.aborted) return;
       items.value = dealsResponse.data.items;
       hasAppliedFilters.value = filtered;
       total.value = dealsResponse.data.total;
    } catch (e) {
-      if (request === loadSequence) error.value = extractApiError(e);
+      if (request === loadSequence && !controller.signal.aborted)
+         error.value = extractApiError(e);
    } finally {
       if (request === loadSequence) loading.value = false;
    }
 }
+
+watch(
+   () => auth.tenantId,
+   () => {
+      items.value = [];
+      total.value = 0;
+      offset.value = 0;
+      void load();
+   },
+   { flush: 'sync' }
+);
+onBeforeUnmount(() => {
+   loadSequence += 1;
+   loadController?.abort();
+});
 
 const { sync } = useListQuery(
    offset,
@@ -129,7 +180,13 @@ async function remove(deal: Deal) {
    <section class="deals">
       <header class="deals__header">
          <h1 class="deals__title">Сделки</h1>
-         <button class="button button--primary" type="button" @click="toggleArchived">{{ includeArchived ? 'Скрыть архивные' : 'Показать архивные' }}</button>
+         <button
+            class="button button--primary"
+            type="button"
+            @click="toggleArchived"
+         >
+            {{ includeArchived ? 'Скрыть архивные' : 'Показать архивные' }}
+         </button>
          <button
             class="button button--primary"
             type="button"
@@ -180,102 +237,96 @@ async function remove(deal: Deal) {
          <span>Повторить загрузку</span>
       </button>
       <p v-if="error && items.length">Показаны предыдущие результаты.</p>
-      <div
-         class="workspace__data"
-         :class="{ 'workspace__data--loading': loading }"
-         :aria-busy="loading"
-      >
+      <div class="workspace__data" :aria-busy="loading">
          <div
             class="workspace__table-scroll"
             role="region"
             aria-label="Таблица сделок, прокрутка по горизонтали"
             tabindex="0"
          >
-            <table class="deals__table">
-               <thead>
-                  <tr>
-                     <th>Название</th>
-                     <th>Этап</th>
-                     <th>Воронка</th>
-                     <th>Статус</th>
-                     <th>Сумма</th>
-                     <th>Компания</th>
-                     <th>Ответственный</th>
-                     <th>Действия</th>
-                  </tr>
-               </thead>
-               <tbody>
-                  <tr v-for="deal in items" :key="deal.id">
-                     <td>
-                        <RouterLink
-                           class="deals__link"
-                           :to="{ name: 'deal-edit', params: { id: deal.id } }"
-                        >
-                           {{ deal.title }}
-                        <small v-if="deal.archived_at">В архиве</small>
-                        </RouterLink>
-                     </td>
-                     <td>{{ displayStageName(deal.stage_name) ?? '—' }}</td>
-                     <td>{{ deal.pipeline_name ?? '—' }}</td>
-                     <td>
+            <DataTable
+               :rows="items"
+               :columns="TABLE_COLUMNS"
+               :row-key="rowKey"
+               :loading="loading"
+               :storage-key="tableStorageKey"
+               :settings-open="false"
+               settings-title="Настройка списка «Сделки»"
+               table-label="Сделки"
+               table-class="deals__table"
+               :empty="!items.length && !loading && !error"
+            >
+               <template #cell-title="{ row: deal }">
+                  <RouterLink
+                     class="deals__link"
+                     :to="{ name: 'deal-edit', params: { id: deal.id } }"
+                  >
+                     {{ deal.title }}
+                     <small v-if="deal.archived_at">В архиве</small>
+                  </RouterLink>
+               </template>
+               <template #cell-stage="{ row: deal }">{{
+                  displayStageName(deal.stage_name) ?? '—'
+               }}</template>
+               <template #cell-pipeline="{ row: deal }">{{
+                  deal.pipeline_name ?? '—'
+               }}</template>
+               <template #cell-status="{ row: deal }">
+                  <span
+                     class="deals__status"
+                     :class="`deals__status--${deal.status}`"
+                  >
+                     {{ DEAL_STATUS_LABELS[deal.status] }}
+                  </span>
+               </template>
+               <template #cell-amount="{ row: deal }">{{
+                  formatDealAmount(deal.amount)
+               }}</template>
+               <template #cell-company="{ row: deal }">{{
+                  deal.company_name ?? '—'
+               }}</template>
+               <template #cell-owner="{ row: deal }">{{
+                  deal.owner_name ?? '—'
+               }}</template>
+               <template #cell-actions="{ row: deal }">
+                  <div class="deals__actions">
+                     <button
+                        class="button button--primary"
+                        type="button"
+                        :aria-label="`Удалить сделку ${deal.title}`"
+                        @click="remove(deal)"
+                     >
+                        <span>Удалить</span>
+                     </button>
+                  </div>
+               </template>
+               <template #empty>
+                  <div class="workspace__empty" role="status">
+                     <template v-if="hasAppliedFilters">
                         <span
-                           class="deals__status"
-                           :class="`deals__status--${deal.status}`"
+                           >Сделки не найдены. Измените условия или сбросьте
+                           фильтры.</span
                         >
-                           {{ DEAL_STATUS_LABELS[deal.status] }}
-                        </span>
-                     </td>
-                     <td>{{ formatDealAmount(deal.amount) }}</td>
-                     <td>{{ deal.company_name ?? '—' }}</td>
-                     <td>{{ deal.owner_name ?? '—' }}</td>
-                     <td>
-                        <div class="deals__actions">
-                           <button
-                              class="button button--primary"
-                              type="button"
-                              :aria-label="`Удалить сделку ${deal.title}`"
-                              @click="remove(deal)"
-                           >
-                              <span>Удалить</span>
-                           </button>
-                        </div>
-                     </td>
-                  </tr>
-                  <tr v-if="!items.length && !loading && !error">
-                     <td colspan="8">
-                        <div class="workspace__empty" role="status">
-                           <template v-if="hasAppliedFilters">
-                              <span
-                                 >Сделки не найдены. Измените условия или сбросьте
-                                 фильтры.</span
-                              >
-                              <button
-                                 type="button"
-                                 class="button button--primary workspace__empty-action"
-                                 @click="resetFilters"
-                              >
-                                 <span>Сбросить фильтры</span>
-                              </button>
-                           </template>
-                           <template v-else>
-                              <span>Сделок пока нет.</span>
-                              <RouterLink
-                                 class="workspace__empty-action"
-                                 :to="{ name: 'deal-create' }"
-                                 >Создать сделку
-                              </RouterLink>
-                           </template>
-                        </div>
-                     </td>
-                  </tr>
-               </tbody>
-            </table>
+                        <button
+                           type="button"
+                           class="button button--primary workspace__empty-action"
+                           @click="resetFilters"
+                        >
+                           <span>Сбросить фильтры</span>
+                        </button>
+                     </template>
+                     <template v-else>
+                        <span>Сделок пока нет.</span>
+                        <RouterLink
+                           class="workspace__empty-action"
+                           :to="{ name: 'deal-create' }"
+                           >Создать сделку
+                        </RouterLink>
+                     </template>
+                  </div>
+               </template>
+            </DataTable>
          </div>
-         <ContentPreloader
-            :loading="loading"
-            overlay
-            :label="items.length ? 'Обновляем данные…' : 'Загрузка сделок…'"
-         />
       </div>
       <footer class="deals__pagination">
          <button

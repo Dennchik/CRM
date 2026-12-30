@@ -193,6 +193,7 @@ const formatDate = (value: string | null | undefined) =>
             {{ error }}
          </p>
          <WarehouseTable
+            :loading="loading"
             :row-link="
                (row) => ({
                   name: 'warehouse-document-edit',
@@ -260,42 +261,41 @@ const formatDate = (value: string | null | undefined) =>
             <template #cell-comment="{ row }">{{
                row.comment || '—'
             }}</template>
+            <template #empty>
+               <div class="warehouse-register__empty" role="status">
+                  <template v-if="error"
+                     ><h2>Не удалось загрузить документы</h2>
+                     <p>Попробуйте обновить список.</p></template
+                  >
+                  <template v-else-if="filtered"
+                     ><h2>Документы не найдены</h2>
+                     <p>
+                        Измените поисковый запрос или выбранные фильтры.
+                     </p></template
+                  >
+                  <template v-else
+                     ><h2>{{ content.empty }}</h2>
+                     <p>{{ content.description }}</p>
+                     <p>
+                        Черновик можно редактировать. Остатки изменяются только
+                        после проведения документа.
+                     </p>
+                     <button
+                        class="button warehouse-register__text-button"
+                        type="button"
+                        @click="
+                           router.push({
+                              name: 'warehouse-document-create',
+                              query: { kind: section || undefined },
+                           })
+                        "
+                     >
+                        <span>Создать документ</span>
+                     </button></template
+                  >
+               </div>
+            </template>
          </WarehouseTable>
-         <div
-            v-if="!items.length"
-            class="warehouse-register__empty"
-            role="status"
-         >
-            <template v-if="loading"><h2>Загрузка документов…</h2></template>
-            <template v-else-if="error"
-               ><h2>Не удалось загрузить документы</h2>
-               <p>Попробуйте обновить список.</p></template
-            >
-            <template v-else-if="filtered"
-               ><h2>Документы не найдены</h2>
-               <p>Измените поисковый запрос или выбранные фильтры.</p></template
-            >
-            <template v-else
-               ><h2>{{ content.empty }}</h2>
-               <p>{{ content.description }}</p>
-               <p>
-                  Черновик можно редактировать. Остатки изменяются только после
-                  проведения документа.
-               </p>
-               <button
-                  class="button warehouse-register__text-button"
-                  type="button"
-                  @click="
-                     router.push({
-                        name: 'warehouse-document-create',
-                        query: { kind: section || undefined },
-                     })
-                  "
-               >
-                  <span>Создать документ</span>
-               </button></template
-            >
-         </div>
          <WarehousePagination
             :selected-count="selected.length"
             :row-count="items.length"
