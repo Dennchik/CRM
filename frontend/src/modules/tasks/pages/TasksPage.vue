@@ -65,6 +65,7 @@ const BULK_ACTION_OPTIONS: { value: BulkAction; label: string }[] = [
 const TASK_TABLE_COLUMNS: DataTableColumn[] = [
    {
       key: 'selection',
+      settingsHidden: true,
       label: 'Выбор',
       locked: true,
       headerClass: 'tasks__check-cell',
@@ -1719,7 +1720,7 @@ async function applyBulkAction() {
                :rows="items"
                :columns="TASK_TABLE_COLUMNS"
                :row-key="taskRowKey"
-               :storage-key="tableStorageKey"
+               :storage-key="tableStorageKey" shared-key="tasks:my-tasks"
                settings-title="Настройка списка «Мои задачи»"
                table-class="tasks__table"
                table-label="Список задач"
@@ -1748,56 +1749,56 @@ async function applyBulkAction() {
                   </button>
                </template>
 
-               <template #header-title>
-                  Название
+               <template #header-title="{ column }">
+                  {{ column.label }}
                   <i
                      class="pi tasks__sort-icon"
                      :class="sortIcon('title')"
                      aria-hidden="true"
                   ></i>
                </template>
-               <template #header-updated_at>
-                  Активность
+               <template #header-updated_at="{ column }">
+                  {{ column.label }}
                   <i
                      class="pi tasks__sort-icon"
                      :class="sortIcon('updated_at')"
                      aria-hidden="true"
                   ></i>
                </template>
-               <template #header-due_date>
-                  Крайний срок
+               <template #header-due_date="{ column }">
+                  {{ column.label }}
                   <i
                      class="pi tasks__sort-icon"
                      :class="sortIcon('due_date')"
                      aria-hidden="true"
                   ></i>
                </template>
-               <template #header-creator_name>
-                  Постановщик
+               <template #header-creator_name="{ column }">
+                  {{ column.label }}
                   <i
                      class="pi tasks__sort-icon"
                      :class="sortIcon('creator_name')"
                      aria-hidden="true"
                   ></i>
                </template>
-               <template #header-owner_name>
-                  Исполнитель
+               <template #header-owner_name="{ column }">
+                  {{ column.label }}
                   <i
                      class="pi tasks__sort-icon"
                      :class="sortIcon('owner_name')"
                      aria-hidden="true"
                   ></i>
                </template>
-               <template #header-project_name>
-                  Проект
+               <template #header-project_name="{ column }">
+                  {{ column.label }}
                   <i
                      class="pi tasks__sort-icon"
                      :class="sortIcon('project_name')"
                      aria-hidden="true"
                   ></i>
                </template>
-               <template #header-tag_name>
-                  Теги
+               <template #header-tag_name="{ column }">
+                  {{ column.label }}
                   <i
                      class="pi tasks__sort-icon"
                      :class="sortIcon('tag_name')"

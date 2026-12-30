@@ -3,6 +3,10 @@ export interface DataTableColumn {
    key: string;
    /** Название столбца в таблице и окне настройки. */
    label: string;
+   /** Техническое поле не показывается в настройках. */
+   settingsHidden?: boolean;
+   /** Причина недоступности данных: поле показано в настройках без возможности включить. */
+   unavailableReason?: string;
    /** Столбец виден при первом открытии списка. */
    defaultVisible?: boolean;
    /** Закреплённый столбец нельзя скрыть или переместить. */
@@ -17,6 +21,12 @@ export interface DataTableColumn {
 
 export interface DataTableColumnPreference {
    key: string;
+   visible: boolean;
+   order: number;
+   label?: string;
+}
+
+export interface DataTableColumnState extends DataTableColumn {
    visible: boolean;
    order: number;
 }

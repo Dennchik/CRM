@@ -1,122 +1,339 @@
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
-import { api, extractApiError } from '@/core/api';
-import ArchiveRestoreAction from '@/core/ArchiveRestoreAction.vue';
+import {
+   computed,
+   nextTick,
+   onBeforeUnmount,
+   useId,
+   useTemplateRef,
+} from 'vue';
+import {
+   onBeforeRouteLeave,
+   onBeforeRouteUpdate,
+   useRoute,
+   useRouter,
+} from 'vue-router';
+import { confirmAction } from '@/core/confirmation';
 import RelationshipPanel from '@/modules/relationships/components/RelationshipPanel.vue';
-import type { Warehouse, WarehouseProduct } from '@/modules/warehouse/types';
+import { useWarehouseEntity } from '../composables/useWarehouseEntity';
+import { useAuthStore } from '@/stores/auth';
+import '@/scss/components/warehouse-register.scss';
+import '@/scss/components/warehouse-editor.scss';
 
 const props = defineProps<{ entityType: 'warehouse' | 'product' }>();
 const route = useRoute();
 const router = useRouter();
-const id = computed(() => route.params.id as string);
+const auth = useAuthStore();
+const id = computed(() => String(route.params.id ?? ''));
 const isWarehouse = computed(() => props.entityType === 'warehouse');
-const endpoint = computed(() => isWarehouse.value ? '/warehouse/warehouses' : '/warehouse/products');
-const entity = ref<Warehouse | WarehouseProduct | null>(null);
-const loading = ref(false);
-const error = ref('');
-const form = reactive({ code: '', sku: '', name: '', address: '', unit: 'шт.', barcode: '', description: '' });
-const archivedAt = ref<string | null>(null);
-
-async function load() {
-   loading.value = true;
-   error.value = '';
-   try {
-      const { data } = await api.get<Warehouse | WarehouseProduct>(`${endpoint.value}/${id.value}`);
-      entity.value = data;
-      form.name = data.name;
-      form.description = data.description ?? '';
-      archivedAt.value = data.archived_at;
-      if (isWarehouse.value) {
-         const warehouse = data as Warehouse;
-         form.code = warehouse.code;
-         form.address = warehouse.address ?? '';
-      } else {
-         const product = data as WarehouseProduct;
-         form.sku = product.sku;
-         form.unit = product.unit;
-         form.barcode = product.barcode ?? '';
-      }
-   } catch (e) {
-      error.value = extractApiError(e);
-   } finally {
-      loading.value = false;
+const {
+   entity,
+   form,
+   loading,
+   saving,
+   ready,
+   dirty,
+   error,
+   success,
+   uncertain,
+   save,
+   change,
+} = useWarehouseEntity(
+   () => props.entityType,
+   () => id.value
+);
+const formId = useId();
+const errorBox = useTemplateRef<HTMLElement>('errorBox');
+const busy = computed(() => loading.value || saving.value);
+const backTo = computed(() => ({
+   name: isWarehouse.value ? 'warehouse-warehouses' : 'warehouse-products',
+}));
+const title = computed(() =>
+   id.value
+      ? isWarehouse.value
+         ? 'Карточка склада'
+         : 'Карточка товара'
+      : isWarehouse.value
+        ? 'Новый склад'
+        : 'Новый товар'
+);
+const saveDisabled = computed(
+   () =>
+      !ready.value ||
+      busy.value ||
+      uncertain.value ||
+      (!!id.value && !dirty.value)
+);
+async function saveEntity() {
+   const creating = !id.value;
+   const result = await save();
+   if (result && creating)
+      await router.replace({
+         name: isWarehouse.value ? 'warehouse-edit' : 'warehouse-product-edit',
+         params: { id: result.id },
+      });
+   if (error.value) {
+      await nextTick();
+      errorBox.value?.focus();
    }
 }
-
-async function save() {
-   loading.value = true;
-   error.value = '';
-   const payload = isWarehouse.value
-      ? { code: form.code, name: form.name, address: form.address || null, description: form.description || null }
-      : { sku: form.sku, name: form.name, unit: form.unit, barcode: form.barcode || null, description: form.description || null };
-   try {
-      await api.patch(`${endpoint.value}/${id.value}`, payload);
-      await load();
-   } catch (e) {
-      error.value = extractApiError(e);
-   } finally {
-      loading.value = false;
+async function act(action: 'archive' | 'restore' | 'delete') {
+   const context = [auth.tenantId, id.value, props.entityType].join(':');
+   const noun = isWarehouse.value ? 'склад' : 'товар';
+   const message =
+      action === 'delete'
+         ? `Удалить ${noun} без возможности восстановления? Сервер проверит документы, остатки и связи перед удалением.`
+         : action === 'archive'
+           ? `Переместить ${noun} в архив? Связи и история сохранятся.`
+           : `Восстановить ${noun} из архива?`;
+   const label =
+      action === 'delete'
+         ? 'Удалить'
+         : action === 'archive'
+           ? 'В архив'
+           : 'Восстановить';
+   if (!(await confirmAction(message, { title: label, confirmLabel: label })))
+      return;
+   if (context !== [auth.tenantId, id.value, props.entityType].join(':'))
+      return;
+   if ((await change(action)) && action === 'delete')
+      await router.push(backTo.value);
+}
+async function canLeave() {
+   if (saving.value) return false;
+   return (
+      !dirty.value ||
+      (await confirmAction(
+         'Несохранённые изменения будут потеряны. Покинуть карточку?',
+         { title: 'Несохранённые изменения', confirmLabel: 'Покинуть' }
+      ))
+   );
+}
+function beforeUnload(event: BeforeUnloadEvent) {
+   if (dirty.value || saving.value) {
+      event.preventDefault();
+      event.returnValue = '';
    }
 }
-
-async function remove() {
-   if (!window.confirm('Физически удалить объект? История межпродуктовых связей будет сохранена согласно политике.')) return;
-   try {
-      await api.delete(`${endpoint.value}/${id.value}`);
-      await router.push({ name: isWarehouse.value ? 'warehouse-warehouses' : 'warehouse-products' });
-   } catch (e) {
-      error.value = extractApiError(e);
-   }
-}
-
-watch([id, endpoint], () => { void load(); }, { immediate: true });
+window.addEventListener('beforeunload', beforeUnload);
+onBeforeUnmount(() => window.removeEventListener('beforeunload', beforeUnload));
+onBeforeRouteLeave(canLeave);
+onBeforeRouteUpdate(canLeave);
 </script>
 
 <template>
-   <section class="warehouse-form">
-      <header class="warehouse-form__header">
-         <div>
-            <p class="warehouse-form__eyebrow">Crystal · WMS</p>
-            <h1>{{ isWarehouse ? 'Карточка склада' : 'Карточка товара' }}</h1>
+   <section class="warehouse-editor" :aria-busy="busy">
+      <header class="warehouse-editor__header">
+         <RouterLink :to="backTo" class="warehouse-editor__back"
+            >‹ {{ isWarehouse ? 'К складам' : 'К товарам' }}</RouterLink
+         >
+         <div class="warehouse-register__header">
+            <h1 class="warehouse-register__title">{{ title }}</h1>
+            <button
+               class="button button--primary warehouse-register__create"
+               type="submit"
+               :form="formId"
+               :disabled="saveDisabled"
+            >
+               <span>{{
+                  saving
+                     ? 'Сохранение…'
+                     : id
+                       ? 'Сохранить изменения'
+                       : isWarehouse
+                         ? 'Создать склад'
+                         : 'Создать товар'
+               }}</span>
+            </button>
          </div>
-         <button class="button button--primary" type="button" @click="router.push({ name: isWarehouse ? 'warehouse-warehouses' : 'warehouse-products' })">К списку</button>
       </header>
-      <p v-if="error" class="warehouse-form__error" role="alert">{{ error }}</p>
-      <form v-if="entity" class="warehouse-form__body" @submit.prevent="save">
-         <label v-if="isWarehouse">Код склада<input v-model="form.code" required maxlength="40" /></label>
-         <label v-else>Артикул<input v-model="form.sku" required maxlength="64" /></label>
-         <label>Наименование<input v-model="form.name" required maxlength="200" /></label>
-         <label v-if="isWarehouse">Адрес<input v-model="form.address" maxlength="500" /></label>
-         <label v-else>Единица измерения<input v-model="form.unit" required maxlength="24" /></label>
-         <label v-if="!isWarehouse">Штрихкод<input v-model="form.barcode" maxlength="128" /></label>
-         <label class="warehouse-form__wide">Описание<textarea v-model="form.description" rows="3" maxlength="4000" /></label>
-         <div class="warehouse-form__actions">
-            <button class="button button--primary" type="submit" :disabled="loading">Сохранить</button>
-            <ArchiveRestoreAction v-model:archived-at="archivedAt" :endpoint="endpoint" :entity-id="id" :entity-name="isWarehouse ? 'склад' : 'товар'" />
-            <button class="button button--primary" type="button" @click="remove">Удалить</button>
+      <div class="warehouse-editor__panel">
+         <div class="warehouse-editor__state">
+            <span class="warehouse-register__status">{{
+               entity
+                  ? entity.archived_at
+                     ? 'В архиве'
+                     : 'Активен'
+                  : id
+                    ? 'Карточка'
+                    : 'Новая запись'
+            }}</span
+            ><span v-if="entity">{{ entity.name }}</span
+            ><span v-if="dirty" class="warehouse-editor__unsaved" role="status"
+               >Есть несохранённые изменения</span
+            >
          </div>
-      </form>
-      <p v-else-if="loading" role="status">Загрузка…</p>
-      <RelationshipPanel
+         <p
+            v-if="error"
+            ref="errorBox"
+            class="warehouse-editor__message warehouse-editor__message--error"
+            role="alert"
+            tabindex="-1"
+         >
+            {{ error }}
+         </p>
+         <p
+            v-if="success"
+            class="warehouse-editor__message warehouse-editor__message--success"
+            role="status"
+         >
+            {{ success }}
+         </p>
+         <div v-if="uncertain" class="warehouse-editor__message">
+            <p>
+               Результат создания неизвестен. Проверьте список, чтобы не создать
+               дубликат.
+            </p>
+            <RouterLink :to="backTo" target="_blank" rel="noopener"
+               >Проверить список в новой вкладке</RouterLink
+            ><button
+               class="button warehouse-register__text-button"
+               type="button"
+               @click="uncertain = false"
+            >
+               <span>Список проверен — разрешить повторную отправку</span>
+            </button>
+         </div>
+         <p v-if="loading" class="warehouse-editor__loading" role="status">
+            Загрузка…
+         </p>
+         <form
+            v-if="ready"
+            :id="formId"
+            :key="auth.tenantId ?? ''"
+            class="warehouse-editor__form"
+            @submit.prevent="saveEntity"
+         >
+            <div class="warehouse-editor__section">
+               <h2 class="warehouse-editor__subtitle">Основная информация</h2>
+               <p class="warehouse-editor__hint">
+                  {{
+                     isWarehouse
+                        ? 'Код и название помогают выбрать склад при оформлении документов. Адрес можно заполнить позже.'
+                        : 'Артикул и название помогают находить товар в документах. Количество учитывается в указанной базовой единице.'
+                  }}
+               </p>
+               <div class="warehouse-editor__fields">
+                  <label class="warehouse-editor__field"
+                     ><span
+                        >{{
+                           isWarehouse ? 'Код склада' : 'Артикул'
+                        }}
+                        (обязательно)</span
+                     ><input
+                        v-if="isWarehouse"
+                        v-model="form.code"
+                        required
+                        maxlength="40"
+                        :disabled="busy" /><input
+                        v-else
+                        v-model="form.sku"
+                        required
+                        maxlength="64"
+                        :disabled="busy"
+                  /></label>
+                  <label class="warehouse-editor__field"
+                     ><span>Наименование (обязательно)</span
+                     ><input
+                        v-model="form.name"
+                        required
+                        maxlength="200"
+                        :disabled="busy"
+                  /></label>
+                  <label v-if="isWarehouse" class="warehouse-editor__field"
+                     ><span>Адрес</span
+                     ><input
+                        v-model="form.address"
+                        maxlength="500"
+                        :disabled="busy"
+                  /></label>
+                  <template v-else
+                     ><label class="warehouse-editor__field"
+                        ><span>Единица измерения (обязательно)</span
+                        ><input
+                           v-model="form.unit"
+                           required
+                           maxlength="24"
+                           :disabled="busy"
+                           placeholder="Например: шт., кг, м" /></label
+                     ><label class="warehouse-editor__field"
+                        ><span>Штрихкод</span
+                        ><input
+                           v-model="form.barcode"
+                           maxlength="128"
+                           :disabled="busy" /></label
+                  ></template>
+               </div>
+            </div>
+            <div class="warehouse-editor__section">
+               <label
+                  class="warehouse-editor__field warehouse-editor__field--comment"
+                  ><span>Описание</span
+                  ><textarea
+                     v-model="form.description"
+                     rows="3"
+                     maxlength="4000"
+                     :disabled="busy"
+                  />
+               </label>
+            </div>
+            <footer class="warehouse-editor__footer">
+               <button
+                  class="button button--primary warehouse-register__create"
+                  type="submit"
+                  :disabled="saveDisabled"
+               >
+                  <span>{{
+                     saving
+                        ? 'Сохранение…'
+                        : id
+                          ? 'Сохранить изменения'
+                          : isWarehouse
+                            ? 'Создать склад'
+                            : 'Создать товар'
+                  }}</span></button
+               ><RouterLink :to="backTo" class="warehouse-register__text-button"
+                  >К списку</RouterLink
+               >
+            </footer>
+         </form>
+         <div v-if="entity" class="warehouse-editor__section">
+            <h2 class="warehouse-editor__subtitle">Управление записью</h2>
+            <p v-if="dirty" class="warehouse-editor__hint">
+               Сохраните изменения перед архивированием или удалением.
+            </p>
+            <div class="warehouse-editor__footer">
+               <button
+                  class="button warehouse-register__text-button"
+                  type="button"
+                  :disabled="busy || dirty"
+                  @click="act(entity.archived_at ? 'restore' : 'archive')"
+               >
+                  <span>{{
+                     entity.archived_at ? 'Восстановить' : 'В архив'
+                  }}</span></button
+               ><button
+                  class="button button--danger"
+                  type="button"
+                  :disabled="busy || dirty"
+                  @click="act('delete')"
+               >
+                  <span>Удалить {{ isWarehouse ? 'склад' : 'товар' }}</span>
+               </button>
+            </div>
+         </div>
+      </div>
+      <div
          v-if="entity"
-         product-code="warehouse"
-         :entity-type="entityType"
-         :entity-id="id"
-         :is-archived="archivedAt !== null"
-      />
+         class="warehouse-editor__panel warehouse-editor__panel--compact"
+      >
+         <div class="warehouse-editor__section">
+            <RelationshipPanel
+               product-code="warehouse"
+               :entity-type="entityType"
+               :entity-id="id"
+               :is-archived="entity.archived_at !== null"
+            />
+         </div>
+      </div>
    </section>
 </template>
-
-<style scoped>
-.warehouse-form { display: grid; gap: 1rem; }
-.warehouse-form__header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
-.warehouse-form__header h1 { margin: 0; font-size: 1.5rem; }
-.warehouse-form__eyebrow { margin: 0 0 .25rem; color: var(--text-color-secondary); font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; }
-.warehouse-form__body { display: grid; grid-template-columns: repeat(auto-fit,minmax(15rem,1fr)); gap: .85rem; padding: 1rem; border: 1px solid var(--surface-border); border-radius: .75rem; }
-.warehouse-form__body label { display: grid; gap: .35rem; color: var(--text-color-secondary); font-size: .85rem; }
-.warehouse-form__body input,.warehouse-form__body textarea { min-height: 2.5rem; padding: .55rem .7rem; border: 1px solid var(--surface-border); border-radius: .45rem; background: var(--surface-card); color: var(--text-color); font: inherit; }
-.warehouse-form__wide,.warehouse-form__actions { grid-column: 1 / -1; }
-.warehouse-form__actions { display: flex; flex-wrap: wrap; gap: .6rem; }
-.warehouse-form__error { color: var(--red-500); }
-</style>

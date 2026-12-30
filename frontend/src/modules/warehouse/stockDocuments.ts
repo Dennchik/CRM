@@ -10,7 +10,7 @@ export const DOCUMENT_KIND_LABELS: Record<StockDocumentKind, string> = {
    receipt: 'Приход',
    issue: 'Расход',
    transfer: 'Перемещение',
-   adjustment: 'Инвентаризационная корректировка',
+   adjustment: 'Корректировка',
    reversal: 'Сторно',
 };
 export const DOCUMENT_STATUS_LABELS: Record<StockDocumentStatus, string> = {

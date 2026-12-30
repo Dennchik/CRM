@@ -73,6 +73,10 @@ async def list_documents(
     search: Annotated[str | None, Query(max_length=200)] = None,
     kind: Literal["receipt", "issue", "transfer", "adjustment", "reversal"] | None = None,
     status: Literal["draft", "posted", "cancelled", "reversed"] | None = None,
+    sort_by: Literal[
+        "default", "name", "status", "date", "warehouse", "lines", "comment"
+    ] = "default",
+    order: Literal["asc", "desc"] = "desc",
 ) -> dict[str, Any]:
     return await service.list_documents(
         session,
@@ -82,6 +86,8 @@ async def list_documents(
         search=search,
         kind=kind,
         status=status,
+        sort_by=sort_by,
+        order=order,
     )
 
 
@@ -147,9 +153,13 @@ async def balances(
     limit: Limit = 50,
     offset: Offset = 0,
     search: Annotated[str | None, Query(max_length=200)] = None,
+    sort_by: Literal[
+        "default", "product", "warehouse_name", "unit", "on_hand", "reserved", "available"
+    ] = "default",
+    order: Literal["asc", "desc"] = "asc",
 ) -> dict[str, Any]:
     return await service.stock_balances(
-        session, context.tenant_id, warehouse_id, product_id, limit, offset, search
+        session, context.tenant_id, warehouse_id, product_id, limit, offset, search, sort_by, order
     )
 
 
@@ -206,9 +216,11 @@ async def movements(
     product_id: UUID | None = None,
     limit: Limit = 50,
     offset: Offset = 0,
+    sort_by: Literal["default", "date", "quantity", "unit"] = "date",
+    order: Literal["asc", "desc"] = "asc",
 ) -> list[dict[str, Any]]:
     return await service.stock_movements(
-        session, context.tenant_id, warehouse_id, product_id, limit, offset
+        session, context.tenant_id, warehouse_id, product_id, limit, offset, sort_by, order
     )
 
 

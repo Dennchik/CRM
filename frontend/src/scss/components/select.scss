@@ -153,3 +153,30 @@
       color: $color-muted;
    }
 }
+
+.select {
+   // .select__dropdown--check
+   &__dropdown--check {
+      .select__item {
+         display: flex;
+         gap: 10px;
+         align-items: center;
+      }
+
+      .select__item._selected {
+         color: $color-text;
+         background: transparent;
+      }
+
+      .select__item._selected:hover {
+         background: $color-hover;
+      }
+   }
+
+   // .select__check
+   &__check {
+      flex: 0 0 16px;
+      width: 16px;
+      color: $color-primary;
+   }
+}

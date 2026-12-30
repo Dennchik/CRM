@@ -46,7 +46,7 @@ function document(overrides = {}) {
       ...overrides,
    };
 }
-function mount(t, id = '') {
+function mount(t, id = '', initialKind = () => 'receipt') {
    storage.clear();
    const pinia = createPinia();
    setActivePinia(pinia);
@@ -54,7 +54,7 @@ function mount(t, id = '') {
    auth.tenantId = 'organization-a';
    const selectedId = ref(id);
    let state;
-   const app = renderer.createApp({ setup() { state = useStockDraft(() => selectedId.value); return () => null; } });
+   const app = renderer.createApp({ setup() { state = useStockDraft(() => selectedId.value, initialKind); return () => null; } });
    app.use(pinia);
    app.mount({});
    t.after(() => app.unmount());
@@ -163,4 +163,27 @@ test('ошибки строк не отправляются на сервер, �
    response.resolve({ data: document() });
    await tick();
    assert.equal(state.document.value, null);
+});
+
+
+test('новый документ получает вид из раздела без ложного признака несохранённых правок', async t => {
+   const kind = ref('adjustment');
+   const { state, auth } = mount(t, '', () => kind.value);
+   assert.equal(state.draft.value.kind, 'adjustment');
+   assert.equal(state.dirty.value, false);
+   kind.value = 'transfer';
+   await tick();
+   assert.equal(state.draft.value.kind, 'transfer');
+   assert.equal(state.dirty.value, false);
+   auth.tenantId = 'organization-b';
+   assert.equal(state.draft.value.kind, 'transfer');
+   assert.equal(state.dirty.value, false);
+});
+
+test('вид раздела не заменяет вид уже существующего документа', async t => {
+   t.mock.method(api, 'get', async () => ({ data: document({ kind: 'issue' }) }));
+   const { state } = mount(t, documentId, () => 'adjustment');
+   await tick();
+   assert.equal(state.draft.value.kind, 'issue');
+   assert.equal(state.dirty.value, false);
 });

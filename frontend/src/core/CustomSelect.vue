@@ -18,6 +18,7 @@ const props = withDefaults(
       options: readonly object[];
       optionLabel?: string;
       optionValue?: string;
+      selectionStyle?: 'fill' | 'check';
       accessibleLabel: string;
       placeholder?: string;
       showClear?: boolean;
@@ -248,7 +249,12 @@ onBeforeUnmount(() => controller?.destroy());
          </button>
       </div>
       <Teleport to="body">
-         <div :data-select-panel="id" class="select__dropdown _collapse" hidden>
+         <div
+            :data-select-panel="id"
+            class="select__dropdown _collapse"
+            :class="{ 'select__dropdown--check': selectionStyle === 'check' }"
+            hidden
+         >
             <div v-if="filter" class="select__search-wrap">
                <input
                   :data-select-search="id"
@@ -290,7 +296,13 @@ onBeforeUnmount(() => controller?.destroy());
                   @mousedown.prevent
                   @click="choose(index)"
                >
-                  <span>{{ option.label }}</span>
+                  <span
+                     v-if="selectionStyle === 'check'"
+                     class="select__check"
+                     aria-hidden="true"
+                     >{{
+                        Object.is(option.value, modelValue) ? '✓' : ''
+                     }}</span><span>{{ option.label }}</span>
                </button>
             </div>
             <p v-if="loading" class="select__empty" role="status">Загрузка…</p>

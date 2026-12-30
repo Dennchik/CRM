@@ -23,6 +23,7 @@ from app.platform_core.database_registry import deletion_models  # noqa: F401
 from app.platform_core.database_registry import models as database_registry_models  # noqa: F401
 from app.platform_core.events import models as core_events_models  # noqa: F401
 from app.platform_core.identity import models as identity_models  # noqa: F401
+from app.platform_core.ui_preferences import models as ui_preferences_models  # noqa: F401
 
 CORE_METADATA = CoreBase.metadata
 TENANT_METADATA = TenantBase.metadata

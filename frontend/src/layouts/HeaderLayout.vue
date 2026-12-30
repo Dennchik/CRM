@@ -5,6 +5,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { useAppStore } from '@/stores/app';
 import { useAuthStore } from '@/stores/auth';
 import { ROLE_LABELS, otherOrganizations } from '@/modules/auth/types';
+import WarehouseNavigation from '@/modules/warehouse/components/WarehouseNavigation.vue';
 import CreateOrganizationDialog from '@/modules/auth/components/CreateOrganizationDialog.vue';
 
 const emit = defineEmits<{ openProfileSettings: [] }>();
@@ -68,7 +69,9 @@ const sectionMenus: Record<
       { label: 'Остатки', route: 'warehouse-stock' },
       { label: 'Документы', route: 'warehouse-documents' },
    ],
-   platform: [{ label: 'TDM', route: 'platform-tdm', section: 'platform' }],
+   platform: [
+      { label: 'Базы организаций', route: 'platform-tdm', section: 'platform' },
+   ],
    tasks: [
       { label: 'Задачи', route: 'tasks', section: 'tasks' },
       { label: 'Проекты' },
@@ -238,25 +241,28 @@ async function logout() {
          class="header__section-nav"
          :aria-label="`Навигация: ${sectionLabel}`"
       >
-         <template v-for="item in sectionNavigation" :key="item.label">
-            <RouterLink
-               v-if="item.route"
-               class="header__section-link"
-               :class="{
-                  'header__section-link--active': isSectionNavActive(item),
-               }"
-               :to="{ name: item.route }"
-               >{{ item.label }}</RouterLink
-            >
-            <button
-               v-else
-               class="button header__section-link"
-               type="button"
-               disabled
-               :title="`${item.label} — скоро`"
-            >
-               <span>{{ item.label }}</span>
-            </button>
+         <WarehouseNavigation v-if="sectionKey === 'warehouse'" />
+         <template v-else>
+            <template v-for="item in sectionNavigation" :key="item.label">
+               <RouterLink
+                  v-if="item.route"
+                  class="header__section-link"
+                  :class="{
+                     'header__section-link--active': isSectionNavActive(item),
+                  }"
+                  :to="{ name: item.route }"
+                  >{{ item.label }}</RouterLink
+               >
+               <button
+                  v-else
+                  class="button header__section-link"
+                  type="button"
+                  disabled
+                  :title="`${item.label} — скоро`"
+               >
+                  <span>{{ item.label }}</span>
+               </button>
+            </template>
          </template>
       </nav>
       <div class="header__section-tools">

@@ -61,6 +61,10 @@ export type StockDocumentKind = StockDraftKind | 'reversal';
 export type StockDocumentStatus = 'draft' | 'posted' | 'cancelled' | 'reversed';
 
 export interface StockDocument {
+   created_at?: string | null;
+   actor_id?: string | null;
+   posted_at?: string | null;
+   posted_by?: string | null;
    id: string;
    number: string;
    kind: StockDocumentKind;

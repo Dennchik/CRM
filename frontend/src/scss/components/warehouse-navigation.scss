@@ -1,0 +1,130 @@
+@use '../core/variables' as *;
+
+.warehouse-nav {
+   position: relative;
+
+   display: flex;
+   flex: 1 1 auto;
+   gap: 4px;
+   align-items: center;
+
+   width: 100%;
+   min-width: 0;
+
+   // .warehouse-nav__measure
+   &__measure {
+      pointer-events: none;
+
+      position: absolute;
+
+      display: flex;
+      gap: 4px;
+
+      width: max-content;
+
+      visibility: hidden;
+   }
+
+   // .warehouse-nav__item
+   &__item {
+      cursor: pointer;
+
+      display: inline-flex;
+      flex: 0 0 auto;
+      gap: 6px;
+      align-items: center;
+
+      padding: 8px 10px;
+      border: 0;
+      border-radius: 6px;
+
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 20px;
+      color: $color-on-dark;
+      text-decoration: none;
+      white-space: nowrap;
+
+      background: transparent;
+
+      // .warehouse-nav__item:hover
+      &:hover {
+         background: rgb(255 255 255 / 12%);
+      }
+
+      // .warehouse-nav__item--active
+      &--active {
+         background: rgb(255 255 255 / 22%);
+      }
+   }
+
+   // .warehouse-nav__chevron
+   &__chevron {
+      font-size: 12px;
+      opacity: 0.8;
+   }
+
+   // .warehouse-nav__popup
+   &__popup {
+      position: fixed;
+      z-index: 1100;
+
+      overflow: clip;
+
+      width: min(256px, calc(100vw - 24px));
+      border: 1px solid $color-border;
+      border-radius: 14px;
+
+      color: var(--crystal-text, #0b1738);
+
+      background: $color-surface;
+      box-shadow: 0 10px 28px rgb(8 20 51 / 22%);
+
+      // .warehouse-nav__popup--child
+      &--child {
+         z-index: 1101;
+      }
+   }
+
+   // .warehouse-nav__links
+   &__links {
+      overflow-y: auto;
+      display: grid;
+      max-height: min(480px, 60dvh);
+      padding: 8px;
+   }
+
+   // .warehouse-nav__link
+   &__link {
+      cursor: pointer;
+
+      display: flex;
+      gap: 16px;
+      align-items: center;
+      justify-content: space-between;
+
+      width: 100%;
+      padding: 12px;
+      border: 0;
+      border-radius: 7px;
+
+      font: inherit;
+      font-size: 13px;
+      color: inherit;
+      text-align: left;
+      text-decoration: none;
+
+      background: transparent;
+
+      // .warehouse-nav__link:hover
+      &:hover {
+         background: $color-hover;
+      }
+
+      // .warehouse-nav__link--active
+      &--active {
+         color: $color-primary;
+         background: $color-primary-soft;
+      }
+   }
+}

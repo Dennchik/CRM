@@ -8,10 +8,13 @@ import {
    stockDraftCommand,
 } from '@/modules/warehouse/stockDocuments';
 import { isStockUuid } from '@/modules/warehouse/stockPresentation';
-import type { StockDocument } from '@/modules/warehouse/types';
+import type { StockDocument, StockDraftKind } from '@/modules/warehouse/types';
 import { useAuthStore } from '@/stores/auth';
 
-export function useStockDraft(documentId: () => string) {
+export function useStockDraft(
+   documentId: () => string,
+   initialKind: () => StockDraftKind = () => 'receipt'
+) {
    const auth = useAuthStore();
    const draft = ref(emptyStockDraft());
    const document = shallowRef<StockDocument | null>(null);
@@ -41,6 +44,7 @@ export function useStockDraft(documentId: () => string) {
       saveRequest?.abort();
       document.value = null;
       draft.value = emptyStockDraft();
+      if (!documentId()) draft.value.kind = initialKind();
       baseline.value = JSON.stringify(draft.value);
       ready.value = false;
       errors.value = [];
@@ -151,7 +155,7 @@ export function useStockDraft(documentId: () => string) {
    }
 
    watch(
-      () => [auth.tenantId, documentId()],
+      () => [auth.tenantId, documentId(), documentId() ? null : initialKind()],
       () => {
          void load();
       },

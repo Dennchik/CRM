@@ -16,7 +16,7 @@ const emit = defineEmits<{
 <template>
    <nav class="window-taskbar" aria-label="Панель задач">
       <span class="window-taskbar__brand" role="img" aria-label="Crystal CRM">
-         <i class="icon-appstore icon" aria-hidden="true"></i>
+         <i class="icon icon-grid-black" aria-hidden="true"></i>
       </span>
       <span class="window-taskbar__divider" aria-hidden="true"></span>
       <div class="window-taskbar__windows">
@@ -37,7 +37,9 @@ const emit = defineEmits<{
                   :title="`Развернуть ${window.title}`"
                   @click.stop="emit('restore', window.id)"
                >
-                  <span aria-hidden="true"><i class="icon-external-link icon"></i></span>
+                  <span aria-hidden="true"
+                     ><i class="icon-external-link icon"></i
+                  ></span>
                </button>
                <button
                   type="button"
@@ -46,7 +48,9 @@ const emit = defineEmits<{
                   :title="`Закрыть ${window.title}`"
                   @click.stop="emit('close', window.id)"
                >
-                  <span aria-hidden="true"><i class="icon-close icon"></i></span>
+                  <span aria-hidden="true"
+                     ><i class="icon-close icon"></i
+                  ></span>
                </button>
             </div>
          </div>

@@ -30,14 +30,22 @@
       min-width: 0;
       height: calc(100lvh - $window-taskbar-height);
       border-right: 1px solid $color-sidebar-border;
+      border-bottom: 1px solid $color-sidebar-border;
 
       color: var(--crystal-text-inverse-muted);
 
-      background: linear-gradient(
-         160deg,
-         var(--crystal-sidebar-start) 20%,
-         var(--crystal-sidebar-end) 100%
-      );
+      background:
+         radial-gradient(
+            circle at 100% 0,
+            rgb(22 170 211 / 28%),
+            transparent 45%
+         ),
+         linear-gradient(
+            280deg,
+            rgb(8 20 51 / 61%) 0%,
+            rgb(16 43 86 / 60%) 62%,
+            rgb(7 82 119 / 59%) 100%
+         );
 
       transition: width 0.2s ease;
 
@@ -66,13 +74,21 @@
       width: 4.5rem;
       height: calc(100lvh - $window-taskbar-height);
       padding: 1.6rem 0.8rem;
+      border-bottom: 1px solid $color-sidebar-border;
       border-left: 1px solid $color-sidebar-border;
 
-      background: linear-gradient(
-         160deg,
-         var(--crystal-sidebar-start) 20%,
-         var(--crystal-sidebar-end) 100%
-      );
+      background:
+         radial-gradient(
+            circle at 100% 0,
+            rgb(22 170 211 / 28%),
+            transparent 45%
+         ),
+         linear-gradient(
+            449deg,
+            rgb(8 20 51 / 44%) 0%,
+            #102b56 62%,
+            #075277 100%
+         );
       backdrop-filter: blur(80px);
 
       @include screen-620 {
@@ -91,15 +107,16 @@
       grid-area: window-taskbar;
 
       height: $window-taskbar-height;
-      padding: 0 0.8rem;
+      padding: 0 0.8rem 0 0.4rem;
       border-top: 1px solid var(--color-border);
 
-      background: linear-gradient(
-         160deg,
-         var(--window-taskbar-start),
-         var(--window-taskbar-end)
-      );
-      backdrop-filter: blur(80px);
-      box-shadow: 0 -0.5rem 2rem rgb(5 8 25 / 25%);
+      background:
+         radial-gradient(circle at 100% 0, rgb(8 20 51 / 28%), transparent 45%),
+         linear-gradient(
+            20deg,
+            rgb(8 20 51 / 87%) 0%,
+            rgb(16 43 86 / 58%) 62%,
+            rgb(7 82 119 / 44%) 100%
+         );
    }
 }

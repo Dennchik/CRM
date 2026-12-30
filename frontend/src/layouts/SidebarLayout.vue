@@ -246,7 +246,7 @@ onUnmounted(() => {
             :aria-label="collapsed ? 'Развернуть меню' : 'Свернуть меню'"
             @click="collapsed = !collapsed"
          >
-            <i class="icon-menu_open icon" aria-hidden="true" />
+            <i class="icon-menu icon" aria-hidden="true" />
          </button>
          <RouterLink
             v-show="!collapsed"
@@ -362,10 +362,10 @@ onUnmounted(() => {
                :class="{
                   'workspace__nav-item--active': isCurrentSection('/warehouse'),
                }"
-               :to="{ name: 'warehouse-warehouses' }"
+               :to="{ name: 'warehouse-documents', query: { kind: 'receipt' } }"
                aria-label="Складской учёт"
             >
-               <i class="pi pi-box" aria-hidden="true" />
+               <i class="icon icon-warehouse" aria-hidden="true" />
                <span v-show="!collapsed">Складской учёт</span>
             </RouterLink>
             <RouterLink
@@ -378,7 +378,7 @@ onUnmounted(() => {
                :to="{ name: 'platform-tdm' }"
                aria-label="Базы организаций — администрирование платформы"
             >
-               <i class="pi pi-server" aria-hidden="true" />
+               <i class="icon icon-database" aria-hidden="true" />
                <span v-show="!collapsed">Базы организаций</span>
             </RouterLink>
          </div>

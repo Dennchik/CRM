@@ -838,6 +838,8 @@ async def list_documents(
     search: str | None = None,
     kind: str | None = None,
     status: str | None = None,
+    sort_by: str = "default",
+    order: str = "desc",
 ) -> dict[str, Any]:
     conditions = [StockDocument.tenant_id == tenant_id]
     if search and search.strip():
@@ -851,11 +853,33 @@ async def list_documents(
         conditions.append(StockDocument.kind == kind)
     if status is not None:
         conditions.append(StockDocument.status == status)
+    sort_columns = {
+        "default": StockDocument.created_at,
+        "name": StockDocument.number,
+        "status": StockDocument.status,
+        "date": StockDocument.document_at,
+        "comment": StockDocument.comment,
+        "warehouse": select(Warehouse.name)
+        .where(
+            Warehouse.id == StockDocument.warehouse_id,
+            Warehouse.tenant_id == StockDocument.tenant_id,
+        )
+        .scalar_subquery(),
+        "lines": select(func.count(StockLine.id))
+        .where(
+            StockLine.document_id == StockDocument.id,
+            StockLine.tenant_id == StockDocument.tenant_id,
+        )
+        .scalar_subquery(),
+    }
+    sort_column = sort_columns.get(sort_by, StockDocument.created_at)
     documents = list(
         await session.scalars(
             select(StockDocument)
             .where(*conditions)
-            .order_by(StockDocument.created_at.desc(), StockDocument.id)
+            .order_by(
+                sort_column.desc() if order == "desc" else sort_column.asc(), StockDocument.id
+            )
             .limit(limit)
             .offset(offset)
         )
@@ -916,6 +940,8 @@ async def stock_balances(
     limit: int,
     offset: int,
     search: str | None = None,
+    sort_by: str = "default",
+    order: str = "asc",
 ) -> dict[str, Any]:
     conditions = [StockBalance.tenant_id == tenant_id]
     if warehouse_id is not None:
@@ -951,8 +977,22 @@ async def stock_balances(
         )
         .where(*conditions)
     )
+    sort_columns = {
+        "default": StockBalance.warehouse_id,
+        "product": WarehouseProduct.name,
+        "warehouse_name": Warehouse.name,
+        "unit": WarehouseProduct.unit,
+        "on_hand": StockBalance.on_hand,
+        "reserved": StockBalance.reserved,
+        "available": StockBalance.on_hand - StockBalance.reserved,
+    }
+    sort_column = sort_columns.get(sort_by, StockBalance.warehouse_id)
     rows = await session.execute(
-        selection.order_by(StockBalance.warehouse_id, StockBalance.product_id)
+        selection.order_by(
+            sort_column.desc() if order == "desc" else sort_column.asc(),
+            StockBalance.warehouse_id,
+            StockBalance.product_id,
+        )
         .limit(limit)
         .offset(offset)
     )
@@ -985,12 +1025,21 @@ async def stock_movements(
     product_id: UUID | None,
     limit: int,
     offset: int,
+    sort_by: str = "date",
+    order: str = "asc",
 ) -> list[dict[str, Any]]:
     conditions = [StockMovement.tenant_id == tenant_id]
     if warehouse_id is not None:
         conditions.append(StockMovement.warehouse_id == warehouse_id)
     if product_id is not None:
         conditions.append(StockMovement.product_id == product_id)
+    sort_columns = {
+        "default": StockMovement.created_at,
+        "date": StockMovement.created_at,
+        "quantity": StockMovement.signed_quantity,
+        "unit": WarehouseProduct.unit,
+    }
+    sort_column = sort_columns.get(sort_by, StockMovement.created_at)
     rows = await session.execute(
         select(
             StockMovement,
@@ -1010,7 +1059,7 @@ async def stock_movements(
             & (WarehouseProduct.tenant_id == StockMovement.tenant_id),
         )
         .where(*conditions)
-        .order_by(StockMovement.created_at, StockMovement.id)
+        .order_by(sort_column.desc() if order == "desc" else sort_column.asc(), StockMovement.id)
         .limit(limit)
         .offset(offset)
     )

@@ -70,9 +70,10 @@ async def _list(
         select(model).where(*conditions),
         model,
         query,
-        {"name", "created_at", "updated_at"},
+        {"name", "created_at", "updated_at", "archived_at"}
+        | ({"code", "address"} if model is Warehouse else {"sku", "unit", "barcode"}),
         "name",
-    )
+    ).order_by(model.id)
     items: list[Any] = list(await session.scalars(statement))
     total = await session.scalar(select(func.count()).select_from(model).where(*conditions))
     return items, total or 0

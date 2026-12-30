@@ -1,0 +1,460 @@
+@use '../core/variables' as *;
+@use '../core/mixins' as *;
+
+.warehouse-editor {
+   display: grid;
+   gap: 18px;
+   min-width: 0;
+
+   .select__control {
+      min-height: 40px;
+   }
+
+   // .warehouse-editor__header
+   &__header {
+      display: grid;
+      gap: 12px;
+   }
+
+   // .warehouse-editor__back
+   &__back {
+      justify-self: start;
+      font-size: 13px;
+      color: $color-on-dark-muted;
+      text-decoration: none;
+   }
+
+   // .warehouse-editor__reload
+   &__reload {
+      margin-left: auto;
+      padding: 8px 0;
+      border: 0;
+
+      font-size: 13px;
+      color: $color-on-dark;
+      text-align: left;
+
+      background: transparent;
+   }
+
+   // .warehouse-editor__panel
+   &__panel {
+      min-width: 0;
+      min-height: 540px;
+      border-radius: 12px;
+
+      color: $color-text;
+
+      background: $color-surface;
+   }
+
+   // .warehouse-editor__panel--compact
+   &__panel--compact {
+      min-height: 0;
+   }
+
+   // .warehouse-editor__state
+   &__state {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+
+      padding: 18px 24px;
+      border-bottom: 1px solid $color-border;
+
+      font-size: 12px;
+   }
+
+   // .warehouse-editor__number
+   &__number {
+      color: $color-text-secondary;
+      overflow-wrap: anywhere;
+   }
+
+   // .warehouse-editor__unsaved
+   &__unsaved {
+      margin-left: auto;
+      color: $color-warning;
+   }
+
+   // .warehouse-editor__form
+   &__form {
+      display: grid;
+   }
+
+   // .warehouse-editor__section
+   &__section {
+      min-width: 0;
+      padding: 24px;
+      border-bottom: 1px solid $color-border;
+
+      @include media-max-620 {
+         padding: 20px 16px;
+      }
+   }
+
+   // .warehouse-editor__subtitle
+   &__subtitle {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+
+      margin: 0;
+
+      font-size: 17px;
+      font-weight: 600;
+   }
+
+   // .warehouse-editor__hint
+   &__hint {
+      max-width: 760px;
+      margin: 10px 0 0;
+
+      font-size: 13px;
+      line-height: 1.6;
+      color: $color-text-secondary;
+   }
+
+   // .warehouse-editor__count
+   &__count {
+      padding: 3px 8px;
+      border-radius: 5px;
+
+      font-size: 12px;
+      font-weight: 400;
+      color: $color-neutral;
+
+      background: $color-neutral-soft;
+   }
+
+   // .warehouse-editor__fields
+   &__fields {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px 28px;
+
+      max-width: 940px;
+      margin-top: 24px;
+
+      @include media-max-760 {
+         grid-template-columns: minmax(0, 1fr);
+      }
+   }
+
+   // .warehouse-editor__field
+   &__field {
+      display: grid;
+      gap: 8px;
+      align-content: start;
+
+      min-width: 0;
+
+      font-size: 13px;
+      color: $color-text-secondary;
+
+      input,
+      textarea {
+         width: 100%;
+         min-width: 0;
+         min-height: 40px;
+         padding: 10px 12px;
+         border: 1px solid $color-border-strong;
+         border-radius: 6px;
+
+         font: inherit;
+         color: $color-text;
+
+         background: $color-surface;
+      }
+
+      textarea {
+         resize: vertical;
+         line-height: 1.6;
+      }
+
+      small {
+         font-size: 12px;
+         color: $color-muted;
+      }
+
+      // .warehouse-editor__field--comment
+      &--comment {
+         max-width: 940px;
+      }
+   }
+
+   // .warehouse-editor__lines-header
+   &__lines-header {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+      justify-content: space-between;
+   }
+
+   // .warehouse-editor__add
+   &__add {
+      gap: 6px;
+
+      padding: 8px 12px;
+      border: 1px solid $color-border-strong;
+      border-radius: 6px;
+
+      font-size: 13px;
+      color: $color-primary;
+
+      background: $color-surface;
+   }
+
+   // .warehouse-editor__lines
+   &__lines {
+      table-layout: fixed;
+      border-collapse: collapse;
+
+      width: 100%;
+      margin-top: 20px;
+
+      font-size: 13px;
+      text-align: left;
+
+      th {
+         padding: 12px 10px;
+         border-bottom: 1px solid $color-border-strong;
+
+         font-size: 12px;
+         font-weight: 500;
+         color: $color-text-secondary;
+
+         background: $color-surface-subtle;
+      }
+
+      th:first-child {
+         width: 40px;
+      }
+
+      th:nth-child(3) {
+         width: 160px;
+      }
+
+      th:nth-child(4) {
+         width: 140px;
+      }
+
+      th:last-child {
+         width: 48px;
+      }
+
+      td {
+         padding: 16px 10px;
+         border-bottom: 1px solid $color-border;
+         vertical-align: middle;
+      }
+
+      @include media-max-760 {
+         display: block;
+
+         thead {
+            position: absolute;
+
+            overflow: hidden;
+
+            width: 1px;
+            height: 1px;
+
+            clip-path: inset(50%);
+         }
+
+         tbody {
+            display: grid;
+            gap: 16px;
+         }
+
+         tr {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 70px 36px;
+            gap: 14px;
+
+            padding: 16px 0;
+            border-bottom: 1px solid $color-border-strong;
+         }
+
+         td {
+            padding: 0;
+            border: 0;
+         }
+      }
+   }
+
+   // .warehouse-editor__line-index
+   &__line-index {
+      color: $color-muted;
+
+      @include media-max-760 {
+         display: none;
+      }
+   }
+
+   // .warehouse-editor__product
+   &__product {
+      min-width: 0;
+
+      @include media-max-760 {
+         grid-column: 1 / -1;
+      }
+   }
+
+   // .warehouse-editor__quantity
+   &__quantity {
+      min-width: 0;
+   }
+
+   // .warehouse-editor__unit
+   &__unit {
+      overflow-wrap: anywhere;
+
+      @include media-max-760 {
+         display: grid;
+         gap: 8px;
+         align-content: start;
+      }
+   }
+
+   // .warehouse-editor__remove-cell
+   &__remove-cell {
+      @include media-max-760 {
+         align-self: end;
+      }
+   }
+
+   // .warehouse-editor__remove
+   &__remove {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+
+      width: 32px;
+      height: 40px;
+      padding: 0;
+      border: 0;
+
+      font-size: 24px;
+      color: $color-muted;
+
+      background: transparent;
+
+      // .warehouse-editor__remove:hover
+      &:hover {
+         color: $color-danger;
+         background: $color-danger-soft;
+      }
+   }
+
+   // .warehouse-editor__mobile-label
+   &__mobile-label {
+      display: none;
+      font-size: 12px;
+      color: $color-text-secondary;
+
+      @include media-max-760 {
+         display: block;
+      }
+   }
+
+   // .warehouse-editor__empty
+   &__empty {
+      padding: 30px 16px;
+      font-size: 14px;
+      color: $color-text-secondary;
+      text-align: center;
+   }
+
+   // .warehouse-editor__footer
+   &__footer {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px;
+      align-items: center;
+
+      padding: 20px 24px;
+
+      p,
+      span {
+         margin-top: 0;
+      }
+   }
+
+   // .warehouse-editor__message
+   &__message {
+      display: grid;
+      gap: 10px;
+
+      margin: 18px 24px;
+      padding: 14px 18px;
+      border-radius: 6px;
+
+      font-size: 13px;
+      line-height: 1.6;
+      color: $color-text;
+
+      background: $color-info-soft;
+
+      ul {
+         margin: 0;
+         padding-left: 18px;
+      }
+
+      // .warehouse-editor__message--error
+      &--error {
+         color: $color-danger;
+         background: $color-danger-soft;
+      }
+
+      // .warehouse-editor__message--success
+      &--success {
+         color: $color-success;
+         background: $color-success-soft;
+      }
+   }
+
+   // .warehouse-editor__loading
+   &__loading {
+      padding: 48px 24px;
+      color: $color-text-secondary;
+   }
+
+   // .warehouse-editor__summary
+   &__summary {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 24px;
+
+      margin: 24px 0 0;
+
+      font-size: 14px;
+
+      dt {
+         font-size: 12px;
+         color: $color-text-secondary;
+      }
+
+      dd {
+         margin: 8px 0 0;
+         overflow-wrap: anywhere;
+         white-space: pre-wrap;
+      }
+
+      @include media-max-760 {
+         grid-template-columns: minmax(0, 1fr);
+      }
+   }
+
+   // .warehouse-editor__sku
+   &__sku {
+      display: block;
+      margin-top: 6px;
+      font-weight: 400;
+      color: $color-muted;
+   }
+}
