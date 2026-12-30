@@ -10,10 +10,12 @@ import {
 import { isStockUuid } from '@/modules/warehouse/stockPresentation';
 import type { StockDocument, StockDraftKind } from '@/modules/warehouse/types';
 import { useAuthStore } from '@/stores/auth';
+import type { StockDocumentSource } from '../stockDocumentSource';
 
 export function useStockDraft(
    documentId: () => string,
-   initialKind: () => StockDraftKind = () => 'receipt'
+   initialKind: () => StockDraftKind = () => 'receipt',
+   source: () => StockDocumentSource | null = () => null
 ) {
    const auth = useAuthStore();
    const draft = ref(emptyStockDraft());
@@ -117,8 +119,13 @@ export function useStockDraft(
                  config
               )
             : await api.post<StockDocument>(
-                 '/warehouse/documents',
-                 command.payload,
+                 source()
+                    ? '/warehouse/documents/from-crm'
+                    : '/warehouse/documents',
+                 {
+                    ...command.payload,
+                    ...(source() ? { source: { ...source()! } } : {}),
+                 },
                  config
               );
          if (request.signal.aborted) return null;
@@ -155,7 +162,12 @@ export function useStockDraft(
    }
 
    watch(
-      () => [auth.tenantId, documentId(), documentId() ? null : initialKind()],
+      () => [
+         auth.tenantId,
+         documentId(),
+         documentId() ? null : initialKind(),
+         documentId() ? null : source(),
+      ],
       () => {
          void load();
       },

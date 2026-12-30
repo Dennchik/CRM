@@ -2,16 +2,16 @@
 @use 'mixins.scss' as *;
 
 html {
-   counter-reset: heading;
+   //   counter-reset: heading;
+   //   scroll-behavior: smooth;
+
+   //   scrollbar-width: none;
 
    // * Полоса прокрутки окна показывается всегда: ширина страницы не меняется,
    // * когда контент становится выше окна (раскрытие веток, открытие модалки).
    // * scrollbar-gutter тут не помогает — полоса стилизована через ::-webkit-scrollbar.
    overflow-y: scroll;
-   height: 100%;
 
-   // scroll-behavior: smooth;
-   //	scrollbar-width: thin;
    // html::-webkit-scrollbar-thumb
    &::-webkit-scrollbar-thumb {
       cursor: pointer;
@@ -31,7 +31,7 @@ html {
 }
 
 body {
-   overscroll-behavior: none;
+   height: 100%;
 
    font-family: var(--crystal-font-body, #{$font-family-default});
    font-size: var(--crystal-font-size-body, 16px);
@@ -252,4 +252,9 @@ h4 {
 
 ::-webkit-scrollbar-thumb:hover {
    background-color: var(--crystal-primary-active);
+}
+
+::placeholder {
+   /* Most modern browsers support this now. */
+   //   color: $color-fill-light;
 }

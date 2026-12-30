@@ -20,6 +20,7 @@ from app.modules.warehouse.stock_schemas import (
     BalancePage,
     DocumentCreate,
     DocumentEdit,
+    DocumentFromCrmCreate,
     DocumentHistoryResponse,
     DocumentPage,
     DocumentPost,
@@ -62,6 +63,18 @@ async def create_document(
     data: DocumentCreate, context: Editor, session: Session
 ) -> dict[str, Any]:
     return await service.create_document(session, context, data)
+
+
+@router.post(
+    "/documents/from-crm",
+    response_model=DocumentResponse,
+    status_code=201,
+    summary="Создать складской черновик со связью с компанией или сделкой",
+)
+async def create_document_from_crm(
+    data: DocumentFromCrmCreate, context: Editor, session: Session
+) -> dict[str, Any]:
+    return await service.create_document_from_crm(session, context, data)
 
 
 @router.get("/documents", response_model=DocumentPage, summary="Складские документы")

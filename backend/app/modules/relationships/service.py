@@ -290,7 +290,7 @@ async def _lock_cardinality_slots(
 
 
 async def create_relationship(
-    session: AsyncSession, context: TenantContext, data: RelationshipCreate
+    session: AsyncSession, context: TenantContext, data: RelationshipCreate, *, commit: bool = True
 ) -> RelationshipResponse:
     definition = get_definition(data.relation_code)
     if definition is None or definition.storage != "generic":
@@ -502,7 +502,11 @@ async def create_relationship(
             },
         },
     )
-    await session.commit()
+    # Составные операции продуктов сохраняют объект и связь одной внешней транзакцией.
+    if commit:
+        await session.commit()
+    else:
+        await session.flush()
     await session.refresh(row)
     return _relationship_response(row, source, target)
 

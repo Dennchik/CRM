@@ -8,6 +8,7 @@ import { api, extractApiError } from '@/core/api';
 import ContentPreloader from '@/core/ContentPreloader.vue';
 import ArchiveRestoreAction from '@/core/ArchiveRestoreAction.vue';
 import RelationshipPanel from '@/modules/relationships/components/RelationshipPanel.vue';
+import CreateLinkedStockDocument from '@/modules/warehouse/components/CreateLinkedStockDocument.vue';
 import { useUnsavedChanges } from '@/core/useUnsavedChanges';
 import type { Company, CompanyPayload } from '@/modules/companies/types';
 import type { CompanyContactLink } from '@/modules/contacts/types';
@@ -39,7 +40,9 @@ const currentValues = computed(() =>
 );
 const savedValues = ref(currentValues.value);
 const isDirty = computed(() => currentValues.value !== savedValues.value);
-useUnsavedChanges(() => !initialLoading.value && !loadError.value && isDirty.value);
+useUnsavedChanges(
+   () => !initialLoading.value && !loadError.value && isDirty.value
+);
 // Пока карточка не загружена, отправка пустыми полями затёрла бы данные.
 const initialLoading = ref(isEdit.value);
 const loadError = ref('');
@@ -88,7 +91,9 @@ async function submit() {
       await nextTick();
       form
          ?.querySelector<HTMLInputElement>(
-            fieldErrors.name ? '[data-company-field="name"]' : '[data-company-field="email"]'
+            fieldErrors.name
+               ? '[data-company-field="name"]'
+               : '[data-company-field="email"]'
          )
          ?.focus();
       return;
@@ -126,7 +131,13 @@ async function submit() {
       <div class="company-form__body" :aria-busy="initialLoading">
          <div v-if="loadError" role="alert">
             <p>{{ loadError }}</p>
-            <button class="button button--primary" type="button" @click="loadCard"><span>Повторить загрузку</span></button>
+            <button
+               class="button button--primary"
+               type="button"
+               @click="loadCard"
+            >
+               <span>Повторить загрузку</span>
+            </button>
          </div>
          <form
             v-else-if="!initialLoading"
@@ -135,105 +146,136 @@ async function submit() {
             novalidate
             @submit.prevent="submit"
          >
-         <p v-if="error" class="company-form__error" role="alert">
-            {{ error }}
-         </p>
-         <p class="company-form__hint">
-            Поля со звёздочкой обязательны для заполнения.
-         </p>
-         <label class="company-form__field">
-            <span class="company-form__label">Название *</span>
-            <InputText
-               v-model="name"
-               data-company-field="name"
-               name="name"
-               required
-               maxlength="200"
-               :disabled="initialLoading"
-               :aria-invalid="!!fieldErrors.name"
-               :aria-describedby="
-                  fieldErrors.name ? 'company-name-error' : undefined
-               "
-               fluid
-               @input="fieldErrors.name = ''"
-            />
-            <span
-               v-if="fieldErrors.name"
-               id="company-name-error"
-               class="company-form__error"
-               role="alert"
-               >{{ fieldErrors.name }}</span
-            >
-         </label>
-         <label class="company-form__field">
-            <span class="company-form__label">Сайт</span>
-            <InputText
-               v-model="website"
-               name="website"
-               type="url"
-               maxlength="200"
-               :disabled="initialLoading"
-               placeholder="https://example.com"
-               fluid
-            />
-         </label>
-         <label class="company-form__field">
-            <span class="company-form__label">Телефон</span>
-            <InputText
-               v-model="phone"
-               name="phone"
-               type="tel"
-               autocomplete="tel"
-               maxlength="40"
-               :disabled="initialLoading"
-               fluid
-            />
-         </label>
-         <label class="company-form__field">
-            <span class="company-form__label">Email</span>
-            <InputText
-               v-model="email"
-               data-company-field="email"
-               name="email"
-               type="email"
-               autocomplete="email"
-               :disabled="initialLoading"
-               :aria-invalid="!!fieldErrors.email"
-               :aria-describedby="
-                  fieldErrors.email ? 'company-email-error' : undefined
-               "
-               fluid
-               @input="fieldErrors.email = ''"
-            />
-            <span
-               v-if="fieldErrors.email"
-               id="company-email-error"
-               class="company-form__error"
-               role="alert"
-               >{{ fieldErrors.email }}</span
-            >
-         </label>
-         <label class="company-form__field">
-            <span class="company-form__label">Комментарий</span>
-            <Textarea
-               v-model="comment"
-               name="comment"
-               rows="4"
-               maxlength="2000"
-               :disabled="initialLoading"
-               fluid
-            />
-         </label>
-         <div class="company-form__actions">
-            <button class="button button--primary" type="submit" :disabled="(loading || initialLoading || isArchived)" :aria-busy="loading || initialLoading"><span>{{ isEdit ? 'Сохранить' : 'Создать' }}</span> <i v-if="loading || initialLoading" class="pi pi-spin pi-spinner" aria-hidden="true"></i></button>
-            <ArchiveRestoreAction v-if="isEdit" v-model:archived-at="archivedAt" endpoint="/companies" :entity-id="companyId" entity-name="компанию" />
-            <button class="button button--primary" type="button" @click="router.push({ name: 'companies' })"><span>Отмена</span></button>
-         </div>
+            <p v-if="error" class="company-form__error" role="alert">
+               {{ error }}
+            </p>
+            <p class="company-form__hint">
+               Поля со звёздочкой обязательны для заполнения.
+            </p>
+            <label class="company-form__field">
+               <span class="company-form__label">Название *</span>
+               <InputText
+                  v-model="name"
+                  data-company-field="name"
+                  name="name"
+                  required
+                  maxlength="200"
+                  :disabled="initialLoading"
+                  :aria-invalid="!!fieldErrors.name"
+                  :aria-describedby="
+                     fieldErrors.name ? 'company-name-error' : undefined
+                  "
+                  fluid
+                  @input="fieldErrors.name = ''"
+               />
+               <span
+                  v-if="fieldErrors.name"
+                  id="company-name-error"
+                  class="company-form__error"
+                  role="alert"
+                  >{{ fieldErrors.name }}</span
+               >
+            </label>
+            <label class="company-form__field">
+               <span class="company-form__label">Сайт</span>
+               <InputText
+                  v-model="website"
+                  name="website"
+                  type="url"
+                  maxlength="200"
+                  :disabled="initialLoading"
+                  placeholder="https://example.com"
+                  fluid
+               />
+            </label>
+            <label class="company-form__field">
+               <span class="company-form__label">Телефон</span>
+               <InputText
+                  v-model="phone"
+                  name="phone"
+                  type="tel"
+                  autocomplete="tel"
+                  maxlength="40"
+                  :disabled="initialLoading"
+                  fluid
+               />
+            </label>
+            <label class="company-form__field">
+               <span class="company-form__label">Email</span>
+               <InputText
+                  v-model="email"
+                  data-company-field="email"
+                  name="email"
+                  type="email"
+                  autocomplete="email"
+                  :disabled="initialLoading"
+                  :aria-invalid="!!fieldErrors.email"
+                  :aria-describedby="
+                     fieldErrors.email ? 'company-email-error' : undefined
+                  "
+                  fluid
+                  @input="fieldErrors.email = ''"
+               />
+               <span
+                  v-if="fieldErrors.email"
+                  id="company-email-error"
+                  class="company-form__error"
+                  role="alert"
+                  >{{ fieldErrors.email }}</span
+               >
+            </label>
+            <label class="company-form__field">
+               <span class="company-form__label">Комментарий</span>
+               <Textarea
+                  v-model="comment"
+                  name="comment"
+                  rows="4"
+                  maxlength="2000"
+                  :disabled="initialLoading"
+                  fluid
+               />
+            </label>
+            <div class="company-form__actions">
+               <button
+                  class="button button--primary"
+                  type="submit"
+                  :disabled="loading || initialLoading || isArchived"
+                  :aria-busy="loading || initialLoading"
+               >
+                  <span>{{ isEdit ? 'Сохранить' : 'Создать' }}</span>
+                  <i
+                     v-if="loading || initialLoading"
+                     class="pi pi-spin pi-spinner"
+                     aria-hidden="true"
+                  ></i>
+               </button>
+               <ArchiveRestoreAction
+                  v-if="isEdit"
+                  v-model:archived-at="archivedAt"
+                  endpoint="/companies"
+                  :entity-id="companyId"
+                  entity-name="компанию"
+               />
+               <button
+                  class="button button--primary"
+                  type="button"
+                  @click="router.push({ name: 'companies' })"
+               >
+                  <span>Отмена</span>
+               </button>
+            </div>
          </form>
-         <ContentPreloader :loading="initialLoading" overlay label="Загрузка карточки…" />
+         <ContentPreloader
+            :loading="initialLoading"
+            overlay
+            label="Загрузка карточки…"
+         />
       </div>
 
-      <section v-if="isEdit && !initialLoading && !loadError" class="company-contacts">
+      <section
+         v-if="isEdit && !initialLoading && !loadError"
+         class="company-contacts"
+      >
          <h2 class="company-contacts__title">Контактные лица</h2>
          <ul class="company-contacts__list">
             <li
@@ -259,6 +301,13 @@ async function submit() {
             </li>
          </ul>
       </section>
+      <CreateLinkedStockDocument
+         v-if="isEdit && !initialLoading && !loadError && companyId"
+         entity-type="company"
+         :entity-id="companyId"
+         :archived="isArchived"
+         :disabled="loading || isDirty"
+      />
       <RelationshipPanel
          v-if="isEdit && !initialLoading && !loadError"
          product-code="crm"

@@ -2,7 +2,10 @@
 @use '../core/mixins' as *;
 
 .workspace {
-   padding-bottom: var(--workspace-taskbar-height);
+   padding-top: calc(
+      var(--workspace-header-height) + var(--workspace-taskbar-height)
+   );
+   padding-bottom: var(--quick-access-width);
    transition: padding-left 0.2s ease;
 
    // . &--collapsed
@@ -20,11 +23,15 @@
    // .workspace__header — стеклянная полоса над содержимым, остаётся вверху при прокрутке.
    // .workspace__header
    &__header {
-      position: sticky;
+      position: fixed;
       z-index: 11;
       top: 0;
+      right: var(--quick-access-width);
+      left: var(--workspace-sidebar-width);
 
+      width: auto;
       height: var(--workspace-header-height);
+      margin-right: 0;
       padding: 0 2rem;
       border-bottom: 1px solid $color-sidebar-border;
 
@@ -35,7 +42,19 @@
             transparent 45%
          ),
          linear-gradient(230deg, #081433 0%, #102b56 62%, #075277 100%);
-      backdrop-filter: blur(80px);
+
+      @include screen-620 {
+         right: 0;
+      }
+   }
+
+   // .workspace__body
+   &__body {
+      position: relative;
+      min-height: calc(
+         100vh - (var(--workspace-header-height) + $window-taskbar-height)
+      );
+      padding: 2rem;
    }
 
    // .workspace__sidebar — боковая панель на высоту окна, остаётся видимой при прокрутке.
@@ -53,6 +72,7 @@
       gap: 12px;
       align-items: center;
 
+      height: var(--workspace-header-height);
       padding: 0.8rem 1rem;
       border-bottom: 1px solid $color-sidebar-border;
 
@@ -86,7 +106,7 @@
       flex-direction: column;
       gap: 6px;
 
-      padding: 0 0.6rem 1rem;
+      padding: 0 0.6rem 2rem;
    }
 
    // .workspace__nav-item
@@ -102,6 +122,27 @@
 
       font-size: 1.4rem;
       color: $color-on-dark-muted;
+
+      &.subscription {
+         border-radius: $border-radius-16;
+         color: var(--crystal-primary-soft);
+
+         .icon,
+         span {
+            color: var(--crystal-primary-soft);
+            transition: all 0.4s ease-in-out;
+         }
+
+         &:hover {
+            span {
+               transform: translateX(1rem);
+            }
+
+            .icon {
+               color: $color-neon-yellow;
+            }
+         }
+      }
 
       span {
          overflow: hidden;
@@ -285,12 +326,6 @@
          color: $color-icon;
          transition: transform 0.3s ease-in-out;
       }
-   }
-
-   // .workspace__body
-   &__body {
-      margin-bottom: 47px;
-      padding: 2rem;
    }
 
    // * .workspace__content — матовая панель: текст читаем на любом участке mesh-фона.

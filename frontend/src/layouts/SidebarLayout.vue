@@ -403,7 +403,7 @@ onUnmounted(() => {
                <span v-show="!collapsed">Настройки</span>
             </button>
             <button
-               class="button button--danger header__section-tool workspace__nav-item workspace__settings-trigger"
+               class="button button--danger workspace__nav-item workspace__settings-trigger subscription"
                type="button"
                disabled
                title="Тариф — скоро"

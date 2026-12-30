@@ -21,6 +21,8 @@
    --color-button-secondary: #{$color-surface-600};
    --color-button-secondary-hover: #{$color-surface-hover-400};
    --color-button-primary: #{$color-neon-blue};
+   --color-button-primary-hover: #{$color-neon-blue-hover};
+   --color-button-danger: #{$color-neon-red};
 
    // * window-taskbar панель
    --window-taskbar-start: rgb(27 39 110 / 90%);
@@ -158,8 +160,12 @@
    //   --color-button-secondary: #{$ocean-surface-600};
    //   --color-button-secondary-hover: #{$ocean-surface-hover-400};
 
+   // * Цвета кнопок
+   //   --color-button-primary: rgb(38 163 211);
+   //   --color-button-primary-hover: rgb(183 237 255);
+
    // * Фон темы
-   --crystal-bg-color: #030f71;
+   --crystal-bg-color: rgb(22 44 91);
    --crystal-bg-image: url('/img/themes/dark-ocean/mesh-480.webp');
    --crystal-bg-image-blurred: url('/img/themes/dark-ocean/mesh-480.webp');
    --crystal-bg-size: cover;

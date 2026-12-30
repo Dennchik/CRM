@@ -194,7 +194,10 @@ watch(storageKey, () => {
                   aria-label="Настроить таблицу"
                   @click="settingsOpen = true"
                >
-                  <span class="icon icon-settings" aria-hidden="true"></span>
+                  <i
+                     class="icon icon-settings-preferences"
+                     aria-hidden="true"
+                  ></i>
                </button>
             </div>
          </template>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {
    computed,
+   shallowRef,
    onBeforeUnmount,
    useTemplateRef,
    nextTick,
@@ -13,10 +14,15 @@ import {
    useRouter,
 } from 'vue-router';
 
+import { stockDocumentSource } from '../stockDocumentSource';
+import StockDocumentSourceNotice from '../components/StockDocumentSourceNotice.vue';
+import RelationshipPanel from '@/modules/relationships/components/RelationshipPanel.vue';
 import { documentSection } from '@/modules/warehouse/warehouseNavigation';
 import { confirmAction } from '@/core/confirmation';
 import CustomSelect from '@/core/CustomSelect.vue';
 import WarehouseTable from '../components/WarehouseTable.vue';
+import StockDocumentCardActions from '../components/StockDocumentCardActions.vue';
+import StockDocumentHistory from '../components/StockDocumentHistory.vue';
 import StockDocumentLines from '@/modules/warehouse/components/StockDocumentLines.vue';
 import WarehouseEntitySelect from '@/modules/warehouse/components/WarehouseEntitySelect.vue';
 import { useStockDraft } from '@/modules/warehouse/composables/useStockDraft';
@@ -36,6 +42,12 @@ const route = useRoute();
 const router = useRouter();
 const auth = useAuthStore();
 const id = computed(() => String(route.params.id ?? ''));
+const origin = computed(() =>
+   id.value
+      ? { source: null, error: '' }
+      : stockDocumentSource(route.query, auth.tenantId)
+);
+const sourceReady = shallowRef(false);
 const {
    draft,
    document,
@@ -52,10 +64,19 @@ const {
    save,
 } = useStockDraft(
    () => id.value,
-   () => documentSection(route.query.kind) || 'receipt'
+   () => documentSection(route.query.kind) || 'receipt',
+   () => origin.value.source
 );
 const errorBox = useTemplateRef<HTMLElement>('errorBox');
-const busy = computed(() => loading.value || saving.value);
+const commandBusy = shallowRef(false);
+const busy = computed(() => loading.value || saving.value || commandBusy.value);
+const actionBlock = computed(() =>
+   dirty.value
+      ? 'Сначала сохраните изменения черновика или загрузите сохранённую версию.'
+      : conflict.value || uncertain.value
+        ? 'Загрузите актуальную версию документа перед выполнением действия.'
+        : ''
+);
 const formId = useId();
 const backTo = computed(() => ({
    name: 'warehouse-documents',
@@ -74,6 +95,8 @@ const title = computed(() => {
 const saveDisabled = computed(
    () =>
       !ready.value ||
+      !!origin.value.error ||
+      (!!origin.value.source && !sourceReady.value) ||
       busy.value ||
       readonly.value ||
       conflict.value ||
@@ -82,6 +105,8 @@ const saveDisabled = computed(
 );
 
 async function saveDraft() {
+   if (origin.value.error || (origin.value.source && !sourceReady.value))
+      return;
    const creating = !id.value;
    const tenantId = auth.tenantId;
    const result = await save();
@@ -101,7 +126,7 @@ async function saveDraft() {
 }
 
 async function canLeave() {
-   if (saving.value) return false;
+   if (saving.value || commandBusy.value) return false;
    return (
       !dirty.value ||
       (await confirmAction(
@@ -125,7 +150,7 @@ async function reloadDocument() {
 }
 
 function beforeUnload(event: BeforeUnloadEvent) {
-   if (dirty.value || saving.value) {
+   if (dirty.value || saving.value || commandBusy.value) {
       event.preventDefault();
       event.returnValue = '';
    }
@@ -168,6 +193,18 @@ onBeforeRouteUpdate(canLeave);
          </div>
       </header>
       <div class="warehouse-editor__panel">
+         <p
+            v-if="origin.error"
+            class="warehouse-editor__message warehouse-editor__message--error"
+            role="alert"
+         >
+            {{ origin.error }}
+         </p>
+         <StockDocumentSourceNotice
+            v-if="origin.source"
+            :source="origin.source"
+            @ready="sourceReady = $event"
+         />
          <div class="warehouse-editor__state">
             <span
                class="warehouse-register__status"
@@ -222,6 +259,15 @@ onBeforeRouteUpdate(canLeave);
                <span>Список проверен — разрешить повторную отправку</span>
             </button>
          </div>
+         <StockDocumentCardActions
+            v-if="id"
+            :document="document"
+            :document-id="id"
+            :disabled="loading || saving || !ready || !!actionBlock"
+            :blocked-text="actionBlock"
+            @busy="commandBusy = $event"
+            @refresh="load"
+         />
          <p v-if="loading" class="warehouse-editor__loading" role="status">
             Загрузка документа…
          </p>
@@ -431,6 +477,17 @@ onBeforeRouteUpdate(canLeave);
                >
             </footer>
          </form>
+         <StockDocumentHistory
+            v-if="id && ready && document"
+            :document-id="id"
+            :version="document.version"
+         />
       </div>
+      <RelationshipPanel
+         v-if="id && ready && document"
+         product-code="warehouse"
+         entity-type="document"
+         :entity-id="id"
+      />
    </section>
 </template>

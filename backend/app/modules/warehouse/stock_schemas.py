@@ -54,6 +54,15 @@ class DocumentCreate(CommandModel):
         return self
 
 
+class DocumentSource(CommandModel):
+    entity_type: Literal["company", "deal"]
+    entity_id: UUID
+
+
+class DocumentFromCrmCreate(DocumentCreate):
+    source: DocumentSource
+
+
 class ReservationUse(QuantityCommand):
     reservation_id: UUID
     product_id: UUID

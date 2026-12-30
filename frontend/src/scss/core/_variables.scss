@@ -12,6 +12,7 @@ $color-neon-fuchsia: rgb(254 89 194);
 $color-neon-pink: rgb(254 1 154);
 $color-electric-blue: rgb(4 217 255);
 $color-neon-blue: rgb(85 85 255);
+$color-neon-blue-hover: rgb(58 56 210 / 70%);
 $color-neon-purple: rgb(188 19 254);
 $color-neon-red: rgb(255 7 58);
 $color-fluorescent-red: rgb(248 0 0);
@@ -135,7 +136,9 @@ $font-color-secondary: $color-text-secondary;
    --color-selected: var(--crystal-selection);
    --workspace-sidebar-width: 195px;
    --workspace-header-height: 53px;
-
+   --window-taskbar-height: 33px;
+   --quick-access-width: 4.5rem;
+   --workspace-taskbar-height: 0.1rem;
    font-synthesis: none;
    color: var(--crystal-text);
    text-rendering: optimizelegibility;

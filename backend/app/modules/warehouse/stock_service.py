@@ -34,6 +34,7 @@ from app.modules.warehouse.stock_models import (
 from app.modules.warehouse.stock_schemas import (
     DocumentCreate,
     DocumentEdit,
+    DocumentFromCrmCreate,
     DocumentPost,
     QuantityCommand,
     ReasonCommand,
@@ -366,6 +367,44 @@ async def _fill_lines(
 
 @transactional
 async def create_document(
+    session: AsyncSession, context: TenantContext, data: DocumentCreate
+) -> dict[str, Any]:
+    return await _create_document(session, context, data)
+
+
+@transactional
+async def create_document_from_crm(
+    session: AsyncSession, context: TenantContext, data: DocumentFromCrmCreate
+) -> dict[str, Any]:
+    from fastapi import HTTPException
+
+    from app.modules.relationships.schemas import EntityReference, RelationshipCreate
+    from app.modules.relationships.service import create_relationship
+    from app.platform_core.authorization.permissions import has_permission
+
+    if not has_permission(context.role_code, "relationship.manage"):
+        raise HTTPException(403, detail="Нет права на создание связей.")
+    result = await _create_document(session, context, data)
+    await create_relationship(
+        session,
+        context,
+        RelationshipCreate(
+            relation_code=f"warehouse.document_{data.source.entity_type}",
+            source=EntityReference(
+                product_code="warehouse", entity_type="document", entity_id=result["id"]
+            ),
+            target=EntityReference(
+                product_code="crm",
+                entity_type=data.source.entity_type,
+                entity_id=data.source.entity_id,
+            ),
+        ),
+        commit=False,
+    )
+    return result
+
+
+async def _create_document(
     session: AsyncSession, context: TenantContext, data: DocumentCreate
 ) -> dict[str, Any]:
     identifier = uuid4()

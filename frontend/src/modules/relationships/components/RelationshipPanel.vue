@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 
 import EntitySelect from '@/core/EntitySelect.vue';
+import CustomSelect from '@/core/CustomSelect.vue';
 import { confirmAction } from '@/core/confirmation';
 import { extractApiError } from '@/core/api';
 
@@ -47,21 +48,83 @@ const reference = computed<EntityReference>(() => ({
    entity_id: props.entityId ?? '',
 }));
 
-const typedItems = computed(() => items.value.filter((item) => item.storage === 'typed'));
-const genericItems = computed(() => items.value.filter((item) => item.storage === 'generic'));
+const typedItems = computed(() =>
+   items.value.filter((item) => item.storage === 'typed')
+);
+const genericItems = computed(() =>
+   items.value.filter((item) => item.storage === 'generic')
+);
 const catalogDefinitions = computed(() => definitions.value);
-const selectedDefinition = computed(() =>
-   catalogDefinitions.value.find((item) => item.relation_code === selectedRelationCode.value) ?? null,
+const definitionOptions = computed(() =>
+   catalogDefinitions.value.map((definition) => ({
+      value: definition.relation_code,
+      label:
+         definition.source_product === props.productCode &&
+         definition.source_type === props.entityType
+            ? definition.source_label
+            : definition.target_label,
+   }))
 );
 
-const entityAdapters: Record<string, { endpoint: string; labelField: string; sortBy: string; name: string }> = {
-   'crm.company': { endpoint: '/companies', labelField: 'name', sortBy: 'name', name: 'компанию' },
-   'crm.contact': { endpoint: '/contacts', labelField: 'full_name', sortBy: 'full_name', name: 'контакт' },
-   'crm.lead': { endpoint: '/leads', labelField: 'title', sortBy: 'created_at', name: 'лид' },
-   'crm.deal': { endpoint: '/deals', labelField: 'title', sortBy: 'created_at', name: 'сделку' },
-   'tasks.task': { endpoint: '/tasks', labelField: 'title', sortBy: 'created_at', name: 'задачу' },
-   'warehouse.warehouse': { endpoint: '/warehouse/warehouses', labelField: 'name', sortBy: 'name', name: 'склад' },
-   'warehouse.product': { endpoint: '/warehouse/products', labelField: 'name', sortBy: 'name', name: 'товар' },
+const selectedDefinition = computed(
+   () =>
+      catalogDefinitions.value.find(
+         (item) => item.relation_code === selectedRelationCode.value
+      ) ?? null
+);
+
+const entityAdapters: Record<
+   string,
+   { endpoint: string; labelField: string; sortBy: string; name: string }
+> = {
+   'crm.company': {
+      endpoint: '/companies',
+      labelField: 'name',
+      sortBy: 'name',
+      name: 'компанию',
+   },
+   'crm.contact': {
+      endpoint: '/contacts',
+      labelField: 'full_name',
+      sortBy: 'full_name',
+      name: 'контакт',
+   },
+   'crm.lead': {
+      endpoint: '/leads',
+      labelField: 'title',
+      sortBy: 'created_at',
+      name: 'лид',
+   },
+   'crm.deal': {
+      endpoint: '/deals',
+      labelField: 'title',
+      sortBy: 'created_at',
+      name: 'сделку',
+   },
+   'tasks.task': {
+      endpoint: '/tasks',
+      labelField: 'title',
+      sortBy: 'created_at',
+      name: 'задачу',
+   },
+   'warehouse.warehouse': {
+      endpoint: '/warehouse/warehouses',
+      labelField: 'name',
+      sortBy: 'name',
+      name: 'склад',
+   },
+   'warehouse.document': {
+      endpoint: '/warehouse/documents',
+      labelField: 'number',
+      sortBy: 'date',
+      name: 'складской документ',
+   },
+   'warehouse.product': {
+      endpoint: '/warehouse/products',
+      labelField: 'name',
+      sortBy: 'name',
+      name: 'товар',
+   },
 };
 
 const routeNames: Record<string, string> = {
@@ -71,13 +134,16 @@ const routeNames: Record<string, string> = {
    'crm.deal.detail': 'deal-edit',
    'tasks.task.detail': 'task-edit',
    'warehouse.warehouse.detail': 'warehouse-edit',
+   'warehouse.document.detail': 'warehouse-document-edit',
    'warehouse.product.detail': 'warehouse-product-edit',
 };
 
 function sameEntity(endpoint: EntityPreview): boolean {
-   return endpoint.product_code === props.productCode
-      && endpoint.entity_type === props.entityType
-      && endpoint.entity_id === props.entityId;
+   return (
+      endpoint.product_code === props.productCode &&
+      endpoint.entity_type === props.entityType &&
+      endpoint.entity_id === props.entityId
+   );
 }
 
 function counterpart(item: ProductRelationship): EntityPreview {
@@ -91,7 +157,9 @@ function definitionFor(code: string): RelationshipDefinition | undefined {
 function relationLabel(item: ProductRelationship): string {
    const definition = definitionFor(item.relation_code);
    if (!definition) return item.relation_code;
-   return sameEntity(item.source) ? definition.source_label : definition.target_label;
+   return sameEntity(item.source)
+      ? definition.source_label
+      : definition.target_label;
 }
 
 function historyCounterpart(item: RelationshipLifecycleHistory): EntityPreview {
@@ -101,29 +169,44 @@ function historyCounterpart(item: RelationshipLifecycleHistory): EntityPreview {
 function historyLabel(item: RelationshipLifecycleHistory): string {
    const definition = definitionFor(item.relation_code);
    if (!definition) return item.relation_code;
-   return sameEntity(item.source) ? definition.source_label : definition.target_label;
+   return sameEntity(item.source)
+      ? definition.source_label
+      : definition.target_label;
 }
 
 const selectedCounterpart = computed(() => {
    const definition = selectedDefinition.value;
    if (!definition) return null;
-   const isSource = definition.source_product === props.productCode
-      && definition.source_type === props.entityType;
-   const productCode = isSource ? definition.target_product : definition.source_product;
-   const entityType = isSource ? definition.target_type : definition.source_type;
+   const isSource =
+      definition.source_product === props.productCode &&
+      definition.source_type === props.entityType;
+   const productCode = isSource
+      ? definition.target_product
+      : definition.source_product;
+   const entityType = isSource
+      ? definition.target_type
+      : definition.source_type;
    return {
       productCode,
       entityType,
       config: entityAdapters[`${productCode}.${entityType}`] ?? null,
-      label: isSource ? definition.target_label : definition.source_label,
+      label: isSource ? definition.source_label : definition.target_label,
    };
 });
 
-watch(catalogDefinitions, (available) => {
-   if (!available.some((item) => item.relation_code === selectedRelationCode.value)) {
-      selectedRelationCode.value = available[0]?.relation_code ?? '';
-   }
-}, { immediate: true });
+watch(
+   catalogDefinitions,
+   (available) => {
+      if (
+         !available.some(
+            (item) => item.relation_code === selectedRelationCode.value
+         )
+      ) {
+         selectedRelationCode.value = available[0]?.relation_code ?? '';
+      }
+   },
+   { immediate: true }
+);
 
 function routeTarget(endpoint: EntityPreview) {
    const name = routeNames[endpoint.route_key];
@@ -144,11 +227,12 @@ async function load() {
    loading.value = true;
    error.value = '';
    try {
-      const [relationshipResponse, definitionResponse, historyResponse] = await Promise.all([
-         getRelationships(reference.value),
-         getRelationshipDefinitions(reference.value),
-         getRelationshipLifecycleHistory(reference.value),
-      ]);
+      const [relationshipResponse, definitionResponse, historyResponse] =
+         await Promise.all([
+            getRelationships(reference.value),
+            getRelationshipDefinitions(reference.value),
+            getRelationshipLifecycleHistory(reference.value),
+         ]);
       items.value = relationshipResponse.items;
       definitions.value = definitionResponse;
       historyItems.value = historyResponse.items;
@@ -165,12 +249,21 @@ watch(
       counterpartId.value = null;
       void load();
    },
-   { immediate: true },
+   { immediate: true }
 );
 
 async function updatePolicy(enabled: boolean) {
    const definition = selectedDefinition.value;
-   if (!definition?.can_manage_policy || definition.storage !== 'generic') return;
+   if (!definition?.can_manage_policy || definition.storage !== 'generic')
+      return;
+   if (
+      !enabled &&
+      !(await confirmAction(
+         'Отключить этот тип отношений? Создание новых связей будет запрещено.',
+         { confirmLabel: 'Отключить' }
+      ))
+   )
+      return;
    saving.value = true;
    error.value = '';
    try {
@@ -186,9 +279,17 @@ async function updatePolicy(enabled: boolean) {
 async function addRelationship() {
    const definition = selectedDefinition.value;
    const counterpart = selectedCounterpart.value;
-   if (!props.entityId || !counterpartId.value || !definition?.enabled || !definition.can_manage || !counterpart) return;
+   if (
+      !props.entityId ||
+      !counterpartId.value ||
+      !definition?.enabled ||
+      !definition.can_manage ||
+      !counterpart
+   )
+      return;
    if (!counterpart.config) {
-      error.value = 'Для этого типа объекта пока не настроен безопасный выбор записи.';
+      error.value =
+         'Для этого типа объекта пока не настроен безопасный выбор записи.';
       return;
    }
    const selectedId = counterpartId.value;
@@ -198,8 +299,9 @@ async function addRelationship() {
       entity_id: selectedId,
    };
    const currentReference = reference.value;
-   const isSource = definition.source_product === props.productCode
-      && definition.source_type === props.entityType;
+   const isSource =
+      definition.source_product === props.productCode &&
+      definition.source_type === props.entityType;
    const source = isSource ? currentReference : otherReference;
    const target = isSource ? otherReference : currentReference;
    saving.value = true;
@@ -217,11 +319,18 @@ async function addRelationship() {
 
 async function restoreHistoryRelationship(item: RelationshipLifecycleHistory) {
    const definition = definitionFor(item.relation_code);
-   if (!item.relationship_id || !item.can_restore || !definition?.can_manage) return;
-   if (!await confirmAction('Восстановить связь после восстановления обоих объектов?', {
-      confirmLabel: 'Восстановить',
-      tone: 'default',
-   })) return;
+   if (!item.relationship_id || !item.can_restore || !definition?.can_manage)
+      return;
+   if (
+      !(await confirmAction(
+         'Восстановить связь после восстановления обоих объектов?',
+         {
+            confirmLabel: 'Восстановить',
+            tone: 'default',
+         }
+      ))
+   )
+      return;
    saving.value = true;
    error.value = '';
    try {
@@ -238,10 +347,13 @@ async function removeRelationship(item: ProductRelationship) {
    const definition = definitionFor(item.relation_code);
    if (!item.id || !definition?.can_manage || !definition.enabled) return;
    const other = counterpart(item);
-   if (!await confirmAction(`Удалить связь с «${other.display_name}»?`, {
-      confirmLabel: 'Удалить',
-      tone: 'danger',
-   })) return;
+   if (
+      !(await confirmAction(`Удалить связь с «${other.display_name}»?`, {
+         confirmLabel: 'Удалить',
+         tone: 'danger',
+      }))
+   )
+      return;
    saving.value = true;
    error.value = '';
    try {
@@ -256,36 +368,76 @@ async function removeRelationship(item: ProductRelationship) {
 </script>
 
 <template>
-   <section v-if="entityId" class="relationship-panel" aria-labelledby="relationship-panel-title">
+   <section
+      v-if="entityId"
+      class="relationship-panel"
+      aria-labelledby="relationship-panel-title"
+   >
       <div class="relationship-panel__header">
          <div>
-            <h2 id="relationship-panel-title" class="relationship-panel__title">Связи с другими продуктами</h2>
+            <h2 id="relationship-panel-title" class="relationship-panel__title">
+               Связи с другими продуктами
+            </h2>
             <p class="relationship-panel__description">
-               Доступные отношения определяются продуктовыми контрактами и настройками организации.
+               Доступные отношения определяются продуктовыми контрактами и
+               настройками организации.
             </p>
          </div>
-         <span v-if="loading" class="relationship-panel__loading" role="status">Загрузка…</span>
+         <span v-if="loading" class="relationship-panel__loading" role="status"
+            >Загрузка…</span
+         >
       </div>
 
       <p v-if="isArchived" class="relationship-panel__notice" role="status">
-         Объект находится в архиве. Существующие связи сохранены; новые связи недоступны до восстановления.
+         Объект находится в архиве. Существующие связи сохранены; новые связи
+         недоступны до восстановления.
       </p>
-      <p v-if="error" class="relationship-panel__error" role="alert">{{ error }}</p>
+      <p v-if="error" class="relationship-panel__error" role="alert">
+         {{ error }}
+      </p>
 
       <div v-if="typedItems.length" class="relationship-panel__group">
          <h3 class="relationship-panel__group-title">Основные связи</h3>
          <ul class="relationship-panel__list">
-            <li v-for="item in typedItems" :key="item.relation_code + counterpart(item).entity_id" class="relationship-panel__item">
-               <span class="relationship-panel__kind">{{ relationLabel(item) }}</span>
-               <button v-if="routeTarget(counterpart(item))" class="relationship-panel__link" type="button" @click="openEndpoint(counterpart(item))">
+            <li
+               v-for="item in typedItems"
+               :key="item.relation_code + counterpart(item).entity_id"
+               class="relationship-panel__item"
+            >
+               <span class="relationship-panel__kind">{{
+                  relationLabel(item)
+               }}</span>
+               <button
+                  v-if="routeTarget(counterpart(item))"
+                  class="relationship-panel__link"
+                  type="button"
+                  @click="openEndpoint(counterpart(item))"
+               >
                   {{ counterpart(item).display_name }}
                </button>
-               <span v-else class="relationship-panel__name">{{ counterpart(item).display_name }}</span>
-               <span v-if="counterpart(item).lifecycle_state !== 'active'" class="relationship-panel__state">
-                  {{ counterpart(item).lifecycle_state === 'archived' ? 'В архиве' : counterpart(item).lifecycle_state === 'deleted' ? 'Удалён' : 'Недоступен' }}
+               <span v-else class="relationship-panel__name">{{
+                  counterpart(item).display_name
+               }}</span>
+               <span
+                  v-if="counterpart(item).lifecycle_state !== 'active'"
+                  class="relationship-panel__state"
+               >
+                  {{
+                     counterpart(item).lifecycle_state === 'archived'
+                        ? 'В архиве'
+                        : counterpart(item).lifecycle_state === 'deleted'
+                          ? 'Удалён'
+                          : 'Недоступен'
+                  }}
                </span>
-               <span v-if="item.metadata.role" class="relationship-panel__state">{{ item.metadata.role }}</span>
-               <span class="relationship-panel__date">{{ formatDate(item.created_at) }}</span>
+               <span
+                  v-if="item.metadata.role"
+                  class="relationship-panel__state"
+                  >{{ item.metadata.role }}</span
+               >
+               <span class="relationship-panel__date">{{
+                  formatDate(item.created_at)
+               }}</span>
             </li>
          </ul>
       </div>
@@ -293,21 +445,50 @@ async function removeRelationship(item: ProductRelationship) {
       <div v-if="genericItems.length" class="relationship-panel__group">
          <h3 class="relationship-panel__group-title">Дополнительные связи</h3>
          <ul class="relationship-panel__list">
-            <li v-for="item in genericItems" :key="item.id ?? item.relation_code" class="relationship-panel__item">
-               <span class="relationship-panel__kind">{{ relationLabel(item) }}</span>
-               <button v-if="routeTarget(counterpart(item))" class="relationship-panel__link" type="button" @click="openEndpoint(counterpart(item))">
+            <li
+               v-for="item in genericItems"
+               :key="item.id ?? item.relation_code"
+               class="relationship-panel__item"
+            >
+               <span class="relationship-panel__kind">{{
+                  relationLabel(item)
+               }}</span>
+               <button
+                  v-if="routeTarget(counterpart(item))"
+                  class="relationship-panel__link"
+                  type="button"
+                  @click="openEndpoint(counterpart(item))"
+               >
                   {{ counterpart(item).display_name }}
                </button>
-               <span v-else class="relationship-panel__name">{{ counterpart(item).display_name }}</span>
-               <span v-if="counterpart(item).lifecycle_state !== 'active'" class="relationship-panel__state">
-                  {{ counterpart(item).lifecycle_state === 'archived' ? 'В архиве' : counterpart(item).lifecycle_state === 'deleted' ? 'Удалён' : 'Недоступен' }}
+               <span v-else class="relationship-panel__name">{{
+                  counterpart(item).display_name
+               }}</span>
+               <span
+                  v-if="counterpart(item).lifecycle_state !== 'active'"
+                  class="relationship-panel__state"
+               >
+                  {{
+                     counterpart(item).lifecycle_state === 'archived'
+                        ? 'В архиве'
+                        : counterpart(item).lifecycle_state === 'deleted'
+                          ? 'Удалён'
+                          : 'Недоступен'
+                  }}
                </span>
                <button
-                  v-if="item.id && !isArchived && definitionFor(item.relation_code)?.enabled && definitionFor(item.relation_code)?.can_manage"
+                  v-if="
+                     item.id &&
+                     !isArchived &&
+                     definitionFor(item.relation_code)?.enabled &&
+                     definitionFor(item.relation_code)?.can_manage
+                  "
                   class="relationship-panel__remove"
                   type="button"
                   :disabled="saving"
-                  :aria-label="'Удалить связь с ' + counterpart(item).display_name"
+                  :aria-label="
+                     'Удалить связь с ' + counterpart(item).display_name
+                  "
                   @click="removeRelationship(item)"
                >
                   Удалить
@@ -316,24 +497,46 @@ async function removeRelationship(item: ProductRelationship) {
          </ul>
       </div>
 
-      <div v-if="catalogDefinitions.length" class="relationship-panel__group relationship-panel__catalog">
-         <h3 class="relationship-panel__group-title">Каталог доступных отношений</h3>
-         <label v-if="catalogDefinitions.length > 1" class="relationship-panel__field">
+      <div
+         v-if="catalogDefinitions.length"
+         class="relationship-panel__group relationship-panel__catalog"
+      >
+         <h3 class="relationship-panel__group-title">
+            Каталог доступных отношений
+         </h3>
+         <label
+            v-if="catalogDefinitions.length > 1"
+            class="relationship-panel__field"
+         >
             <span>Тип отношения</span>
-            <select v-model="selectedRelationCode" :disabled="saving" class="relationship-panel__select">
-               <option v-for="definition in catalogDefinitions" :key="definition.relation_code" :value="definition.relation_code">
-                  {{ definition.source_product === productCode && definition.source_type === entityType ? definition.target_label : definition.source_label }}
-               </option>
-            </select>
+            <CustomSelect
+               v-model="selectedRelationCode"
+               :disabled="saving"
+               :options="definitionOptions"
+               accessible-label="Тип отношения"
+            />
          </label>
          <template v-if="selectedDefinition">
             <p class="relationship-panel__description">
-               {{ selectedCounterpart?.label }} · {{ selectedDefinition.storage === 'generic' ? 'дополнительное отношение' : 'основное отношение' }}
+               {{ selectedCounterpart?.label }} ·
+               {{
+                  selectedDefinition.storage === 'generic'
+                     ? 'дополнительное отношение'
+                     : 'основное отношение'
+               }}
             </p>
-            <p v-if="selectedDefinition.storage === 'typed'" class="relationship-panel__hint">
-               Основная связь управляется профильными полями или специализированным механизмом продукта. Изменять её через универсальный каталог нельзя.
+            <p
+               v-if="selectedDefinition.storage === 'typed'"
+               class="relationship-panel__hint"
+            >
+               Основная связь управляется профильными полями или
+               специализированным механизмом продукта. Изменять её через
+               универсальный каталог нельзя.
             </p>
-            <div v-else-if="!selectedDefinition.enabled" class="relationship-panel__policy">
+            <div
+               v-else-if="!selectedDefinition.enabled"
+               class="relationship-panel__policy"
+            >
                <p>Этот тип отношений отключён в настройках организации.</p>
                <button
                   v-if="selectedDefinition.can_manage_policy && !isArchived"
@@ -344,9 +547,19 @@ async function removeRelationship(item: ProductRelationship) {
                >
                   Разрешить этот тип отношений
                </button>
-               <span v-else class="relationship-panel__hint">Включить тип отношений может только пользователь с соответствующим правом.</span>
+               <span v-else class="relationship-panel__hint"
+                  >Включить тип отношений может только пользователь с
+                  соответствующим правом.</span
+               >
             </div>
-            <div v-else-if="!isArchived && selectedDefinition.can_manage && selectedCounterpart?.config" class="relationship-panel__add">
+            <div
+               v-else-if="
+                  !isArchived &&
+                  selectedDefinition.can_manage &&
+                  selectedCounterpart?.config
+               "
+               class="relationship-panel__add"
+            >
                <EntitySelect
                   v-model="counterpartId"
                   :endpoint="selectedCounterpart.config.endpoint"
@@ -356,26 +569,60 @@ async function removeRelationship(item: ProductRelationship) {
                   :placeholder="'Выберите ' + selectedCounterpart.config.name"
                   show-clear
                />
-               <button class="button button--primary" type="button" :disabled="!counterpartId || saving" @click="addRelationship">
+               <button
+                  class="button button--primary"
+                  type="button"
+                  :disabled="!counterpartId || saving"
+                  @click="addRelationship"
+               >
                   Связать
                </button>
             </div>
-            <p v-else-if="!isArchived && !selectedDefinition.can_manage" class="relationship-panel__hint">
+            <p
+               v-else-if="!isArchived && !selectedDefinition.can_manage"
+               class="relationship-panel__hint"
+            >
                У вас нет полномочий создавать или изменять это отношение.
             </p>
-            <p v-else-if="!selectedCounterpart?.config" class="relationship-panel__hint">
+            <p
+               v-else-if="!selectedCounterpart?.config"
+               class="relationship-panel__hint"
+            >
                Для этого типа объекта пока не подключён безопасный выбор записи.
             </p>
+            <button
+               v-if="
+                  selectedDefinition.storage === 'generic' &&
+                  selectedDefinition.enabled &&
+                  selectedDefinition.can_manage_policy &&
+                  !isArchived
+               "
+               class="button"
+               type="button"
+               :disabled="saving"
+               @click="updatePolicy(false)"
+            >
+               <span>Отключить этот тип отношений</span>
+            </button>
          </template>
       </div>
 
       <div class="relationship-panel__group">
          <h3 class="relationship-panel__group-title">История связей</h3>
          <ul v-if="historyItems.length" class="relationship-panel__list">
-            <li v-for="item in historyItems" :key="item.id" class="relationship-panel__item">
-               <span class="relationship-panel__kind">{{ historyLabel(item) }}</span>
+            <li
+               v-for="item in historyItems"
+               :key="item.id"
+               class="relationship-panel__item"
+            >
+               <span class="relationship-panel__kind">{{
+                  historyLabel(item)
+               }}</span>
                <button
-                  v-if="historyCounterpart(item).lifecycle_state !== 'deleted' && routeTarget(historyCounterpart(item))"
+                  v-if="
+                     historyCounterpart(item).lifecycle_state !== 'deleted' &&
+                     routeTarget(historyCounterpart(item))
+                  "
                   class="relationship-panel__link"
                   type="button"
                   @click="openEndpoint(historyCounterpart(item))"
@@ -383,13 +630,29 @@ async function removeRelationship(item: ProductRelationship) {
                   {{ historyCounterpart(item).display_name }}
                </button>
                <span v-else class="relationship-panel__name">
-                  {{ historyCounterpart(item).display_name }} · {{ historyCounterpart(item).lifecycle_state === 'deleted' ? 'удалён' : 'недоступен' }}
+                  {{ historyCounterpart(item).display_name }} ·
+                  {{
+                     historyCounterpart(item).lifecycle_state === 'deleted'
+                        ? 'удалён'
+                        : 'недоступен'
+                  }}
                </span>
                <span class="relationship-panel__state">
-                  {{ item.policy === 'preserve_tombstone' ? 'Сохранено как запись об удалённом объекте' : item.policy === 'detach' ? 'Связь отсоединена' : 'Удаление было ограничено политикой' }}
+                  {{
+                     item.policy === 'preserve_tombstone'
+                        ? 'Сохранено как запись об удалённом объекте'
+                        : item.policy === 'detach'
+                          ? 'Связь отсоединена'
+                          : 'Удаление было ограничено политикой'
+                  }}
                </span>
                <button
-                  v-if="item.can_restore && item.relationship_id && !isArchived && definitionFor(item.relation_code)?.can_manage"
+                  v-if="
+                     item.can_restore &&
+                     item.relationship_id &&
+                     !isArchived &&
+                     definitionFor(item.relation_code)?.can_manage
+                  "
                   class="relationship-panel__remove"
                   type="button"
                   :disabled="saving"
@@ -397,10 +660,14 @@ async function removeRelationship(item: ProductRelationship) {
                >
                   Восстановить связь
                </button>
-               <span class="relationship-panel__date">{{ formatDate(item.occurred_at) }}</span>
+               <span class="relationship-panel__date">{{
+                  formatDate(item.occurred_at)
+               }}</span>
             </li>
          </ul>
-         <p v-else class="relationship-panel__empty">Событий жизненного цикла пока нет.</p>
+         <p v-else class="relationship-panel__empty">
+            Событий жизненного цикла пока нет.
+         </p>
       </div>
    </section>
 </template>

@@ -19,7 +19,7 @@
 
    // .main-content__sidebar
    &__sidebar {
-      position: sticky;
+      position: fixed;
       z-index: 9;
       top: 0;
 
@@ -57,13 +57,17 @@
    // .main-content__workspace
    &__workspace {
       grid-area: workspace;
+      margin-right: var(--quick-access-width);
+      margin-left: var(--workspace-sidebar-width);
+      transition: margin-left 0.1s ease-in-out;
    }
 
    // .main-content__quick-access
    &__quick-access {
-      position: sticky;
+      position: fixed;
       z-index: 12;
       top: 0;
+      right: 0;
 
       display: flex;
       grid-area: quick-access;
@@ -71,7 +75,7 @@
       align-items: center;
       align-self: start;
 
-      width: 4.5rem;
+      width: var(--quick-access-width);
       height: calc(100lvh - $window-taskbar-height);
       padding: 1.6rem 0.8rem;
       border-bottom: 1px solid $color-sidebar-border;

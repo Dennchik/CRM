@@ -24,6 +24,7 @@ ALLOWED_TABLES = frozenset(
             "balances",
             "movements",
             "document-lines",
+            "document-history",
             "documents",
             "documents-all",
             "documents-receipt",

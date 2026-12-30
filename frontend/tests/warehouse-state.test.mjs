@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import test from 'node:test';
-import { createRenderer, nextTick } from 'vue';
+import { createRenderer, nextTick, ref } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
 registerHooks({
    resolve(specifier, context, nextResolve) {
@@ -342,4 +342,184 @@ test('сортировка запрашивается у сервера и сб�
    state.sort('name');
    await tick();
    assert.equal(get.mock.calls.at(-1).arguments[1].params.order, 'desc');
+});
+
+test('отмена черновика требует причину, передаёт версию и блокирует повторную отправку', async (t) => {
+   const pending = deferred();
+   const post = t.mock.method(api, 'post', () => pending.promise);
+   const { state } = mount(t, () => useStockCommands());
+   assert.equal(await state.run([draftDocument()], 'cancel', '  '), false);
+   assert.equal(
+      await state.run(
+         [{ ...draftDocument(), status: 'posted' }],
+         'cancel',
+         'Причина'
+      ),
+      false
+   );
+   const running = state.run(
+      [draftDocument()],
+      'cancel',
+      '  Ошибка в черновике  '
+   );
+   assert.equal(
+      await state.run([draftDocument()], 'cancel', 'Ошибка в черновике'),
+      false
+   );
+   assert.equal(post.mock.callCount(), 1);
+   assert.equal(
+      post.mock.calls[0].arguments[0],
+      '/warehouse/documents/a/cancel'
+   );
+   assert.deepEqual(post.mock.calls[0].arguments[1], {
+      expected_version: 3,
+      reason: 'Ошибка в черновике',
+   });
+   assert.equal(
+      post.mock.calls[0].arguments[2].headers['X-Tenant-ID'],
+      'organization-a'
+   );
+   pending.resolve({});
+   assert.equal(await running, true);
+   assert.equal(state.succeeded.value, true);
+});
+test('сторно документа сторно и причина длиннее серверного ограничения не отправляются', async (t) => {
+   const post = t.mock.method(api, 'post', async () => ({}));
+   const { state } = mount(t, () => useStockCommands());
+   await state.run(
+      [{ ...draftDocument(), kind: 'reversal', status: 'posted' }],
+      'reverse',
+      'Причина'
+   );
+   await state.run([draftDocument()], 'cancel', 'x'.repeat(4001));
+   assert.equal(post.mock.callCount(), 0);
+});
+const { useStockHistory } =
+   await import('../src/modules/warehouse/composables/useStockHistory.ts');
+const historyId = '20112233-4455-6677-8899-aabbccddeeff';
+test('история загружается с организацией, дополнительной строкой и серверными страницами', async (t) => {
+   const get = t.mock.method(api, 'get', async (_path, config) => ({
+      data: Array.from(
+         { length: config.params.offset === 0 ? config.params.limit : 1 },
+         (_, index) => ({
+            action: 'document.updated',
+            actor_id: 'user',
+            created_at: String(config.params.offset + index),
+            details: { version: index },
+         })
+      ),
+   }));
+   const { state } = mount(t, () =>
+      useStockHistory(
+         () => historyId,
+         () => 3
+      )
+   );
+   await tick();
+   assert.equal(
+      get.mock.calls[0].arguments[0],
+      `/warehouse/documents/${historyId}/history`
+   );
+   assert.equal(
+      get.mock.calls[0].arguments[1].headers['X-Tenant-ID'],
+      'organization-a'
+   );
+   assert.equal(get.mock.calls[0].arguments[1].params.limit, 11);
+   assert.equal(state.items.value.length, 10);
+   assert.equal(state.hasMore.value, true);
+   state.next();
+   await tick();
+   assert.equal(get.mock.calls.at(-1).arguments[1].params.offset, 10);
+   assert.equal(state.page.value, 2);
+   assert.equal(state.items.value[0].created_at, '10');
+   assert.equal(state.hasMore.value, false);
+   state.setPageSize(5);
+   await tick();
+   assert.equal(get.mock.calls.at(-1).arguments[1].params.offset, 0);
+   assert.equal(get.mock.calls.at(-1).arguments[1].params.limit, 6);
+});
+test('история другой организации очищается сразу, поздний ответ игнорируется', async (t) => {
+   const pending = deferred();
+   let calls = 0;
+   const get = t.mock.method(api, 'get', () =>
+      ++calls === 1 ? pending.promise : Promise.resolve({ data: [] })
+   );
+   const { auth, state } = mount(t, () =>
+      useStockHistory(
+         () => historyId,
+         () => 1
+      )
+   );
+   auth.tenantId = 'organization-b';
+   assert.equal(get.mock.calls[0].arguments[1].signal.aborted, true);
+   assert.deepEqual(state.items.value, []);
+   pending.resolve({ data: [{ action: 'foreign' }] });
+   await tick();
+   assert.deepEqual(state.items.value, []);
+});
+
+test('новая версия документа обновляет историю с первой страницы', async (t) => {
+   const version = ref(1);
+   const get = t.mock.method(api, 'get', async () => ({
+      data: Array.from({ length: 11 }, (_, i) => ({
+         action: 'document.updated',
+         created_at: String(i),
+         actor_id: 'user',
+         details: {},
+      })),
+   }));
+   const { state } = mount(t, () =>
+      useStockHistory(
+         () => historyId,
+         () => version.value
+      )
+   );
+   await tick();
+   state.next();
+   await tick();
+   version.value = 2;
+   await tick();
+   assert.equal(state.page.value, 1);
+   assert.equal(get.mock.calls.at(-1).arguments[1].params.offset, 0);
+});
+test('ошибка обновления истории сохраняет ранее полученные события', async (t) => {
+   let calls = 0;
+   t.mock.method(api, 'get', async () => {
+      if (++calls > 1) throw new Error('Нет соединения');
+      return {
+         data: [
+            {
+               action: 'document.created',
+               created_at: 'date',
+               actor_id: 'user',
+               details: {},
+            },
+         ],
+      };
+   });
+   const { state } = mount(t, () =>
+      useStockHistory(
+         () => historyId,
+         () => 1
+      )
+   );
+   await tick();
+   await state.load();
+   assert.equal(state.items.value[0].action, 'document.created');
+   assert.ok(state.error.value);
+   assert.equal(state.loading.value, false);
+});
+
+test('конфликт команды не отмечается успешным и сохраняет описание ошибки', async (t) => {
+   t.mock.method(api, 'post', async () => {
+      throw new Error('Конфликт версии');
+   });
+   const { state } = mount(t, () => useStockCommands());
+   await state.run([draftDocument()], 'post', '');
+   assert.equal(state.succeeded.value, false);
+   assert.ok(
+      state.messages.value.some((message) =>
+         message.includes('Проверьте актуальное состояние')
+      )
+   );
 });

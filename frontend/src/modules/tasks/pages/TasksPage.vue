@@ -1736,334 +1736,343 @@ async function applyBulkAction() {
       </div>
 
       <div class="tasks__sheet" :aria-busy="loading">
-         <div
-            class="workspace__table-scroll"
-            role="region"
-            aria-label="Таблица задач, прокрутка по горизонтали"
-            tabindex="0"
-         >
-            <DataTable
-               v-model:settings-open="columnSettingsOpen"
-               :rows="items"
-               :loading="loading"
-               :columns="TASK_TABLE_COLUMNS"
-               :row-key="taskRowKey"
-               :storage-key="tableStorageKey"
-               shared-key="tasks:my-tasks"
-               settings-title="Настройка списка «Мои задачи»"
-               table-class="tasks__table"
-               table-label="Список задач"
-               :empty="!items.length && !loading"
-               :sort-field="sortField"
-               :sort-direction="sortDir"
-               @sort="handleTableSort"
+         <div class="tasks__sheet-panel">
+            <div
+               class="tasks__table-scroll"
+               role="region"
+               aria-label="Таблица задач, прокрутка по горизонтали"
+               tabindex="0"
             >
-               <template #header-selection>
-                  <input
-                     type="checkbox"
-                     aria-label="Выбрать все задачи на странице"
-                     :checked="allPageSelected"
-                     :disabled="!items.length || loading || bulkBusy"
-                     @change="togglePageSelection"
-                  />
-                  <button
-                     class="button tasks__column-settings"
-                     type="button"
-                     title="Настроить список"
-                     aria-label="Настроить список"
-                     :aria-expanded="columnSettingsOpen"
-                     @click="columnSettingsOpen = true"
-                  >
-                     <i class="icon icon-settings" aria-hidden="true"></i>
-                  </button>
-               </template>
-
-               <template #header-title="{ column }">
-                  {{ column.label }}
-                  <i
-                     class="pi tasks__sort-icon"
-                     :class="sortIcon('title')"
-                     aria-hidden="true"
-                  ></i>
-               </template>
-               <template #header-updated_at="{ column }">
-                  {{ column.label }}
-                  <i
-                     class="pi tasks__sort-icon"
-                     :class="sortIcon('updated_at')"
-                     aria-hidden="true"
-                  ></i>
-               </template>
-               <template #header-due_date="{ column }">
-                  {{ column.label }}
-                  <i
-                     class="pi tasks__sort-icon"
-                     :class="sortIcon('due_date')"
-                     aria-hidden="true"
-                  ></i>
-               </template>
-               <template #header-creator_name="{ column }">
-                  {{ column.label }}
-                  <i
-                     class="pi tasks__sort-icon"
-                     :class="sortIcon('creator_name')"
-                     aria-hidden="true"
-                  ></i>
-               </template>
-               <template #header-owner_name="{ column }">
-                  {{ column.label }}
-                  <i
-                     class="pi tasks__sort-icon"
-                     :class="sortIcon('owner_name')"
-                     aria-hidden="true"
-                  ></i>
-               </template>
-               <template #header-project_name="{ column }">
-                  {{ column.label }}
-                  <i
-                     class="pi tasks__sort-icon"
-                     :class="sortIcon('project_name')"
-                     aria-hidden="true"
-                  ></i>
-               </template>
-               <template #header-tag_name="{ column }">
-                  {{ column.label }}
-                  <i
-                     class="pi tasks__sort-icon"
-                     :class="sortIcon('tag_name')"
-                     aria-hidden="true"
-                  ></i>
-               </template>
-
-               <template #cell-selection="{ row: task }">
-                  <div class="tasks__check-icons">
+               <DataTable
+                  v-model:settings-open="columnSettingsOpen"
+                  :rows="items"
+                  :loading="loading"
+                  :columns="TASK_TABLE_COLUMNS"
+                  :row-key="taskRowKey"
+                  :storage-key="tableStorageKey"
+                  shared-key="tasks:my-tasks"
+                  settings-title="Настройка списка «Мои задачи»"
+                  table-class="tasks__table"
+                  table-label="Список задач"
+                  :empty="!items.length && !loading"
+                  :sort-field="sortField"
+                  :sort-direction="sortDir"
+                  @sort="handleTableSort"
+               >
+                  <template #header-selection>
                      <input
-                        v-model="selectedIds"
                         type="checkbox"
-                        :value="task.id"
-                        :aria-label="`Выбрать задачу ${task.title}`"
-                        :disabled="
-                           loading || bulkBusy || Boolean(task.archived_at)
-                        "
+                        aria-label="Выбрать все задачи на странице"
+                        :checked="allPageSelected"
+                        :disabled="!items.length || loading || bulkBusy"
+                        @change="togglePageSelection"
                      />
-                     <i class="icon icon-vertical-dots"></i>
-                  </div>
-               </template>
-
-               <template #cell-title="{ row: task }">
-                  <div class="tasks__name-line">
-                     <RouterLink
-                        class="tasks__link link-underline-center"
-                        :to="{
-                           name: 'task-edit',
-                           params: { id: task.id },
-                        }"
-                     >
-                        {{ task.title }}
-                     </RouterLink>
-                     <small v-if="task.archived_at">В архиве</small>
-                     <span
-                        class="tasks__time"
-                        title="Общее время выполнения задачи"
-                     >
-                        <i class="pi pi-play" aria-hidden="true"></i>
-                        {{ formatTimeSpent(task.time_spent_minutes) }}
-                     </span>
                      <button
-                        class="button tasks__row-icon tasks__row-icon--pin"
-                        :class="{
-                           'tasks__row-icon--on': task.is_pinned,
-                        }"
+                        class="button tasks__column-settings"
                         type="button"
-                        :aria-label="`${task.is_pinned ? 'Открепить' : 'Закрепить'} задачу ${task.title}`"
-                        :aria-pressed="task.is_pinned"
-                        :disabled="bulkBusy || Boolean(task.archived_at)"
-                        @click="toggleTaskFlag(task, 'is_pinned')"
-                     >
-                        <i class="icon icon-pin" aria-hidden="true"></i>
-                     </button>
-                     <button
-                        class="button tasks__row-icon tasks__row-icon--mute"
-                        :class="{
-                           'tasks__row-icon--on': task.is_muted,
-                        }"
-                        type="button"
-                        :aria-label="`${task.is_muted ? 'Включить' : 'Выключить'} уведомления о задаче ${task.title}`"
-                        :aria-pressed="task.is_muted"
-                        :disabled="bulkBusy || Boolean(task.archived_at)"
-                        @click="toggleTaskFlag(task, 'is_muted')"
+                        title="Настроить список"
+                        aria-label="Настроить список"
+                        :aria-expanded="columnSettingsOpen"
+                        @click="columnSettingsOpen = true"
                      >
                         <i
-                           class="pi"
-                           :class="
-                              task.is_muted ? 'pi-volume-off' : 'pi-volume-up'
-                           "
+                           class="icon icon-settings-preferences"
                            aria-hidden="true"
                         ></i>
                      </button>
-                  </div>
-               </template>
+                  </template>
 
-               <template #cell-updated_at="{ row: task }">
-                  {{ formatActivity(task.updated_at) }}
-               </template>
-
-               <template #cell-due_date="{ row: task }">
-                  <span v-if="task.due_date" class="tasks__due">{{
-                     task.due_date
-                  }}</span><span v-else>—</span>
-               </template>
-
-               <template #cell-creator_name="{ row: task }">
-                  <span v-if="task.creator_name" class="tasks__owner">
-                     <img
-                        v-if="avatarUrls[task.creator_id ?? '']"
-                        class="tasks__owner-avatar tasks__owner-avatar--img"
-                        :src="avatarUrls[task.creator_id ?? '']"
-                        alt=""
-                     /><span
-                        v-else
-                        class="tasks__owner-avatar"
+                  <template #header-title="{ column }">
+                     {{ column.label }}
+                     <i
+                        class="pi tasks__sort-icon"
+                        :class="sortIcon('title')"
                         aria-hidden="true"
-                        >{{ initialsForName(task.creator_name) }}</span
-                     >{{ task.creator_name }}</span
-                  ><span v-else>—</span>
-               </template>
-
-               <template #cell-owner_name="{ row: task }">
-                  <span v-if="task.owner_name" class="tasks__owner">
-                     <img
-                        v-if="avatarUrls[task.owner_id ?? '']"
-                        class="tasks__owner-avatar tasks__owner-avatar--img"
-                        :src="avatarUrls[task.owner_id ?? '']"
-                        alt=""
-                     /><span
-                        v-else
-                        class="tasks__owner-avatar"
+                     ></i>
+                  </template>
+                  <template #header-updated_at="{ column }">
+                     {{ column.label }}
+                     <i
+                        class="pi tasks__sort-icon"
+                        :class="sortIcon('updated_at')"
                         aria-hidden="true"
-                        >{{ initialsForName(task.owner_name) }}</span
-                     >{{ task.owner_name }}</span
-                  ><span v-else>—</span>
-               </template>
+                     ></i>
+                  </template>
+                  <template #header-due_date="{ column }">
+                     {{ column.label }}
+                     <i
+                        class="pi tasks__sort-icon"
+                        :class="sortIcon('due_date')"
+                        aria-hidden="true"
+                     ></i>
+                  </template>
+                  <template #header-creator_name="{ column }">
+                     {{ column.label }}
+                     <i
+                        class="pi tasks__sort-icon"
+                        :class="sortIcon('creator_name')"
+                        aria-hidden="true"
+                     ></i>
+                  </template>
+                  <template #header-owner_name="{ column }">
+                     {{ column.label }}
+                     <i
+                        class="pi tasks__sort-icon"
+                        :class="sortIcon('owner_name')"
+                        aria-hidden="true"
+                     ></i>
+                  </template>
+                  <template #header-project_name="{ column }">
+                     {{ column.label }}
+                     <i
+                        class="pi tasks__sort-icon"
+                        :class="sortIcon('project_name')"
+                        aria-hidden="true"
+                     ></i>
+                  </template>
+                  <template #header-tag_name="{ column }">
+                     {{ column.label }}
+                     <i
+                        class="pi tasks__sort-icon"
+                        :class="sortIcon('tag_name')"
+                        aria-hidden="true"
+                     ></i>
+                  </template>
 
-               <template #cell-project_name="{ row: task }">
-                  <span v-if="task.project_name">{{
-                     task.project_name
-                  }}</span><span
-                     v-else
-                     class="tasks__project-placeholder"
-                  ></span>
-                  <button
-                     class="button tasks__cell-add"
-                     type="button"
-                     :aria-label="`Назначить проект задаче ${task.title}`"
-                  >
-                     <i class="icon icon-plus" aria-hidden="true"></i>
-                  </button>
-               </template>
+                  <template #cell-selection="{ row: task }">
+                     <div class="tasks__check-icons">
+                        <input
+                           v-model="selectedIds"
+                           type="checkbox"
+                           :value="task.id"
+                           :aria-label="`Выбрать задачу ${task.title}`"
+                           :disabled="
+                              loading || bulkBusy || Boolean(task.archived_at)
+                           "
+                        />
+                        <i class="icon icon-vertical-dots"></i>
+                     </div>
+                  </template>
 
-               <template #cell-tag_name="{ row: task }">
-                  <div class="tasks__tags">
-                     <span
-                        v-for="tag in task.tags"
-                        :key="tag.id"
-                        class="tasks__tag"
-                        ><span>{{ tag.name }}</span
-                        ><button
-                           class="tasks__tag-remove"
-                           type="button"
-                           :aria-label="`Убрать тег ${tag.name}`"
-                           :disabled="cellBusy"
-                           @click="removeTag(task, tag.id)"
+                  <template #cell-title="{ row: task }">
+                     <div class="tasks__name-line">
+                        <RouterLink
+                           class="tasks__link link-underline-center"
+                           :to="{
+                              name: 'task-edit',
+                              params: { id: task.id },
+                           }"
                         >
-                           ×
-                        </button></span
-                     >
+                           {{ task.title }}
+                        </RouterLink>
+                        <small v-if="task.archived_at">В архиве</small>
+                        <span
+                           class="tasks__time"
+                           title="Общее время выполнения задачи"
+                        >
+                           <i class="pi pi-play" aria-hidden="true"></i>
+                           {{ formatTimeSpent(task.time_spent_minutes) }}
+                        </span>
+                        <button
+                           class="button tasks__row-icon tasks__row-icon--pin"
+                           :class="{
+                              'tasks__row-icon--on': task.is_pinned,
+                           }"
+                           type="button"
+                           :aria-label="`${task.is_pinned ? 'Открепить' : 'Закрепить'} задачу ${task.title}`"
+                           :aria-pressed="task.is_pinned"
+                           :disabled="bulkBusy || Boolean(task.archived_at)"
+                           @click="toggleTaskFlag(task, 'is_pinned')"
+                        >
+                           <i class="icon icon-pin" aria-hidden="true"></i>
+                        </button>
+                        <button
+                           class="button tasks__row-icon tasks__row-icon--mute"
+                           :class="{
+                              'tasks__row-icon--on': task.is_muted,
+                           }"
+                           type="button"
+                           :aria-label="`${task.is_muted ? 'Включить' : 'Выключить'} уведомления о задаче ${task.title}`"
+                           :aria-pressed="task.is_muted"
+                           :disabled="bulkBusy || Boolean(task.archived_at)"
+                           @click="toggleTaskFlag(task, 'is_muted')"
+                        >
+                           <i
+                              class="pi"
+                              :class="
+                                 task.is_muted
+                                    ? 'pi-volume-off'
+                                    : 'pi-volume-up'
+                              "
+                              aria-hidden="true"
+                           ></i>
+                        </button>
+                     </div>
+                  </template>
+
+                  <template #cell-updated_at="{ row: task }">
+                     {{ formatActivity(task.updated_at) }}
+                  </template>
+
+                  <template #cell-due_date="{ row: task }">
+                     <span v-if="task.due_date" class="tasks__due">{{
+                        task.due_date
+                     }}</span><span v-else>—</span>
+                  </template>
+
+                  <template #cell-creator_name="{ row: task }">
+                     <span v-if="task.creator_name" class="tasks__owner">
+                        <img
+                           v-if="avatarUrls[task.creator_id ?? '']"
+                           class="tasks__owner-avatar tasks__owner-avatar--img"
+                           :src="avatarUrls[task.creator_id ?? '']"
+                           alt=""
+                        /><span
+                           v-else
+                           class="tasks__owner-avatar"
+                           aria-hidden="true"
+                           >{{ initialsForName(task.creator_name) }}</span
+                        >{{ task.creator_name }}</span
+                     ><span v-else>—</span>
+                  </template>
+
+                  <template #cell-owner_name="{ row: task }">
+                     <span v-if="task.owner_name" class="tasks__owner">
+                        <img
+                           v-if="avatarUrls[task.owner_id ?? '']"
+                           class="tasks__owner-avatar tasks__owner-avatar--img"
+                           :src="avatarUrls[task.owner_id ?? '']"
+                           alt=""
+                        /><span
+                           v-else
+                           class="tasks__owner-avatar"
+                           aria-hidden="true"
+                           >{{ initialsForName(task.owner_name) }}</span
+                        >{{ task.owner_name }}</span
+                     ><span v-else>—</span>
+                  </template>
+
+                  <template #cell-project_name="{ row: task }">
+                     <span v-if="task.project_name">{{
+                        task.project_name
+                     }}</span><span
+                        v-else
+                        class="tasks__project-placeholder"
+                     ></span>
                      <button
                         class="button tasks__cell-add"
                         type="button"
-                        :aria-label="`Добавить тег задаче ${task.title}`"
+                        :aria-label="`Назначить проект задаче ${task.title}`"
                      >
                         <i class="icon icon-plus" aria-hidden="true"></i>
                      </button>
-                  </div>
-               </template>
+                  </template>
 
-               <template #empty>
-                  <div
-                     v-if="hasAppliedFilters"
-                     class="tasks__empty-query"
-                     role="status"
-                  >
-                     <h2 class="tasks__empty-query-title">
-                        По вашему запросу ничего не найдено
-                     </h2>
-                     <p class="tasks__empty-query-text">
-                        Попробуйте сбросить значения в фильтре или изменить
-                        запрос поиска
-                     </p>
-                  </div>
-                  <div v-else class="tasks__empty-hero" role="status">
-                     <h2 class="tasks__empty-title">Создайте задачу</h2>
-                     <p class="tasks__empty-text">
-                        Здесь будет список задач, которые вы выполняете или
-                        поручаете своим сотрудникам.
-                     </p>
-                  </div>
-               </template>
-            </DataTable>
-         </div>
-         <div v-if="items.length" class="tasks__actions">
-            <div class="tasks__summary">
-               <span
-                  >Отмечено: {{ selectedIds.length }} / {{ items.length }}</span
-               >
-               <span>Всего: {{ total }}</span>
-               <div class="tasks__paging">
-                  <button
-                     class="button"
-                     type="button"
-                     :disabled="loading || offset === 0"
-                     @click="prev"
-                  >
-                     <span>Назад</span>
-                  </button>
-                  <span>Страница {{ pageNumber }} из {{ pageCount }}</span>
-                  <button
-                     class="button"
-                     type="button"
-                     :disabled="loading || offset + limit >= total"
-                     @click="next"
-                  >
-                     <span>Вперёд</span>
-                  </button>
-               </div>
-               <div class="tasks__page-size">
-                  <span>На странице:</span>
-                  <CustomSelect
-                     :model-value="limit"
-                     accessible-label="Количество задач на странице"
-                     :options="PAGE_SIZE_OPTIONS"
-                     @update:model-value="changePageSize"
-                  />
-               </div>
+                  <template #cell-tag_name="{ row: task }">
+                     <div class="tasks__tags">
+                        <span
+                           v-for="tag in task.tags"
+                           :key="tag.id"
+                           class="tasks__tag"
+                           ><span>{{ tag.name }}</span
+                           ><button
+                              class="tasks__tag-remove"
+                              type="button"
+                              :aria-label="`Убрать тег ${tag.name}`"
+                              :disabled="cellBusy"
+                              @click="removeTag(task, tag.id)"
+                           >
+                              ×
+                           </button></span
+                        >
+                        <button
+                           class="button tasks__cell-add"
+                           type="button"
+                           :aria-label="`Добавить тег задаче ${task.title}`"
+                        >
+                           <i class="icon icon-plus" aria-hidden="true"></i>
+                        </button>
+                     </div>
+                  </template>
+
+                  <template #empty>
+                     <div
+                        v-if="hasAppliedFilters"
+                        class="tasks__empty-query"
+                        role="status"
+                     >
+                        <h2 class="tasks__empty-query-title">
+                           По вашему запросу ничего не найдено
+                        </h2>
+                        <p class="tasks__empty-query-text">
+                           Попробуйте сбросить значения в фильтре или изменить
+                           запрос поиска
+                        </p>
+                     </div>
+                     <div v-else class="tasks__empty-hero" role="status">
+                        <h2 class="tasks__empty-title">Создайте задачу</h2>
+                        <p class="tasks__empty-text">
+                           Здесь будет список задач, которые вы выполняете или
+                           поручаете своим сотрудникам.
+                        </p>
+                     </div>
+                  </template>
+               </DataTable>
             </div>
-            <div class="tasks__bulk">
-               <CustomSelect
-                  v-model="bulkAction"
-                  accessible-label="Действие с выбранными задачами"
-                  :options="BULK_ACTION_OPTIONS"
-                  placeholder="Выберите действие"
-                  :disabled="!selectedIds.length || bulkBusy"
-               />
-               <button
-                  class="button button--primary"
-                  type="button"
-                  :disabled="!selectedIds.length || !bulkAction || bulkBusy"
-                  @click="applyBulkAction"
-               >
-                  <span>Применить</span>
-               </button>
+
+            <div class="tasks__actions" v-if="items.length">
+               <div class="tasks__summary">
+                  <span
+                     >Отмечено: {{ selectedIds.length }} /
+                     {{ items.length }}</span
+                  >
+                  <span>Всего: {{ total }}</span>
+                  <div class="tasks__paging">
+                     <button
+                        class="button"
+                        type="button"
+                        :disabled="loading || offset === 0"
+                        @click="prev"
+                     >
+                        <span>Назад</span>
+                     </button>
+                     <span>Страница {{ pageNumber }} из {{ pageCount }}</span>
+                     <button
+                        class="button"
+                        type="button"
+                        :disabled="loading || offset + limit >= total"
+                        @click="next"
+                     >
+                        <span>Вперёд</span>
+                     </button>
+                  </div>
+                  <div class="tasks__page-size">
+                     <span>На странице:</span>
+                     <CustomSelect
+                        :model-value="limit"
+                        accessible-label="Количество задач на странице"
+                        :options="PAGE_SIZE_OPTIONS"
+                        @update:model-value="changePageSize"
+                     />
+                  </div>
+               </div>
+               <div class="tasks__bulk">
+                  <CustomSelect
+                     v-model="bulkAction"
+                     accessible-label="Действие с выбранными задачами"
+                     :options="BULK_ACTION_OPTIONS"
+                     placeholder="Выберите действие"
+                     :disabled="!selectedIds.length || bulkBusy"
+                  />
+                  <button
+                     class="button button--primary"
+                     type="button"
+                     :disabled="!selectedIds.length || !bulkAction || bulkBusy"
+                     @click="applyBulkAction"
+                  >
+                     <span>Применить</span>
+                  </button>
+               </div>
             </div>
          </div>
       </div>

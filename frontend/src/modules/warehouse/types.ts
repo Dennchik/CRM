@@ -86,3 +86,10 @@ export interface StockDocument {
       counted_from: string | null;
    }[];
 }
+
+export interface StockHistoryEntry {
+   action: string;
+   actor_id: string;
+   created_at: string;
+   details: Record<string, unknown>;
+}

@@ -46,7 +46,7 @@ function document(overrides = {}) {
       ...overrides,
    };
 }
-function mount(t, id = '', initialKind = () => 'receipt') {
+function mount(t, id = '', initialKind = () => 'receipt', source = () => null) {
    storage.clear();
    const pinia = createPinia();
    setActivePinia(pinia);
@@ -54,7 +54,7 @@ function mount(t, id = '', initialKind = () => 'receipt') {
    auth.tenantId = 'organization-a';
    const selectedId = ref(id);
    let state;
-   const app = renderer.createApp({ setup() { state = useStockDraft(() => selectedId.value, initialKind); return () => null; } });
+   const app = renderer.createApp({ setup() { state = useStockDraft(() => selectedId.value, initialKind, source); return () => null; } });
    app.use(pinia);
    app.mount({});
    t.after(() => app.unmount());
@@ -186,4 +186,26 @@ test('вид раздела не заменяет вид уже существу
    await tick();
    assert.equal(state.draft.value.kind, 'issue');
    assert.equal(state.dirty.value, false);
+});
+
+
+test('создание из CRM отправляет документ и источник одним запросом', async t => {
+   const source = { entity_type: 'company', entity_id: '30112233-4455-6677-8899-aabbccddeeff' };
+   const post = t.mock.method(api, 'post', async () => ({ data: document() }));
+   const { state } = mount(t, '', () => 'receipt', () => source);
+   fill(state);
+   await state.save();
+   assert.equal(post.mock.callCount(), 1);
+   assert.equal(post.mock.calls[0].arguments[0], '/warehouse/documents/from-crm');
+   assert.deepEqual(post.mock.calls[0].arguments[1].source, source);
+   assert.equal(post.mock.calls[0].arguments[2].headers['X-Tenant-ID'], 'organization-a');
+});
+test('неизвестный результат связанного создания блокирует повтор и не запускает отдельную запись связи', async t => {
+   const post = t.mock.method(api, 'post', async () => { throw new Error('Соединение прервано'); });
+   const { state } = mount(t, '', () => 'issue', () => ({ entity_type: 'deal', entity_id: documentId }));
+   fill(state);
+   await state.save();
+   assert.equal(state.uncertain.value, true);
+   await state.save();
+   assert.equal(post.mock.callCount(), 1);
 });

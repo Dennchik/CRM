@@ -2,14 +2,17 @@
 @use '../core/mixins' as *;
 
 .tasks {
+   display: flex;
+   flex-direction: column;
+   gap: 18px;
+   min-height: calc(100dvh - 155px);
+
    // .tasks__toolbar
    &__toolbar {
       display: flex;
       flex-wrap: wrap;
       gap: 0.8rem;
       align-items: center;
-
-      margin-bottom: 1.6rem;
    }
 
    // .tasks__heading
@@ -52,7 +55,7 @@
       border: 1px solid rgb(255 255 255 / 20%);
       border-radius: $border-radius;
 
-      background: $color-primary;
+      background: var(--color-button-primary);
    }
 
    // .tasks__create
@@ -1002,8 +1005,6 @@
       flex-wrap: wrap;
       gap: 0.8rem 1.2rem;
       align-items: center;
-
-      margin-bottom: 2rem;
    }
 
    // .tasks__views
@@ -1101,6 +1102,40 @@
       // .tasks__sheet.workspace__data table tbody tr
       &.workspace__data table tbody tr {
          animation: none;
+      }
+   }
+
+   // .tasks__sheet-panel
+   &__sheet-panel {
+      overflow: clip;
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+
+      min-width: 0;
+      min-height: 550px;
+      border-radius: 0.8rem;
+
+      color: var(--crystal-text, #0b1738);
+
+      background: #fff;
+   }
+
+   // .tasks__table-scroll
+   &__table-scroll {
+      overflow-x: auto;
+      max-width: 100%;
+      min-height: 9.7rem;
+
+      table {
+         min-width: 64rem;
+      }
+
+      &:focus-visible {
+         border-color: transparent !important;
+         border-radius: $border-radius;
+         outline: 0.2rem solid $color-focus-outline;
+         outline-offset: 0.1em;
       }
    }
 

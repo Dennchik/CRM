@@ -2,6 +2,15 @@
 @use '../core/mixins' as *;
 
 .tdm-admin {
+   display: grid;
+   gap: 1.5rem;
+
+   width: 100%;
+   max-width: 1440px;
+   margin: 0 auto;
+
+   color: var(--crystal-text);
+
    // .tdm-admin__governance-record
    &__governance-record {
       display: grid;
@@ -9,7 +18,7 @@
 
       padding: 1rem;
       border: 1px solid var(--crystal-border-strong, #c3cfe6);
-      border-radius: 0.8rem;
+      border-radius: $border-radius;
 
       overflow-wrap: anywhere;
 
@@ -25,16 +34,6 @@
       flex-wrap: wrap;
       gap: 0.75rem;
    }
-
-   display: grid;
-   gap: 1.5rem;
-
-   width: 100%;
-   max-width: 1440px;
-   margin: 0 auto;
-   padding: 2rem;
-
-   color: var(--crystal-text, #0b1738);
 
    @include media-max-760 {
       padding: 1rem;
@@ -233,7 +232,7 @@
       align-items: center;
       justify-content: center;
 
-      min-height: 40px;
+      min-height: 30px;
       padding: 0.6rem 0.9rem;
       border: 1px solid var(--crystal-primary, #55f);
       border-radius: 8px;
@@ -464,7 +463,8 @@
          justify-items: start;
       }
 
-      h3, p {
+      h3,
+      p {
          margin: 0;
       }
 

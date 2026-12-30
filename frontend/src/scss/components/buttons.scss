@@ -38,13 +38,16 @@
       align-self: flex-end;
       border-color: $color-danger;
       color: $color-danger-soft;
-      background-color: $color-danger;
+      background-color: var(--color-button-danger);
    }
 
    // .button--primary
    &--primary {
+      border: 1px solid var(--color-border);
+
       font-size: var(--crystal-font-size-small);
       color: $color-on-primary;
+
       background: var(--color-button-primary);
       box-shadow: 0 1px 2px rgb(11 23 56 / 12%);
 
@@ -54,7 +57,6 @@
 
       // .button--primary:hover
       &:hover {
-         border-color: $color-primary-hover;
          background-color: $color-primary-hover;
       }
 
