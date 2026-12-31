@@ -6,12 +6,14 @@ import { useAppStore } from '@/stores/app';
 import { useAuthStore } from '@/stores/auth';
 import { ROLE_LABELS, otherOrganizations } from '@/modules/auth/types';
 import WarehouseNavigation from '@/modules/warehouse/components/WarehouseNavigation.vue';
+import { useWarehouseAccessStore } from '@/modules/warehouse/access';
 import CreateOrganizationDialog from '@/modules/auth/components/CreateOrganizationDialog.vue';
 
 const emit = defineEmits<{ openProfileSettings: [] }>();
 
 const appStore = useAppStore();
 const authStore = useAuthStore();
+const warehouseAccess = useWarehouseAccessStore();
 const router = useRouter();
 const route = useRoute();
 const profileOpen = shallowRef(false);
@@ -241,8 +243,10 @@ async function logout() {
          class="header__section-nav"
          :aria-label="`Навигация: ${sectionLabel}`"
       >
-         <WarehouseNavigation v-if="sectionKey === 'warehouse'" />
-         <template v-else>
+         <WarehouseNavigation
+            v-if="sectionKey === 'warehouse' && warehouseAccess.canView"
+         />
+         <template v-else-if="sectionKey !== 'warehouse'">
             <template v-for="item in sectionNavigation" :key="item.label">
                <RouterLink
                   v-if="item.route"

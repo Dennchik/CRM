@@ -22,9 +22,20 @@
         </a>
         <div class="caption">ДОКУМЕНТАЦИЯ</div>
         <nav aria-label="Основная навигация">
-          <a class="nav-link" data-sidebar-link href="architecture.html">Архитектура платформы</a>
-          <a class="nav-link" data-sidebar-link href="database-architecture.html">Архитектура БД</a>
-          <a class="nav-link" data-sidebar-link href="strategy.html">Стратегия продукта</a>
+          <div class="nav-group">
+            <div class="caption">ПЛАТФОРМА</div>
+            <div class="nav-group-links">
+              <a class="nav-link" data-sidebar-link href="architecture.html">Архитектура платформы</a>
+              <a class="nav-link" data-sidebar-link href="database-architecture.html">Архитектура БД</a>
+              <a class="nav-link" data-sidebar-link href="strategy.html">Стратегия продукта</a>
+            </div>
+          </div>
+          <div class="nav-group">
+            <div class="caption">РУКОВОДСТВА</div>
+            <div class="nav-group-links">
+              <a class="nav-link" data-sidebar-link href="warehouse.html">Складской учёт</a>
+            </div>
+          </div>
         </nav>
         <div class="sidebar-footer"><i></i> Crystal Platform · v1.0</div>
       </aside>
@@ -59,6 +70,7 @@
               </p>
             </div>
             <div class="hero-actions">
+              <a class="secondary-link" href="warehouse.html">Как работать со складом</a>
               <a class="primary-link" href="architecture.html"
                 >Архитектура платформы <span>→</span></a
               >
@@ -225,20 +237,21 @@
 
           <section class="status-section">
             <div class="section-heading">
-              <div class="eyebrow">ТЕКУЩЕЕ СОСТОЯНИЕ · 27.12.2026</div>
+              <div class="eyebrow">ТЕКУЩЕЕ СОСТОЯНИЕ · 31.12.2026</div>
               <h2>Crystal Platform развивается поэтапно</h2>
               <p>
-                Создана основа модульного монолита и реализован первый вертикальный
-                сценарий межпродуктовых отношений CRM и Задач. Целевая модель
-                отдельных баз организаций, Product Registry и полноценная
-                событийная инфраструктура пока не реализованы. Проверки и
-                ближайшие инженерные этапы ведутся отдельно от целевой архитектуры.
+                Локально работают общее ядро, отдельные базы организаций, реестр продуктов,
+                CRM и задачи. Складские операции, движения, остатки и создание документа из
+                сделки прошли основную пользовательскую приёмку. Промышленная эксплуатация,
+                полная матрица доступности и продуктовые обработчики событий ещё требуют
+                завершения. Для повседневной работы откройте
+                <a href="warehouse.html">руководство по складскому учёту</a>.
               </p>
             </div>
             <div class="status-line">
               <span class="status-dot"></span><b>Ближайшая работа:</b>
-              воспроизводимые тесты Relationship Service
-              <span class="status-version"><a href="../Instructions/Актуальные%20документы%20и%20план%20работ%20Crystal%20Platform.md">Актуальный план работ →</a></span>
+              эксплуатационные процедуры и оставшиеся критерии готовности склада
+              <span class="status-version"><a href="../Instructions/№%2001%20—%20План%20работ%20Crystal%20Platform%20—%202026-12-28.md">Актуальный план работ →</a></span>
             </div>
           </section>
 

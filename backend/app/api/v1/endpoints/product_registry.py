@@ -5,13 +5,19 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.deps import (
     get_core_db_session,
+    get_core_verified_tenant_context,
+)
+from app.api.v1.deps import (
     get_tenant_db_session as get_db_session,
+)
+from app.api.v1.deps import (
     require_core_permission as require_permission,
 )
 from app.core.tenant import TenantContext
 from app.modules.product_registry import service as product_registry_service
 from app.modules.product_registry.schemas import (
     OrganizationProductResponse,
+    ProductAccessResponse,
     ProductConfigurationUpdate,
 )
 from app.platform_core.authorization.permissions import (
@@ -22,6 +28,19 @@ from app.platform_core.product_registry import service as platform_product_catal
 from app.platform_core.product_registry.schemas import ProductCatalogResponse
 
 router = APIRouter(tags=["Product Registry"])
+
+
+@router.get(
+    "/organizations/current/products/{product_code}/access",
+    response_model=ProductAccessResponse,
+    summary="Доступ текущего участника к продукту",
+)
+async def get_product_access(
+    product_code: str,
+    context: Annotated[TenantContext, Depends(get_core_verified_tenant_context)],
+    session: Annotated[AsyncSession, Depends(get_db_session)],
+) -> ProductAccessResponse:
+    return await product_registry_service.get_product_access(session, context, product_code)
 
 
 @router.get(

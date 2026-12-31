@@ -8,6 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
+from app.core.tenant import TenantContext
 from app.modules.audit import service as audit_service
 from app.modules.events.service import publish_event
 from app.modules.product_registry.models import (
@@ -15,7 +16,8 @@ from app.modules.product_registry.models import (
     TenantProductEntitlement,
     TenantProductInstallation,
 )
-from app.modules.product_registry.schemas import OrganizationProductResponse
+from app.modules.product_registry.schemas import OrganizationProductResponse, ProductAccessResponse
+from app.platform_core.authorization.permissions import has_permission
 from app.platform_core.database_registry.migrations import (
     MigrationManifestError,
     ProductMigrationManifest,
@@ -855,6 +857,30 @@ async def ensure_product_active(session: AsyncSession, tenant_id: UUID, product_
     )
     installations = {row.product_code: row for row in rows}
     await _ensure_product_active_locked(session, tenant_id, product_code, installations, set())
+
+
+async def get_product_access(
+    session: AsyncSession, context: TenantContext, product_code: str
+) -> ProductAccessResponse:
+    """Доступ текущего участника без административных сведений о продукте."""
+    manifest = get_product_manifest(product_code)
+    if manifest is None:
+        raise _not_found(product_code)
+    try:
+        await ensure_product_active(session, context.tenant_id, product_code)
+    except HTTPException as error:
+        if error.status_code not in {403, 409}:
+            raise
+        return ProductAccessResponse(product_code=product_code, available=False, permissions=[])
+    return ProductAccessResponse(
+        product_code=product_code,
+        available=True,
+        permissions=sorted(
+            permission
+            for permission in manifest.permissions
+            if has_permission(context.role_code, permission)
+        ),
+    )
 
 
 async def get_product_configuration(

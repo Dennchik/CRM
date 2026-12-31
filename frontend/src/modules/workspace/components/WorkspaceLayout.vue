@@ -1,10 +1,13 @@
 <script setup lang="ts">
+import { useMediaQuery } from '@vueuse/core';
+const isNarrowScreen = useMediaQuery('(max-width: 959px)');
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { api } from '@/core/api';
 import HeaderLayout from '@/layouts/HeaderLayout.vue';
 import SidebarLayout from '@/layouts/SidebarLayout.vue';
 import { useAuthStore } from '@/stores/auth';
+import { useWarehouseAccessStore } from '@/modules/warehouse/access';
 import ProfileSettings from './ProfileSettings.vue';
 import WindowTaskbar from './WindowTaskbar.vue';
 import MembershipDeactivationNotices from './MembershipDeactivationNotices.vue';
@@ -22,6 +25,7 @@ let profileWindowRect: DOMRect | null = null;
 let profileTaskRect: DOMRect | null = null;
 const route = useRoute();
 const authStore = useAuthStore();
+const warehouseAccess = useWarehouseAccessStore();
 let presenceTimer: ReturnType<typeof setInterval> | undefined;
 let mounted = false;
 let updatingPresence = false;
@@ -45,7 +49,10 @@ async function updatePresence() {
 }
 
 function onVisibilityChange() {
-   if (document.visibilityState === 'visible') void updatePresence();
+   if (document.visibilityState === 'visible') {
+      void updatePresence();
+      void warehouseAccess.load(true);
+   }
 }
 
 function focusWorkspaceStart() {
@@ -195,7 +202,10 @@ watch(
          @click.prevent="skipToContent"
          >Перейти к содержимому</a
       >
-      <main class="main-content" :class="{ 'workspace--collapsed': collapsed }">
+      <main
+         class="main-content"
+         :class="{ 'workspace--collapsed': collapsed || isNarrowScreen }"
+      >
          <div class="main-content__content">
             <div class="main-content__sidebar">
                <SidebarLayout v-model:collapsed="collapsed" />

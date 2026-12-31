@@ -126,12 +126,16 @@ function create() {
 <style lang="scss">
 .stock-source {
    display: grid;
-   justify-items: start;
    gap: 12px;
+   justify-items: start;
+
    padding: 20px;
    border-radius: 12px;
-   background: var(--crystal-surface, #fff);
+
    color: var(--crystal-text, #0b1738);
+
+   background: var(--crystal-surface, #fff);
+
    // .stock-source__hint
    &__hint {
       margin: 0;

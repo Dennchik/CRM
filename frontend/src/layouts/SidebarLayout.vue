@@ -2,11 +2,13 @@
 import { computed, nextTick, onUnmounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { useAuthStore } from '@/stores/auth';
+import { useWarehouseAccessStore } from '@/modules/warehouse/access';
 import '@/scss/components/sidebar.scss';
 
 const collapsed = defineModel<boolean>('collapsed', { default: false });
 const route = useRoute();
 const authStore = useAuthStore();
+const warehouseAccess = useWarehouseAccessStore();
 const canManageProducts = computed(() => {
    const role = authStore.currentMembership?.role_code;
    return role === 'owner' || role === 'admin';
@@ -249,8 +251,8 @@ onUnmounted(() => {
             <i class="icon-menu icon" aria-hidden="true" />
          </button>
          <RouterLink
-            v-show="!collapsed"
             class="workspace__brand"
+            :class="{ 'is-hidden': collapsed }"
             :to="{ name: 'dashboard' }"
          >
             <span class="workspace__brand-name">Crystal CRM</span>
@@ -268,7 +270,7 @@ onUnmounted(() => {
                aria-label="Обзор"
             >
                <i class="pi pi-chart-bar" aria-hidden="true" />
-               <span v-show="!collapsed">Обзор</span>
+               <span :class="{ 'is-hidden': collapsed }">Обзор</span>
             </RouterLink>
             <RouterLink
                class="workspace__nav-item"
@@ -277,7 +279,7 @@ onUnmounted(() => {
                aria-label="Рабочий стол"
             >
                <i class="pi pi-th-large" aria-hidden="true" />
-               <span v-show="!collapsed">Рабочий стол</span>
+               <span :class="{ 'is-hidden': collapsed }">Рабочий стол</span>
             </RouterLink>
             <RouterLink
                class="workspace__nav-item"
@@ -288,7 +290,7 @@ onUnmounted(() => {
                aria-label="Компании"
             >
                <i class="pi pi-building" aria-hidden="true" />
-               <span v-show="!collapsed">Компании</span>
+               <span :class="{ 'is-hidden': collapsed }">Компании</span>
             </RouterLink>
             <RouterLink
                class="workspace__nav-item"
@@ -299,7 +301,7 @@ onUnmounted(() => {
                aria-label="Контакты"
             >
                <i class="pi pi-users" aria-hidden="true" />
-               <span v-show="!collapsed">Контакты</span>
+               <span :class="{ 'is-hidden': collapsed }">Контакты</span>
             </RouterLink>
             <RouterLink
                class="workspace__nav-item"
@@ -310,7 +312,7 @@ onUnmounted(() => {
                aria-label="Лиды"
             >
                <i class="pi pi-inbox" aria-hidden="true" />
-               <span v-show="!collapsed">Лиды</span>
+               <span :class="{ 'is-hidden': collapsed }">Лиды</span>
             </RouterLink>
             <RouterLink
                class="workspace__nav-item"
@@ -321,7 +323,7 @@ onUnmounted(() => {
                aria-label="Сделки"
             >
                <i class="pi pi-shopping-cart" aria-hidden="true" />
-               <span v-show="!collapsed">Сделки</span>
+               <span :class="{ 'is-hidden': collapsed }">Сделки</span>
             </RouterLink>
             <RouterLink
                class="workspace__nav-item"
@@ -332,7 +334,7 @@ onUnmounted(() => {
                aria-label="Воронки"
             >
                <i class="pi pi-sitemap" aria-hidden="true" />
-               <span v-show="!collapsed">Воронки</span>
+               <span :class="{ 'is-hidden': collapsed }">Воронки</span>
             </RouterLink>
             <RouterLink
                class="workspace__nav-item"
@@ -343,7 +345,7 @@ onUnmounted(() => {
                aria-label="Задачи"
             >
                <i class="pi pi-check-square" aria-hidden="true" />
-               <span v-show="!collapsed">Задачи</span>
+               <span :class="{ 'is-hidden': collapsed }">Задачи</span>
             </RouterLink>
             <RouterLink
                class="workspace__nav-item"
@@ -355,18 +357,19 @@ onUnmounted(() => {
                aria-label="Активности"
             >
                <i class="pi pi-history" aria-hidden="true" />
-               <span v-show="!collapsed">Активности</span>
+               <span :class="{ 'is-hidden': collapsed }">Активности</span>
             </RouterLink>
             <RouterLink
                class="workspace__nav-item"
                :class="{
                   'workspace__nav-item--active': isCurrentSection('/warehouse'),
                }"
+               v-if="warehouseAccess.canView"
                :to="{ name: 'warehouse-documents', query: { kind: 'receipt' } }"
                aria-label="Складской учёт"
             >
                <i class="icon icon-warehouse" aria-hidden="true" />
-               <span v-show="!collapsed">Складской учёт</span>
+               <span :class="{ 'is-hidden': collapsed }">Складской учёт</span>
             </RouterLink>
             <RouterLink
                v-if="authStore.isPlatformOperator"
@@ -379,7 +382,7 @@ onUnmounted(() => {
                aria-label="Базы организаций — администрирование платформы"
             >
                <i class="icon icon-database" aria-hidden="true" />
-               <span v-show="!collapsed">Базы организаций</span>
+               <span :class="{ 'is-hidden': collapsed }">Базы организаций</span>
             </RouterLink>
          </div>
          <div class="sidebar__section">
@@ -400,7 +403,7 @@ onUnmounted(() => {
                @keydown.down.prevent="openSettings"
             >
                <i class="pi pi-cog" aria-hidden="true" />
-               <span v-show="!collapsed">Настройки</span>
+               <span :class="{ 'is-hidden': collapsed }">Настройки</span>
             </button>
             <button
                class="button button--danger workspace__nav-item workspace__settings-trigger subscription"
@@ -409,7 +412,7 @@ onUnmounted(() => {
                title="Тариф — скоро"
             >
                <i class="icon icon-bulb"></i>
-               <span>Обновить тариф</span>
+               <span :class="{ 'is-hidden': collapsed }">Обновить тариф</span>
             </button>
          </div>
       </nav>

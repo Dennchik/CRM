@@ -46,7 +46,7 @@ new AnchorScroller({
     link.dataset.anchorLink = "";
     link.dataset.tocLink = "";
     link.href = `#${section.dataset.anchor}`;
-    link.textContent = heading.textContent.replace(/^\d+\.\s*/, "").trim();
+    link.textContent = heading.textContent.trim().replace(/^\d+\.\s*/, "");
     toc.append(link);
   });
 

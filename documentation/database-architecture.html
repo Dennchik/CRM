@@ -19,9 +19,20 @@
         </a>
         <div class="caption">ДОКУМЕНТАЦИЯ</div>
         <nav aria-label="Основная навигация">
-          <a class="nav-link" data-sidebar-link href="architecture.html">Архитектура платформы</a>
-          <a class="nav-link active" data-sidebar-link href="database-architecture.html">Архитектура БД</a>
-          <a class="nav-link" data-sidebar-link href="strategy.html">Стратегия продукта</a>
+          <div class="nav-group">
+            <div class="caption">ПЛАТФОРМА</div>
+            <div class="nav-group-links">
+              <a class="nav-link" data-sidebar-link href="architecture.html">Архитектура платформы</a>
+              <a class="nav-link active" data-sidebar-link href="database-architecture.html" aria-current="page">Архитектура БД</a>
+              <a class="nav-link" data-sidebar-link href="strategy.html">Стратегия продукта</a>
+            </div>
+          </div>
+          <div class="nav-group">
+            <div class="caption">РУКОВОДСТВА</div>
+            <div class="nav-group-links">
+              <a class="nav-link" data-sidebar-link href="warehouse.html">Складской учёт</a>
+            </div>
+          </div>
         </nav>
         <div class="sidebar-footer"><i></i> Архитектура данных · v1.0</div>
       </aside>
@@ -302,9 +313,9 @@ updated_at</code></pre>
                   <div><b class="accepted">Глобальный уровень</b><span>Единая Platform Core DB для Identity, Organizations, Memberships, Authorization и реестров платформы.</span></div>
                   <div><b class="accepted">Границы данных</b><span>Продукты владеют своими данными и взаимодействуют через контракты, события и типизированные ссылки.</span></div>
                   <div><b class="pending">Требует детализации</b><span>Ёмкость кластеров, лимиты пулов, конкретные RPO/RTO, региональная стратегия и стоимость инфраструктуры.</span></div>
-                  <div><b class="pending">Не реализовано</b><span>Tenant Database Manager, автоматический provisioning, tenant routing, миграционный orchestrator и перенос tenant DB.</span></div>
+                  <div><b class="accepted">Реализовано локально</b><span>Менеджер баз организаций, автоматическое создание баз, маршрутизация подключений и применение продуктовых миграций. Промышленная приёмка восстановления, переноса и удаления баз остаётся незавершённой.</span></div>
                 </div>
-                <p class="muted">Целевая схема зафиксирована как архитектурное направление. До реализации требуется отдельное техническое проектирование, план миграции текущей базы и проверка эксплуатационной модели нагрузочными испытаниями.</p>
+                <p class="muted">Целевая схема задаёт архитектурное направление. Локальный переход к отдельным базам выполнен; масштабирование, реальные аварийные сценарии и эксплуатационная модель ещё требуют приёмки. Подтверждённое состояние ведётся в <a href="../Instructions/№%2001%20—%20План%20работ%20Crystal%20Platform%20—%202026-12-28.md">едином плане работ</a>.</p>
               </section>
 
               <footer class="footer">

@@ -4,14 +4,11 @@ import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { api, extractApiError } from '@/core/api';
 import { confirmAction } from '@/core/confirmation';
 import { useAuthStore } from '@/stores/auth';
+import { useWarehouseAccessStore } from '@/modules/warehouse/access';
 import '@/scss/components/products.scss';
 
 type EntitlementStatus =
-   | 'granted'
-   | 'revoked'
-   | 'expired'
-   | 'not_yet_valid'
-   | 'not_granted';
+   'granted' | 'revoked' | 'expired' | 'not_yet_valid' | 'not_granted';
 type InstallationStatus =
    | 'installing'
    | 'installed'
@@ -91,6 +88,7 @@ const ACTION_ENDPOINTS: Record<ProductAction, string> = {
 const POLL_INTERVAL_MS = 3000;
 
 const authStore = useAuthStore();
+const warehouseAccess = useWarehouseAccessStore();
 const products = ref<OrganizationProduct[]>([]);
 const loading = ref(false);
 const busyKey = ref('');
@@ -136,6 +134,7 @@ async function loadProducts(silent = false) {
       );
       if (request !== loadSequence) return;
       products.value = data;
+      void warehouseAccess.load(true);
    } catch (e) {
       if (request === loadSequence && !silent) {
          error.value = extractApiError(e);
@@ -282,8 +281,8 @@ onUnmounted(() => stopPolling());
                Инструменты организации
             </h1>
             <p class="products__description">
-               Подключайте и отключайте продукты платформы. Отключение
-               сохраняет данные организации.
+               Подключайте и отключайте продукты платформы. Отключение сохраняет
+               данные организации.
             </p>
          </div>
          <button

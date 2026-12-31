@@ -39,3 +39,9 @@ class OrganizationProductResponse(BaseModel):
 class ProductConfigurationUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
     configuration: dict[str, Any]
+
+
+class ProductAccessResponse(BaseModel):
+    product_code: str
+    available: bool
+    permissions: list[str]
