@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { useMediaQuery } from '@vueuse/core';
-const isNarrowScreen = useMediaQuery('(max-width: 959px)');
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { api } from '@/core/api';
@@ -12,7 +11,30 @@ import ProfileSettings from './ProfileSettings.vue';
 import WindowTaskbar from './WindowTaskbar.vue';
 import MembershipDeactivationNotices from './MembershipDeactivationNotices.vue';
 
-const collapsed = ref(false);
+const isNarrowScreen = useMediaQuery('(max-width: 959px)');
+const sidebarPreferenceKey = 'crystal:workspace:sidebar-collapsed:v1';
+
+function getSidebarPreference(): boolean | null {
+   try {
+      const preference = localStorage.getItem(sidebarPreferenceKey);
+      return preference === null ? null : preference === 'true';
+   } catch {
+      return null;
+   }
+}
+
+const manualCollapsed = ref<boolean | null>(getSidebarPreference());
+const collapsed = computed({
+   get: () => manualCollapsed.value ?? isNarrowScreen.value,
+   set: (value: boolean) => {
+      manualCollapsed.value = value;
+      try {
+         localStorage.setItem(sidebarPreferenceKey, String(value));
+      } catch {
+         // Ручное переключение продолжает работать, даже если хранилище недоступно.
+      }
+   },
+});
 const profileWindowState = ref<'closed' | 'open' | 'minimized'>('closed');
 const restoringProfile = ref(false);
 const profileCloseRequest = ref(0);
@@ -204,7 +226,7 @@ watch(
       >
       <main
          class="main-content"
-         :class="{ 'workspace--collapsed': collapsed || isNarrowScreen }"
+         :class="{ 'workspace--collapsed': collapsed }"
       >
          <div class="main-content__content">
             <div class="main-content__sidebar">
