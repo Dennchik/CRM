@@ -17,6 +17,7 @@ from app.core.tenant import TenantContext
 from app.modules.product_registry import service as product_registry_service
 from app.modules.product_registry.schemas import (
     OrganizationProductResponse,
+    ParticipantProductResponse,
     ProductAccessResponse,
     ProductConfigurationUpdate,
 )
@@ -28,6 +29,18 @@ from app.platform_core.product_registry import service as platform_product_catal
 from app.platform_core.product_registry.schemas import ProductCatalogResponse
 
 router = APIRouter(tags=["Product Registry"])
+
+
+@router.get(
+    "/organizations/current/product-access",
+    response_model=list[ParticipantProductResponse],
+    summary="Продукты, меню и полномочия текущего участника",
+)
+async def list_participant_products(
+    context: Annotated[TenantContext, Depends(get_core_verified_tenant_context)],
+    session: Annotated[AsyncSession, Depends(get_db_session)],
+) -> list[ParticipantProductResponse]:
+    return await product_registry_service.list_participant_products(session, context)
 
 
 @router.get(

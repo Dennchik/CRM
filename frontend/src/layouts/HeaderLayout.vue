@@ -6,14 +6,15 @@ import { useAppStore } from '@/stores/app';
 import { useAuthStore } from '@/stores/auth';
 import { ROLE_LABELS, otherOrganizations } from '@/modules/auth/types';
 import WarehouseNavigation from '@/modules/warehouse/components/WarehouseNavigation.vue';
-import { useWarehouseAccessStore } from '@/modules/warehouse/access';
+import { useProductAccessStore } from '@/modules/platform/productAccess';
+import { productRoutePolicies } from '@/modules/platform/productRoutes';
 import CreateOrganizationDialog from '@/modules/auth/components/CreateOrganizationDialog.vue';
 
 const emit = defineEmits<{ openProfileSettings: [] }>();
 
 const appStore = useAppStore();
 const authStore = useAuthStore();
-const warehouseAccess = useWarehouseAccessStore();
+const productAccess = useProductAccessStore();
 const router = useRouter();
 const route = useRoute();
 const profileOpen = shallowRef(false);
@@ -125,9 +126,26 @@ const sectionMenus: Record<
       { label: 'Обзор', route: 'overview', section: 'overview' },
    ],
 };
-const sectionNavigation = computed(
-   () => sectionMenus[sectionKey.value] ?? [{ label: sectionLabel.value }]
-);
+const sectionNavigation = computed(() => {
+   const policy = productRoutePolicies[String(route.name)];
+   if (
+      policy &&
+      !productAccess.hasPermission(policy.product, policy.permission)
+   )
+      return [];
+   return (
+      sectionMenus[sectionKey.value] ?? [{ label: sectionLabel.value }]
+   ).flatMap((item) => {
+      if (!item.route) return [item];
+      if (item.route === 'platform-tdm')
+         return authStore.isPlatformOperator ? [item] : [];
+      if (!productRoutePolicies[item.route]) return [item];
+      const entry = productAccess.navigation.find(
+         (entry) => entry.name === item.route
+      );
+      return entry ? [{ ...item, label: entry.label }] : [];
+   });
+});
 
 function isSectionNavActive(item: { route?: string; section?: string }) {
    const name = typeof route.name === 'string' ? route.name : '';
@@ -244,7 +262,10 @@ async function logout() {
          :aria-label="`Навигация: ${sectionLabel}`"
       >
          <WarehouseNavigation
-            v-if="sectionKey === 'warehouse' && warehouseAccess.canView"
+            v-if="
+               sectionKey === 'warehouse' &&
+               productAccess.hasPermission('warehouse', 'warehouse.view')
+            "
          />
          <template v-else-if="sectionKey !== 'warehouse'">
             <template v-for="item in sectionNavigation" :key="item.label">

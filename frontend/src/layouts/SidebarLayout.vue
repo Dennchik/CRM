@@ -2,13 +2,23 @@
 import { computed, nextTick, onUnmounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { useAuthStore } from '@/stores/auth';
-import { useWarehouseAccessStore } from '@/modules/warehouse/access';
+import { useProductAccessStore } from '@/modules/platform/productAccess';
 import '@/scss/components/sidebar.scss';
 
 const collapsed = defineModel<boolean>('collapsed', { default: false });
 const route = useRoute();
 const authStore = useAuthStore();
-const warehouseAccess = useWarehouseAccessStore();
+const productAccess = useProductAccessStore();
+const productIcons: Record<string, string> = {
+   'crm.companies': 'pi pi-building',
+   'crm.contacts': 'pi pi-users',
+   'crm.leads': 'pi pi-inbox',
+   'crm.deals': 'pi pi-shopping-cart',
+   'crm.pipelines': 'pi pi-sitemap',
+   'tasks.tasks': 'pi pi-check-square',
+   'crm.activities': 'pi pi-history',
+   'warehouse.documents': 'icon icon-warehouse',
+};
 const canManageProducts = computed(() => {
    const role = authStore.currentMembership?.role_code;
    return role === 'owner' || role === 'admin';
@@ -282,94 +292,19 @@ onUnmounted(() => {
                <span :class="{ 'is-hidden': collapsed }">Рабочий стол</span>
             </RouterLink>
             <RouterLink
+               v-for="item in productAccess.mainNavigation"
+               :key="item.item_code"
                class="workspace__nav-item"
                :class="{
-                  'workspace__nav-item--active': isCurrentSection('/companies'),
+                  'workspace__nav-item--active': isCurrentSection(
+                     item.product === 'warehouse' ? '/warehouse' : item.to
+                  ),
                }"
-               :to="{ name: 'companies' }"
-               aria-label="Компании"
+               :to="item.to"
+               :aria-label="item.label"
             >
-               <i class="pi pi-building" aria-hidden="true" />
-               <span :class="{ 'is-hidden': collapsed }">Компании</span>
-            </RouterLink>
-            <RouterLink
-               class="workspace__nav-item"
-               :class="{
-                  'workspace__nav-item--active': isCurrentSection('/contacts'),
-               }"
-               :to="{ name: 'contacts' }"
-               aria-label="Контакты"
-            >
-               <i class="pi pi-users" aria-hidden="true" />
-               <span :class="{ 'is-hidden': collapsed }">Контакты</span>
-            </RouterLink>
-            <RouterLink
-               class="workspace__nav-item"
-               :class="{
-                  'workspace__nav-item--active': isCurrentSection('/leads'),
-               }"
-               :to="{ name: 'leads' }"
-               aria-label="Лиды"
-            >
-               <i class="pi pi-inbox" aria-hidden="true" />
-               <span :class="{ 'is-hidden': collapsed }">Лиды</span>
-            </RouterLink>
-            <RouterLink
-               class="workspace__nav-item"
-               :class="{
-                  'workspace__nav-item--active': isCurrentSection('/deals'),
-               }"
-               :to="{ name: 'deals' }"
-               aria-label="Сделки"
-            >
-               <i class="pi pi-shopping-cart" aria-hidden="true" />
-               <span :class="{ 'is-hidden': collapsed }">Сделки</span>
-            </RouterLink>
-            <RouterLink
-               class="workspace__nav-item"
-               :class="{
-                  'workspace__nav-item--active': isCurrentSection('/pipelines'),
-               }"
-               :to="{ name: 'pipelines' }"
-               aria-label="Воронки"
-            >
-               <i class="pi pi-sitemap" aria-hidden="true" />
-               <span :class="{ 'is-hidden': collapsed }">Воронки</span>
-            </RouterLink>
-            <RouterLink
-               class="workspace__nav-item"
-               :class="{
-                  'workspace__nav-item--active': isCurrentSection('/tasks'),
-               }"
-               :to="{ name: 'tasks' }"
-               aria-label="Задачи"
-            >
-               <i class="pi pi-check-square" aria-hidden="true" />
-               <span :class="{ 'is-hidden': collapsed }">Задачи</span>
-            </RouterLink>
-            <RouterLink
-               class="workspace__nav-item"
-               :class="{
-                  'workspace__nav-item--active':
-                     isCurrentSection('/activities'),
-               }"
-               :to="{ name: 'activities' }"
-               aria-label="Активности"
-            >
-               <i class="pi pi-history" aria-hidden="true" />
-               <span :class="{ 'is-hidden': collapsed }">Активности</span>
-            </RouterLink>
-            <RouterLink
-               class="workspace__nav-item"
-               :class="{
-                  'workspace__nav-item--active': isCurrentSection('/warehouse'),
-               }"
-               v-if="warehouseAccess.canView"
-               :to="{ name: 'warehouse-documents', query: { kind: 'receipt' } }"
-               aria-label="Складской учёт"
-            >
-               <i class="icon icon-warehouse" aria-hidden="true" />
-               <span :class="{ 'is-hidden': collapsed }">Складской учёт</span>
+               <i :class="productIcons[item.item_code]" aria-hidden="true" />
+               <span :class="{ 'is-hidden': collapsed }">{{ item.label }}</span>
             </RouterLink>
             <RouterLink
                v-if="authStore.isPlatformOperator"

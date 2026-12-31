@@ -16,7 +16,12 @@ from app.modules.product_registry.models import (
     TenantProductEntitlement,
     TenantProductInstallation,
 )
-from app.modules.product_registry.schemas import OrganizationProductResponse, ProductAccessResponse
+from app.modules.product_registry.schemas import (
+    OrganizationProductResponse,
+    ParticipantProductResponse,
+    ProductAccessResponse,
+    ProductNavigationResponse,
+)
 from app.platform_core.authorization.permissions import has_permission
 from app.platform_core.database_registry.migrations import (
     MigrationManifestError,
@@ -26,6 +31,9 @@ from app.platform_core.database_registry.migrations import (
 from app.platform_core.database_registry.operations import enqueue_operation
 from app.platform_core.database_registry.service import get_ready_tenant_placement
 from app.platform_core.product_registry.contracts import ProductManifest
+from app.platform_core.product_registry.navigation_compatibility import (
+    installation_manifest_matches,
+)
 from app.platform_core.product_registry.registry import (
     get_product_manifest,
     list_product_manifests,
@@ -130,7 +138,7 @@ async def _dependency_blockers(
             continue
         if (
             installation.manifest_version != dependency_manifest.version
-            or installation.manifest_digest != manifest_digest(dependency_manifest)
+            or not installation_manifest_matches(dependency_manifest, installation.manifest_digest)
         ):
             blockers.append(f"Manifest зависимости {dependency.code} требует обновления.")
             continue
@@ -255,7 +263,7 @@ async def _organization_product_response(
     blockers = await _dependency_blockers(session, tenant_id, manifest)
     manifest_current = installation is None or (
         installation.manifest_version == manifest.version
-        and installation.manifest_digest == manifest_digest(manifest)
+        and installation_manifest_matches(manifest, installation.manifest_digest)
     )
     if not manifest_current:
         blockers.append("Установленный manifest отличается от версии приложения.")
@@ -491,9 +499,8 @@ async def install_product(
     existing = installations.get(product_code)
     if existing is not None:
         if existing.status in {"installed", "active", "disabled"}:
-            if (
-                existing.manifest_version != manifest.version
-                or existing.manifest_digest != manifest_digest(manifest)
+            if existing.manifest_version != manifest.version or not installation_manifest_matches(
+                manifest, existing.manifest_digest
             ):
                 raise _conflict(
                     "product_manifest_outdated",
@@ -608,9 +615,8 @@ async def upgrade_product(
             "Текущее состояние продукта не допускает обновление схемы.",
             installation_status=installation.status,
         )
-    if (
-        installation.manifest_version == manifest.version
-        and installation.manifest_digest == manifest_digest(manifest)
+    if installation.manifest_version == manifest.version and installation_manifest_matches(
+        manifest, installation.manifest_digest
     ):
         return await _organization_product_response(session, tenant_id, manifest)
 
@@ -655,9 +661,8 @@ async def activate_product(
             "Сначала установите продукт.",
             product_code=product_code,
         )
-    if (
-        installation.manifest_version != manifest.version
-        or installation.manifest_digest != manifest_digest(manifest)
+    if installation.manifest_version != manifest.version or not installation_manifest_matches(
+        manifest, installation.manifest_digest
     ):
         raise _conflict(
             "product_manifest_outdated",
@@ -813,9 +818,8 @@ async def _ensure_product_active_locked(
                 "entitlement_status": entitlement_status,
             },
         )
-    if (
-        installation.manifest_version != manifest.version
-        or installation.manifest_digest != manifest_digest(manifest)
+    if installation.manifest_version != manifest.version or not installation_manifest_matches(
+        manifest, installation.manifest_digest
     ):
         raise _conflict(
             "product_manifest_outdated",
@@ -881,6 +885,32 @@ async def get_product_access(
             if has_permission(context.role_code, permission)
         ),
     )
+
+
+async def list_participant_products(
+    session: AsyncSession, context: TenantContext
+) -> list[ParticipantProductResponse]:
+    """Единый источник меню и полномочий без административных сведений."""
+    result = []
+    for manifest in list_product_manifests():
+        access = await get_product_access(session, context, manifest.product_code)
+        result.append(
+            ParticipantProductResponse(
+                **access.model_dump(),
+                name=manifest.name,
+                navigation=[
+                    ProductNavigationResponse(
+                        item_code=item.item_code,
+                        label=item.label,
+                        route=item.route,
+                        permission=item.permission,
+                    )
+                    for item in manifest.navigation
+                    if access.available and item.permission in access.permissions
+                ],
+            )
+        )
+    return result
 
 
 async def get_product_configuration(

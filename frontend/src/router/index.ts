@@ -1,7 +1,8 @@
 import { createRouter, createWebHistory } from 'vue-router';
 
 import { useAuthStore } from '@/stores/auth';
-import { warehouseRouteAccess } from '@/modules/warehouse/access';
+import { productRouteAccess } from '@/modules/platform/productAccess';
+import { productRoutePolicies } from '@/modules/platform/productRoutes';
 
 const router = createRouter({
    history: createWebHistory(import.meta.env.BASE_URL),
@@ -18,6 +19,12 @@ const router = createRouter({
                name: 'dashboard',
                component: () =>
                   import('@/modules/dashboard/pages/DashboardPage.vue'),
+            },
+            {
+               path: 'product-unavailable',
+               name: 'product-unavailable',
+               component: () =>
+                  import('@/modules/platform/pages/ProductUnavailablePage.vue'),
             },
             {
                path: 'overview',
@@ -164,42 +171,36 @@ const router = createRouter({
             {
                path: 'warehouse/documents',
                name: 'warehouse-documents',
-               meta: { warehousePermission: 'warehouse.view' },
                component: () =>
                   import('@/modules/warehouse/pages/StockDocumentListPage.vue'),
             },
             {
                path: 'warehouse/documents/new',
                name: 'warehouse-document-create',
-               meta: { warehousePermission: 'warehouse.document.manage' },
                component: () =>
                   import('@/modules/warehouse/pages/StockDocumentFormPage.vue'),
             },
             {
                path: 'warehouse/documents/:id',
                name: 'warehouse-document-edit',
-               meta: { warehousePermission: 'warehouse.view' },
                component: () =>
                   import('@/modules/warehouse/pages/StockDocumentFormPage.vue'),
             },
             {
                path: 'warehouse/stock',
                name: 'warehouse-stock',
-               meta: { warehousePermission: 'warehouse.view' },
                component: () =>
                   import('@/modules/warehouse/pages/WarehouseStockPage.vue'),
             },
             {
                path: 'warehouse/stock/:warehouseId/:productId',
                name: 'warehouse-stock-movements',
-               meta: { warehousePermission: 'warehouse.view' },
                component: () =>
                   import('@/modules/warehouse/pages/StockMovementPage.vue'),
             },
             {
                path: 'warehouse/warehouses',
                name: 'warehouse-warehouses',
-               meta: { warehousePermission: 'warehouse.view' },
                component: () =>
                   import('@/modules/warehouse/pages/WarehouseListPage.vue'),
                props: { entityType: 'warehouse' },
@@ -207,7 +208,6 @@ const router = createRouter({
             {
                path: 'warehouse/warehouses/new',
                name: 'warehouse-create',
-               meta: { warehousePermission: 'warehouse.manage' },
                component: () =>
                   import('@/modules/warehouse/pages/WarehouseFormPage.vue'),
                props: { entityType: 'warehouse' },
@@ -215,7 +215,6 @@ const router = createRouter({
             {
                path: 'warehouse/warehouses/:id',
                name: 'warehouse-edit',
-               meta: { warehousePermission: 'warehouse.manage' },
                component: () =>
                   import('@/modules/warehouse/pages/WarehouseFormPage.vue'),
                props: { entityType: 'warehouse' },
@@ -223,7 +222,6 @@ const router = createRouter({
             {
                path: 'warehouse/products',
                name: 'warehouse-products',
-               meta: { warehousePermission: 'warehouse.view' },
                component: () =>
                   import('@/modules/warehouse/pages/WarehouseListPage.vue'),
                props: { entityType: 'product' },
@@ -231,7 +229,6 @@ const router = createRouter({
             {
                path: 'warehouse/products/new',
                name: 'warehouse-product-create',
-               meta: { warehousePermission: 'warehouse.manage' },
                component: () =>
                   import('@/modules/warehouse/pages/WarehouseFormPage.vue'),
                props: { entityType: 'product' },
@@ -239,7 +236,6 @@ const router = createRouter({
             {
                path: 'warehouse/products/:id',
                name: 'warehouse-product-edit',
-               meta: { warehousePermission: 'warehouse.manage' },
                component: () =>
                   import('@/modules/warehouse/pages/WarehouseFormPage.vue'),
                props: { entityType: 'product' },
@@ -279,9 +275,19 @@ router.beforeEach(async (to) => {
    if (to.meta.requiresPlatformOperator && !authStore.isPlatformOperator) {
       return { name: 'dashboard' };
    }
-   if (typeof to.meta.warehousePermission === 'string') {
-      const result = await warehouseRouteAccess(to.meta.warehousePermission);
-      if (result !== true) return result;
+   const policy = productRoutePolicies[String(to.name)];
+   if (policy) {
+      const result = await productRouteAccess(
+         policy.product,
+         policy.permission
+      );
+      if (result !== true)
+         return result === false
+            ? false
+            : {
+                 ...result,
+                 query: { returnTo: to.fullPath },
+              };
    }
    if (to.meta.guestOnly && authStore.isAuthenticated) {
       return { name: 'dashboard' };

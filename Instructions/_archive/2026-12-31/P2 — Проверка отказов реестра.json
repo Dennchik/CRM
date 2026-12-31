@@ -1,0 +1,10 @@
+{
+  "writes": false,
+  "tenant_id": "f43d31eb-9ff4-4afa-84bc-d797bdfba551",
+  "results": {
+    "administrator": 200,
+    "inactive_membership": 403,
+    "foreign_tenant": 403,
+    "anonymous": 401
+  }
+}

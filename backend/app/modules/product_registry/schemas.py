@@ -45,3 +45,15 @@ class ProductAccessResponse(BaseModel):
     product_code: str
     available: bool
     permissions: list[str]
+
+
+class ProductNavigationResponse(BaseModel):
+    item_code: str
+    label: str
+    route: str
+    permission: str
+
+
+class ParticipantProductResponse(ProductAccessResponse):
+    name: str
+    navigation: list[ProductNavigationResponse]

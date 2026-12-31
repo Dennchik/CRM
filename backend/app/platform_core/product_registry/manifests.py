@@ -238,6 +238,8 @@ CRM_MANIFEST = ProductManifest(
         ProductNavigationItem("crm.contacts", "Контакты", "/contacts", "contact.view"),
         ProductNavigationItem("crm.leads", "Лиды", "/leads", "lead.view"),
         ProductNavigationItem("crm.deals", "Сделки", "/deals", "deal.view"),
+        ProductNavigationItem("crm.pipelines", "Воронки", "/pipelines", "deal.view"),
+        ProductNavigationItem("crm.activities", "Активности", "/activities", "activity.view"),
     ),
     data_ownership=(
         "companies",
@@ -289,7 +291,7 @@ TASKS_MANIFEST = ProductManifest(
     ),
     navigation=(
         ProductNavigationItem("tasks.tasks", "Задачи", "/tasks", "task.view"),
-        ProductNavigationItem("tasks.templates", "Шаблоны задач", "/task-templates", "task.view"),
+        ProductNavigationItem("tasks.templates", "Шаблоны", "/tasks/templates", "task.view"),
     ),
     data_ownership=(
         "tasks",
@@ -440,6 +442,28 @@ WAREHOUSE_MANIFEST = ProductManifest(
         "warehouse.reservation.released.v1",
     ),
     navigation=(
+        ProductNavigationItem(
+            "warehouse.documents", "Все документы", "/warehouse/documents", "warehouse.view"
+        ),
+        ProductNavigationItem(
+            "warehouse.receipt", "Приход", "/warehouse/documents?kind=receipt", "warehouse.view"
+        ),
+        ProductNavigationItem(
+            "warehouse.issue", "Расход", "/warehouse/documents?kind=issue", "warehouse.view"
+        ),
+        ProductNavigationItem(
+            "warehouse.transfer",
+            "Перемещение",
+            "/warehouse/documents?kind=transfer",
+            "warehouse.view",
+        ),
+        ProductNavigationItem(
+            "warehouse.adjustment",
+            "Корректировка",
+            "/warehouse/documents?kind=adjustment",
+            "warehouse.view",
+        ),
+        ProductNavigationItem("warehouse.stock", "Остатки", "/warehouse/stock", "warehouse.view"),
         ProductNavigationItem(
             "warehouse.warehouses", "Склады", "/warehouse/warehouses", "warehouse.view"
         ),

@@ -59,6 +59,17 @@ def register_product(manifest: ProductManifest, *, providers: tuple[object, ...]
         )
     if len(set(manifest.permissions)) != len(manifest.permissions):
         raise ValueError(f"В manifest {manifest.product_code!r} повторяются permissions")
+    navigation_codes = set()
+    for item in manifest.navigation:
+        if item.item_code in navigation_codes or not item.item_code.startswith(
+            manifest.product_code + "."
+        ):
+            raise ValueError("Некорректный или повторяющийся ключ навигации продукта")
+        if item.permission not in manifest.permissions:
+            raise ValueError("Право пункта навигации не объявлено продуктом")
+        if not item.route.startswith("/") or item.route.startswith("//") or "\\" in item.route:
+            raise ValueError("Навигация продукта должна использовать внутренний маршрут")
+        navigation_codes.add(item.item_code)
     if len(set(manifest.capabilities)) != len(manifest.capabilities):
         raise ValueError(f"В manifest {manifest.product_code!r} повторяются capabilities")
     if len({item.module_code for item in manifest.modules}) != len(manifest.modules):

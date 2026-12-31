@@ -1,0 +1,55 @@
+{
+  "writes": false,
+  "results": [
+    {
+      "tenant_id": "d16cad4a-2540-44a9-980f-58c18b16d3e8",
+      "products": [
+        {
+          "code": "crm",
+          "available": true,
+          "navigation_count": 6
+        },
+        {
+          "code": "tasks",
+          "available": true,
+          "navigation_count": 2
+        },
+        {
+          "code": "warehouse",
+          "available": true,
+          "navigation_count": 8
+        }
+      ],
+      "read_endpoints": {
+        "companies?limit=1": 200,
+        "tasks?limit=1": 200,
+        "warehouse/documents?limit=1": 200
+      }
+    },
+    {
+      "tenant_id": "f43d31eb-9ff4-4afa-84bc-d797bdfba551",
+      "products": [
+        {
+          "code": "crm",
+          "available": true,
+          "navigation_count": 6
+        },
+        {
+          "code": "tasks",
+          "available": true,
+          "navigation_count": 2
+        },
+        {
+          "code": "warehouse",
+          "available": true,
+          "navigation_count": 8
+        }
+      ],
+      "read_endpoints": {
+        "companies?limit=1": 200,
+        "tasks?limit=1": 200,
+        "warehouse/documents?limit=1": 200
+      }
+    }
+  ]
+}

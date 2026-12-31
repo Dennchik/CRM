@@ -8,35 +8,36 @@ export interface WarehouseNavItem {
    children?: WarehouseNavItem[];
 }
 
-export const warehouseNavigation: WarehouseNavItem[] = [
-   { label: 'Приход', kind: 'receipt' },
-   { label: 'Расход', kind: 'issue' },
-   { label: 'Перемещение', kind: 'transfer' },
-   { label: 'Корректировка', kind: 'adjustment' },
-   {
-      label: 'Клиенты',
-      children: [
-         { label: 'Компании', to: { name: 'companies' } },
-         { label: 'Контакты', to: { name: 'contacts' } },
-      ],
-   },
-   { label: 'Товары', to: { name: 'warehouse-products' } },
-   { label: 'Остатки', to: { name: 'warehouse-stock' } },
-   {
-      label: 'Настройки',
-      children: [
-         { label: 'Склады', to: { name: 'warehouse-warehouses' } },
-         { label: 'Продукты организации', to: { name: 'platform-products' } },
-      ],
-   },
-].map((item) =>
-   item.kind
-      ? {
-           ...item,
-           to: { name: 'warehouse-documents', query: { kind: item.kind } },
-        }
-      : item
-) as WarehouseNavItem[];
+export function buildWarehouseNavigation(
+   resolve: (
+      key: string
+   ) => { label: string; to: RouteLocationRaw } | undefined,
+   canManageProducts: boolean
+): WarehouseNavItem[] {
+   const leaf = (key: string, kind?: StockDraftKind): WarehouseNavItem[] => {
+      const item = resolve(key);
+      return item
+         ? [{ label: item.label, to: item.to, ...(kind ? { kind } : {}) }]
+         : [];
+   };
+   const clients = [...leaf('crm.companies'), ...leaf('crm.contacts')];
+   const settings = [...leaf('warehouse.warehouses')];
+   if (canManageProducts)
+      settings.push({
+         label: 'Продукты организации',
+         to: { name: 'platform-products' },
+      });
+   return [
+      ...leaf('warehouse.receipt', 'receipt'),
+      ...leaf('warehouse.issue', 'issue'),
+      ...leaf('warehouse.transfer', 'transfer'),
+      ...leaf('warehouse.adjustment', 'adjustment'),
+      ...(clients.length ? [{ label: 'Клиенты', children: clients }] : []),
+      ...leaf('warehouse.products'),
+      ...leaf('warehouse.stock'),
+      ...(settings.length ? [{ label: 'Настройки', children: settings }] : []),
+   ];
+}
 
 export const documentSections = {
    receipt: {

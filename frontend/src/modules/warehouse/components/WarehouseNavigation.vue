@@ -11,15 +11,25 @@ import {
 } from 'vue';
 import { useRoute } from 'vue-router';
 import Collapse from '@/assets/collapse';
+import { useProductAccessStore } from '@/modules/platform/productAccess';
+import { useAuthStore } from '@/stores/auth';
 import {
    documentSection,
    fittingNavigationCount,
-   warehouseNavigation,
+   buildWarehouseNavigation,
    type WarehouseNavItem,
 } from '../warehouseNavigation';
 import '@/scss/components/warehouse-navigation.scss';
 
 const route = useRoute();
+const products = useProductAccessStore();
+const auth = useAuthStore();
+const warehouseNavigation = computed(() =>
+   buildWarehouseNavigation(
+      products.menuItem,
+      ['owner', 'admin'].includes(auth.currentMembership?.role_code ?? '')
+   )
+);
 const root = useTemplateRef<HTMLElement>('root');
 const measure = useTemplateRef<HTMLElement>('measure');
 const popup = useTemplateRef<HTMLElement>('popup');
@@ -36,10 +46,12 @@ let childTrigger: HTMLElement | null = null;
 let collapse: Collapse | undefined;
 let childCollapse: Collapse | undefined;
 let observer: ResizeObserver | undefined;
-const visible = computed(() => warehouseNavigation.slice(0, count.value));
+const visible = computed(() => warehouseNavigation.value.slice(0, count.value));
 const more = computed(() => [
-   ...warehouseNavigation.slice(count.value),
-   { label: 'Все документы', to: { name: 'warehouse-documents' } },
+   ...warehouseNavigation.value.slice(count.value),
+   ...(products.menuItem('warehouse.documents')
+      ? [products.menuItem('warehouse.documents')!]
+      : []),
 ]);
 const popupItems = shallowRef<WarehouseNavItem[]>([]);
 function active(item: WarehouseNavItem): boolean {
@@ -48,6 +60,11 @@ function active(item: WarehouseNavItem): boolean {
       return (
          route.path.includes('/warehouse/documents') &&
          documentSection(route.query.kind) === item.kind
+      );
+   if (typeof item.to === 'string')
+      return (
+         (route.path === item.to || route.path.startsWith(item.to + '/')) &&
+         (item.to !== '/warehouse/documents' || !route.query.kind)
       );
    return (
       typeof item.to === 'object' &&
@@ -86,7 +103,7 @@ async function toggle(label: string, event: MouseEvent) {
    popupItems.value =
       label === 'Ещё'
          ? more.value
-         : (warehouseNavigation.find((item) => item.label === label)
+         : (warehouseNavigation.value.find((item) => item.label === label)
               ?.children ?? []);
    opened.value = label;
    position.value = locate(trigger);
@@ -161,6 +178,11 @@ function viewportChanged() {
    resize();
 }
 watch(() => route.fullPath, close);
+watch(warehouseNavigation, async () => {
+   close();
+   await nextTick();
+   resize();
+});
 onMounted(() => {
    collapse = new Collapse(popup.value!);
    childCollapse = new Collapse(childPopup.value!);

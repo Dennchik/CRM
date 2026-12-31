@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { useMediaQuery } from '@vueuse/core';
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { api } from '@/core/api';
 import HeaderLayout from '@/layouts/HeaderLayout.vue';
 import SidebarLayout from '@/layouts/SidebarLayout.vue';
 import { useAuthStore } from '@/stores/auth';
-import { useWarehouseAccessStore } from '@/modules/warehouse/access';
+import { useProductAccessStore } from '@/modules/platform/productAccess';
+import { productRoutePolicies } from '@/modules/platform/productRoutes';
+import ContentPreloader from '@/core/ContentPreloader.vue';
 import ProfileSettings from './ProfileSettings.vue';
 import WindowTaskbar from './WindowTaskbar.vue';
 import MembershipDeactivationNotices from './MembershipDeactivationNotices.vue';
@@ -47,7 +49,30 @@ let profileWindowRect: DOMRect | null = null;
 let profileTaskRect: DOMRect | null = null;
 const route = useRoute();
 const authStore = useAuthStore();
-const warehouseAccess = useWarehouseAccessStore();
+const productAccess = useProductAccessStore();
+const router = useRouter();
+const productPolicy = computed(() => productRoutePolicies[String(route.name)]);
+const productContentAllowed = computed(
+   () =>
+      !productPolicy.value ||
+      productAccess.canOpen(
+         productPolicy.value.product,
+         productPolicy.value.permission
+      )
+);
+watch(
+   [() => productAccess.loading, productContentAllowed],
+   ([loading, allowed]) => {
+      if (!loading && !allowed && productPolicy.value)
+         void router.replace({
+            query: { returnTo: route.fullPath },
+            name:
+               productPolicy.value.product === 'warehouse'
+                  ? 'warehouse-unavailable'
+                  : 'product-unavailable',
+         });
+   }
+);
 let presenceTimer: ReturnType<typeof setInterval> | undefined;
 let mounted = false;
 let updatingPresence = false;
@@ -73,7 +98,7 @@ async function updatePresence() {
 function onVisibilityChange() {
    if (document.visibilityState === 'visible') {
       void updatePresence();
-      void warehouseAccess.load(true);
+      void productAccess.load(true);
    }
 }
 
@@ -224,10 +249,7 @@ watch(
          @click.prevent="skipToContent"
          >Перейти к содержимому</a
       >
-      <main
-         class="main-content"
-         :class="{ 'workspace--collapsed': collapsed }"
-      >
+      <main class="main-content" :class="{ 'workspace--collapsed': collapsed }">
          <div class="main-content__content">
             <div class="main-content__sidebar">
                <SidebarLayout v-model:collapsed="collapsed" />
@@ -261,7 +283,11 @@ watch(
                                  :key="viewRoute.path"
                                  class="workspace__page"
                               >
-                                 <component :is="Component" />
+                                 <component
+                                    v-if="productContentAllowed"
+                                    :is="Component"
+                                 />
+                                 <ContentPreloader v-else :loading="true" />
                               </div>
                            </Transition>
                         </RouterView>

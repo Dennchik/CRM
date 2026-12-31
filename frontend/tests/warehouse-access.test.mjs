@@ -23,7 +23,15 @@ const { useAuthStore } = await import('../src/stores/auth.ts');
 const { useWarehouseAccessStore, warehouseRouteAccess } =
    await import('../src/modules/warehouse/access.ts');
 const data = (available = true, permissions = ['warehouse.view']) => ({
-   data: { product_code: 'warehouse', available, permissions },
+   data: [
+      {
+         product_code: 'warehouse',
+         name: 'Складской учёт',
+         available,
+         permissions,
+         navigation: [],
+      },
+   ],
 });
 const tick = () => new Promise((resolve) => setImmediate(resolve));
 function deferred() {

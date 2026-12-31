@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
+import { relationshipRouteTarget } from '@/modules/platform/productRoutes';
 
 import EntitySelect from '@/core/EntitySelect.vue';
 import CustomSelect from '@/core/CustomSelect.vue';
@@ -127,17 +128,6 @@ const entityAdapters: Record<
    },
 };
 
-const routeNames: Record<string, string> = {
-   'crm.company.detail': 'company-edit',
-   'crm.contact.detail': 'contact-edit',
-   'crm.lead.detail': 'lead-edit',
-   'crm.deal.detail': 'deal-edit',
-   'tasks.task.detail': 'task-edit',
-   'warehouse.warehouse.detail': 'warehouse-edit',
-   'warehouse.document.detail': 'warehouse-document-edit',
-   'warehouse.product.detail': 'warehouse-product-edit',
-};
-
 function sameEntity(endpoint: EntityPreview): boolean {
    return (
       endpoint.product_code === props.productCode &&
@@ -209,8 +199,7 @@ watch(
 );
 
 function routeTarget(endpoint: EntityPreview) {
-   const name = routeNames[endpoint.route_key];
-   return name ? { name, params: { id: endpoint.entity_id } } : null;
+   return relationshipRouteTarget(endpoint);
 }
 
 async function openEndpoint(endpoint: EntityPreview) {
