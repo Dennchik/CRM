@@ -1,0 +1,10 @@
+{
+  "started_at": "2026-12-31T14:39:56.280246+00:00",
+  "prefix": "wms-p14-5645c742eb",
+  "checks": [],
+  "load": [],
+  "fixtures": {},
+  "status": "failed",
+  "failure": "IndexError",
+  "finished_at": "2026-12-31T14:39:59.091353+00:00"
+}

@@ -22,39 +22,18 @@
             </a>
             <div class="caption">ДОКУМЕНТАЦИЯ</div>
             <nav aria-label="Основная навигация">
-               <div class="nav-group">
-                  <div class="caption">ПЛАТФОРМА</div>
-                  <div class="nav-group-links">
-                     <a
-                        class="nav-link"
-                        data-sidebar-link
-                        href="architecture.html"
-                        >Архитектура платформы</a
-                     >
-                     <a
-                        class="nav-link"
-                        data-sidebar-link
-                        href="database-architecture.html"
-                        >Архитектура БД</a
-                     >
-                     <a class="nav-link" data-sidebar-link href="strategy.html"
-                        >Стратегия продукта</a
-                     >
-                  </div>
-               </div>
-               <div class="nav-group">
-                  <div class="caption">РУКОВОДСТВА</div>
-                  <div class="nav-group-links">
-                     <a
-                        class="nav-link active"
-                        data-sidebar-link
-                        href="warehouse.html"
-                        aria-current="page"
-                        >Складской учёт</a
-                     >
-                  </div>
-               </div>
-            </nav>
+<div class="nav-group"><div class="caption">ПЛАТФОРМА</div><div class="nav-group-links">
+<a class="nav-link" data-sidebar-link href="architecture.html">Архитектура платформы</a>
+<a class="nav-link" data-sidebar-link href="database-architecture.html">Архитектура БД</a>
+<a class="nav-link" data-sidebar-link href="strategy.html">Стратегия продукта</a>
+</div></div>
+<div class="nav-group"><div class="caption">РУКОВОДСТВА</div><div class="nav-group-links">
+<a class="nav-link active" data-sidebar-link href="warehouse.html" aria-current="page">Складской учёт</a>
+</div></div>
+<div class="nav-group"><div class="caption">ЭКСПЛУАТАЦИЯ</div><div class="nav-group-links">
+<a class="nav-link" data-sidebar-link href="warehouse-operations.html">Обслуживание склада</a>
+</div></div>
+</nav>
             <div class="sidebar-footer">
                <i></i> Руководство пользователя · 31.12.2026
             </div>
@@ -702,14 +681,17 @@
                            налогов или продажных цен.
                         </p>
                         <p>
-                           <strong>Не завершено:</strong> полная
-                           эксплуатационная приёмка, процедуры обслуживания
-                           склада и браузерная матрица всех состояний продукта,
-                           ролей и организаций. Локальная приёмка основных
-                           операций не означает готовность промышленной
-                           установки.
+                           <strong>Локально проверено:</strong> переходы продукта,
+                           сохранность данных, доступ и согласованная нагрузка
+                           на отдельной организации. Все сочетания ролей и
+                           состояний в браузере отдельно не перебирались.
+                           Промышленное резервное копирование, восстановление,
+                           перенос и длительная нагрузка остаются отдельной
+                           приёмкой.
                         </p>
                         <p>
+                           Порядок диагностики и обслуживания —
+                           <a href="warehouse-operations.html">эксплуатационные процедуры</a>.
                            Об устройстве платформы —
                            <a href="architecture.html">архитектура</a>.
                            Подтверждённое состояние и дальнейшие задачи —

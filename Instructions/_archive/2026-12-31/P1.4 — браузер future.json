@@ -1,0 +1,28 @@
+{
+  "started_at": "2026-12-31T14:51:14.337645+00:00",
+  "prefix": "wms-p14-86c85f64a9",
+  "checks": [
+    "Идентичность отдельной локальной базы совпала с реестром",
+    "Подготовлено состояние для браузера, снимок сохранён: future",
+    "Все остатки организации совпали с точными суммами движений и резервов"
+  ],
+  "load": [],
+  "fixtures": {
+    "warehouse_a": "cedf5fe0-00ca-4da0-9de7-f988d89b162a",
+    "warehouse_b": "3e2ecca6-548c-40ad-b0cb-a80f2a214691",
+    "product": "364e4f08-520e-48cd-a1bf-f741fc7adf79",
+    "fractional_product": "ff83058b-4167-4129-ae37-8f52eea9f22a",
+    "reserve": "a6913e58-eafd-4854-b6bb-f44005597888",
+    "draft": "7f64b471-adfa-4956-b15b-f587ffb5a1ff",
+    "company": "67835143-9cf8-496b-906f-849aef840d63",
+    "linked_document": "6418ad3e-54bc-40c0-8008-1590e279faab",
+    "reversal": "ff5347dd-b5ca-456e-9bcc-37d83b877056",
+    "load_product": "56af45c8-20f1-4dec-8d8a-c836917b3b9b"
+  },
+  "baseline": "P1.4 — изолированная приёмка 02.json",
+  "tenant_id": "f43d31eb-9ff4-4afa-84bc-d797bdfba551",
+  "owner_id": "03b3d01e-15db-4d15-b9d9-6d8ceb71326c",
+  "placement_id": "1ded1133-6a96-4882-9fc2-6abb193f914b",
+  "status": "passed",
+  "finished_at": "2026-12-31T14:51:17.274095+00:00"
+}

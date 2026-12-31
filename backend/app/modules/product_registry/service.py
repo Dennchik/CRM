@@ -1025,6 +1025,7 @@ async def set_product_entitlement(
         .with_for_update()
     )
     now = datetime.now(UTC)
+    previous_entitlement_status = _entitlement_state(entitlement, now)
     if entitlement is None:
         if not granted:
             raise _conflict(
@@ -1059,6 +1060,16 @@ async def set_product_entitlement(
             product_code,
             actor_id,
             "entitlement_revoked",
+            installations,
+        )
+    elif previous_entitlement_status in {"expired", "not_yet_valid", "revoked"}:
+        # Возвращение права не должно само возобновлять работу продукта.
+        await _suspend_product_tree(
+            session,
+            tenant_id,
+            product_code,
+            actor_id,
+            "entitlement_reactivation_required",
             installations,
         )
     await audit_service.record(
