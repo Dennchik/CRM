@@ -1,18 +1,18 @@
-# Отчёт — TDM-1: разделение ORM metadata и migration domains
+# Отчёт — TDM (Tenant Database Manager — менеджер баз данных организаций)-1: разделение ORM (Object–Relational Mapping — технология сопоставления объектов программы с таблицами базы данных) metadata и migration domains
 
 **Дата:** 28.12.2026  
-**Результат:** подготовлены независимые Core/Tenant ORM metadata и Alembic entry points. Runtime приложения и существующая БД не переключались.
+**Результат:** подготовлены независимые Core/Tenant ORM (Object–Relational Mapping — технология сопоставления объектов программы с таблицами базы данных) metadata и Alembic entry points. Runtime приложения и существующая БД не переключались.
 
 ## Реализовано
 
 - Созданы `CoreBase` и `TenantBase` с независимыми `MetaData`.
 - `Organization`, `User`, `AuthSession`, `Membership` перенесены на Core metadata.
-- Все текущие CRM/Tasks/WMS, Tenant Product Registry, Relationship, tenant AuditLog/Outbox/Inbox и Membership deactivation models переведены на Tenant metadata.
-- Межбазовые FK из Tenant models на `organizations`, `users` и `memberships` удалены из новой ORM-модели; соответствующие значения остаются UUID. Tenant-local FK между бизнес-таблицами и event/lifecycle таблицами сохранены.
+- Все текущие CRM (Customer Relationship Management — система управления взаимоотношениями с клиентами)/Tasks/WMS (Warehouse Management System — система управления складом), Tenant Product Registry, Relationship, tenant AuditLog/Outbox/Inbox и Membership deactivation models переведены на Tenant metadata.
+- Межбазовые FK (Foreign Key — внешний ключ, связывающий записи таблиц) из Tenant models на `organizations`, `users` и `memberships` удалены из новой ORM-модели (Object–Relational Mapping — технология сопоставления объектов программы с таблицами базы данных); соответствующие значения остаются UUID (Universally Unique Identifier — универсальный уникальный идентификатор). Tenant-local FK (Foreign Key — внешний ключ, связывающий записи таблиц) между бизнес-таблицами и event/lifecycle таблицами сохранены.
 - Создана единая точка импорта моделей `backend/app/db/metadata.py`.
-- Подготовлены независимые Core/Tenant Alembic configs и env; новые контуры используют только `CRYSTAL_CORE_DATABASE_URL` / `CRYSTAL_TENANT_DATABASE_URL` без fallback на legacy URL.
-- Legacy Alembic chain сохранена и переведена в immutable режим без autogenerate, чтобы не предложить удаление legacy FK.
-- Обновлены единый план, архитектурный документ и TDM specification.
+- Подготовлены независимые Core/Tenant Alembic configs и env; новые контуры используют только `CRYSTAL_CORE_DATABASE_URL` / `CRYSTAL_TENANT_DATABASE_URL` без fallback на legacy URL (Uniform Resource Locator — адрес ресурса в сети).
+- Legacy Alembic chain сохранена и переведена в immutable режим без autogenerate, чтобы не предложить удаление legacy FK (Foreign Key — внешний ключ, связывающий записи таблиц).
+- Обновлены единый план, архитектурный документ и TDM (Tenant Database Manager — менеджер баз данных организаций) specification.
 
 ## Изменённые файлы
 
@@ -45,9 +45,9 @@
 - Текущий runtime всё ещё использует один `CRYSTAL_DATABASE_URL`, один Engine и одну AsyncSession.
 - Новые migration chains пока не содержат baseline revisions. Они намеренно не генерировались до финализации схемы и проверки на отдельных целевых БД.
 - Core Audit/Outbox, Database Registry, SecretProvider, bounded Engine pool, provisioning и tenant routing не реализованы этим этапом.
-- Существующие физические FK в legacy DB не удалялись; миграции не запускались, данные не перемещались.
-- Не запускались Python, pytest, Ruff, mypy, compileall, npm, Vite, сборки и любые другие процессы. Изменения проверены только повторным чтением файлов и сверкой зависимостей по Graphify baseline.
+- Существующие физические FK (Foreign Key — внешний ключ, связывающий записи таблиц) в legacy DB (Database — база данных) не удалялись; миграции не запускались, данные не перемещались.
+- Не запускались Python, pytest, Ruff, mypy, compileall, npm (Node Package Manager — менеджер пакетов Node.js), Vite, сборки и любые другие процессы. Изменения проверены только повторным чтением файлов и сверкой зависимостей по Graphify baseline.
 
 ## Следующий этап по плану
 
-TDM-2 — Platform Core Database Registry, SecretProvider contract и ограниченный Tenant Engine pool manager. Переключение production traffic и миграция данных не входят в этот этап.
+TDM (Tenant Database Manager — менеджер баз данных организаций)-2 — Platform Core Database Registry, SecretProvider contract и ограниченный Tenant Engine pool manager. Переключение production traffic и миграция данных не входят в этот этап.

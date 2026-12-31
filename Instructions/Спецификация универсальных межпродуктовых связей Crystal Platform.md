@@ -2,8 +2,8 @@
 
 **Версия:** 0.3
 **Дата:** 28.12.2026
-**Статус:** техническая модель версии 0.3; Relationship Service, typed providers CRM/Tasks, lifecycle, Archive/Restore, history, retention и Outbox/Inbox реализованы. Product Registry штатно регистрирует CRM, Tasks и WMS; WMS пока ограничен базовым каталогом складов/товаров и не является завершённой системой складского учёта. Production consumers не подключены. Актуальный статус приведён в едином плане Crystal Platform.
-**Основание:** утверждённая архитектура Crystal Platform и прямое чтение локальных моделей, сервисов, API и миграций.
+**Статус:** техническая модель версии 0.3; служба отношений (Relationship Service — компонент управления связями объектов разных продуктов), типизированные поставщики отношений CRM (Customer Relationship Management — система управления взаимоотношениями с клиентами)/Tasks, жизненный цикл отношений, архивирование/восстановление, история и хранение исторических записей реализованы. Реестр продуктов (Product Registry — центральный каталог доступных продуктов) штатно регистрирует CRM (Customer Relationship Management — система управления взаимоотношениями с клиентами), Tasks и WMS (Warehouse Management System — система управления складом). WMS (Warehouse Management System — система управления складом) версии 1.1.0 включает количественный учёт, складские документы, проведение, сторно, движения, остатки, резервы и пользовательские экраны; основные сценарии проверены в браузере 31.12.2026. Эксплуатационная приёмка WMS (Warehouse Management System — система управления складом) остаётся незавершённой в P1.4. Центральная очередь Outbox/Inbox имеет два реальных обработчика; продуктовые обработчики событий ещё не подключены. Актуальный статус и очередность приведены в едином плане Crystal Platform.
+**Основание:** утверждённая архитектура Crystal Platform и прямое чтение локальных моделей, сервисов, API (Application Programming Interface — программный интерфейс для обмена данными и вызова операций между компонентами) и миграций.
 
 > Спецификация описывает целевую модель и фиксирует фактический статус. Миграции 0024–0030 первоначально проверялись на изолированной crystal_crm_test. Read-only проверка основной crystal_crm на 28.12.2026 показала revision 0034_warehouse_product_entities (head); миграцию 0034 применил пользователь. В рамках актуализации документа база не изменялась.
 
@@ -11,15 +11,15 @@
 
 Crystal использует **гибридную систему межпродуктовых отношений**:
 
-1. Обязательные и фиксированные доменные связи остаются в моделях продуктов с типизированными FK и специализированными link-таблицами.
-2. Они подключаются к общему API отношений через адаптеры (Relationship Providers), без копирования данных в универсальное хранилище.
+1. Обязательные и фиксированные доменные связи остаются в моделях продуктов с типизированными FK (Foreign Key — внешний ключ, связывающий записи таблиц) и специализированными link-таблицами.
+2. Они подключаются к общему API (Application Programming Interface — программный интерфейс для обмена данными и вызова операций между компонентами) отношений через адаптеры (Relationship Providers), без копирования данных в универсальное хранилище.
 3. Дополнительные, динамические и расширяемые отношения между объектами разных продуктов хранятся в общей таблице `product_relationships`.
 4. Семантика отношений объявляется доверенными продуктовыми manifest/registry definitions. Клиент не может самостоятельно придумать `relation_code` или endpoint type.
 5. Организация включает только доступные ей продукты и разрешённые взаимодействия. Отсутствие явного разрешения трактуется как запрет.
 6. Все операции проходят tenant scope, проверку прав на отношение и повторную проверку доступа к каждому endpoint через продукт-владелец.
-7. Изменения отношений и бизнес-события публикуются через Transactional Outbox, когда этот механизм будет внедрён.
+7. Изменения отношений и бизнес-события, для которых определён публичный контракт, фиксируются через Transactional Outbox (надёжная запись события в той же транзакции базы данных, что и бизнес-изменение) и передаются потребителям после фиксации транзакции.
 
-**Универсальная таблица не заменяет все FK.** Она предназначена только для гибких дополнительных связей.
+**Универсальная таблица не заменяет все FK (Foreign Key — внешний ключ, связывающий записи таблиц).** Она предназначена только для гибких дополнительных связей.
 
 ## 2. Подтверждённая исходная реализация
 
@@ -27,8 +27,8 @@ Crystal использует **гибридную систему межпрод�
 
 Файл `backend/app/modules/tasks/models.py`:
 
-- `Task.deal_id` — nullable UUID;
-- составной FK `(tenant_id, deal_id) → deals(tenant_id, id)`;
+- `Task.deal_id` — nullable UUID (Universally Unique Identifier — универсальный уникальный идентификатор);
+- составной FK (Foreign Key — внешний ключ, связывающий записи таблиц) `(tenant_id, deal_id) → deals(tenant_id, id)`;
 - `ON DELETE SET NULL (deal_id)`;
 - индекс `ix_tasks_tenant_id_deal_id`;
 - аналогичные фиксированные ссылки существуют на Company, Contact, Lead и Project.
@@ -36,19 +36,19 @@ Crystal использует **гибридную систему межпрод�
 Файл `backend/app/modules/tasks/service.py`:
 
 - `_validate_refs()` обращается к внутренним сервисам Deals, Companies, Contacts и Leads;
-- `_row_statement()` напрямую JOIN-ит внутренние ORM-модели этих продуктов;
+- `_row_statement()` напрямую JOIN-ит внутренние ORM-модели (Object–Relational Mapping — технология сопоставления объектов программы с таблицами базы данных) этих продуктов;
 - `create_task()` и `update_task()` фиксируют изменения через `session.commit()`;
 - `list_tasks()` поддерживает фильтр `deal_id`.
 
 Файл `backend/app/api/v1/endpoints/tasks.py`:
 
 - `GET /tasks?deal_id={id}` уже обеспечивает чтение задач по сделке;
-- Task API проверяет `task.view/manage/delete`.
+- Task API (Application Programming Interface — программный интерфейс для обмена данными и вызова операций между компонентами) проверяет `task.view/manage/delete`.
 
 Файл `backend/app/modules/deals/models.py`:
 
-- Deal имеет фиксированные nullable FK на Company, Contact, Lead;
-- Deal API отдельно проверяет `deal.view/manage/delete`.
+- Deal имеет фиксированные nullable FK (Foreign Key — внешний ключ, связывающий записи таблиц) на Company, Contact, Lead;
+- Deal API (Application Programming Interface — программный интерфейс для обмена данными и вызова операций между компонентами) отдельно проверяет `deal.view/manage/delete`.
 
 **Следствие:** Task ↔ Deal уже существует как доменная связь «контекст сделки задачи». Её нельзя повторно записывать в `product_relationships`.
 
@@ -57,16 +57,16 @@ Crystal использует **гибридную систему межпрод�
 Файл `backend/app/modules/contacts/models.py`, модель `ContactCompanyLink`:
 
 - отдельная таблица `contact_company_links`;
-- два составных tenant-aware FK;
+- два составных tenant-aware FK (Foreign Key — внешний ключ, связывающий записи таблиц);
 - UNIQUE `(tenant_id, company_id, contact_id)`;
 - индексы чтения с обеих сторон;
 - необязательное поле `role`.
 
-Она остаётся специализированной таблицей продукта CRM и подключается через Relationship Provider.
+Она остаётся специализированной таблицей продукта CRM (Customer Relationship Management — система управления взаимоотношениями с клиентами) и подключается через Relationship Provider.
 
 ### 2.3 Проверка независимого продуктового provider — этап 8
 
-В тестовом контуре добавлен отдельный WMS provider, не импортирующий ORM-модели CRM или Tasks:
+В тестовом контуре добавлен отдельный WMS (Warehouse Management System — система управления складом) provider, не импортирующий ORM-модели (Object–Relational Mapping — технология сопоставления объектов программы с таблицами базы данных) CRM (Customer Relationship Management — система управления взаимоотношениями с клиентами) или Tasks:
 
 - product code: `warehouse`;
 - типы объектов: `warehouse` и `product`;
@@ -74,7 +74,7 @@ Crystal использует **гибридную систему межпрод�
 - provider и manifest регистрируются только в тестовом процессе и удаляются после теста;
 - проверены tenant entitlement, install/activate, tenant policy, provider capabilities, двустороннее чтение, создание/удаление, архивирование и восстановление endpoint, PRESERVE_TOMBSTONE и восстановление generic-связи.
 
-Это подтверждает расширяемость общего Relationship Service третьим продуктом на уровне provider-контракта. Этот абзац фиксирует состояние на момент исходной проверки этапа 8 и не описывает последующую реализацию WMS. Позднее в локальном проекте появились постоянные ORM-модели складов и товаров, миграция 0034, штатный manifest/providers, CRUD API и Vue-страницы. При этом полноценный складской учёт ещё не реализован: отсутствуют документы операций, движения, stock ledger и расчёт остатков. Актуальный статус WMS и дальнейшие задачи приведены в файле «№ 01 — План работ Crystal Platform — 2026-12-28».
+Это подтверждает расширяемость общего Relationship Service третьим продуктом на уровне provider-контракта. Этот абзац фиксирует состояние на момент исходной проверки этапа 8 и не описывает последующую реализацию WMS (Warehouse Management System — система управления складом). Позднее в локальном проекте появились постоянные ORM-модели (Object–Relational Mapping — технология сопоставления объектов программы с таблицами базы данных) складов и товаров, миграция 0034, штатный manifest/providers, CRUD (Create, Read, Update, Delete — операции создания, чтения, изменения и удаления данных) API (Application Programming Interface — программный интерфейс для обмена данными и вызова операций между компонентами) и Vue-страницы. При этом полноценный складской учёт ещё не реализован: отсутствуют документы операций, движения, stock ledger и расчёт остатков. Актуальный статус WMS (Warehouse Management System — система управления складом) и дальнейшие задачи приведены в файле «№ 01 — План работ Crystal Platform — 2026-12-28».
 
 ### 2.4 Платформенные ограничения текущего кода
 
@@ -90,7 +90,7 @@ Crystal использует **гибридную систему межпрод�
 
 ## 3. Каталог отношений первой очереди
 
-Коды стабильны и не зависят от названий SQL-таблиц, URL или UI.
+Коды стабильны и не зависят от названий SQL-таблиц (Structured Query Language — язык запросов к реляционным базам данных), URL (Uniform Resource Locator — адрес ресурса в сети) или UI (User Interface — пользовательский интерфейс).
 
 ### 3.1 Отношения, предоставляемые существующими typed providers
 
@@ -112,7 +112,7 @@ Crystal использует **гибридную систему межпрод�
 - Код `tasks.task_deal_context` принадлежит продукту Tasks, поскольку поле и правила связи находятся в модели Task.
 - Обратная навигация не создаёт вторую запись. Для сделки она возвращает задачи, у которых `Task.deal_id = Deal.id`.
 - `crm.contact_company` использует существующую таблицу `contact_company_links` и её уникальность. Нельзя дублировать её строки в `product_relationships`.
-- Для FK-backed typed relations отдельное время назначения FK пока не хранится: API использует `created_at` исходной доменной записи как доступную временную отметку. Для `ContactCompanyLink` используется точный `created_at` link-записи. Точная история переназначения FK требует отдельного audit/history/event контракта и не должна имитироваться generic relationship row.
+- Для FK-backed (Foreign Key — внешний ключ, связывающий записи таблиц) typed relations отдельное время назначения FK (Foreign Key — внешний ключ, связывающий записи таблиц) пока не хранится: API (Application Programming Interface — программный интерфейс для обмена данными и вызова операций между компонентами) использует `created_at` исходной доменной записи как доступную временную отметку. Для `ContactCompanyLink` используется точный `created_at` link-записи. Точная история переназначения FK (Foreign Key — внешний ключ, связывающий записи таблиц) требует отдельного audit/history/event контракта и не должна имитироваться generic relationship row.
 - Фиксированные ссылки Deal/Task не следует автоматически показывать как универсальные отношения, если пользователь не имеет права читать соответствующий endpoint.
 - В первом вертикальном сценарии обязательно реализуются двустороннее чтение и контекстная навигация Deal ↔ Task через provider.
 
@@ -126,7 +126,7 @@ Crystal использует **гибридную систему межпрод�
 
 Это различие принципиально:
 
-- `task_deal_context` — одна основная сделка-контекст задачи, хранится в typed FK;
+- `task_deal_context` — одна основная сделка-контекст задачи, хранится в typed FK (Foreign Key — внешний ключ, связывающий записи таблиц);
 - `task_related_to_deal` — любое дополнительное число ассоциаций, хранится в `product_relationships`.
 
 Так мы проверяем гибкий механизм на существующих продуктах, не меняя смысл текущей модели.
@@ -155,13 +155,13 @@ Crystal использует **гибридную систему межпрод�
 
 | Поле | Тип | Правило |
 |---|---|---|
-| `tenant_id` | UUID | Берётся только из подтверждённого TenantContext; не доверять значению клиента |
+| `tenant_id` | UUID (Universally Unique Identifier — универсальный уникальный идентификатор) | Берётся только из подтверждённого TenantContext; не доверять значению клиента |
 | `product_code` | string, 1..64 | Стабильный код продукта, например `crm`, `tasks`, `warehouse` |
 | `entity_type` | string, 1..64 | Стабильный код типа, например `deal`, `task`, `stock_order` |
-| `entity_id` | UUID | Идентификатор записи продукта |
+| `entity_id` | UUID (Universally Unique Identifier — универсальный уникальный идентификатор) | Идентификатор записи продукта |
 | `contract_version` | integer | Версия публичного resolver/preview контракта; не часть идентичности |
 
-### 4.2 Публичный DTO
+### 4.2 Публичный DTO (Data Transfer Object — структура передачи данных между компонентами)
 
 Клиент передаёт только:
 
@@ -177,14 +177,14 @@ Crystal использует **гибридную систему межпрод�
 
 ### 4.3 Preview
 
-Product Provider возвращает ограниченный DTO:
+Product Provider возвращает ограниченный DTO (Data Transfer Object — структура передачи данных между компонентами):
 
 - `product_code`;
 - `entity_type`;
 - `entity_id` — только после успешной проверки права;
 - `display_name`;
 - `subtitle` — необязательное разрешённое поле;
-- `route_key` — внутренний зарегистрированный ключ навигации, не произвольный URL;
+- `route_key` — внутренний зарегистрированный ключ навигации, не произвольный URL (Uniform Resource Locator — адрес ресурса в сети);
 - `contract_version`;
 - `lifecycle_state`: active / archived / deleted / unavailable.
 
@@ -326,12 +326,12 @@ ON product_relationships (tenant_id, created_at DESC);
 
 Пояснения:
 
-- В таблице нет FK на `source_id` и `target_id`: endpoints принадлежат разным продуктовым таблицам, которые нельзя связать одним обычным FK.
-- Tenant FK обязателен. Обе стороны отношения всегда принадлежат одной организации.
-- `created_by`, `archived_by`, `deleted_by` — глобальные User ID; удаление пользователя не уничтожает историю отношения.
+- В таблице нет FK (Foreign Key — внешний ключ, связывающий записи таблиц) на `source_id` и `target_id`: endpoints принадлежат разным продуктовым таблицам, которые нельзя связать одним обычным FK (Foreign Key — внешний ключ, связывающий записи таблиц).
+- Tenant FK (Foreign Key — внешний ключ, связывающий записи таблиц) обязателен. Обе стороны отношения всегда принадлежат одной организации.
+- `created_by`, `archived_by`, `deleted_by` — глобальные User ID (Identifier — идентификатор объекта или записи); удаление пользователя не уничтожает историю отношения.
 - Архивация не освобождает уникальную пару. Soft delete освобождает пару для повторного создания.
 - `source_snapshot/target_snapshot` заполняются только по allowlist при физическом удалении endpoint. Они не являются актуальными данными.
-- JSONB используется только для ограниченных атрибутов отношения и минимальных исторических snapshots. Бизнес-данные endpoint в JSONB не копируются.
+- JSONB (двоичный формат хранения структурированных данных JSON (JavaScript Object Notation — формат обмена структурированными данными) в PostgreSQL) используется только для ограниченных атрибутов отношения и минимальных исторических snapshots. Бизнес-данные endpoint в JSONB (двоичный формат хранения структурированных данных JSON (JavaScript Object Notation — формат обмена структурированными данными) в PostgreSQL) не копируются.
 - Не добавлять `updated_by`, пока не появится реальная потребность в отдельной истории изменения metadata; изменения и так фиксируются аудитом.
 
 ### 6.2 `tenant_relationship_policies`
@@ -357,7 +357,7 @@ CREATE INDEX ix_tenant_relationship_policies_enabled
 ON tenant_relationship_policies (tenant_id, is_enabled);
 ```
 
-В первой реализации миграция 0024 создавала enabled-policy для `tasks.task_deal_context`. После подключения текущих CRM/Tasks typed providers миграция 0025 добавляет enabled-policy для всех typed relation codes: `tasks.task_deal_context`, `crm.deal_company`, `crm.deal_contact`, `crm.deal_lead`, `tasks.task_company`, `tasks.task_contact`, `tasks.task_lead`, `crm.contact_company`, `crm.lead_company`, `crm.lead_contact`. Добавление использует `ON CONFLICT DO NOTHING`, поэтому уже существующие настройки организаций не перезаписываются. Generic relation `tasks.task_related_to_deal` в seed не включается.
+В первой реализации миграция 0024 создавала enabled-policy для `tasks.task_deal_context`. После подключения текущих CRM (Customer Relationship Management — система управления взаимоотношениями с клиентами)/Tasks typed providers миграция 0025 добавляет enabled-policy для всех typed relation codes: `tasks.task_deal_context`, `crm.deal_company`, `crm.deal_contact`, `crm.deal_lead`, `tasks.task_company`, `tasks.task_contact`, `tasks.task_lead`, `crm.contact_company`, `crm.lead_company`, `crm.lead_contact`. Добавление использует `ON CONFLICT DO NOTHING`, поэтому уже существующие настройки организаций не перезаписываются. Generic relation `tasks.task_related_to_deal` в seed не включается.
 
 Для новых организаций полный набор typed policies создаётся в `backend/app/application/identity_access/register_organization.py` в той же транзакции регистрации на основании trusted typed definitions. После появления Product Registry начальные политики должны формироваться на основании установленных продуктов и их manifest.
 
@@ -365,11 +365,11 @@ ON tenant_relationship_policies (tenant_id, is_enabled);
 
 Generic-отношение `tasks.task_related_to_deal` по умолчанию выключено до явного включения владельцем/администратором. Так существующие typed-связи сохраняются, а дополнительные generic-типы взаимодействия не разрешаются автоматически.
 
-Нужны операции управления policy: `GET /relationship-policies` и `PUT /relationship-policies/{relation_code}`. PUT доступен только с `relationship.policy_manage`; неизвестный relation_code отклоняется. Для текущей версии UI может использовать API без отдельного интерфейса настроек, но включение generic-типа должно быть доступно владельцу/администратору.
+Нужны операции управления policy: `GET /relationship-policies` и `PUT /relationship-policies/{relation_code}`. PUT доступен только с `relationship.policy_manage`; неизвестный relation_code отклоняется. Для текущей версии UI (User Interface — пользовательский интерфейс) может использовать API (Application Programming Interface — программный интерфейс для обмена данными и вызова операций между компонентами) без отдельного интерфейса настроек, но включение generic-типа должно быть доступно владельцу/администратору.
 
 В первой итерации `relation_code` проверяется по доверенному registry definitions в приложении. После появления полноценного Product Registry definitions могут синхронизироваться в платформенный каталог. Клиент не может регистрировать неизвестный relation_code.
 
-### 6.3 Почему definitions пока не отдельная SQL-таблица
+### 6.3 Почему definitions пока не отдельная SQL-таблица (Structured Query Language — язык запросов к реляционным базам данных)
 
 На текущем этапе продуктовые manifest и реестр продуктов ещё не реализованы. Вводить независимую таблицу каталога типов до появления владельца, механизма публикации и версионирования manifest означало бы создать второй источник истины.
 
@@ -396,7 +396,7 @@ UNIQUE индекс защищает от дублирования пары. Д�
 
 ## 7. Relationship Provider и публичные контракты
 
-Общий Relationship Application Service не импортирует ORM-модели и внутренние сервисы чужих продуктов.
+Общий Relationship Application Service не импортирует ORM-модели (Object–Relational Mapping — технология сопоставления объектов программы с таблицами базы данных) и внутренние сервисы чужих продуктов.
 
 Каждый продукт регистрирует provider для своих типов сущностей. Минимальный интерфейс поведения:
 
@@ -410,7 +410,7 @@ UNIQUE индекс защищает от дублирования пары. Д�
 | `before_delete(reference, context)` | Проверяет RESTRICT policy и формирует snapshot |
 | `on_lifecycle_event(event)` | Обрабатывает archive/delete/restore |
 
-Provider не возвращает ORM entity наружу общего application слоя. Он возвращает DTO и выполняет доменные команды через публичные операции владельца.
+Provider не возвращает ORM (Object–Relational Mapping — технология сопоставления объектов программы с таблицами базы данных) entity наружу общего application слоя. Он возвращает DTO (Data Transfer Object — структура передачи данных между компонентами) и выполняет доменные команды через публичные операции владельца.
 
 ### 7.1 Typed Relationship Provider
 
@@ -421,7 +421,7 @@ Provider не возвращает ORM entity наружу общего applicat
 - Task ↔ Company/Contact/Lead — запрос по существующим колонкам Task;
 - Company ↔ Contact — запрос по `ContactCompanyLink`.
 
-Переход на provider не требует миграции таблиц. Прямые импорты внутренних ORM-моделей из `tasks/service.py` постепенно заменяются публичными контрактами продуктов. Это отдельный рефакторинг границ модулей, не часть первой миграции общей таблицы.
+Переход на provider не требует миграции таблиц. Прямые импорты внутренних ORM-моделей (Object–Relational Mapping — технология сопоставления объектов программы с таблицами базы данных) из `tasks/service.py` постепенно заменяются публичными контрактами продуктов. Это отдельный рефакторинг границ модулей, не часть первой миграции общей таблицы.
 
 ### 7.2 Generic Relationship Provider
 
@@ -442,7 +442,7 @@ Provider не возвращает ORM entity наружу общего applicat
 7. Preview строится по allowlist полей.
 8. Навигация открывает только зарегистрированный route_key; конечная карточка повторно проверяет права.
 
-Если пользователь имеет доступ к Task, но не имеет доступа к Deal, API не возвращает закрытые поля Deal. По умолчанию отношение с недоступным endpoint исключается из списка. Если конкретный сценарий требует показывать сам факт скрытой связи, это должно быть отдельно разрешено relation definition; скрытый endpoint ID и preview всё равно не раскрываются.
+Если пользователь имеет доступ к Task, но не имеет доступа к Deal, API (Application Programming Interface — программный интерфейс для обмена данными и вызова операций между компонентами) не возвращает закрытые поля Deal. По умолчанию отношение с недоступным endpoint исключается из списка. Если конкретный сценарий требует показывать сам факт скрытой связи, это должно быть отдельно разрешено relation definition; скрытый endpoint ID (Identifier — идентификатор объекта или записи) и preview всё равно не раскрываются.
 
 ### 8.2 Проверки для создания
 
@@ -465,14 +465,14 @@ Provider не возвращает ORM entity наружу общего applicat
 
 Целевое правило:
 
-- HTTP endpoint не управляет транзакционными деталями;
+- HTTP (Hypertext Transfer Protocol — протокол обмена запросами и ответами между клиентом и сервером) endpoint не управляет транзакционными деталями;
 - Application Use Case / command handler открывает и завершает транзакцию;
 - продуктовые domain/application services выполняют операции через переданную AsyncSession, используют `flush()`, но не делают самостоятельный commit;
 - audit record, relationship row и outbox event добавляются в ту же сессию;
 - один commit фиксирует весь use case; исключение приводит к rollback;
 - read services не выполняют commit.
 
-Внедрять это правило следует постепенно. Сначала выделить команды Tasks/Deals в транзакционно-композируемые use cases, сохранить текущий HTTP контракт и тесты. Нельзя оборачивать существующий сервис в `session.begin()`, пока он самостоятельно делает commit: это создаст конфликт транзакционных границ.
+Внедрять это правило следует постепенно. Сначала выделить команды Tasks/Deals в транзакционно-композируемые use cases, сохранить текущий HTTP (Hypertext Transfer Protocol — протокол обмена запросами и ответами между клиентом и сервером) контракт и тесты. Нельзя оборачивать существующий сервис в `session.begin()`, пока он самостоятельно делает commit: это создаст конфликт транзакционных границ.
 
 ### 8.4 Создание generic relationship — последовательность
 
@@ -520,23 +520,23 @@ Provider не возвращает ORM entity наружу общего applicat
 - **PRESERVE_TOMBSTONE** — generic-отношение сохраняется, соответствующая сторона помечается удалённой, записывается минимальный snapshot.
 - **DETACH** — активная связь завершается, но её историческая запись сохраняется.
 
-Политика задаётся явно для каждой стороны. Глобального CASCADE между продуктами нет. Для текущих typed FK/link relations используется DETACH, соответствующий существующей семантике `ON DELETE SET NULL/CASCADE`; до удаления provider сохраняет lifecycle event. Для текущего generic relation `tasks.task_related_to_deal` используется PRESERVE_TOMBSTONE с обеих сторон.
+Политика задаётся явно для каждой стороны. Глобального CASCADE между продуктами нет. Для текущих typed FK (Foreign Key — внешний ключ, связывающий записи таблиц)/link relations используется DETACH, соответствующий существующей семантике `ON DELETE SET NULL/CASCADE`; до удаления provider сохраняет lifecycle event. Для текущего generic relation `tasks.task_related_to_deal` используется PRESERVE_TOMBSTONE с обеих сторон.
 
-Отключение продукта не эквивалентно удалению сущностей и не вызывает изменение `product_relationships`. API лишь перестаёт выполнять live resolve и возвращает состояние unavailable без раскрытия данных.
+Отключение продукта не эквивалентно удалению сущностей и не вызывает изменение `product_relationships`. API (Application Programming Interface — программный интерфейс для обмена данными и вызова операций между компонентами) лишь перестаёт выполнять live resolve и возвращает состояние unavailable без раскрытия данных.
 
-## 10. API-контракт
+## 10. API-контракт (Application Programming Interface — программный интерфейс для обмена данными и вызова операций между компонентами)
 
-Точные URL ниже фиксируются как целевой API v1. Tenant передаётся существующим заголовком `X-Tenant-ID`, который проверяется middleware/dependencies; в DTO tenant_id отсутствует.
+Точные URL (Uniform Resource Locator — адрес ресурса в сети) ниже фиксируются как целевой API (Application Programming Interface — программный интерфейс для обмена данными и вызова операций между компонентами) v1. Tenant передаётся существующим заголовком `X-Tenant-ID`, который проверяется middleware/dependencies; в DTO (Data Transfer Object — структура передачи данных между компонентами) tenant_id отсутствует.
 
 ### 10.1 Получить отношения endpoint
 
 `GET /relationships`
 
 Возвращает единый список отношений из двух источников:
-- typed providers, которые читают существующие FK/link-таблицы без копирования данных;
+- typed providers, которые читают существующие FK (Foreign Key — внешний ключ, связывающий записи таблиц)/link-таблицы без копирования данных;
 - generic store `product_relationships`.
 
-Для typed relationship поле `id` равно null, а `storage = typed`; удаление выполняется через доменную операцию продукта. Для generic relationship `id` содержит ID строки и `storage = generic`; удаление выполняется через soft-delete Relationship API.
+Для typed relationship поле `id` равно null, а `storage = typed`; удаление выполняется через доменную операцию продукта. Для generic relationship `id` содержит ID (Identifier — идентификатор объекта или записи) строки и `storage = generic`; удаление выполняется через soft-delete Relationship API (Application Programming Interface — программный интерфейс для обмена данными и вызова операций между компонентами).
 
 Query:
 - `product_code`;
@@ -547,7 +547,7 @@ Query:
 - `limit` 1..100;
 - `offset` >= 0.
 
-Endpoint должен быть указан целиком; нельзя искать только по UUID.
+Endpoint должен быть указан целиком; нельзя искать только по UUID (Universally Unique Identifier — универсальный уникальный идентификатор).
 
 ### 10.2 Создать отношение
 
@@ -595,7 +595,7 @@ Soft delete. Повторное удаление не должно привод�
 
 Обе операции ограничены tenant scope. PUT требует `relationship.policy_manage`, проверяет, что relation definition опубликован и оба продукта доступны организации. Нельзя включить тип отношения, если один из продуктов не установлен.
 
-### 10.6 DTO ответа
+### 10.6 DTO (Data Transfer Object — структура передачи данных между компонентами) ответа
 
 ```json
 {
@@ -625,13 +625,13 @@ Soft delete. Повторное удаление не должно привод�
 }
 ```
 
-Не возвращать внутренние ORM поля, tenant_id, скрытые endpoint IDs, raw SQL table names или произвольные URLs.
+Не возвращать внутренние ORM (Object–Relational Mapping — технология сопоставления объектов программы с таблицами базы данных) поля, tenant_id, скрытые endpoint IDs, raw SQL (Structured Query Language — язык запросов к реляционным базам данных) table names или произвольные URLs.
 
-## 11. Ошибки API
+## 11. Ошибки API (Application Programming Interface — программный интерфейс для обмена данными и вызова операций между компонентами)
 
 Стабильные коды ошибок:
 
-| Код | HTTP | Значение |
+| Код | HTTP (Hypertext Transfer Protocol — протокол обмена запросами и ответами между клиентом и сервером) | Значение |
 |---|---:|---|
 | `relationship_definition_not_found` | 404 | Неизвестный/неопубликованный тип отношения |
 | `relationship_not_available` | 409 | Продукт или взаимодействие недоступны организации |
@@ -654,13 +654,13 @@ Soft delete. Повторное удаление не должно привод�
 
 | Поле | Назначение |
 |---|---|
-| `event_id` | UUID события, ключ идемпотентности |
+| `event_id` | UUID (Universally Unique Identifier — универсальный уникальный идентификатор) события, ключ идемпотентности |
 | `event_type` | Например `relationship.created` |
 | `event_version` | Версия payload |
 | `tenant_id` | Организация |
 | `producer_product` | Продукт-инициатор |
 | `aggregate_type` | Тип агрегата |
-| `aggregate_id` | ID агрегата |
+| `aggregate_id` | ID (Identifier — идентификатор объекта или записи) агрегата |
 | `occurred_at` | Время бизнес-изменения |
 | `correlation_id` | Сквозной идентификатор процесса |
 | `causation_id` | Событие/команда, вызвавшие изменение |
@@ -747,9 +747,9 @@ ON platform_inbox_events (consumer_code, status, received_at);
 | Этап | Содержание | Текущее состояние |
 |---|---|---|
 | A | Транзакционная подготовка и границы application commands | Не завершён; существующие сервисы ещё имеют собственные commit |
-| B | Definitions и provider contracts | Завершён для текущих CRM/Tasks typed links; providers используют публичные query-функции доменных сервисов |
+| B | Definitions и provider contracts | Завершён для текущих CRM (Customer Relationship Management — система управления взаимоотношениями с клиентами)/Tasks typed links; providers используют публичные query-функции доменных сервисов |
 | C | Generic-хранилище и миграции 0024/0025 | Реализовано; миграции применены и проверены только в `crystal_crm_test` |
-| D | API и первый вертикальный CRM↔Tasks сценарий | Реализован в локальном рабочем дереве; Vue-панель пока подключена к Deal и Task |
+| D | API (Application Programming Interface — программный интерфейс для обмена данными и вызова операций между компонентами) и первый вертикальный CRM (Customer Relationship Management — система управления взаимоотношениями с клиентами)↔Tasks сценарий | Реализован в локальном рабочем дереве; Vue-панель пока подключена к Deal и Task |
 | E | Lifecycle, Outbox/Inbox и worker | Не реализован |
 | F | Проверка расширяемости на третьем продукте | Не реализована |
 
@@ -759,7 +759,7 @@ ON platform_inbox_events (consumer_code, status, received_at);
 2. Перевести изменяющие операции Tasks/Deals на правило «сервис делает flush, use case делает commit».
 3. Сохранить публичные endpoint и response contracts.
 4. Добавить тесты rollback/commit для одиночных и композитных команд.
-5. Не менять существующие FK.
+5. Не менять существующие FK (Foreign Key — внешний ключ, связывающий записи таблиц).
 
 ### Этап B — registry и provider contracts
 
@@ -773,17 +773,17 @@ ON platform_inbox_events (consumer_code, status, received_at);
 Миграция `0024_product_relationships`, следующая после 0023, создаёт:
 - `product_relationships`;
 - `tenant_relationship_policies`;
-- ограничения, частичные индексы и FK на organizations/users.
+- ограничения, частичные индексы и FK (Foreign Key — внешний ключ, связывающий записи таблиц) на organizations/users.
 
 Перед созданием миграции требовалось подтвердить Alembic head `0023_membership_notices`; это соответствие зафиксировано в созданном файле 0024 через `down_revision`. Перед её применением всё равно необходимо проверить текущую ревизию целевой базы. Downgrade запрещён при наличии любых строк product_relationships (включая soft-deleted) или изменённых tenant policies; seeded policy допускается удалить только если её значения не менялись относительно исходного набора.
 
-ORM:
+ORM (Object–Relational Mapping — технология сопоставления объектов программы с таблицами базы данных):
 - модели в отдельном Platform module, например `backend/app/modules/relationships/models.py`;
 - `tenant_id` явно scoped, не наследовать `TenantEntityMixin` без анализа, поскольку таблице нужны составные индексы и soft-delete semantics;
-- JSONB только для metadata/snapshots;
+- JSONB (двоичный формат хранения структурированных данных JSON (JavaScript Object Notation — формат обмена структурированными данными) в PostgreSQL) только для metadata/snapshots;
 - миграция должна быть обратима только до появления данных; после появления отношений downgrade с потерей истории запрещается (аналогично защите миграции 0023).
 
-### Этап D — API и первый вертикальный сценарий
+### Этап D — API (Application Programming Interface — программный интерфейс для обмена данными и вызова операций между компонентами) и первый вертикальный сценарий
 
 1. Реализовать list/create/delete и definitions endpoints.
 2. Реализовать `tasks.task_related_to_deal`.
@@ -792,7 +792,7 @@ ORM:
    - задачи с основной связью-контекстом;
    - дополнительные связанные задачи отдельным блоком, чтобы не смешивать семантику.
 5. В карточке задачи показать основную сделку и дополнительные отношения раздельно.
-6. Контекстное создание задачи из сделки использует существующий typed FK, если пользователь выбирает основную сделку; дополнительное отношение создаётся только отдельной командой.
+6. Контекстное создание задачи из сделки использует существующий typed FK (Foreign Key — внешний ключ, связывающий записи таблиц), если пользователь выбирает основную сделку; дополнительное отношение создаётся только отдельной командой.
 7. После проверки доступа обеспечить переход Deal → Task и Task → Deal.
 
 ### Этап E — lifecycle и Outbox
@@ -805,7 +805,7 @@ ORM:
 
 ### Этап F — проверка расширяемости
 
-Подключить тестовый provider третьего продукта (WMS/warehouse) и проверить сценарий Deal ↔ Stock Order без импорта внутренних CRM/Tasks моделей и без изменения таблиц CRM/Tasks.
+Подключить тестовый provider третьего продукта (WMS (Warehouse Management System — система управления складом)/warehouse) и проверить сценарий Deal ↔ Stock Order без импорта внутренних CRM (Customer Relationship Management — система управления взаимоотношениями с клиентами)/Tasks моделей и без изменения таблиц CRM (Customer Relationship Management — система управления взаимоотношениями с клиентами)/Tasks.
 
 ## 14. Тестовая матрица
 
@@ -857,18 +857,18 @@ ORM:
 - карточки Deal и Task показывают связи с корректной обратной подписью;
 - Outbox event создаётся атомарно;
 - повторная доставка event_id не дублирует обработку;
-- существующие тесты tenant isolation и DB constraints остаются зелёными.
+- существующие тесты tenant isolation и DB (Database — база данных) constraints остаются зелёными.
 
 ## 15. Статус реализации на 28.12.2026
 
-Реализован backend-срез универсальных межпродуктовых отношений для текущих CRM/Tasks-связей:
-- ORM-модели `ProductRelationship` и `TenantRelationshipPolicy`;
+Реализован backend-срез универсальных межпродуктовых отношений для текущих CRM (Customer Relationship Management — система управления взаимоотношениями с клиентами)/Tasks-связей:
+- ORM-модели (Object–Relational Mapping — технология сопоставления объектов программы с таблицами базы данных) `ProductRelationship` и `TenantRelationshipPolicy`;
 - Alembic migrations `0024_product_relationships`, `0025_typed_relationship_policies`, `0026_relationship_lifecycle` и `0027_entity_archive_restore`;
 - trusted definitions для typed relations: `tasks.task_deal_context`, Deal↔Company/Contact/Lead, Task↔Company/Contact/Lead, Company↔Contact через `ContactCompanyLink`, Lead↔Company/Contact;
 - generic definition `tasks.task_related_to_deal` для дополнительной связи;
 - EntityProvider contracts для Task, Deal, Company, Contact и Lead;
 - provider implementations используют публичные query-функции продуктовых сервисов; relationship service не JOIN-ит внутренние таблицы чужих продуктов;
-- typed FK и `ContactCompanyLink` остаются источниками истины и не дублируются в `product_relationships`;
+- typed FK (Foreign Key — внешний ключ, связывающий записи таблиц) и `ContactCompanyLink` остаются источниками истины и не дублируются в `product_relationships`;
 - единый `GET /relationships`, объединяющий typed и generic отношения с обеих сторон;
 - `POST /relationships`, soft-delete `DELETE /relationships/{id}` для generic отношений;
 - `GET /relationship-definitions`, `GET /relationship-policies`, `PUT /relationship-policies/{relation_code}`;
@@ -881,16 +881,16 @@ ORM:
 - политики RESTRICT/PRESERVE_TOMBSTONE/DETACH, минимальные snapshots, tombstone preview для generic relations;
 - журнал lifecycle-событий typed/generic отношений и блокировки endpoint при создании generic-связи и удалении объекта.
 
-Реализован Archive/Restore для Company, Contact, Lead, Deal и Task: миграция 0027, идемпотентные API-команды, audit events, блокировки endpoints, include_archived, сохранение typed/generic relationships и UI-действия.
+Реализован Archive/Restore для Company, Contact, Lead, Deal и Task: миграция 0027, идемпотентные API-команды (Application Programming Interface — программный интерфейс для обмена данными и вызова операций между компонентами), audit events, блокировки endpoints, include_archived, сохранение typed/generic relationships и UI-действия (User Interface — пользовательский интерфейс).
 
 Остаются за пределами завершённого этапа 4:
 - отключение/повторное подключение продукта и состояние unavailable;
 - Outbox/Inbox worker и периодический запуск retention service;
 - Product Registry / Product Availability adapter вместо текущего статического registry providers;
-- динамический UI-каталог отношений на карточках Company, Contact и Lead и полноценное управление отношениями всех продуктов;
-- проверка расширяемости на третьем продукте без импорта его внутренних ORM-моделей.
+- динамический UI-каталог (User Interface — пользовательский интерфейс) отношений на карточках Company, Contact и Lead и полноценное управление отношениями всех продуктов;
+- проверка расширяемости на третьем продукте без импорта его внутренних ORM-моделей (Object–Relational Mapping — технология сопоставления объектов программы с таблицами базы данных).
 
-Этап 4 закрывает lifecycle для текущих CRM/Tasks endpoints. Публичный `GET /relationship-lifecycle-history` обеспечивает tenant-scoped чтение typed/generic истории и tombstones; `POST /relationships/{id}/restore` выполняет безопасное восстановление generic-связи после восстановления endpoint. Bounded retention/purge реализован в `backend/app/modules/relationships/retention.py`, с настройками срока и размера пакета, `SKIP LOCKED` и защитой активных `PRESERVE_TOMBSTONE`.
+Этап 4 закрывает lifecycle для текущих CRM (Customer Relationship Management — система управления взаимоотношениями с клиентами)/Tasks endpoints. Публичный `GET /relationship-lifecycle-history` обеспечивает tenant-scoped чтение typed/generic истории и tombstones; `POST /relationships/{id}/restore` выполняет безопасное восстановление generic-связи после восстановления endpoint. Bounded retention/purge реализован в `backend/app/modules/relationships/retention.py`, с настройками срока и размера пакета, `SKIP LOCKED` и защитой активных `PRESERVE_TOMBSTONE`.
 
 Проверки этапа 4: полный последовательный backend suite — **131 passed, 1 warning in 170.74s**; отдельный relationship + retention прогон — **24 passed**. Ruff check/format, mypy и frontend type-check/lint прошли. Миграции 0024–0029 применялись только к `crystal_crm_test`; основная `crystal_crm` не изменялась.
 
@@ -902,10 +902,10 @@ ORM:
 - семантику основной и дополнительной связи Task↔Deal;
 - Entity Reference и Preview;
 - контракт definitions/providers;
-- DDL активных generic-отношений, tenant policies и журнала lifecycle-событий;
+- DDL (Data Definition Language — язык определения структуры данных) активных generic-отношений, tenant policies и журнала lifecycle-событий;
 - правила кратности и конкурентной сериализации;
 - tenant policy и многоуровневую авторизацию;
-- API v1 и коды ошибок;
+- API (Application Programming Interface — программный интерфейс для обмена данными и вызова операций между компонентами) v1 и коды ошибок;
 - lifecycle и удаление;
 - Outbox/Inbox;
 - транзакционные границы;
@@ -918,26 +918,26 @@ ORM:
 - пользовательские relation types в первой версии запрещены;
 - soft delete сохраняет историю;
 - продукт отключается без удаления отношений;
-- typed FK остаются источником истины для текущих обязательных/фиксированных связей;
+- typed FK (Foreign Key — внешний ключ, связывающий записи таблиц) остаются источником истины для текущих обязательных/фиксированных связей;
 - физическое удаление endpoint подчиняется relation-specific lifecycle policy.
 
-**Следующие этапы реализации:** этапы 4–5 закрыты для текущих CRM/Tasks endpoints. Transactional Outbox/Inbox и worker реализованы, периодический retention service подключён к worker. Далее — Product Registry adapter, динамический UI-каталог и проверка расширяемости на третьем продукте; production consumers подключаются вместе с реальными продуктовыми сценариями. Актуальный порядок и критерии находятся в `№ 01 — План работ Crystal Platform — 2026-12-28.md`. Миграции и операции над постоянными БД отдельно проверять и выполнять только с разрешения.
+**Следующие этапы реализации:** этапы 4–5 закрыты для текущих CRM (Customer Relationship Management — система управления взаимоотношениями с клиентами)/Tasks endpoints. Transactional Outbox/Inbox и worker реализованы, периодический retention service подключён к worker. Далее — Product Registry adapter, динамический UI-каталог (User Interface — пользовательский интерфейс) и проверка расширяемости на третьем продукте; production consumers подключаются вместе с реальными продуктовыми сценариями. Актуальный порядок и критерии находятся в `№ 01 — План работ Crystal Platform — 2026-12-28.md`. Миграции и операции над постоянными БД отдельно проверять и выполнять только с разрешения.
 
 
 ## 17. Проверка фактической реализации и продолжение работ (27.12.2026)
 
-Проверен локальный backend и расширен typed-provider слой. Текущий набор providers покрывает существующие typed-связи CRM и Tasks; универсальный сервис не читает внутренние таблицы продуктов напрямую.
+Проверен локальный backend и расширен typed-provider слой. Текущий набор providers покрывает существующие typed-связи CRM (Customer Relationship Management — система управления взаимоотношениями с клиентами) и Tasks; универсальный сервис не читает внутренние таблицы продуктов напрямую.
 
 ### 17.1 Проверено непосредственно в локальном проекте
 
 - `ProductRelationship` и `TenantRelationshipPolicy` соответствуют миграциям 0024/0025.
-- Существующие связи `Task.deal_id`, FK в Deal/Task/Lead и `ContactCompanyLink` остаются источниками истины.
+- Существующие связи `Task.deal_id`, FK (Foreign Key — внешний ключ, связывающий записи таблиц) в Deal/Task/Lead и `ContactCompanyLink` остаются источниками истины.
 - Typed definitions/provider contracts зарегистрированы для Task, Deal, Company, Contact и Lead.
 - Product providers используют публичные query-функции собственных доменных сервисов. Relationship service получает типизированные записи через контракт провайдера и не выполняет JOIN чужих продуктовых таблиц.
 - Typed-представления включают обе стороны: Deal↔Company/Contact/Lead, Task↔Company/Contact/Lead, Company↔Contact, Lead↔Company/Contact и Task↔Deal.
 - Generic-связь `tasks.task_related_to_deal` хранится отдельно, имеет tenant scope, soft delete, проверку прав обоих endpoints и tenant policy.
 - Миграция 0025 добавляет typed policies существующим организациям, не перезаписывая уже настроенные значения. Регистрация новых организаций создаёт полный набор typed policies в той же транзакции.
-- API подключён в общий v1 router. Vue RelationshipPanel остаётся подключённым к карточкам Deal и Task.
+- API (Application Programming Interface — программный интерфейс для обмена данными и вызова операций между компонентами) подключён в общий v1 router. Vue RelationshipPanel остаётся подключённым к карточкам Deal и Task.
 
 ### 17.2 Реализация typed providers
 
@@ -967,27 +967,27 @@ ORM:
 
 ### 17.4 Оставшиеся обязательные задачи
 
-1. Добавить публичное чтение typed lifecycle history и отображение tombstones в API/UI.
+1. Добавить публичное чтение typed lifecycle history и отображение tombstones в API (Application Programming Interface — программный интерфейс для обмена данными и вызова операций между компонентами)/UI (User Interface — пользовательский интерфейс).
 2. Определить retention/purge и безопасное восстановление endpoint.
-3. Спроектировать и внедрить Transactional Outbox/Inbox отдельно от синхронного CRUD отношений.
+3. Спроектировать и внедрить Transactional Outbox/Inbox отдельно от синхронного CRUD (Create, Read, Update, Delete — операции создания, чтения, изменения и удаления данных) отношений.
 4. Заменить ограниченный статический registry регистрацией доверенных продуктовых контрактов после появления Product Registry.
-5. Расширить UI от фиксированной пары Task↔Deal к динамическому каталогу отношений на карточках Company, Contact и Lead.
-6. Проверить расширяемость на третьем продукте без импорта его внутренних ORM-моделей в чужие модули.
+5. Расширить UI (User Interface — пользовательский интерфейс) от фиксированной пары Task↔Deal к динамическому каталогу отношений на карточках Company, Contact и Lead.
+6. Проверить расширяемость на третьем продукте без импорта его внутренних ORM-моделей (Object–Relational Mapping — технология сопоставления объектов программы с таблицами базы данных) в чужие модули.
 
-Текущий этап typed providers завершён для существующих CRM/Tasks-связей. Подсистема отношений ещё не является полностью завершённой платформенной подсистемой: typed lifecycle history API, retention/purge, Outbox/Inbox, Product Registry и динамический UI остаются следующими этапами.
+Текущий этап typed providers завершён для существующих CRM (Customer Relationship Management — система управления взаимоотношениями с клиентами)/Tasks-связей. Подсистема отношений ещё не является полностью завершённой платформенной подсистемой: typed lifecycle history API (Application Programming Interface — программный интерфейс для обмена данными и вызова операций между компонентами), retention/purge, Outbox/Inbox, Product Registry и динамический UI (User Interface — пользовательский интерфейс) остаются следующими этапами.
 
 ## 18. Реализация Lifecycle — 28.12.2026
 
 ### 18.1 Контракт и модель данных
 
 - `RelationshipDefinition` задаёт отдельные `source_delete_policy` и `target_delete_policy`.
-- Все текущие typed definitions используют `DETACH`: действующая FK/link-связь завершается правилами владельца продукта, но её lifecycle-событие сохраняется.
+- Все текущие typed definitions используют `DETACH`: действующая FK (Foreign Key — внешний ключ, связывающий записи таблиц)/link-связь завершается правилами владельца продукта, но её lifecycle-событие сохраняется.
 - Generic definition `tasks.task_related_to_deal` использует `PRESERVE_TOMBSTONE` с обеих сторон.
-- Для typed и generic отношений создана таблица `relationship_lifecycle_events` (миграция `0026_relationship_lifecycle`). Она хранит идентичность обеих сторон, relation code/version, сторону удаления, политику, версию snapshot, allowlisted snapshot, metadata, причину, автора, время и operation ID.
+- Для typed и generic отношений создана таблица `relationship_lifecycle_events` (миграция `0026_relationship_lifecycle`). Она хранит идентичность обеих сторон, relation code/version, сторону удаления, политику, версию snapshot, allowlisted snapshot, metadata, причину, автора, время и operation ID (Identifier — идентификатор объекта или записи).
 - Snapshot версии 1 содержит только `product_code`, `entity_type`, `entity_id` и `display_name`. Телефон, email, комментарии и другие персональные/чувствительные поля не копируются.
-- Для generic `PRESERVE_TOMBSTONE` сохраняет строку активной и записывает `source_deleted_at/target_deleted_at` плюс snapshot. API возвращает tombstone preview со статусом `deleted` и без route key.
+- Для generic `PRESERVE_TOMBSTONE` сохраняет строку активной и записывает `source_deleted_at/target_deleted_at` плюс snapshot. API (Application Programming Interface — программный интерфейс для обмена данными и вызова операций между компонентами) возвращает tombstone preview со статусом `deleted` и без route key.
 - Для generic `DETACH` выставляется `deleted_at`; исходная строка и lifecycle event сохраняют историю. `RESTRICT` возвращает 409 до каких-либо изменений.
-- Удаление Company, Contact, Lead, Deal и Task вызывает lifecycle service до физического удаления. Typed FK и `ContactCompanyLink` остаются источниками истины; lifecycle service не переносит их в generic storage.
+- Удаление Company, Contact, Lead, Deal и Task вызывает lifecycle service до физического удаления. Typed FK (Foreign Key — внешний ключ, связывающий записи таблиц) и `ContactCompanyLink` остаются источниками истины; lifecycle service не переносит их в generic storage.
 - Providers блокируют endpoint через публичные функции продуктовых сервисов. Создание generic relation блокирует оба endpoint в стабильном порядке; удаление блокирует удаляемый endpoint. Это сериализует создание generic-связи с удалением объекта.
 
 ### 18.2 Проверки и фактический статус
@@ -1004,15 +1004,15 @@ ORM:
 
 - Archive/Restore реализован отдельно от физического удаления. Миграция 0027 добавляет `archived_at` и `archived_by` для Company, Contact, Lead, Deal и Task.
 - Архивирование идемпотентно, выполняется под row lock и записывает audit event в той же транзакции. Повторный archive/restore не создаёт повторный audit event.
-- Архивирование не применяет delete policies: typed FK, `ContactCompanyLink` и generic relationships сохраняются без изменений; previews показывают `lifecycle_state=archived`.
+- Архивирование не применяет delete policies: typed FK (Foreign Key — внешний ключ, связывающий записи таблиц), `ContactCompanyLink` и generic relationships сохраняются без изменений; previews показывают `lifecycle_state=archived`.
 - Обычные списки исключают архивные записи; `include_archived=true` включает их. Изменение основных полей и создание новых typed/generic relationships с архивными endpoints блокируется.
-- UI предоставляет Archive/Restore на карточках всех пяти сущностей, переключатель включения архивных объектов в списках и archived badge в RelationshipPanel.
-- Typed tombstones записываются в `relationship_lifecycle_events` и доступны через `GET /relationship-lifecycle-history`; обычный `GET /relationships` продолжает показывать только текущие typed FK/link relations.
+- UI (User Interface — пользовательский интерфейс) предоставляет Archive/Restore на карточках всех пяти сущностей, переключатель включения архивных объектов в списках и archived badge в RelationshipPanel.
+- Typed tombstones записываются в `relationship_lifecycle_events` и доступны через `GET /relationship-lifecycle-history`; обычный `GET /relationships` продолжает показывать только текущие typed FK (Foreign Key — внешний ключ, связывающий записи таблиц)/link relations.
 - Отключение продукта и состояние `unavailable` не реализованы; это не должно подменяться физическим удалением.
 - Bounded retention/purge lifecycle events и soft-deleted generic rows реализован; восстановление физически удалённого endpoint выполняется только продуктом-владельцем, после чего Relationship Service может восстановить generic relationship при выполнении всех проверок.
 - `RESTRICT` и `DETACH` реализованы в общем обработчике и покрыты тестами через локальные варианты definition; в текущем production registry ни одна существующая связь не настроена на RESTRICT или generic DETACH.
 
-**Исторический вывод раздела 18 (до завершения подэтапов):** на момент фиксации этого раздела публичный typed lifecycle history API и retention/purge ещё отсутствовали. Они реализованы в последующем завершении этапа 4; актуальный статус приведён в разделе 15 и актуальном плане работ.
+**Исторический вывод раздела 18 (до завершения подэтапов):** на момент фиксации этого раздела публичный typed lifecycle history API (Application Programming Interface — программный интерфейс для обмена данными и вызова операций между компонентами) и retention/purge ещё отсутствовали. Они реализованы в последующем завершении этапа 4; актуальный статус приведён в разделе 15 и актуальном плане работ.
 
 ## 19. Реализация Archive/Restore — 28.12.2026
 
@@ -1022,23 +1022,23 @@ Archive/Restore — отдельное состояние бизнес-объе�
 
 - Поддерживаемые сущности: Company, Contact, Lead, Deal и Task.
 - Архивирование не вызывает RESTRICT, PRESERVE_TOMBSTONE или DETACH.
-- Typed FK, ContactCompanyLink и generic relationships остаются неизменными и продолжают разрешаться.
+- Typed FK (Foreign Key — внешний ключ, связывающий записи таблиц), ContactCompanyLink и generic relationships остаются неизменными и продолжают разрешаться.
 - Provider preview возвращает lifecycle_state=archived для архивной стороны; после восстановления возвращается active.
 - Архивный объект не включается в обычные списки. Параметр include_archived=true включает архивные записи в список вместе с активными.
-- Изменение основных полей архивного объекта и создание новых typed/generic relationships с ним запрещены с HTTP 409.
+- Изменение основных полей архивного объекта и создание новых typed/generic relationships с ним запрещены с HTTP (Hypertext Transfer Protocol — протокол обмена запросами и ответами между клиентом и сервером) 409.
 - Восстановление снимает архивные отметки и не создаёт связи заново: исходные отношения становятся активными автоматически.
 - Архивирование и восстановление идемпотентны; повторный вызов не создаёт повторную audit-запись.
 
 ### 19.2 Хранение и транзакции
 
 - Миграция 0027_entity_archive_restore добавляет archived_at и archived_by в таблицы companies, contacts, leads, deals, tasks.
-- Для archived_by используется FK на users.id с ON DELETE SET NULL; добавлены tenant-aware индексы по tenant_id, archived_at.
+- Для archived_by используется FK (Foreign Key — внешний ключ, связывающий записи таблиц) на users.id (Identifier — идентификатор объекта или записи) с ON DELETE SET NULL; добавлены tenant-aware индексы по tenant_id, archived_at.
 - ArchivableMixin применяется только к указанным пяти моделям, не распространяя архивный lifecycle на все tenant-сущности.
 - Доменные archive/restore операции сначала блокируют endpoint через SELECT FOR UPDATE, затем обновляют состояние и записывают audit event в той же транзакции.
 - Commit выполняет доменный сервис. При ошибке транзакция не должна оставлять частично обновлённый archive state.
 - Downgrade миграции 0027 запрещён, если хотя бы в одной из пяти таблиц остаются архивные объекты.
 
-### 19.3 API и интерфейс
+### 19.3 API (Application Programming Interface — программный интерфейс для обмена данными и вызова операций между компонентами) и интерфейс
 
 Для каждого из пяти продуктов добавлены:
 - POST /{entity_id}/archive;
@@ -1061,8 +1061,8 @@ Frontend:
 - Ruff check/format: успешно.
 - compileall: успешно.
 - mypy: успешно, 89 source files.
-- Frontend npm run type-check: успешно.
-- Frontend npm run lint: 0 warnings, 0 errors.
+- Frontend npm (Node Package Manager — менеджер пакетов Node.js) run type-check: успешно.
+- Frontend npm (Node Package Manager — менеджер пакетов Node.js) run lint: 0 warnings, 0 errors.
 - Alembic head: 0027_entity_archive_restore.
 - git diff --check: успешно.
 - Миграции и очистка применялись только к crystal_crm_test. Основная crystal_crm не изменялась.
@@ -1071,12 +1071,12 @@ Frontend:
 
 ### 19.5 Что остаётся в этапе 4
 
-1. Публичный API чтения typed lifecycle history и отображение tombstones.
+1. Публичный API (Application Programming Interface — программный интерфейс для обмена данными и вызова операций между компонентами) чтения typed lifecycle history и отображение tombstones.
 2. Retention/purge lifecycle events и relationship tombstones.
 3. Правила безопасного восстановления физически удалённого endpoint и retention сроков.
 4. Дополнительные тесты tenant isolation, rollback и конкурентных archive/restore операций.
 
-Archive/Restore завершён в рамках текущего набора CRM/Tasks-сущностей. Этап 4 остаётся открытым до завершения typed lifecycle history API и retention/purge.
+Archive/Restore завершён в рамках текущего набора CRM (Customer Relationship Management — система управления взаимоотношениями с клиентами)/Tasks-сущностей. Этап 4 остаётся открытым до завершения typed lifecycle history API (Application Programming Interface — программный интерфейс для обмена данными и вызова операций между компонентами) и retention/purge.
 
 
 ## 20. Retention и безопасная очистка lifecycle history — 28.12.2026
@@ -1130,14 +1130,14 @@ Archive/Restore завершён в рамках текущего набора C
 ### 21.2 Event envelope
 
 `EventEnvelope` (schema version 1) содержит:
-- `event_id` — UUID события;
+- `event_id` — UUID (Universally Unique Identifier — универсальный уникальный идентификатор) события;
 - `tenant_id` — обязательный tenant scope;
 - `event_type` — доменный код события;
 - `schema_version` — версия payload;
 - `occurred_at` — время доменного факта;
 - `producer` — доверенный код продукта/платформенного модуля;
 - `correlation_id` и `causation_id` — опциональная трассировка процесса;
-- `payload` — JSON object; массивы и скалярные payload запрещены.
+- `payload` — JSON (JavaScript Object Notation — формат обмена структурированными данными) object; массивы и скалярные payload запрещены.
 
 ### 21.3 Таблицы
 
@@ -1149,7 +1149,7 @@ Archive/Restore завершён в рамках текущего набора C
 
 ### 21.4 Публикация и распределение
 
-- `publish_event(session, ...)` проверяет event type, producer, schema version и JSON-совместимость payload, затем добавляет OutboxEvent в текущую транзакцию.
+- `publish_event(session, ...)` проверяет event type, producer, schema version и JSON (JavaScript Object Notation — формат обмена структурированными данными)-совместимость payload, затем добавляет OutboxEvent в текущую транзакцию.
 - Событие не может попасть в worker, пока не зафиксирована бизнес-транзакция.
 - Worker выбирает пакет нераспределённых событий с `FOR UPDATE SKIP LOCKED`, создаёт EventDelivery для каждого consumer, подписанного на event type, и отмечает событие распределённым.
 - Если подписчика ещё нет, Outbox event сохраняется без delivery. Позже зарегистрированный consumer может получить его через контролируемый replay.
@@ -1158,7 +1158,7 @@ Archive/Restore завершён в рамках текущего набора C
 ### 21.5 Claim, retry, Inbox и replay
 
 - Claim выбирает pending due deliveries и processing deliveries с истёкшим lease; используется `FOR UPDATE SKIP LOCKED`.
-- При claim фиксируются worker ID, locked_at и номер попытки. Lease позволяет восстановить доставку после аварийного завершения worker.
+- При claim фиксируются worker ID (Identifier — идентификатор объекта или записи), locked_at и номер попытки. Lease позволяет восстановить доставку после аварийного завершения worker.
 - Временная ошибка приводит к retry с экспоненциальным backoff; после max attempts delivery получает статус dead.
 - При истечении lease без завершённого handler в журнал записывается lease_expired. Превышение лимита попыток переводит зависшую delivery в dead.
 - Перед handler worker вставляет Inbox marker через PostgreSQL `ON CONFLICT DO NOTHING`. При уже существующем Inbox handler пропускается, а delivery подтверждается как duplicate.
@@ -1169,7 +1169,7 @@ Archive/Restore завершён в рамках текущего набора C
 
 - Worker реализован в `backend/app/modules/events/worker.py` и запускается из FastAPI lifespan.
 - При shutdown приложение выставляет stop event и ждёт завершения цикла до `CRYSTAL_EVENT_WORKER_SHUTDOWN_TIMEOUT_SECONDS`; после тайм-аута задача отменяется, незавершённая транзакция откатывается, а lease позволит другому процессу повторить delivery.
-- Несколько API-процессов могут запускать worker одновременно: конкурентное распределение обеспечивается PostgreSQL row locks и SKIP LOCKED.
+- Несколько API-процессов (Application Programming Interface — программный интерфейс для обмена данными и вызова операций между компонентами) могут запускать worker одновременно: конкурентное распределение обеспечивается PostgreSQL row locks и SKIP LOCKED.
 - Worker периодически вызывает `purge_configured_relationship_data()` из этапа 4.
 - Настройки: `CRYSTAL_EVENT_WORKER_ENABLED`, `CRYSTAL_EVENT_WORKER_POLL_INTERVAL_SECONDS`, `CRYSTAL_EVENT_WORKER_BATCH_SIZE`, `CRYSTAL_EVENT_WORKER_MAX_ATTEMPTS`, `CRYSTAL_EVENT_WORKER_LEASE_SECONDS`, `CRYSTAL_EVENT_WORKER_RETRY_BASE_SECONDS`, `CRYSTAL_EVENT_WORKER_RETRY_MAX_SECONDS`, `CRYSTAL_EVENT_WORKER_SHUTDOWN_TIMEOUT_SECONDS`, `CRYSTAL_RELATIONSHIP_RETENTION_INTERVAL_SECONDS`.
 - Structured logs фиксируют dispatch/cycle, delivered/retry/dead и retention counters; `delivery_counts()` агрегирует состояние очереди, а `event_delivery_attempts` сохраняет диагностику каждой попытки.

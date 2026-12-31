@@ -10,9 +10,9 @@
 2. Поддержаны политики `RESTRICT`, `PRESERVE_TOMBSTONE` и `DETACH`.
 3. Создана таблица `relationship_lifecycle_events` и миграция `0026_relationship_lifecycle`.
 4. Snapshot schema v1 ограничена allowlist: `product_code`, `entity_type`, `entity_id`, `display_name`. Контактные данные и прочие персональные поля не копируются.
-5. Для generic `PRESERVE_TOMBSTONE` сохраняется отношение, выставляется timestamp удалённой стороны и записывается snapshot. API показывает endpoint как `deleted` и не предоставляет route key.
-6. Для generic `DETACH` активная строка soft-deleted; запись и lifecycle event сохраняют историю. `RESTRICT` блокирует удаление с HTTP 409 до изменения данных.
-7. Для typed FK и `ContactCompanyLink` provider сохраняет lifecycle event до действия FK `SET NULL/CASCADE`. Typed-отношения не дублируются в `product_relationships`.
+5. Для generic `PRESERVE_TOMBSTONE` сохраняется отношение, выставляется timestamp удалённой стороны и записывается snapshot. API (Application Programming Interface — программный интерфейс для обмена данными и вызова операций между компонентами) показывает endpoint как `deleted` и не предоставляет route key.
+6. Для generic `DETACH` активная строка soft-deleted; запись и lifecycle event сохраняют историю. `RESTRICT` блокирует удаление с HTTP (Hypertext Transfer Protocol — протокол обмена запросами и ответами между клиентом и сервером) 409 до изменения данных.
+7. Для typed FK (Foreign Key — внешний ключ, связывающий записи таблиц) и `ContactCompanyLink` provider сохраняет lifecycle event до действия FK (Foreign Key — внешний ключ, связывающий записи таблиц) `SET NULL/CASCADE`. Typed-отношения не дублируются в `product_relationships`.
 8. Providers блокируют удаляемый endpoint; создание generic relationship блокирует оба endpoint в стабильном порядке. Проверка прав выполняется до получения блокировок.
 9. Lifecycle-вызовы выполняются в той же транзакции, что и удаление endpoint; lifecycle service самостоятельно не делает commit.
 
@@ -30,10 +30,10 @@
 
 ## Оставшиеся задачи этапа 4
 
-- Утвердить общий archive/restore контракт для сущностей. Сейчас продукты не предоставляют согласованный archive/restore API, поэтому archive hooks не добавлялись искусственно.
-- Добавить публичное чтение typed lifecycle history и решить, как оно отображается в API/UI отдельно от активных отношений.
+- Утвердить общий archive/restore контракт для сущностей. Сейчас продукты не предоставляют согласованный archive/restore API (Application Programming Interface — программный интерфейс для обмена данными и вызова операций между компонентами), поэтому archive hooks не добавлялись искусственно.
+- Добавить публичное чтение typed lifecycle history и решить, как оно отображается в API (Application Programming Interface — программный интерфейс для обмена данными и вызова операций между компонентами)/UI (User Interface — пользовательский интерфейс) отдельно от активных отношений.
 - Определить retention/purge, сроки хранения и безопасное восстановление endpoint.
-- Добавить тесты archive/restore, typed history API, retention/purge, tenant isolation и транзакционного rollback для lifecycle событий.
+- Добавить тесты archive/restore, typed history API (Application Programming Interface — программный интерфейс для обмена данными и вызова операций между компонентами), retention/purge, tenant isolation и транзакционного rollback для lifecycle событий.
 
 ## Изменённые файлы
 

@@ -2,7 +2,7 @@
 
 ## 1. Итог
 
-Этап 5 Transactional Outbox/Inbox реализован и проверен для текущего набора CRM/Tasks endpoints.
+Этап 5 Transactional Outbox/Inbox реализован и проверен для текущего набора CRM (Customer Relationship Management — система управления взаимоотношениями с клиентами)/Tasks endpoints.
 
 Текущая реализация использует PostgreSQL как durable queue внутри модульного монолита. Отдельный Redis/Celery broker не добавлялся: для текущей топологии он не нужен. Worker запускается из FastAPI lifespan и штатно останавливается при shutdown.
 
@@ -16,9 +16,9 @@ EventEnvelope версии 1 содержит:
 - occurred_at;
 - producer;
 - correlation_id и causation_id;
-- JSON object payload.
+- JSON (JavaScript Object Notation — формат обмена структурированными данными) object payload.
 
-`publish_event(session, ...)` проверяет тип события, producer, версию схемы и JSON payload, после чего добавляет OutboxEvent в текущую транзакцию. Самостоятельного commit нет. Поэтому rollback бизнес-операции откатывает и событие.
+`publish_event(session, ...)` проверяет тип события, producer, версию схемы и JSON (JavaScript Object Notation — формат обмена структурированными данными) payload, после чего добавляет OutboxEvent в текущую транзакцию. Самостоятельного commit нет. Поэтому rollback бизнес-операции откатывает и событие.
 
 ## 3. Хранилище и доставка
 
@@ -79,7 +79,7 @@ Structured logs фиксируют запуск/остановку, dispatch, de
 - Claim учитывает max attempts при восстановлении истёкшего lease: исчерпавшая лимит зависшая доставка переводится в dead.
 - Добавлена передача max_attempts из Settings в claim service.
 - Исправлен timing test lease claim, чтобы available_at гарантированно наступал после dispatch.
-- Проверен правильный HTTP PATCH route для изменения сделки.
+- Проверен правильный HTTP (Hypertext Transfer Protocol — протокол обмена запросами и ответами между клиентом и сервером) PATCH route для изменения сделки.
 - Добавлен тест штатной остановки worker через stop event.
 - Миграционные downgrade guard тесты изолируют Outbox events, чтобы проверять именно guards предыдущих миграций 0022, 0027 и 0028; отдельный тест проверяет защиту данных миграции 0030.
 
@@ -126,4 +126,4 @@ Frontend type-check/lint и production build не запускались: fronte
 - `Instructions/План реализации межпродуктовых связей Crystal Platform.md`
 - `Instructions/Спецификация универсальных межпродуктовых связей Crystal Platform.md`
 
-**Базовая реализация этапа 5 уже находится в HEAD 811671:** `backend/app/modules/events/{models.py,registry.py,schemas.py,service.py,worker.py}`, `backend/migrations/versions/0030_transactional_outbox_inbox.py`, FastAPI lifespan/configuration и доменные publishers CRM/Tasks/Relationships.
+**Базовая реализация этапа 5 уже находится в HEAD 811671:** `backend/app/modules/events/{models.py,registry.py,schemas.py,service.py,worker.py}`, `backend/migrations/versions/0030_transactional_outbox_inbox.py`, FastAPI lifespan/configuration и доменные publishers CRM (Customer Relationship Management — система управления взаимоотношениями с клиентами)/Tasks/Relationships.

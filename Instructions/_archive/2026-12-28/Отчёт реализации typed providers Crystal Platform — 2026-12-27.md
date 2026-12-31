@@ -1,6 +1,6 @@
 # Отчёт реализации typed providers Crystal Platform — 2026-12-27
 
-**Этап:** расширение typed providers для существующих CRM/Tasks-связей.  
+**Этап:** расширение typed providers для существующих CRM (Customer Relationship Management — система управления взаимоотношениями с клиентами)/Tasks-связей.  
 **Результат:** выполнен.
 
 ## Что реализовано
@@ -13,16 +13,16 @@ Typed providers теперь читают существующие отноше�
 - Lead ↔ Company, Contact;
 - Task ↔ Deal через существующий `Task.deal_id`.
 
-Lead↔Company/Contact добавлены в тот же контрактный слой, поскольку Lead уже хранит эти tenant-scoped FK.
+Lead↔Company/Contact добавлены в тот же контрактный слой, поскольку Lead уже хранит эти tenant-scoped FK (Foreign Key — внешний ключ, связывающий записи таблиц).
 
 ## Архитектурные границы
 
-- `backend/app/modules/relationships/providers.py` реализует EntityProvider contracts и не выполняет прямые SQL-запросы к моделям чужих продуктов.
+- `backend/app/modules/relationships/providers.py` реализует EntityProvider contracts и не выполняет прямые SQL-запросы (Structured Query Language — язык запросов к реляционным базам данных) к моделям чужих продуктов.
 - Providers обращаются к публичным query-функциям продуктовых сервисов.
 - В `deals/service.py`, `tasks/service.py`, `leads/service.py` и `contacts/service.py` добавлены tenant-scoped функции чтения собственных отношений.
-- Существующие FK и `ContactCompanyLink` остаются источниками истины.
+- Существующие FK (Foreign Key — внешний ключ, связывающий записи таблиц) и `ContactCompanyLink` остаются источниками истины.
 - Typed-связи не создают строки в `product_relationships`. Generic store остаётся только для дополнительных отношений, например `tasks.task_related_to_deal`.
-- Для FK-backed отношений отдельная временная отметка назначения FK пока не хранится: API использует `created_at` исходной доменной записи. Для `ContactCompanyLink` используется точный timestamp link-записи. Точная история переназначения FK остаётся задачей отдельного audit/history/event контракта.
+- Для FK-backed (Foreign Key — внешний ключ, связывающий записи таблиц) отношений отдельная временная отметка назначения FK (Foreign Key — внешний ключ, связывающий записи таблиц) пока не хранится: API (Application Programming Interface — программный интерфейс для обмена данными и вызова операций между компонентами) использует `created_at` исходной доменной записи. Для `ContactCompanyLink` используется точный timestamp link-записи. Точная история переназначения FK (Foreign Key — внешний ключ, связывающий записи таблиц) остаётся задачей отдельного audit/history/event контракта.
 
 ## Tenant policies
 
@@ -76,7 +76,7 @@ Lead↔Company/Contact добавлены в тот же контрактный 
 1. Lifecycle endpoints: RESTRICT, PRESERVE_TOMBSTONE, DETACH и snapshots.
 2. Transactional Outbox/Inbox и worker.
 3. Product Registry и динамическая регистрация доверенных product contracts.
-4. Динамический UI-каталог отношений на карточках Company, Contact и Lead.
+4. Динамический UI-каталог (User Interface — пользовательский интерфейс) отношений на карточках Company, Contact и Lead.
 5. Проверка расширяемости на третьем продукте.
 
 Изменения не коммитились. Существующие пользовательские изменения и основная база данных сохранены.

@@ -59,7 +59,7 @@
                   <div class="db-hero-mark" aria-hidden="true">
                     <div class="db-orbit db-orbit-a"></div><div class="db-orbit db-orbit-b"></div>
                     <div class="db-core-node"><b>CRYSTAL</b><small>PLATFORM CORE</small></div>
-                    <span class="db-node db-node-one">CORE DB</span><span class="db-node db-node-two">TENANT DB</span><span class="db-node db-node-three">TENANT DB</span>
+                    <span class="db-node db-node-one">CORE DB (Database — база данных)</span><span class="db-node db-node-two">TENANT DB (Database — база данных)</span><span class="db-node db-node-three">TENANT DB (Database — база данных)</span>
                   </div>
                 </div>
                 <div class="db-status-strip"><span class="db-status-dot"></span><b>Целевая архитектура</b><span>Не является описанием уже внедрённой инфраструктуры</span></div>
@@ -78,36 +78,36 @@
               </section>
 
               <section id="topology" data-anchor="topology" data-article-section>
-                <h2 data-article-heading>2. Топология: Core DB и Tenant DB</h2>
+                <h2 data-article-heading>2. Топология: Core DB (Database — база данных) и Tenant DB (Database — база данных)</h2>
                 <p>Архитектура состоит из двух логических уровней хранения. Они могут физически размещаться на разных кластерах и масштабироваться независимо.</p>
                 <div class="db-topology">
                   <div class="db-platform">
                     <div class="db-platform-head"><span class="db-icon">◈</span><div><b>CRYSTAL PLATFORM</b><small>Общий слой управления и идентичности</small></div><em>CONTROL PLANE</em></div>
-                    <div class="db-core-db"><div class="db-db-title"><span>01</span><div><b>Platform Core DB</b><small>Глобальная база платформы</small></div></div><div class="db-chip-list"><span>Users & Identity</span><span>Organizations</span><span>Memberships</span><span>Authorization</span><span>Products & Entitlements</span><span>Tenant DB Registry</span><span>Platform Audit</span></div></div>
+                    <div class="db-core-db"><div class="db-db-title"><span>01</span><div><b>Platform Core DB (Database — база данных)</b><small>Глобальная база платформы</small></div></div><div class="db-chip-list"><span>Users & Identity</span><span>Organizations</span><span>Memberships</span><span>Authorization</span><span>Products & Entitlements</span><span>Tenant DB (Database — база данных) Registry</span><span>Platform Audit</span></div></div>
                     <div class="db-connector"><i></i><span>Tenant resolution · Database routing · Access validation</span><i></i></div>
                     <div class="db-router"><b>Tenant Database Manager</b><small>Реестр размещения · маршрутизация · пулы соединений · provisioning · миграции</small></div>
                   </div>
                   <div class="db-tenant-grid">
-                    <div class="db-tenant-card"><div class="db-tenant-label">ORGANIZATION A</div><b>Tenant DB A</b><small>CRM · Tasks · WMS*</small><span>Изолированная база</span></div>
-                    <div class="db-tenant-card"><div class="db-tenant-label">ORGANIZATION B</div><b>Tenant DB B</b><small>CRM · Tasks · MES*</small><span>Изолированная база</span></div>
-                    <div class="db-tenant-card"><div class="db-tenant-label">ORGANIZATION C</div><b>Tenant DB C</b><small>CRM · ERP adapter*</small><span>Изолированная база</span></div>
+                    <div class="db-tenant-card"><div class="db-tenant-label">ORGANIZATION A</div><b>Tenant DB (Database — база данных) A</b><small>CRM (Customer Relationship Management — система управления взаимоотношениями с клиентами) · Tasks · WMS (Warehouse Management System — система управления складом)*</small><span>Изолированная база</span></div>
+                    <div class="db-tenant-card"><div class="db-tenant-label">ORGANIZATION B</div><b>Tenant DB (Database — база данных) B</b><small>CRM (Customer Relationship Management — система управления взаимоотношениями с клиентами) · Tasks · MES (Manufacturing Execution System — система управления производственными операциями)*</small><span>Изолированная база</span></div>
+                    <div class="db-tenant-card"><div class="db-tenant-label">ORGANIZATION C</div><b>Tenant DB (Database — база данных) C</b><small>CRM (Customer Relationship Management — система управления взаимоотношениями с клиентами) · ERP (Enterprise Resource Planning — система планирования ресурсов предприятия) adapter*</small><span>Изолированная база</span></div>
                   </div>
                   <p class="db-diagram-note">* Продукты и данные размещаются в tenant-базе в соответствии с их подключением и границами владения. Схема иллюстрирует целевую модель, а не текущую конфигурацию проекта.</p>
                 </div>
-                <h3>2.1. Platform Core DB — глобальное ядро</h3>
+                <h3>2.1. Platform Core DB (Database — база данных) — глобальное ядро</h3>
                 <div class="table-wrap"><table><thead><tr><th>Область</th><th>Ответственность и данные</th></tr></thead><tbody>
                   <tr><td>Identity</td><td>Глобальные пользователи, учётные данные, состояния учётных записей, глобальные сессии и механизмы аутентификации.</td></tr>
                   <tr><td>Organizations</td><td>Организации, их глобальные идентификаторы, статусы, базовые атрибуты и жизненный цикл.</td></tr>
                   <tr><td>Memberships</td><td>Связь пользователей с организациями, статусы членства и глобальные роли уровня организации.</td></tr>
-                  <tr><td>Authorization</td><td>Платформенные правила авторизации и проверка членства. Состояние entitlement конкретной организации находится в её Tenant DB.</td></tr>
-                  <tr><td>Product Registry</td><td>Доверенные manifests и версии контрактов в коде приложения. Entitlement, installation, digest и configuration организации хранятся в её Tenant DB.</td></tr>
-                  <tr><td>Tenant DB Registry</td><td>Tenant ID, database identifier, кластер, регион, статус, версия схемы и состояние обслуживания. Секреты подключения хранятся отдельно.</td></tr>
+                  <tr><td>Authorization</td><td>Платформенные правила авторизации и проверка членства. Состояние entitlement конкретной организации находится в её Tenant DB (Database — база данных).</td></tr>
+                  <tr><td>Product Registry</td><td>Доверенные manifests и версии контрактов в коде приложения. Entitlement, installation, digest и configuration организации хранятся в её Tenant DB (Database — база данных).</td></tr>
+                  <tr><td>Tenant DB (Database — база данных) Registry</td><td>Tenant ID (Identifier — идентификатор объекта или записи), database identifier, кластер, регион, статус, версия схемы и состояние обслуживания. Секреты подключения хранятся отдельно.</td></tr>
                   <tr><td>Platform Audit</td><td>Глобальные события безопасности, административные операции и операции управления инфраструктурой.</td></tr>
                 </tbody></table></div>
-                <div class="db-callout db-callout-accent"><b>Фактическая реализация на 29.12.2026</b>Глобальный каталог продуктов задаётся доверенным кодом. Состояние конкретной организации — <code>tenant_product_entitlements</code>, <code>tenant_product_installations</code>, <code>tenant_product_configurations</code> — хранится в её Tenant DB. В Core находятся пользователи, организации, членство, аудит платформы, размещения и журнал операций TDM. Регистрация создаёт базу через отдельный Worker, устанавливает схемы CRM/Tasks и затем активирует организацию. WMS подключается отдельно.</div>
-                <h3>2.2. Tenant DB — база конкретной организации</h3>
+                <div class="db-callout db-callout-accent"><b>Фактическая реализация на 29.12.2026</b>Глобальный каталог продуктов задаётся доверенным кодом. Состояние конкретной организации — <code>tenant_product_entitlements</code>, <code>tenant_product_installations</code>, <code>tenant_product_configurations</code> — хранится в её Tenant DB (Database — база данных). В Core находятся пользователи, организации, членство, аудит платформы, размещения и журнал операций TDM (Tenant Database Manager — менеджер баз данных организаций). Регистрация создаёт базу через отдельный Worker, устанавливает схемы CRM (Customer Relationship Management — система управления взаимоотношениями с клиентами)/Tasks и затем активирует организацию. WMS (Warehouse Management System — система управления складом) подключается отдельно.</div>
+                <h3>2.2. Tenant DB (Database — база данных) — база конкретной организации</h3>
                 <p>В tenant-базе хранятся бизнес-данные организации: клиенты, сделки, задачи, документы, складские и производственные данные, история операций и продуктовые настройки. Продукты могут использовать одну tenant-базу организации, но обязаны соблюдать модульные границы и публичные контракты владения данными.</p>
-                <div class="db-callout"><b>Не смешивать уровни</b>Platform Core DB не должна становиться хранилищем CRM-сделок, задач или складских остатков. Глобальная личность и членство подтверждаются Core. Состояние подключённых продуктов организации хранится в Tenant DB и проверяется относительно доверенного каталога.</div>
+                <div class="db-callout"><b>Не смешивать уровни</b>Platform Core DB (Database — база данных) не должна становиться хранилищем CRM-сделок (Customer Relationship Management — система управления взаимоотношениями с клиентами), задач или складских остатков. Глобальная личность и членство подтверждаются Core. Состояние подключённых продуктов организации хранится в Tenant DB (Database — база данных) и проверяется относительно доверенного каталога.</div>
               </section>
 
               <section id="tenant-model" data-anchor="tenant-model" data-article-section>
@@ -119,21 +119,21 @@
                 </div>
                 <h3>3.1. Сравнение стратегий хранения</h3>
                 <div class="table-wrap"><table><thead><tr><th>Модель</th><th>Изоляция</th><th>Эксплуатация</th><th>Роль в Crystal</th></tr></thead><tbody>
-                  <tr><td>Shared DB + tenant_id</td><td>Логическая, на уровне строк и ограничений.</td><td>Проще всего на старте, но общий контур отказа и сложнее независимые backup/restore и перенос организации.</td><td>Legacy-источник, сохранённый после локального перехода.</td></tr>
+                  <tr><td>Shared DB (Database — база данных) + tenant_id</td><td>Логическая, на уровне строк и ограничений.</td><td>Проще всего на старте, но общий контур отказа и сложнее независимые backup/restore и перенос организации.</td><td>Legacy-источник, сохранённый после локального перехода.</td></tr>
                   <tr><td>Schema per tenant</td><td>Разделение схем внутри одной базы, но общие ресурсы и кластер.</td><td>Много схем усложняет миграции, каталог объектов и обслуживание.</td><td>Не является целевой моделью.</td></tr>
                   <tr><td>Database per organization</td><td>Отдельные каталоги данных, роли и настройки подключения для организации.</td><td>Требует автоматизированных пулов, реестра, миграций и резервного копирования.</td><td><b>Основная целевая модель.</b></td></tr>
-                  <tr><td>Hybrid placement</td><td>Сочетает отдельные tenant DB с разными уровнями инфраструктуры.</td><td>Позволяет размещать малые организации совместно, а крупные — на выделенных кластерах.</td><td><b>Целевая стратегия размещения.</b></td></tr>
+                  <tr><td>Hybrid placement</td><td>Сочетает отдельные tenant DB (Database — база данных) с разными уровнями инфраструктуры.</td><td>Позволяет размещать малые организации совместно, а крупные — на выделенных кластерах.</td><td><b>Целевая стратегия размещения.</b></td></tr>
                 </tbody></table></div>
                 <p>Database-per-organization не означает отдельный сервер на каждого клиента. Один PostgreSQL-кластер может обслуживать множество отдельных баз, если рассчитаны суммарные подключения, память, I/O, backup и операционные лимиты.</p>
               </section>
 
               <section id="placement" data-anchor="placement" data-article-section>
                 <h2 data-article-heading>4. Размещение и масштабирование кластеров</h2>
-                <p>Tenant-базы распределяются по кластерам через placement registry. Размещение не должно быть зашито в код или выводиться из tenant ID. Система должна позволять переносить организацию на другой кластер без изменения её глобальной идентичности.</p>
+                <p>Tenant-базы распределяются по кластерам через placement registry. Размещение не должно быть зашито в код или выводиться из tenant ID (Identifier — идентификатор объекта или записи). Система должна позволять переносить организацию на другой кластер без изменения её глобальной идентичности.</p>
                 <div class="db-tier-grid">
                   <div class="db-tier"><div class="db-tier-number">TIER 01</div><h3>Shared tenant cluster</h3><p>Малые организации размещаются как отдельные базы на общем управляемом PostgreSQL-кластере.</p><ul><li>Плотное размещение баз</li><li>Общие вычислительные ресурсы</li><li>Автоматизированные backup и мониторинг</li></ul></div>
                   <div class="db-tier"><div class="db-tier-number">TIER 02</div><h3>Dedicated cluster group</h3><p>Средние организации или группы с повышенной нагрузкой распределяются по отдельным кластерам.</p><ul><li>Контролируемая ёмкость</li><li>Независимые окна обслуживания</li><li>Изоляция noisy neighbors</li></ul></div>
-                  <div class="db-tier"><div class="db-tier-number">TIER 03</div><h3>Dedicated enterprise</h3><p>Крупные организации получают выделенный кластер или отдельную инфраструктурную площадку.</p><ul><li>Индивидуальные SLA</li><li>Особые требования к региону</li><li>Независимые backup/PITR и HA</li></ul></div>
+                  <div class="db-tier"><div class="db-tier-number">TIER 03</div><h3>Dedicated enterprise</h3><p>Крупные организации получают выделенный кластер или отдельную инфраструктурную площадку.</p><ul><li>Индивидуальные SLA (Service Level Agreement — соглашение об уровне обслуживания)</li><li>Особые требования к региону</li><li>Независимые backup/PITR и HA</li></ul></div>
                 </div>
                 <h3>4.1. Правила размещения</h3>
                 <ul>
@@ -141,17 +141,17 @@
                   <li>Оставлять резерв ёмкости для роста и аварийного перемещения.</li>
                   <li>Учитывать лимиты PostgreSQL по числу баз, ролей, соединений и времени обслуживания.</li>
                   <li>Не создавать отдельный кластер автоматически для каждой новой организации.</li>
-                  <li>Поддерживать перенос tenant DB между кластерами с контролируемым переключением маршрута.</li>
+                  <li>Поддерживать перенос tenant DB (Database — база данных) между кластерами с контролируемым переключением маршрута.</li>
                 </ul>
               </section>
 
               <section id="manager" data-anchor="manager" data-article-section>
                 <h2 data-article-heading>5. Tenant Database Manager</h2>
                 <p>Tenant Database Manager — платформенная подсистема управления жизненным циклом tenant-баз. Она отделяет бизнес-код продуктов от деталей размещения, подключения и обслуживания PostgreSQL.</p>
-                <p class="muted">Техническая спецификация и фактическое состояние TDM: <a href="../Instructions/Проект Tenant Database Manager Crystal Platform.md">открыть спецификацию Tenant Database Manager</a>. Локально отдельные Core/Tenant DB, маршрутизация, создание баз и продуктовые миграции работают; production-эксплуатация ещё требует проверки.</p>
+                <p class="muted">Техническая спецификация и фактическое состояние TDM (Tenant Database Manager — менеджер баз данных организаций): <a href="../Instructions/Проект Tenant Database Manager Crystal Platform.md">открыть спецификацию Tenant Database Manager</a>. Локально отдельные Core/Tenant DB (Database — база данных), маршрутизация, создание баз и продуктовые миграции работают; production-эксплуатация ещё требует проверки.</p>
                 <div class="db-manager-grid">
                   <div><b>Registry & Placement</b><span>Какой tenant где размещён, в каком регионе, кластере и состоянии.</span></div>
-                  <div><b>Connection Resolver</b><span>Проверенный маршрут подключения по tenant ID и внутреннему реестру.</span></div>
+                  <div><b>Connection Resolver</b><span>Проверенный маршрут подключения по tenant ID (Identifier — идентификатор объекта или записи) и внутреннему реестру.</span></div>
                   <div><b>Pool Manager</b><span>Ограничение суммарных соединений, reuse пулов и контроль idle ресурсов.</span></div>
                   <div><b>Provisioning</b><span>Создание базы, ролей, начальной схемы и базовых данных организации.</span></div>
                   <div><b>Migration Orchestrator</b><span>Версионирование и безопасный запуск миграций по tenant-базам.</span></div>
@@ -172,71 +172,71 @@ schema_version
 migration_state
 created_at
 updated_at</code></pre>
-                <p>Секреты, пароли и сертификаты находятся в secret manager / vault. В Core DB хранится только безопасная ссылка на секрет и идентификатор инфраструктурного ресурса.</p>
+                <p>Секреты, пароли и сертификаты находятся в secret manager / vault. В Core DB (Database — база данных) хранится только безопасная ссылка на секрет и идентификатор инфраструктурного ресурса.</p>
               </section>
 
               <section id="routing" data-anchor="routing" data-article-section>
                 <h2 data-article-heading>6. Определение tenant и маршрутизация запросов</h2>
-                <p>Выбор базы выполняется на сервере после проверки личности и права пользователя работать с выбранной организацией. Клиентский заголовок с tenant ID — только указание контекста, а не доказательство доступа.</p>
+                <p>Выбор базы выполняется на сервере после проверки личности и права пользователя работать с выбранной организацией. Клиентский заголовок с tenant ID (Identifier — идентификатор объекта или записи) — только указание контекста, а не доказательство доступа.</p>
                 <ol class="db-flow">
-                  <li><b>Аутентификация</b><span>Backend проверяет access token и получает глобальный user ID.</span></li>
-                  <li><b>Выбор организации</b><span>Запрос содержит выбранный tenant ID; backend проверяет активное членство пользователя через Core DB или проверенный кэш.</span></li>
+                  <li><b>Аутентификация</b><span>Backend проверяет access token и получает глобальный user ID (Identifier — идентификатор объекта или записи).</span></li>
+                  <li><b>Выбор организации</b><span>Запрос содержит выбранный tenant ID (Identifier — идентификатор объекта или записи); backend проверяет активное членство пользователя через Core DB (Database — база данных) или проверенный кэш.</span></li>
                   <li><b>Проверка продукта</b><span>Проверяется, что продукт подключён организации и доступен пользователю.</span></li>
                   <li><b>Разрешение маршрута</b><span>Tenant Database Manager получает из доверенного registry кластер и database identifier.</span></li>
-                  <li><b>Подключение</b><span>Backend получает соединение из контролируемого пула нужной tenant DB.</span></li>
+                  <li><b>Подключение</b><span>Backend получает соединение из контролируемого пула нужной tenant DB (Database — база данных).</span></li>
                   <li><b>Авторизация действия</b><span>Доменный модуль проверяет объектные и функциональные права внутри tenant-контекста.</span></li>
                 </ol>
-                <div class="db-callout db-callout-danger"><b>Запрещённый сценарий</b>Нельзя принимать произвольный database URL, имя базы или cluster ID от frontend. Нельзя выбирать tenant DB только по непроверенному заголовку. Клиент никогда не получает прямые реквизиты подключения к PostgreSQL.</div>
+                <div class="db-callout db-callout-danger"><b>Запрещённый сценарий</b>Нельзя принимать произвольный database URL (Uniform Resource Locator — адрес ресурса в сети), имя базы или cluster ID (Identifier — идентификатор объекта или записи) от frontend. Нельзя выбирать tenant DB (Database — база данных) только по непроверенному заголовку. Клиент никогда не получает прямые реквизиты подключения к PostgreSQL.</div>
                 <h3>6.1. Защита от ошибочного контекста</h3>
-                <ul><li>Tenant context создаётся один раз на доверенной границе запроса и передаётся явно.</li><li>Сервисные операции и фоновые задачи обязаны явно указывать tenant ID.</li><li>Соединение возвращается в пул только после завершения транзакции и очистки tenant/session context.</li><li>Кэшированные права и маршруты имеют ограниченный TTL и безопасную инвалидацию.</li><li>Ошибки маршрутизации должны завершать запрос отказом, а не переключать его на default database.</li></ul>
+                <ul><li>Tenant context создаётся один раз на доверенной границе запроса и передаётся явно.</li><li>Сервисные операции и фоновые задачи обязаны явно указывать tenant ID (Identifier — идентификатор объекта или записи).</li><li>Соединение возвращается в пул только после завершения транзакции и очистки tenant/session context.</li><li>Кэшированные права и маршруты имеют ограниченный TTL (Time To Live — срок действия или хранения значения) и безопасную инвалидацию.</li><li>Ошибки маршрутизации должны завершать запрос отказом, а не переключать его на default database.</li></ul>
               </section>
 
               <section id="pooling" data-anchor="pooling" data-article-section>
                 <h2 data-article-heading>7. Пулы соединений и производительность</h2>
-                <p>Главный риск модели с тысячами баз — не само количество database objects, а неконтролируемое количество открытых соединений и пулов. Нельзя создавать новый Engine и полноценный pool на каждый HTTP-запрос.</p>
+                <p>Главный риск модели с тысячами баз — не само количество database objects, а неконтролируемое количество открытых соединений и пулов. Нельзя создавать новый Engine и полноценный pool на каждый HTTP-запрос (Hypertext Transfer Protocol — протокол обмена запросами и ответами между клиентом и сервером).</p>
                 <div class="db-callout db-callout-accent"><b>Принцип управления ресурсами</b>Пулы должны быть ограниченными, повторно используемыми и управляемыми централизованно. Лимит соединений рассчитывается для всего приложения и кластера, а не только для одного worker-процесса.</div>
                 <ul>
                   <li>Использовать bounded cache Engine/session factory по database identity с ограничением размера и политикой eviction.</li>
                   <li>Рассмотреть PgBouncer или совместимый pooler для снижения числа backend-соединений.</li>
                   <li>Учитывать произведение количества приложений, worker-процессов и размера каждого пула.</li>
-                  <li>Для редко используемых tenant DB применять короткоживущие/лениво создаваемые пулы и контролируемое освобождение ресурсов.</li>
-                  <li>Разделять лимиты для API, фоновых worker-ов, миграций и административных операций.</li>
+                  <li>Для редко используемых tenant DB (Database — база данных) применять короткоживущие/лениво создаваемые пулы и контролируемое освобождение ресурсов.</li>
+                  <li>Разделять лимиты для API (Application Programming Interface — программный интерфейс для обмена данными и вызова операций между компонентами), фоновых worker-ов, миграций и административных операций.</li>
                   <li>Устанавливать тайм-ауты подключения, statement timeout, idle-in-transaction timeout и пределы параллелизма.</li>
                   <li>Не использовать один общий бесконечный pool на все базы и не держать соединение открытым между запросами пользователя.</li>
                 </ul>
-                <p class="muted">Конкретные размеры pool, TTL и число одновременно активных tenant-баз определяются нагрузочными тестами и бюджетом подключений PostgreSQL, а не фиксируются произвольными константами на этапе концепции.</p>
+                <p class="muted">Конкретные размеры pool, TTL (Time To Live — срок действия или хранения значения) и число одновременно активных tenant-баз определяются нагрузочными тестами и бюджетом подключений PostgreSQL, а не фиксируются произвольными константами на этапе концепции.</p>
               </section>
 
               <section id="relationships" data-anchor="relationships" data-article-section>
                 <h2 data-article-heading>8. Межпродуктовые связи при раздельных БД</h2>
                 <p>Разделение tenant-баз не должно разрушать единую бизнес-экосистему Crystal. Продукты взаимодействуют через публичные контракты, типизированные ссылки на объекты, события и проверки доступа.</p>
                 <div class="db-relationship">
-                  <div class="db-rel-product"><b>CRM</b><span>Deal · Company</span></div><div class="db-rel-line"><i></i><small>Entity Reference<br/>Relationship Contract</small><i></i></div><div class="db-rel-product db-rel-product-blue"><b>Tasks</b><span>Task · Project</span></div>
-                  <div class="db-rel-caption">Ссылка на объект — идентификатор и контекст, а не внешний SQL JOIN</div>
+                  <div class="db-rel-product"><b>CRM (Customer Relationship Management — система управления взаимоотношениями с клиентами)</b><span>Deal · Company</span></div><div class="db-rel-line"><i></i><small>Entity Reference<br/>Relationship Contract</small><i></i></div><div class="db-rel-product db-rel-product-blue"><b>Tasks</b><span>Task · Project</span></div>
+                  <div class="db-rel-caption">Ссылка на объект — идентификатор и контекст, а не внешний SQL (Structured Query Language — язык запросов к реляционным базам данных) JOIN</div>
                 </div>
                 <ul>
                   <li>Внешние связи используют стабильные глобальные идентификаторы tenant и объекта, product/type и relation code.</li>
                   <li>Provider продукта-владельца отвечает за чтение, изменение, удаление и проверку доступа к своей сущности.</li>
-                  <li>Нельзя выполнять прямые SQL JOIN между разными tenant DB или обходить публичный контракт продукта.</li>
-                  <li>Внутри одной tenant DB физические FK допустимы там, где это соответствует владению данными и жизненному циклу сущностей.</li>
+                  <li>Нельзя выполнять прямые SQL (Structured Query Language — язык запросов к реляционным базам данных) JOIN между разными tenant DB (Database — база данных) или обходить публичный контракт продукта.</li>
+                  <li>Внутри одной tenant DB (Database — база данных) физические FK (Foreign Key — внешний ключ, связывающий записи таблиц) допустимы там, где это соответствует владению данными и жизненному циклу сущностей.</li>
                   <li>При удалении или архивировании объекта используются lifecycle-контракты, tombstones и snapshots, чтобы история отношений оставалась интерпретируемой.</li>
                 </ul>
-                <div class="db-callout db-callout-accent"><b>Текущее состояние реализации</b>Backend поддерживает typed providers для текущих CRM/Tasks-связей: Deal/Task с Company, Contact и Lead, Company↔Contact через ContactCompanyLink, Lead↔Company/Contact, а также Task↔Deal. Definitions объявлены в ProductManifest, а runtime providers регистрируются доверенным Product Registry из кода продуктов. Providers используют публичные query-функции доменных сервисов; typed FK и link-table остаются источниками истины, а generic-хранилище предназначено только для дополнительных отношений. Lifecycle физического удаления и Archive/Restore реализованы отдельно. Публичный typed/generic lifecycle history API проверяет tenant и права доступа к обеим сторонам, tombstones отображаются в RelationshipPanel, а generic-связи восстанавливаются только после восстановления endpoint и повторной проверки ограничений. Bounded retention/purge очищает просроченные lifecycle events и soft-deleted generic rows пакетами с SKIP LOCKED; worker выполняет его по расписанию. Transactional Outbox/Inbox фиксирует события в той же транзакции, что и бизнес-изменения; DB-backed worker распределяет доставки, повторяет временные ошибки, ведёт историю попыток и использует Inbox для идемпотентности. Worker запускается и останавливается в lifecycle приложения. Alembic head: 0031_product_registry. Product Registry отделяет entitlement от installation/activation; отключённые продукты сохраняют данные, а API проверяет активность продукта и его обязательных зависимостей. Сама схема Platform Core DB + Tenant DB и маршрутизация по разным базам пока остаются целевой архитектурой.</div>
+                <div class="db-callout db-callout-accent"><b>Текущее состояние реализации</b>Backend поддерживает typed providers для текущих CRM (Customer Relationship Management — система управления взаимоотношениями с клиентами)/Tasks-связей: Deal/Task с Company, Contact и Lead, Company↔Contact через ContactCompanyLink, Lead↔Company/Contact, а также Task↔Deal. Definitions объявлены в ProductManifest, а runtime providers регистрируются доверенным Product Registry из кода продуктов. Providers используют публичные query-функции доменных сервисов; typed FK (Foreign Key — внешний ключ, связывающий записи таблиц) и link-table остаются источниками истины, а generic-хранилище предназначено только для дополнительных отношений. Lifecycle физического удаления и Archive/Restore реализованы отдельно. Публичный typed/generic lifecycle history API (Application Programming Interface — программный интерфейс для обмена данными и вызова операций между компонентами) проверяет tenant и права доступа к обеим сторонам, tombstones отображаются в RelationshipPanel, а generic-связи восстанавливаются только после восстановления endpoint и повторной проверки ограничений. Bounded retention/purge очищает просроченные lifecycle events и soft-deleted generic rows пакетами с SKIP LOCKED; worker выполняет его по расписанию. Transactional Outbox/Inbox фиксирует события в той же транзакции, что и бизнес-изменения; DB-backed (Database — база данных) worker распределяет доставки, повторяет временные ошибки, ведёт историю попыток и использует Inbox для идемпотентности. Worker запускается и останавливается в lifecycle приложения. Alembic head: 0031_product_registry. Product Registry отделяет entitlement от installation/activation; отключённые продукты сохраняют данные, а API (Application Programming Interface — программный интерфейс для обмена данными и вызова операций между компонентами) проверяет активность продукта и его обязательных зависимостей. Сама схема Platform Core DB (Database — база данных) + Tenant DB (Database — база данных) и маршрутизация по разным базам пока остаются целевой архитектурой.</div>
                 <h3>8.1. События и согласованность</h3>
                 <p>Для надёжного обмена изменениями каждый источник публикует событие через Transactional Outbox в той же транзакции, что и изменение собственных данных. Получатель фиксирует обработку через Inbox и обеспечивает идемпотентность.</p>
-                <div class="db-event-flow"><span>Tenant DB A<br/><b>Outbox</b></span><i>→</i><span>Event transport<br/><b>Delivery</b></span><i>→</i><span>Tenant DB B<br/><b>Inbox</b></span></div>
-                <p>Событийная синхронизация обеспечивает eventual consistency. Система не должна требовать распределённую транзакцию между Core DB и несколькими tenant DB для обычной бизнес-операции.</p>
+                <div class="db-event-flow"><span>Tenant DB (Database — база данных) A<br/><b>Outbox</b></span><i>→</i><span>Event transport<br/><b>Delivery</b></span><i>→</i><span>Tenant DB (Database — база данных) B<br/><b>Inbox</b></span></div>
+                <p>Событийная синхронизация обеспечивает eventual consistency. Система не должна требовать распределённую транзакцию между Core DB (Database — база данных) и несколькими tenant DB (Database — база данных) для обычной бизнес-операции.</p>
               </section>
 
               <section id="transactions" data-anchor="transactions" data-article-section>
                 <h2 data-article-heading>9. Транзакции и согласованность между базами</h2>
-                <p>Обычная ACID-транзакция PostgreSQL действует в пределах одного подключения и одной базы. Не следует проектировать прикладные сценарии так, будто единая транзакция автоматически охватывает Core DB и несколько tenant DB.</p>
+                <p>Обычная ACID-транзакция PostgreSQL действует в пределах одного подключения и одной базы. Не следует проектировать прикладные сценарии так, будто единая транзакция автоматически охватывает Core DB (Database — база данных) и несколько tenant DB (Database — база данных).</p>
                 <div class="db-transaction-grid">
-                  <div><b>Локальная транзакция</b><p>Изменения одной tenant DB или Core DB выполняются обычной транзакцией PostgreSQL.</p></div>
+                  <div><b>Локальная транзакция</b><p>Изменения одной tenant DB (Database — база данных) или Core DB (Database — база данных) выполняются обычной транзакцией PostgreSQL.</p></div>
                   <div><b>Межсистемный процесс</b><p>Используются Outbox/Inbox, повторные попытки, идемпотентные обработчики и компенсационные действия.</p></div>
                   <div><b>Сложная операция</b><p>При необходимости применяется Saga с явными состояниями, тайм-аутами и механизмом восстановления.</p></div>
                 </div>
-                <p>Например, подключение продукта сначала фиксируется в Core DB, затем provisioning workflow создаёт необходимые структуры в tenant DB и подтверждает готовность. Если шаг завершается ошибкой, процесс повторяется или переводится в состояние восстановления; нельзя оставлять организацию в неясном промежуточном состоянии.</p>
+                <p>Например, подключение продукта сначала фиксируется в Core DB (Database — база данных), затем provisioning workflow создаёт необходимые структуры в tenant DB (Database — база данных) и подтверждает готовность. Если шаг завершается ошибкой, процесс повторяется или переводится в состояние восстановления; нельзя оставлять организацию в неясном промежуточном состоянии.</p>
               </section>
 
               <section id="lifecycle" data-anchor="lifecycle" data-article-section>
@@ -249,33 +249,33 @@ updated_at</code></pre>
                   <div><span>05</span><b>Move / Restore</b><small>Перенос между кластерами или восстановление.</small></div>
                   <div><span>06</span><b>Decommission</b><small>Отключение, retention и контролируемое удаление.</small></div>
                 </div>
-                <p>Отключение продукта не означает удаление данных организации. Удаление организации и физическое уничтожение tenant DB — отдельная административная операция с проверкой прав, сроков хранения, экспорта и резервных копий.</p>
+                <p>Отключение продукта не означает удаление данных организации. Удаление организации и физическое уничтожение tenant DB (Database — база данных) — отдельная административная операция с проверкой прав, сроков хранения, экспорта и резервных копий.</p>
               </section>
 
               <section id="migrations" data-anchor="migrations" data-article-section>
                 <h2 data-article-heading>11. Миграции схемы и версионирование</h2>
                 <p>Миграции должны выполняться централизованным Migration Orchestrator, который знает реестр tenant-баз, версии схем и доступность кластеров.</p>
                 <ul>
-                  <li>Core DB имеет собственный migration stream и независимый контроль версии.</li>
-                  <li>Tenant DB используют согласованный набор продуктовых миграций с явными зависимостями и совместимостью версий.</li>
+                  <li>Core DB (Database — база данных) имеет собственный migration stream и независимый контроль версии.</li>
+                  <li>Tenant DB (Database — база данных) используют согласованный набор продуктовых миграций с явными зависимостями и совместимостью версий.</li>
                   <li>Миграции запускаются партиями с ограничением параллелизма, блокировками и возможностью остановить rollout.</li>
-                  <li>Перед массовым запуском миграция проверяется на копии production-подобных данных и на репрезентативной tenant DB.</li>
+                  <li>Перед массовым запуском миграция проверяется на копии production-подобных данных и на репрезентативной tenant DB (Database — база данных).</li>
                   <li>Для больших таблиц применяются expand/contract, backfill и отдельные этапы удаления старых колонок.</li>
                   <li>Фиксируются результат, длительность, версия, ошибка и возможность безопасного повтора.</li>
                   <li>Новая версия приложения должна поддерживать период совместимости схем во время rollout.</li>
                 </ul>
-                <div class="db-callout db-callout-danger"><b>Эксплуатационное ограничение</b>Нельзя запускать одну миграцию одновременно по всем базам без лимитов и контроля. Нельзя считать успешное обновление Core DB доказательством того, что обновлены все tenant DB.</div>
+                <div class="db-callout db-callout-danger"><b>Эксплуатационное ограничение</b>Нельзя запускать одну миграцию одновременно по всем базам без лимитов и контроля. Нельзя считать успешное обновление Core DB (Database — база данных) доказательством того, что обновлены все tenant DB (Database — база данных).</div>
               </section>
 
               <section id="backup" data-anchor="backup" data-article-section>
                 <h2 data-article-heading>12. Резервное копирование и восстановление</h2>
-                <p>Core DB и tenant DB имеют независимые политики резервирования, но единые требования к контролю восстановления и сохранности данных.</p>
+                <p>Core DB (Database — база данных) и tenant DB (Database — база данных) имеют независимые политики резервирования, но единые требования к контролю восстановления и сохранности данных.</p>
                 <div class="db-backup-grid">
-                  <div><span>CORE</span><b>Platform Core DB</b><p>Высокая доступность, регулярные backup, WAL archive и PITR. Восстановление проверяется как отдельный сценарий платформы.</p></div>
-                  <div><span>TENANT</span><b>Tenant DB</b><p>Backup/PITR на уровне кластера и процедуры восстановления конкретной организации без восстановления всех соседей.</p></div>
-                  <div><span>PROOF</span><b>Restore drills</b><p>Периодические тестовые восстановления, измерение RPO/RTO, проверка целостности и документирование результатов.</p></div>
+                  <div><span>CORE</span><b>Platform Core DB (Database — база данных)</b><p>Высокая доступность, регулярные backup, WAL archive и PITR. Восстановление проверяется как отдельный сценарий платформы.</p></div>
+                  <div><span>TENANT</span><b>Tenant DB (Database — база данных)</b><p>Backup/PITR на уровне кластера и процедуры восстановления конкретной организации без восстановления всех соседей.</p></div>
+                  <div><span>PROOF</span><b>Restore drills</b><p>Периодические тестовые восстановления, измерение RPO (Recovery Point Objective — целевая точка восстановления данных)/RTO (Recovery Time Objective — целевое время восстановления), проверка целостности и документирование результатов.</p></div>
                 </div>
-                <ul><li>Задавать RPO/RTO по уровням обслуживания и критичности данных.</li><li>Шифровать backup при передаче и хранении; доступ к ним отделять от обычного доступа приложения.</li><li>Проверять возможность восстановления отдельного tenant, а не только всего кластера.</li><li>Хранить резервные копии в независимом отказном домене и применять retention policy.</li><li>Перед tenant move выполнять контрольную точку восстановления и сверку количества/контрольных сумм данных.</li></ul>
+                <ul><li>Задавать RPO (Recovery Point Objective — целевая точка восстановления данных)/RTO (Recovery Time Objective — целевое время восстановления) по уровням обслуживания и критичности данных.</li><li>Шифровать backup при передаче и хранении; доступ к ним отделять от обычного доступа приложения.</li><li>Проверять возможность восстановления отдельного tenant, а не только всего кластера.</li><li>Хранить резервные копии в независимом отказном домене и применять retention policy.</li><li>Перед tenant move выполнять контрольную точку восстановления и сверку количества/контрольных сумм данных.</li></ul>
               </section>
 
               <section id="security" data-anchor="security" data-article-section>
@@ -284,35 +284,35 @@ updated_at</code></pre>
                   <div><b>Network isolation</b><p>Базы доступны только backend и доверенным инфраструктурным компонентам через приватную сеть.</p></div>
                   <div><b>Least privilege</b><p>Отдельные роли для runtime, миграций, backup и административных задач.</p></div>
                   <div><b>Secrets management</b><p>Реквизиты хранятся в Vault/Secret Manager, ротация выполняется без раскрытия клиенту.</p></div>
-                  <div><b>Encryption</b><p>TLS для соединений и шифрование дисков/резервных копий на уровне инфраструктуры.</p></div>
+                  <div><b>Encryption</b><p>TLS (Transport Layer Security — протокол защиты сетевого соединения) для соединений и шифрование дисков/резервных копий на уровне инфраструктуры.</p></div>
                   <div><b>Audit trail</b><p>Аудит доступа к tenant, административных операций, восстановления и переноса баз.</p></div>
                   <div><b>Observability</b><p>Метрики по кластеру и tenant: latency, connections, locks, storage, errors, replication lag.</p></div>
                 </div>
-                <p>Row Level Security может использоваться как дополнительная защита там, где в одной базе есть несколько областей данных или сервисных контекстов. При модели отдельной БД на организацию RLS не заменяет проверку членства, объектных прав и изоляцию доступа к кластеру.</p>
+                <p>Row Level Security может использоваться как дополнительная защита там, где в одной базе есть несколько областей данных или сервисных контекстов. При модели отдельной БД на организацию RLS (Row-Level Security — механизм ограничения доступа к отдельным строкам таблиц базы данных) не заменяет проверку членства, объектных прав и изоляцию доступа к кластеру.</p>
               </section>
 
               <section id="implementation" data-anchor="implementation" data-article-section>
                 <h2 data-article-heading>14. Этапы перехода к целевой модели</h2>
                 <ol class="db-roadmap">
-                  <li><b>Зафиксировать контракты ядра</b><span>Глобальный Organization ID, Membership, Product Registry, Tenant DB Registry и Tenant Context.</span></li>
+                  <li><b>Зафиксировать контракты ядра</b><span>Глобальный Organization ID (Identifier — идентификатор объекта или записи), Membership, Product Registry, Tenant DB (Database — база данных) Registry и Tenant Context.</span></li>
                   <li><b>Спроектировать Tenant Database Manager</b><span>Placement registry, resolver, bounded connection pools, secret references и health checks.</span></li>
-                  <li><b>Создать provisioning workflow</b><span>Автоматическое создание tenant DB, ролей, начальной схемы и проверка готовности.</span></li>
+                  <li><b>Создать provisioning workflow</b><span>Автоматическое создание tenant DB (Database — база данных), ролей, начальной схемы и проверка готовности.</span></li>
                   <li><b>Подготовить миграционный контур</b><span>Разделить миграции Core и tenant-продуктов, добавить orchestrator, batch rollout и отчётность.</span></li>
                   <li><b>Проверить межпродуктовые контракты</b><span>Entity references, Relationship Providers, Outbox/Inbox и lifecycle при раздельных БД.</span></li>
-                  <li><b>Провести нагрузочные испытания</b><span>Проверить тысячи tenant DB, ограничение соединений, cold start, миграции и изоляцию.</span></li>
+                  <li><b>Провести нагрузочные испытания</b><span>Проверить тысячи tenant DB (Database — база данных), ограничение соединений, cold start, миграции и изоляцию.</span></li>
                   <li><b>Переносить организации поэтапно</b><span>Миграция данных, сверка, переключение маршрута и rollback-процедура.</span></li>
                 </ol>
               </section>
 
               <section id="status" data-anchor="status" data-article-section>
                 <h2 data-article-heading>15. Текущее состояние и архитектурные решения</h2>
-                <div class="db-state-card"><div><span class="db-state-label db-state-current">СЕЙЧАС В КОДЕ</span><b>Отдельная Core DB и база каждой организации</b><p>Локально работает crystal_platform_core и отдельные Tenant DB. Core подтверждает пользователя и членство, после чего реестр направляет запрос в базу организации. Tenant-ссылки на Core представлены UUID без межбазовых внешних ключей.</p></div><div><span class="db-state-label db-state-target">ЦЕЛЕВАЯ МОДЕЛЬ</span><b>Platform Core DB + Tenant DB на организацию</b><p>Глобальные данные остаются в Core DB, бизнес-данные изолируются по организациям, а placement и соединения управляются платформенным менеджером.</p></div></div>
+                <div class="db-state-card"><div><span class="db-state-label db-state-current">СЕЙЧАС В КОДЕ</span><b>Отдельная Core DB (Database — база данных) и база каждой организации</b><p>Локально работает crystal_platform_core и отдельные Tenant DB (Database — база данных). Core подтверждает пользователя и членство, после чего реестр направляет запрос в базу организации. Tenant-ссылки на Core представлены UUID (Universally Unique Identifier — универсальный уникальный идентификатор) без межбазовых внешних ключей.</p></div><div><span class="db-state-label db-state-target">ЦЕЛЕВАЯ МОДЕЛЬ</span><b>Platform Core DB (Database — база данных) + Tenant DB (Database — база данных) на организацию</b><p>Глобальные данные остаются в Core DB (Database — база данных), бизнес-данные изолируются по организациям, а placement и соединения управляются платформенным менеджером.</p></div></div>
                 <div class="decisions">
                   <div><b class="accepted">Базовый выбор</b><span>PostgreSQL как основная реляционная СУБД.</span></div>
                   <div><b class="accepted">Целевая модель</b><span>Database-per-organization с размещением множества баз на нескольких кластерах.</span></div>
-                  <div><b class="accepted">Глобальный уровень</b><span>Единая Platform Core DB для Identity, Organizations, Memberships, Authorization и реестров платформы.</span></div>
+                  <div><b class="accepted">Глобальный уровень</b><span>Единая Platform Core DB (Database — база данных) для Identity, Organizations, Memberships, Authorization и реестров платформы.</span></div>
                   <div><b class="accepted">Границы данных</b><span>Продукты владеют своими данными и взаимодействуют через контракты, события и типизированные ссылки.</span></div>
-                  <div><b class="pending">Требует детализации</b><span>Ёмкость кластеров, лимиты пулов, конкретные RPO/RTO, региональная стратегия и стоимость инфраструктуры.</span></div>
+                  <div><b class="pending">Требует детализации</b><span>Ёмкость кластеров, лимиты пулов, конкретные RPO (Recovery Point Objective — целевая точка восстановления данных)/RTO (Recovery Time Objective — целевое время восстановления), региональная стратегия и стоимость инфраструктуры.</span></div>
                   <div><b class="accepted">Реализовано локально</b><span>Менеджер баз организаций, автоматическое создание баз, маршрутизация подключений и применение продуктовых миграций. Промышленная приёмка восстановления, переноса и удаления баз остаётся незавершённой.</span></div>
                 </div>
                 <p class="muted">Целевая схема задаёт архитектурное направление. Локальный переход к отдельным базам выполнен; масштабирование, реальные аварийные сценарии и эксплуатационная модель ещё требуют приёмки. Подтверждённое состояние ведётся в <a href="../Instructions/№%2001%20—%20План%20работ%20Crystal%20Platform%20—%202026-12-28.md">едином плане работ</a>.</p>

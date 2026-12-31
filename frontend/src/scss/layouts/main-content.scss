@@ -54,7 +54,7 @@
       margin-left: var(--workspace-sidebar-width);
       transition: margin-left 0.1s ease-in-out;
 
-      @include screen-960 {
+      @include screen-620 {
          margin: 0;
       }
    }

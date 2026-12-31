@@ -14,7 +14,7 @@ Graphify использован для изучения связей Membership,
 Подтверждено в текущем коде:
 - `get_core_current_user` подтверждает существование и активность глобального User.
 - `get_core_verified_tenant_context` проверяет активное Membership пользователя в Organization из `X-Tenant-ID`; сервис также проверяет активность самой Organization.
-- `get_tenant_db_session` открывает Tenant DB только после подтверждения контекста членства.
+- `get_tenant_db_session` открывает Tenant DB (Database — база данных) только после подтверждения контекста членства.
 - `require_core_product` дополнительно проверяет, что продукт активен в выбранной Organization.
 - Роли организации не глобальны: `role_code` читается из Membership выбранной Organization.
 - Деактивация в Core фиксируется вместе с событием. Core consumer ставит операцию в очередь Tenant Database Management; tenant-обработчик создаёт уведомление и сохраняет прежние назначения сделок и задач. Автоматического удаления назначений нет.
@@ -33,9 +33,9 @@ Graphify использован для изучения связей Membership,
 
 Созданы миграции:
 - `backend/migrations_core/versions/0004_membership_integrity.py` — ограничения ролей, активного владельца и внешних ключей;
-- `backend/migrations_core/versions/0005_membership_constraint_names.py` — нормализация имён ограничений к ORM metadata.
+- `backend/migrations_core/versions/0005_membership_constraint_names.py` — нормализация имён ограничений к ORM (Object–Relational Mapping — технология сопоставления объектов программы с таблицами базы данных) metadata.
 
-Миграции `core_0004` и `core_0005` применены к локальной Core DB `crystal_platform_core`. Текущая ревизия — `core_0005`. Проверка PostgreSQL подтвердила два внешних ключа с `RESTRICT`, два ограничения CHECK и уникальный частичный индекс активного владельца.
+Миграции `core_0004` и `core_0005` применены к локальной Core DB (Database — база данных) `crystal_platform_core`. Текущая ревизия — `core_0005`. Проверка PostgreSQL подтвердила два внешних ключа с `RESTRICT`, два ограничения CHECK и уникальный частичный индекс активного владельца.
 
 ### Передача владения
 
@@ -63,7 +63,7 @@ Graphify использован для изучения связей Membership,
 - Core Alembic — `core_0005 (head)`.
 - Фактические ограничения в `crystal_platform_core` сверены запросом к системному каталогу PostgreSQL.
 
-Сквозной сценарий деактивации и ручного переназначения ранее проходил через `backend/deploy/core_events_acceptance.py`. В текущем проходе этот скрипт повторно не запускался: отдельный TDM Worker не был обнаружен. Код tenant-обработчика деактивации в этом этапе не менялся.
+Сквозной сценарий деактивации и ручного переназначения ранее проходил через `backend/deploy/core_events_acceptance.py`. В текущем проходе этот скрипт повторно не запускался: отдельный TDM (Tenant Database Manager — менеджер баз данных организаций) Worker не был обнаружен. Код tenant-обработчика деактивации в этом этапе не менялся.
 
 ## 5. Политика физического удаления Membership
 

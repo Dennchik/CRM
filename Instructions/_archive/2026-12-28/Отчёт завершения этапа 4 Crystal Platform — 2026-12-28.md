@@ -2,13 +2,13 @@
 
 ## 1. Итог
 
-Этап 4 закрыт для текущего набора CRM/Tasks endpoints. Выполнены lifecycle физического удаления, Archive/Restore, публичная история отношений, безопасное восстановление generic-связей и bounded retention/purge.
+Этап 4 закрыт для текущего набора CRM (Customer Relationship Management — система управления взаимоотношениями с клиентами)/Tasks endpoints. Выполнены lifecycle физического удаления, Archive/Restore, публичная история отношений, безопасное восстановление generic-связей и bounded retention/purge.
 
 Периодический запуск purge намеренно не добавлялся как отдельный scheduler: он будет подключён к платформенному worker на этапе 5 Outbox/Inbox.
 
 ## 2. Подтверждённые контракты
 
-- Физическое удаление использует source/target policies RESTRICT, PRESERVE_TOMBSTONE и DETACH; typed FK и ContactCompanyLink остаются источниками истины.
+- Физическое удаление использует source/target policies RESTRICT, PRESERVE_TOMBSTONE и DETACH; typed FK (Foreign Key — внешний ключ, связывающий записи таблиц) и ContactCompanyLink остаются источниками истины.
 - Archive/Restore — отдельное состояние от физического удаления. Архивирование не очищает и не меняет существующие отношения.
 - `GET /relationship-lifecycle-history` читает typed/generic историю в tenant context и скрывает событие, если пользователь не имеет доступа к обеим сторонам.
 - Tombstone previews строятся по allowlist snapshot v1 и не предоставляют маршрут удалённого endpoint.
@@ -20,11 +20,11 @@
 
 - Добавлен `backend/app/modules/relationships/retention.py`: bounded purge lifecycle events и soft-deleted generic relationships, а также вызов с платформенными настройками.
 - Добавлены retention settings в `backend/app/core/config.py`.
-- Добавлены индексы retention в relationship ORM metadata и migration `0029_relationship_retention.py`.
+- Добавлены индексы retention в relationship ORM (Object–Relational Mapping — технология сопоставления объектов программы с таблицами базы данных) metadata и migration `0029_relationship_retention.py`.
 - Добавлены интеграционные тесты retention: очистка просроченной DETACH-записи, защита активного tombstone, проверка ограничений параметров.
 - Исправлено сужение типов в публичной lifecycle history service для строгого mypy.
 - Обновлены migration tests под Alembic head 0029.
-- Существующие history API, migration 0028 и UI RelationshipPanel проверены и зафиксированы в актуальном плане и спецификации; дублирующие API или журнал не создавались.
+- Существующие history API (Application Programming Interface — программный интерфейс для обмена данными и вызова операций между компонентами), migration 0028 и UI (User Interface — пользовательский интерфейс) RelationshipPanel проверены и зафиксированы в актуальном плане и спецификации; дублирующие API (Application Programming Interface — программный интерфейс для обмена данными и вызова операций между компонентами) или журнал не создавались.
 
 ## 4. Проверки
 
