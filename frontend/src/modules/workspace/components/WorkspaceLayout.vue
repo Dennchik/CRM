@@ -13,25 +13,71 @@ import ProfileSettings from './ProfileSettings.vue';
 import WindowTaskbar from './WindowTaskbar.vue';
 import MembershipDeactivationNotices from './MembershipDeactivationNotices.vue';
 
-const isNarrowScreen = useMediaQuery('(max-width: 959px)');
+const isNarrowScreen = useMediaQuery('(width < 960px)');
+const isCompactScreen = useMediaQuery('(width < 620px)');
 const sidebarPreferenceKey = 'crystal:workspace:sidebar-collapsed:v1';
 
-function getSidebarPreference(): boolean | null {
-   try {
-      const preference = localStorage.getItem(sidebarPreferenceKey);
-      return preference === null ? null : preference === 'true';
-   } catch {
-      return null;
-   }
+interface SidebarPreference {
+   collapsed: boolean;
+   isNarrowScreen: boolean;
 }
 
-const manualCollapsed = ref<boolean | null>(getSidebarPreference());
+function getSidebarPreference(): SidebarPreference | null {
+   try {
+      const storedPreference = localStorage.getItem(sidebarPreferenceKey);
+      if (storedPreference === null) return null;
+
+      // Старый формат учитываем только на широком экране:
+      // сохранённое развёрнутое меню не должно отменять адаптивное сворачивание.
+      if (storedPreference === 'true' || storedPreference === 'false') {
+         return isNarrowScreen.value
+            ? null
+            : { collapsed: storedPreference === 'true', isNarrowScreen: false };
+      }
+
+      const preference: unknown = JSON.parse(storedPreference);
+      if (
+         typeof preference === 'object' &&
+         preference !== null &&
+         'collapsed' in preference &&
+         'isNarrowScreen' in preference &&
+         typeof preference.collapsed === 'boolean' &&
+         typeof preference.isNarrowScreen === 'boolean'
+      ) {
+         return {
+            collapsed: preference.collapsed,
+            isNarrowScreen: preference.isNarrowScreen,
+         };
+      }
+   } catch {
+      // При недоступном или повреждённом хранилище используем адаптивное состояние.
+   }
+   return null;
+}
+
+const savedSidebarPreference = getSidebarPreference();
+const manualCollapsed = ref<boolean | null>(
+   savedSidebarPreference?.isNarrowScreen === isNarrowScreen.value
+      ? savedSidebarPreference.collapsed
+      : null
+);
+
+watch(isNarrowScreen, (narrow) => {
+   const preference = getSidebarPreference();
+   manualCollapsed.value =
+      preference?.isNarrowScreen === narrow ? preference.collapsed : null;
+});
+
 const collapsed = computed({
    get: () => manualCollapsed.value ?? isNarrowScreen.value,
    set: (value: boolean) => {
       manualCollapsed.value = value;
       try {
-         localStorage.setItem(sidebarPreferenceKey, String(value));
+         const preference: SidebarPreference = {
+            collapsed: value,
+            isNarrowScreen: isNarrowScreen.value,
+         };
+         localStorage.setItem(sidebarPreferenceKey, JSON.stringify(preference));
       } catch {
          // Ручное переключение продолжает работать, даже если хранилище недоступно.
       }
@@ -317,6 +363,14 @@ watch(
                   </Transition>
                </div>
             </div>
+            <button
+               v-if="isCompactScreen && !collapsed"
+               type="button"
+               class="main-content__sidebar-backdrop"
+               tabindex="-1"
+               aria-hidden="true"
+               @click="collapsed = true"
+            />
             <div class="main-content__quick-access">
                <aside class="quick-access" aria-label="Быстрый доступ">
                   <div class="quick-access__group">

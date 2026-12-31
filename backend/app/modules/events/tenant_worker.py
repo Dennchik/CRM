@@ -33,7 +33,9 @@ async def run_tenant_worker(
     async def process_tenant(tenant_id: UUID) -> None:
         try:
             factory = await resolver.get_background_session_factory(tenant_id)
-            await run_worker_cycle(factory, worker_id=worker_id, settings=settings)
+            await run_worker_cycle(
+                factory, worker_id=worker_id, settings=settings, expected_tenant_id=tenant_id
+            )
             if retention_round:
                 async with factory() as session, session.begin():
                     await purge_configured_relationship_data(session)

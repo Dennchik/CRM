@@ -9,6 +9,7 @@ import { confirmAction } from '@/core/confirmation';
 import ContentPreloader from '@/core/ContentPreloader.vue';
 import ArchiveRestoreAction from '@/core/ArchiveRestoreAction.vue';
 import EntitySelect from '@/core/EntitySelect.vue';
+import EntityActivitiesPanel from '@/modules/activities/components/EntityActivitiesPanel.vue';
 import RelationshipPanel from '@/modules/relationships/components/RelationshipPanel.vue';
 import { useUnsavedChanges } from '@/core/useUnsavedChanges';
 import type { Contact, ContactCompanyLink, ContactPayload } from '@/modules/contacts/types';
@@ -207,5 +208,6 @@ async function removeLink(link: ContactCompanyLink) {
          :entity-id="contactId"
          :is-archived="isArchived"
       />
+      <EntityActivitiesPanel v-if="isEdit && !initialLoading && !loadError" entity-type="contact" :entity-id="contactId" />
    </section>
 </template>

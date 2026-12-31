@@ -4,7 +4,11 @@ import re
 from dataclasses import asdict
 from typing import Any
 
-from app.platform_core.product_registry.contracts import ProductManifest, RelationshipDefinition
+from app.platform_core.product_registry.contracts import (
+    PLATFORM_INTERACTIONS_KEY,
+    ProductManifest,
+    RelationshipDefinition,
+)
 
 _PRODUCT_CODE = re.compile(r"[a-z][a-z0-9_]{1,63}\Z")
 _VERSION = re.compile(r"(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)\Z")
@@ -78,6 +82,8 @@ def register_product(manifest: ProductManifest, *, providers: tuple[object, ...]
         manifest.relationship_definitions
     ):
         raise ValueError(f"В manifest {manifest.product_code!r} повторяются relationships")
+    if any(field.key == PLATFORM_INTERACTIONS_KEY for field in manifest.configuration):
+        raise ValueError("Имя конфигурации зарезервировано для взаимодействий платформы")
     if any(field.sensitive for field in manifest.configuration):
         raise ValueError(
             "Секретные параметры нельзя хранить в обычной tenant-конфигурации; "

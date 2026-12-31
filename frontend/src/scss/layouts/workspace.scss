@@ -11,7 +11,7 @@
    // . &--collapsed
    // .workspace--collapsed
    &--collapsed {
-      --workspace-sidebar-width: 5.2rem;
+      --workspace-sidebar-width: var(--workspace-sidebar-collapsed-width);
 
       .workspace__collapse-btn {
          .icon {
@@ -44,7 +44,7 @@
          linear-gradient(230deg, #081433 0%, #102b56 62%, #075277 100%);
 
       @include screen-960 {
-         left: 50px;
+         left: var(--workspace-sidebar-collapsed-width);
       }
 
       @include screen-620 {

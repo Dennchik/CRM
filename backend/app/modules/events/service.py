@@ -8,6 +8,7 @@ from sqlalchemy import and_, func, or_, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.modules.events.errors import DeliveryDeferred
 from app.modules.events.models import (
     EventDelivery,
     EventDeliveryAttempt,
@@ -75,7 +76,7 @@ async def dispatch_pending_events(session: AsyncSession, *, batch_size: int) -> 
     )
     delivery_count = 0
     for event in events:
-        for consumer in consumers_for_event(event.event_type):
+        for consumer in consumers_for_event(event.event_type, event.schema_version):
             session.add(
                 EventDelivery(
                     event_id=event.id,
@@ -134,7 +135,7 @@ async def claim_pending_deliveries(
                     error_type="WorkerLeaseExpired",
                 )
             )
-            if row.attempts >= max_attempts:
+            if await _failure_count(session, row) >= max_attempts:
                 row.status = "dead"
                 row.last_error = "WorkerLeaseExpired"
                 row.locked_at = None
@@ -163,6 +164,22 @@ def _event_envelope(event: OutboxEvent) -> EventEnvelope:
     )
 
 
+async def _failure_count(session: AsyncSession, delivery: EventDelivery) -> int:
+    """Паузы продукта не считаются ошибками и не исчерпывают число повторов."""
+    value = await session.scalar(
+        select(func.count(EventDeliveryAttempt.id)).where(
+            EventDeliveryAttempt.delivery_id == delivery.id,
+            EventDeliveryAttempt.replay_count == delivery.replay_count,
+            EventDeliveryAttempt.outcome.in_(("retry", "dead", "lease_expired")),
+            or_(
+                EventDeliveryAttempt.error_type.is_(None),
+                EventDeliveryAttempt.error_type != "DeliveryDeferred",
+            ),
+        )
+    )
+    return int(value or 0)
+
+
 async def _record_delivery_failure(
     session_factory: async_sessionmaker[AsyncSession],
     *,
@@ -185,7 +202,8 @@ async def _record_delivery_failure(
             ):
                 return "lease_lost"
             finished_at = datetime.now(UTC)
-            is_dead = delivery.attempts >= max_attempts
+            failures = await _failure_count(session, delivery) + 1
+            is_dead = failures >= max_attempts
             outcome = "dead" if is_dead else "retry"
             session.add(
                 EventDeliveryAttempt(
@@ -198,10 +216,10 @@ async def _record_delivery_failure(
                     error_type=error_type[:200],
                 )
             )
-            delivery.status = outcome
+            delivery.status = "dead" if is_dead else "pending"
             delivery.available_at = finished_at + timedelta(
                 seconds=min(
-                    retry_base_seconds * (2 ** max(0, delivery.attempts - 1)),
+                    retry_base_seconds * (2 ** min(30, max(0, failures - 1))),
                     retry_max_seconds,
                 )
             )
@@ -209,6 +227,40 @@ async def _record_delivery_failure(
             delivery.locked_at = None
             delivery.locked_by = None
             return "dead" if is_dead else "retry"
+
+
+async def _record_deferred_delivery(
+    session_factory: async_sessionmaker[AsyncSession],
+    *,
+    delivery_id: UUID,
+    worker_id: str,
+    reason: str,
+    retry_seconds: int,
+) -> str:
+    async with session_factory() as session, session.begin():
+        delivery = await session.scalar(
+            select(EventDelivery).where(EventDelivery.id == delivery_id).with_for_update()
+        )
+        if delivery is None or delivery.status != "processing" or delivery.locked_by != worker_id:
+            return "lease_lost"
+        now = datetime.now(UTC)
+        session.add(
+            EventDeliveryAttempt(
+                delivery_id=delivery.id,
+                attempt_no=delivery.attempts,
+                replay_count=delivery.replay_count,
+                outcome="retry",
+                error_type="DeliveryDeferred",
+                started_at=delivery.locked_at or now,
+                finished_at=now,
+            )
+        )
+        delivery.status = "pending"
+        delivery.available_at = now + timedelta(seconds=max(1, retry_seconds))
+        delivery.last_error = "Deferred:" + reason[:180]
+        delivery.locked_at = None
+        delivery.locked_by = None
+    return "deferred"
 
 
 async def process_delivery(
@@ -219,6 +271,7 @@ async def process_delivery(
     max_attempts: int,
     retry_base_seconds: int,
     retry_max_seconds: int,
+    expected_tenant_id: UUID | None = None,
 ) -> str:
     """Выполняет consumer и фиксирует Inbox + его изменения + ACK одной транзакцией."""
     try:
@@ -241,6 +294,10 @@ async def process_delivery(
                     or event.event_type not in consumer.event_types
                 ):
                     raise RuntimeError("Consumer или исходное событие больше не зарегистрированы")
+                if expected_tenant_id is not None and event.tenant_id != expected_tenant_id:
+                    raise ValueError("Событие не принадлежит выбранной организации")
+                if event.schema_version < getattr(consumer, "minimum_schema_version", 1):
+                    raise ValueError("Получатель не принимает эту версию сообщения")
 
                 inserted_id = await session.scalar(
                     pg_insert(InboxMessage)
@@ -271,6 +328,14 @@ async def process_delivery(
                 delivery.locked_by = None
                 delivery.last_error = None
         return "delivered"
+    except DeliveryDeferred as exc:
+        return await _record_deferred_delivery(
+            session_factory,
+            delivery_id=delivery_id,
+            worker_id=worker_id,
+            reason=exc.reason,
+            retry_seconds=min(30, retry_max_seconds),
+        )
     except Exception as exc:
         return await _record_delivery_failure(
             session_factory,
@@ -291,7 +356,11 @@ async def replay_dead_delivery(
     if consumer is None:
         raise ValueError("Consumer не зарегистрирован в текущем процессе")
     event = await session.get(OutboxEvent, event_id)
-    if event is None or event.event_type not in consumer.event_types:
+    if (
+        event is None
+        or event.event_type not in consumer.event_types
+        or event.schema_version < getattr(consumer, "minimum_schema_version", 1)
+    ):
         raise ValueError("Consumer не подписан на указанный event")
     inbox_id = await session.scalar(
         select(InboxMessage.id).where(

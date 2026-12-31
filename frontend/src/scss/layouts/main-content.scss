@@ -9,7 +9,7 @@
       grid-template-columns: auto minmax(0, 1fr) auto;
 
       @include screen-620 {
-         grid-template-columns: 50px minmax(0, 1fr);
+         grid-template-columns: var(--workspace-sidebar-collapsed-width) minmax(0, 1fr);
       }
    }
 
@@ -57,6 +57,22 @@
       @include screen-620 {
          margin: 0;
       }
+   }
+
+   // Затемнение рабочей области при раскрытом меню на узких экранах.
+   &__sidebar-backdrop {
+      cursor: pointer;
+
+      position: fixed;
+      z-index: 11;
+      inset: 0 0 $window-taskbar-height;
+
+      width: 100%;
+      padding: 0;
+      border: 0;
+      border-radius: 0;
+
+      background: rgb(8 20 51 / 42%);
    }
 
    // .main-content__quick-access

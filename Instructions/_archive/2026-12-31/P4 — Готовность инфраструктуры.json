@@ -1,0 +1,57 @@
+{
+  "checked_at": "2026-12-31T20:54:11.214772+00:00",
+  "scope": "current_local_api_configuration",
+  "database_writes": false,
+  "migrations": false,
+  "environment": "local",
+  "isolated_core_selected": false,
+  "local_file_secrets_selected": true,
+  "external_configuration": {
+    "vault_address": false,
+    "vault_identity": false,
+    "backup_bucket": false,
+    "backup_kms_key": false
+  },
+  "operator_ids_distinct": 2,
+  "api_tdm_worker_disabled": true,
+  "tools": {
+    "pg_dump": {
+      "available_in_current_path": true,
+      "installed_known_local_binary": true,
+      "version": "pg_dump (PostgreSQL) 16.15",
+      "explicit_postgresql18_binary_exists": true,
+      "explicit_postgresql18_version": "pg_dump (PostgreSQL) 18.7"
+    },
+    "pg_restore": {
+      "available_in_current_path": true,
+      "installed_known_local_binary": true,
+      "version": "pg_restore (PostgreSQL) 16.15",
+      "explicit_postgresql18_binary_exists": true,
+      "explicit_postgresql18_version": "pg_restore (PostgreSQL) 18.7"
+    }
+  },
+  "core_postgresql_connected": true,
+  "postgresql_server_major": 18,
+  "isolated_cluster_records": 0,
+  "isolated_ready_placements": 0,
+  "configured_operators_active": 2,
+  "core_schema_revision": "core_0006",
+  "local_isolated_organization": {
+    "ready": true,
+    "tenant_id": "f43d31eb-9ff4-4afa-84bc-d797bdfba551",
+    "placement_id": "1ded1133-6a96-4882-9fc2-6abb193f914b",
+    "products": {
+      "crm": "active",
+      "tasks": "active",
+      "warehouse": "active"
+    },
+    "writes": false
+  },
+  "p4_infrastructure_ready": false,
+  "external_services_connection_tested": false,
+  "external_connection_blocker": "missing_isolated_environment_or_configuration",
+  "container_tools_available": {
+    "docker": false,
+    "podman": false
+  }
+}

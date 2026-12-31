@@ -1,0 +1,18 @@
+"""Публичная команда продукта управления клиентами для доверенного взаимодействия."""
+
+from uuid import UUID
+
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
+
+
+class CompletedTaskActivity(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+    source_event_id: UUID
+    task_id: UUID
+    task_title: str = Field(min_length=1, max_length=200)
+    actor_id: UUID
+    completed_at: AwareDatetime
+    deal_id: UUID | None = None
+    company_id: UUID | None = None
+    contact_id: UUID | None = None
+    lead_id: UUID | None = None

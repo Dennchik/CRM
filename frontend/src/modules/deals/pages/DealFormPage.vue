@@ -10,6 +10,7 @@ import { api, extractApiError } from '@/core/api';
 import ContentPreloader from '@/core/ContentPreloader.vue';
 import ArchiveRestoreAction from '@/core/ArchiveRestoreAction.vue';
 import EntitySelect from '@/core/EntitySelect.vue';
+import EntityActivitiesPanel from '@/modules/activities/components/EntityActivitiesPanel.vue';
 import RelationshipPanel from '@/modules/relationships/components/RelationshipPanel.vue';
 import CreateLinkedStockDocument from '@/modules/warehouse/components/CreateLinkedStockDocument.vue';
 import { useUnsavedChanges } from '@/core/useUnsavedChanges';
@@ -660,6 +661,7 @@ async function submit() {
          :entity-id="dealId"
          :is-archived="isArchived"
       />
+      <EntityActivitiesPanel v-if="isEdit && !initialLoading && !loadError" entity-type="deal" :entity-id="dealId" />
       <section
          v-if="isEdit && !initialLoading && !loadError && history.length"
          class="deal-history"

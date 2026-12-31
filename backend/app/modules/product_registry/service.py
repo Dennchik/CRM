@@ -30,7 +30,7 @@ from app.platform_core.database_registry.migrations import (
 )
 from app.platform_core.database_registry.operations import enqueue_operation
 from app.platform_core.database_registry.service import get_ready_tenant_placement
-from app.platform_core.product_registry.contracts import ProductManifest
+from app.platform_core.product_registry.contracts import PLATFORM_INTERACTIONS_KEY, ProductManifest
 from app.platform_core.product_registry.navigation_compatibility import (
     installation_manifest_matches,
 )
@@ -928,7 +928,11 @@ async def get_product_configuration(
     if installation is None:
         raise _conflict("product_not_installed", "Продукт не установлен.")
     row = await session.get(TenantProductConfiguration, (tenant_id, product_code))
-    return dict(row.configuration) if row is not None else _configuration_defaults(manifest)
+    return (
+        {key: value for key, value in row.configuration.items() if key != PLATFORM_INTERACTIONS_KEY}
+        if row is not None
+        else _configuration_defaults(manifest)
+    )
 
 
 async def update_product_configuration(
@@ -960,7 +964,10 @@ async def update_product_configuration(
         )
         session.add(row)
     else:
-        row.configuration = configuration
+        stored = dict(configuration)
+        if PLATFORM_INTERACTIONS_KEY in row.configuration:
+            stored[PLATFORM_INTERACTIONS_KEY] = row.configuration[PLATFORM_INTERACTIONS_KEY]
+        row.configuration = stored
         row.updated_by = actor_id
     await audit_service.record(
         session,

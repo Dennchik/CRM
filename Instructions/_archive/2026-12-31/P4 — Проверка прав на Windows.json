@@ -1,0 +1,157 @@
+{
+  "checked_at": "2026-12-31T21:25:45.550745+00:00",
+  "scope": "windows_existing_postgresql_read_only",
+  "tenant_id": "f43d31eb-9ff4-4afa-84bc-d797bdfba551",
+  "database_writes": false,
+  "migrations": false,
+  "service_installation": false,
+  "checks": [
+    {
+      "actor": "operator_1",
+      "route": "clusters",
+      "expected_status": 200,
+      "actual_status": 200,
+      "passed": true
+    },
+    {
+      "actor": "operator_1",
+      "route": "tenants",
+      "expected_status": 200,
+      "actual_status": 200,
+      "passed": true
+    },
+    {
+      "actor": "operator_1",
+      "route": "operations",
+      "expected_status": 200,
+      "actual_status": 200,
+      "passed": true
+    },
+    {
+      "actor": "operator_1",
+      "route": "legal_holds",
+      "expected_status": 200,
+      "actual_status": 200,
+      "passed": true
+    },
+    {
+      "actor": "operator_1",
+      "route": "deletion_approvals",
+      "expected_status": 200,
+      "actual_status": 200,
+      "passed": true
+    },
+    {
+      "actor": "operator_2",
+      "route": "clusters",
+      "expected_status": 200,
+      "actual_status": 200,
+      "passed": true
+    },
+    {
+      "actor": "operator_2",
+      "route": "tenants",
+      "expected_status": 200,
+      "actual_status": 200,
+      "passed": true
+    },
+    {
+      "actor": "operator_2",
+      "route": "operations",
+      "expected_status": 200,
+      "actual_status": 200,
+      "passed": true
+    },
+    {
+      "actor": "operator_2",
+      "route": "legal_holds",
+      "expected_status": 200,
+      "actual_status": 200,
+      "passed": true
+    },
+    {
+      "actor": "operator_2",
+      "route": "deletion_approvals",
+      "expected_status": 200,
+      "actual_status": 200,
+      "passed": true
+    },
+    {
+      "actor": "organization_owner",
+      "route": "clusters",
+      "expected_status": 403,
+      "actual_status": 403,
+      "passed": true
+    },
+    {
+      "actor": "organization_owner",
+      "route": "tenants",
+      "expected_status": 403,
+      "actual_status": 403,
+      "passed": true
+    },
+    {
+      "actor": "organization_owner",
+      "route": "operations",
+      "expected_status": 403,
+      "actual_status": 403,
+      "passed": true
+    },
+    {
+      "actor": "organization_owner",
+      "route": "legal_holds",
+      "expected_status": 403,
+      "actual_status": 403,
+      "passed": true
+    },
+    {
+      "actor": "organization_owner",
+      "route": "deletion_approvals",
+      "expected_status": 403,
+      "actual_status": 403,
+      "passed": true
+    },
+    {
+      "actor": "anonymous",
+      "route": "clusters",
+      "expected_status": 401,
+      "actual_status": 401,
+      "passed": true
+    },
+    {
+      "actor": "anonymous",
+      "route": "tenants",
+      "expected_status": 401,
+      "actual_status": 401,
+      "passed": true
+    },
+    {
+      "actor": "anonymous",
+      "route": "operations",
+      "expected_status": 401,
+      "actual_status": 401,
+      "passed": true
+    },
+    {
+      "actor": "anonymous",
+      "route": "legal_holds",
+      "expected_status": 401,
+      "actual_status": 401,
+      "passed": true
+    },
+    {
+      "actor": "anonymous",
+      "route": "deletion_approvals",
+      "expected_status": 401,
+      "actual_status": 401,
+      "passed": true
+    }
+  ],
+  "passed": 20,
+  "total": 20,
+  "limitations": [
+    "operator_write_decisions_not_executed",
+    "backup_restore_not_executed",
+    "external_storage_not_verified"
+  ]
+}

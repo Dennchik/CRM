@@ -5,6 +5,7 @@ import { api, extractApiError } from '@/core/api';
 import { confirmAction } from '@/core/confirmation';
 import { useAuthStore } from '@/stores/auth';
 import { useWarehouseAccessStore } from '@/modules/warehouse/access';
+import TaskActivityAutomation from '@/modules/platform/components/TaskActivityAutomation.vue';
 import '@/scss/components/products.scss';
 
 type EntitlementStatus =
@@ -449,5 +450,6 @@ onUnmounted(() => stopPolling());
             </div>
          </article>
       </div>
+      <TaskActivityAutomation v-if="canManage" />
    </section>
 </template>

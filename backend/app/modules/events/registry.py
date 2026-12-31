@@ -13,6 +13,7 @@ class EventConsumer:
     consumer_code: str
     event_types: frozenset[str]
     handler: EventHandler
+    minimum_schema_version: int = 1
 
 
 _consumers: dict[str, EventConsumer] = {}
@@ -24,6 +25,8 @@ def register_consumer(consumer: EventConsumer) -> None:
         raise ValueError("consumer_code должен содержать от 1 до 100 символов")
     if not consumer.event_types:
         raise ValueError("Consumer должен подписаться минимум на один event_type")
+    if getattr(consumer, "minimum_schema_version", 1) < 1:
+        raise ValueError("Минимальная версия сообщения должна быть положительной")
     existing = _consumers.get(consumer.consumer_code)
     if existing is not None and existing != consumer:
         raise ValueError(f"Consumer {consumer.consumer_code!r} уже зарегистрирован")
@@ -35,9 +38,17 @@ def unregister_consumer(consumer_code: str) -> None:
     _consumers.pop(consumer_code, None)
 
 
-def consumers_for_event(event_type: str) -> tuple[EventConsumer, ...]:
+def consumers_for_event(
+    event_type: str, schema_version: int | None = None
+) -> tuple[EventConsumer, ...]:
     return tuple(
-        consumer for _, consumer in sorted(_consumers.items()) if event_type in consumer.event_types
+        consumer
+        for _, consumer in sorted(_consumers.items())
+        if event_type in consumer.event_types
+        and (
+            schema_version is None
+            or schema_version >= getattr(consumer, "minimum_schema_version", 1)
+        )
     )
 
 

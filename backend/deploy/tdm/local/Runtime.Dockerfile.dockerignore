@@ -1,0 +1,16 @@
+**
+!pyproject.toml
+!alembic-core.ini
+!alembic-tenant.ini
+!app/
+!app/**
+!migrations_core/
+!migrations_core/**
+!migrations_tenant/
+!migrations_tenant/**
+!deploy/
+!deploy/tdm/
+!deploy/tdm/**
+**/__pycache__/
+**/*.pyc
+deploy/tdm/local/state/

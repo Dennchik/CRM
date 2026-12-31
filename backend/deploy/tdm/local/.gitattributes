@@ -1,0 +1,4 @@
+*.sh text eol=lf
+*.hcl text eol=lf
+Runtime.Dockerfile text eol=lf
+Runtime.Dockerfile.dockerignore text eol=lf

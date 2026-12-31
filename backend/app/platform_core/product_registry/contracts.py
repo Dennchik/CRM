@@ -2,6 +2,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 LifecyclePolicy = Literal["restrict", "preserve_tombstone", "detach"]
+PLATFORM_INTERACTIONS_KEY = "__platform_interactions"
 
 
 @dataclass(frozen=True, slots=True)

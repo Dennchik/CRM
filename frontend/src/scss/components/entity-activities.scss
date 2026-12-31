@@ -1,0 +1,43 @@
+@use '../core/mixins' as *;
+
+.entity-activities {
+   display: grid;
+   gap: 1.2rem;
+
+   min-width: 0;
+   margin-block: 1.6rem;
+   padding: 1.6rem;
+   border: 1px solid var(--crystal-panel-border, rgb(255 255 255 / 58%));
+   border-radius: var(--crystal-radius-panel, 1.2rem);
+
+   color: var(--crystal-text, #13203a);
+
+   background: var(--crystal-panel, rgb(255 255 255 / 92%));
+
+   @include media-max-620 {
+      padding: 1rem;
+   }
+
+   // .entity-activities__header
+   &__header {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      align-items: center;
+      justify-content: space-between;
+   }
+
+   // .entity-activities__pagination
+   &__pagination {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      align-items: center;
+   }
+
+   // .entity-activities__table
+   &__table {
+      overflow-x: auto;
+      min-width: 0;
+   }
+}

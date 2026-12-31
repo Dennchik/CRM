@@ -6,6 +6,7 @@ from fastapi import FastAPI
 
 from app.api.errors import register_error_handlers
 from app.api.v1.router import api_router
+from app.bootstrap.product_events import register_product_event_consumers
 from app.bootstrap.product_registry import register_builtin_products
 from app.core.config import get_settings
 from app.core.database import (
@@ -105,6 +106,7 @@ app = FastAPI(
 )
 app.include_router(api_router, prefix=settings.api_prefix)
 register_builtin_products()
+register_product_event_consumers()
 register_error_handlers(app)
 
 

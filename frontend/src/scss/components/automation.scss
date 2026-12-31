@@ -1,0 +1,98 @@
+@use '../core/mixins' as *;
+
+.automation {
+   display: grid;
+   gap: 1.2rem;
+
+   min-width: 0;
+   padding: 1.6rem;
+   border: 1px solid var(--crystal-panel-border, rgb(255 255 255 / 58%));
+   border-radius: var(--crystal-radius-panel, 1.2rem);
+
+   color: var(--crystal-text, #13203a);
+
+   background: var(--crystal-panel, rgb(255 255 255 / 92%));
+
+   @include media-max-620 {
+      padding: 1rem;
+   }
+
+   // .automation__header
+   &__header {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      align-items: center;
+      justify-content: space-between;
+   }
+
+   // .automation__toggle
+   &__toggle {
+      display: flex;
+      gap: 0.8rem;
+      align-items: center;
+      font-weight: 600;
+   }
+
+   // .automation__checkbox
+   &__checkbox {
+      flex: none;
+
+      width: 1.6rem;
+      height: 1.6rem;
+      margin: 0;
+
+      accent-color: var(--color-primary, #6054ff);
+   }
+
+   // .automation__hint
+   &__hint {
+      margin: 0;
+      color: var(--crystal-text-muted, #61708a);
+   }
+
+   // .automation__metrics
+   &__metrics {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+      gap: 1rem;
+      margin: 0;
+   }
+
+   // .automation__metric
+   &__metric {
+      display: grid;
+      gap: 0.4rem;
+
+      padding: 1rem;
+      border-radius: 0.8rem;
+
+      background: var(--crystal-surface-soft, #f3f4fa);
+   }
+
+   // .automation__pagination
+   &__pagination {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      align-items: center;
+   }
+
+   // .automation__table
+   &__table {
+      overflow-x: auto;
+      min-width: 0;
+   }
+
+   // .automation__metric-label
+   &__metric-label {
+      color: var(--crystal-text-muted, #61708a);
+   }
+
+   // .automation__metric-value
+   &__metric-value {
+      margin: 0;
+      font-size: 1.3rem;
+      font-weight: 600;
+   }
+}

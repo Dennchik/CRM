@@ -1,12 +1,15 @@
 from datetime import UTC, datetime
+from typing import cast
 from uuid import UUID
 
 from sqlalchemy import Select, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.entity_lifecycle import ArchivableEntity
 from app.core.query import apply_list_options
 from app.core.schemas import ListQuery
 from app.core.tenant import TenantContext
+from app.modules.activities.contracts import CompletedTaskActivity
 from app.modules.activities.errors import ActivityNotFoundError, CommentNotFoundError
 from app.modules.activities.models import Activity, Comment
 from app.modules.activities.schemas import ActivityCreate, CommentCreate
@@ -17,9 +20,9 @@ from app.modules.contacts import service as contacts_service
 from app.modules.contacts.models import Contact
 from app.modules.deals import service as deals_service
 from app.modules.deals.models import Deal
-from app.platform_core.identity import directory as identity_directory
 from app.modules.leads import service as leads_service
 from app.modules.leads.models import Lead
+from app.platform_core.identity import directory as identity_directory
 
 ActivityRow = tuple[Activity, str | None, str | None, str | None, str | None]
 
@@ -106,6 +109,70 @@ async def create_activity(
     return _activity_row(row)
 
 
+async def record_task_completion_activity(
+    session: AsyncSession,
+    tenant_id: UUID,
+    command: CompletedTaskActivity,
+) -> UUID | None:
+    """Создаёт одну активность; транзакцией управляет обработчик доставки платформы."""
+    targets: dict[str, UUID] = {}
+    # Единый порядок типов исключает встречное взятие блокировок целей.
+    for model, field in (
+        (Company, "company_id"),
+        (Contact, "contact_id"),
+        (Deal, "deal_id"),
+        (Lead, "lead_id"),
+    ):
+        target_id = getattr(command, field)
+        if target_id is None:
+            continue
+        row = await session.scalar(
+            select(model)
+            .where(model.tenant_id == tenant_id, model.id == target_id)
+            .with_for_update(read=True)
+        )
+        if row is not None and cast(ArchivableEntity, row).archived_at is None:
+            targets[field] = target_id
+    if not targets:
+        await audit_service.record(
+            session,
+            "interaction.delivery_skipped",
+            tenant_id=tenant_id,
+            actor_id=command.actor_id,
+            details={
+                "code": "tasks.completion_activity",
+                "reason": "no_available_targets",
+                "source_event_id": str(command.source_event_id),
+                "task_id": str(command.task_id),
+            },
+        )
+        return None
+    activity = Activity(
+        tenant_id=tenant_id,
+        kind="note",
+        description=f"Завершена задача «{command.task_title}».",
+        happened_at=command.completed_at,
+        author_id=command.actor_id,
+        author_name=await _author_name(tenant_id, command.actor_id),
+        **targets,
+    )
+    session.add(activity)
+    await session.flush()
+    await audit_service.record(
+        session,
+        "activity.task_completion_recorded",
+        tenant_id=tenant_id,
+        actor_id=command.actor_id,
+        details={
+            "activity_id": str(activity.id),
+            "source_event_id": str(command.source_event_id),
+            "task_id": str(command.task_id),
+            "code": "tasks.completion_activity",
+        },
+    )
+    return activity.id
+
+
 async def list_activities(
     session: AsyncSession,
     tenant_id: UUID,
@@ -113,6 +180,8 @@ async def list_activities(
     kind: str | None = None,
     deal_id: UUID | None = None,
     company_id: UUID | None = None,
+    contact_id: UUID | None = None,
+    lead_id: UUID | None = None,
 ) -> tuple[list[ActivityRow], int]:
     conditions = [Activity.tenant_id == tenant_id]
     if kind is not None:
@@ -121,11 +190,15 @@ async def list_activities(
         conditions.append(Activity.deal_id == deal_id)
     if company_id is not None:
         conditions.append(Activity.company_id == company_id)
+    if contact_id is not None:
+        conditions.append(Activity.contact_id == contact_id)
+    if lead_id is not None:
+        conditions.append(Activity.lead_id == lead_id)
     statement = apply_list_options(
         _activity_statement(None, tenant_id).where(*conditions),
         Activity,
         query,
-        allowed_sort={"happened_at", "kind", "created_at"},
+        allowed_sort={"happened_at", "kind", "created_at", "author_name"},
         default_sort="happened_at",
     )
     rows = (await session.execute(statement)).all()

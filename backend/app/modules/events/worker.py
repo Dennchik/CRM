@@ -2,7 +2,7 @@ import asyncio
 import logging
 from dataclasses import dataclass
 from time import monotonic
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -25,6 +25,7 @@ class WorkerCycleResult:
     deliveries_delivered: int = 0
     deliveries_retried: int = 0
     deliveries_dead: int = 0
+    deliveries_deferred: int = 0
 
 
 async def run_worker_cycle(
@@ -32,6 +33,7 @@ async def run_worker_cycle(
     *,
     worker_id: str,
     settings: Settings,
+    expected_tenant_id: UUID | None = None,
 ) -> WorkerCycleResult:
     async with session_factory() as session:
         async with session.begin():
@@ -49,7 +51,7 @@ async def run_worker_cycle(
                 max_attempts=settings.event_worker_max_attempts,
             )
 
-    delivered = retried = dead = 0
+    delivered = retried = dead = deferred = 0
     for delivery_id in delivery_ids:
         result = await process_delivery(
             session_factory,
@@ -58,10 +60,12 @@ async def run_worker_cycle(
             max_attempts=settings.event_worker_max_attempts,
             retry_base_seconds=settings.event_worker_retry_base_seconds,
             retry_max_seconds=settings.event_worker_retry_max_seconds,
+            expected_tenant_id=expected_tenant_id,
         )
         delivered += result == "delivered"
         retried += result == "retry"
         dead += result == "dead"
+        deferred += result == "deferred"
 
     return WorkerCycleResult(
         events_dispatched=events_dispatched,
@@ -70,6 +74,7 @@ async def run_worker_cycle(
         deliveries_delivered=delivered,
         deliveries_retried=retried,
         deliveries_dead=dead,
+        deliveries_deferred=deferred,
     )
 
 

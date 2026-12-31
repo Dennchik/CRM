@@ -7,6 +7,7 @@ import Textarea from 'primevue/textarea';
 import { api, extractApiError } from '@/core/api';
 import ContentPreloader from '@/core/ContentPreloader.vue';
 import ArchiveRestoreAction from '@/core/ArchiveRestoreAction.vue';
+import EntityActivitiesPanel from '@/modules/activities/components/EntityActivitiesPanel.vue';
 import RelationshipPanel from '@/modules/relationships/components/RelationshipPanel.vue';
 import CreateLinkedStockDocument from '@/modules/warehouse/components/CreateLinkedStockDocument.vue';
 import { useUnsavedChanges } from '@/core/useUnsavedChanges';
@@ -315,5 +316,6 @@ async function submit() {
          :entity-id="companyId"
          :is-archived="isArchived"
       />
+      <EntityActivitiesPanel v-if="isEdit && !initialLoading && !loadError" entity-type="company" :entity-id="companyId" />
    </section>
 </template>

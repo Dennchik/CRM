@@ -6,7 +6,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.deps import (
     get_tenant_db_session as get_db_session,
+)
+from app.api.v1.deps import (
     require_core_permission as require_permission,
+)
+from app.api.v1.deps import (
     require_core_product as require_product,
 )
 from app.core.schemas import ListQuery, ListResponse
@@ -60,9 +64,11 @@ async def list_activities(
     kind: Annotated[ActivityKind | None, Query()] = None,
     deal_id: Annotated[UUID | None, Query()] = None,
     company_id: Annotated[UUID | None, Query()] = None,
+    contact_id: Annotated[UUID | None, Query()] = None,
+    lead_id: Annotated[UUID | None, Query()] = None,
 ) -> ListResponse[ActivityResponse]:
     rows, total = await activities_service.list_activities(
-        session, context.tenant_id, page, kind, deal_id, company_id
+        session, context.tenant_id, page, kind, deal_id, company_id, contact_id, lead_id
     )
     return ListResponse(
         items=[_activity_response(row) for row in rows],

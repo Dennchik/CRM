@@ -1,0 +1,324 @@
+{
+  "name": "crystal-p4",
+  "services": {
+    "copy-private": {
+      "image": "postgres:18.7-trixie",
+      "profiles": [
+        "prepare"
+      ],
+      "entrypoint": [
+        "sh",
+        "/config/copy-private.sh"
+      ],
+      "volumes": [
+        "./state:/source:ro",
+        "./copy-private.sh:/config/copy-private.sh:ro",
+        "core-tls:/out/core",
+        "tenant-tls:/out/tenant",
+        "vault-tls:/out/vault",
+        "storage-tls:/out/storage",
+        "trust:/out/trust",
+        "api-identity:/identity/api",
+        "worker-identity:/identity/worker",
+        "storage-identity:/identity/storage",
+        "vault-data:/out/vault-data",
+        "storage-data:/out/storage-data"
+      ],
+      "network_mode": "none",
+      "restart": "no"
+    },
+    "core-db": {
+      "image": "postgres:18.7-trixie",
+      "environment": {
+        "POSTGRES_PASSWORD_FILE": "/run/p4/core-root",
+        "POSTGRES_DB": "crystal_core_tdm_isolated",
+        "POSTGRES_INITDB_ARGS": "--auth-host=scram-sha-256 --auth-local=peer"
+      },
+      "command": [
+        "postgres",
+        "-c",
+        "ssl=on",
+        "-c",
+        "ssl_cert_file=/run/tls/server.crt",
+        "-c",
+        "ssl_key_file=/run/tls/server.key",
+        "-c",
+        "hba_file=/etc/p4/pg_hba.conf"
+      ],
+      "ports": [
+        "127.0.0.1:15432:5432"
+      ],
+      "volumes": [
+        "core-data:/var/lib/postgresql",
+        "core-tls:/run/tls:ro",
+        "./pg_hba.conf:/etc/p4/pg_hba.conf:ro",
+        "./state/secrets/core-root:/run/p4/core-root:ro",
+        "./core-init.sh:/docker-entrypoint-initdb.d/10-p4-core.sh:ro",
+        "./state/secrets/core-api:/run/p4/core-api:ro",
+        "./state/secrets/core-worker:/run/p4/core-worker:ro",
+        "./state/secrets/core-migrator:/run/p4/core-migrator:ro"
+      ],
+      "networks": [
+        "isolated"
+      ],
+      "healthcheck": {
+        "test": [
+          "CMD-SHELL",
+          "pg_isready -U postgres"
+        ],
+        "interval": "5s",
+        "timeout": "3s",
+        "retries": 12
+      },
+      "restart": "no"
+    },
+    "tenant-db": {
+      "image": "postgres:18.7-trixie",
+      "environment": {
+        "POSTGRES_PASSWORD_FILE": "/run/p4/tenant-root",
+        "POSTGRES_DB": "postgres",
+        "POSTGRES_INITDB_ARGS": "--auth-host=scram-sha-256 --auth-local=peer"
+      },
+      "command": [
+        "postgres",
+        "-c",
+        "ssl=on",
+        "-c",
+        "ssl_cert_file=/run/tls/server.crt",
+        "-c",
+        "ssl_key_file=/run/tls/server.key",
+        "-c",
+        "hba_file=/etc/p4/pg_hba.conf"
+      ],
+      "ports": [
+        "127.0.0.1:15433:5432"
+      ],
+      "volumes": [
+        "tenant-data:/var/lib/postgresql",
+        "tenant-tls:/run/tls:ro",
+        "./pg_hba.conf:/etc/p4/pg_hba.conf:ro",
+        "./state/secrets/tenant-root:/run/p4/tenant-root:ro"
+      ],
+      "networks": [
+        "isolated"
+      ],
+      "healthcheck": {
+        "test": [
+          "CMD-SHELL",
+          "pg_isready -U postgres"
+        ],
+        "interval": "5s",
+        "timeout": "3s",
+        "retries": 12
+      },
+      "restart": "no"
+    },
+    "vault": {
+      "image": "hashicorp/vault:2.2.3",
+      "user": "100:1000",
+      "entrypoint": [
+        "vault"
+      ],
+      "command": [
+        "server",
+        "-config=/vault/config/p4.hcl"
+      ],
+      "volumes": [
+        "./vault.hcl:/vault/config/p4.hcl:ro",
+        "vault-data:/vault/file",
+        "vault-tls:/vault/tls:ro"
+      ],
+      "ports": [
+        "127.0.0.1:18200:8200"
+      ],
+      "networks": [
+        "isolated"
+      ],
+      "restart": "no"
+    },
+    "storage": {
+      "image": "rustfs/rustfs:1.1.0",
+      "user": "10001:10001",
+      "environment": {
+        "RUSTFS_VOLUMES": "/data",
+        "RUSTFS_ADDRESS": ":9000",
+        "RUSTFS_CONSOLE_ADDRESS": ":9001",
+        "RUSTFS_REGION": "us-east-1",
+        "RUSTFS_ACCESS_KEY_FILE": "/run/identity/access.key",
+        "RUSTFS_SECRET_KEY_FILE": "/run/identity/secret.key",
+        "RUSTFS_TLS_PATH": "/tls",
+        "RUSTFS_CHECK_UPDATE": "false",
+        "RUSTFS_KMS_ENABLE": "true",
+        "RUSTFS_KMS_BACKEND": "vault-transit",
+        "RUSTFS_KMS_VAULT_ADDRESS": "https://vault:8200",
+        "RUSTFS_KMS_VAULT_MOUNT_PATH": "p4-transit",
+        "RUSTFS_KMS_VAULT_TOKEN_FILE": "/run/identity/vault.token",
+        "RUSTFS_KMS_VAULT_TRANSIT_METADATA_KV_MOUNT": "p4-kms-meta",
+        "RUSTFS_KMS_VAULT_TRANSIT_METADATA_PREFIX": "rustfs/kms/keys",
+        "RUSTFS_KMS_VAULT_CA_CERT": "/tls/ca.crt"
+      },
+      "volumes": [
+        "storage-data:/data",
+        "storage-tls:/tls:ro",
+        "storage-identity:/run/identity:ro"
+      ],
+      "ports": [
+        "127.0.0.1:19000:9000",
+        "127.0.0.1:19001:9001"
+      ],
+      "networks": [
+        "isolated"
+      ],
+      "depends_on": {
+        "vault": {
+          "condition": "service_started"
+        }
+      },
+      "restart": "no"
+    },
+    "api": {
+      "image": "crystal-p4-backend:local",
+      "build": {
+        "context": "../../..",
+        "dockerfile": "deploy/tdm/local/Runtime.Dockerfile"
+      },
+      "profiles": [
+        "application"
+      ],
+      "env_file": [
+        "./state/api.env"
+      ],
+      "environment": {
+        "PGSSLROOTCERT": "/home/crystal/.postgresql/root.crt",
+        "SSL_CERT_FILE": "/home/crystal/.postgresql/root.crt"
+      },
+      "volumes": [
+        "trust:/home/crystal/.postgresql:ro",
+        "api-identity:/run/identity:ro"
+      ],
+      "networks": [
+        "isolated"
+      ],
+      "restart": "no",
+      "depends_on": {
+        "core-db": {
+          "condition": "service_healthy"
+        },
+        "vault": {
+          "condition": "service_started"
+        }
+      },
+      "command": [
+        "python",
+        "-m",
+        "uvicorn",
+        "app.main:app",
+        "--host",
+        "0.0.0.0",
+        "--port",
+        "8001"
+      ],
+      "ports": [
+        "127.0.0.1:18001:8001"
+      ]
+    },
+    "worker": {
+      "image": "crystal-p4-backend:local",
+      "build": {
+        "context": "../../..",
+        "dockerfile": "deploy/tdm/local/Runtime.Dockerfile"
+      },
+      "profiles": [
+        "application"
+      ],
+      "env_file": [
+        "./state/worker.env"
+      ],
+      "environment": {
+        "PGSSLROOTCERT": "/home/crystal/.postgresql/root.crt",
+        "SSL_CERT_FILE": "/home/crystal/.postgresql/root.crt"
+      },
+      "volumes": [
+        "trust:/home/crystal/.postgresql:ro",
+        "worker-identity:/run/identity:ro"
+      ],
+      "networks": [
+        "isolated"
+      ],
+      "restart": "no",
+      "depends_on": {
+        "core-db": {
+          "condition": "service_healthy"
+        },
+        "vault": {
+          "condition": "service_started"
+        }
+      },
+      "command": [
+        "python",
+        "-m",
+        "app.platform_core.database_registry.worker_main"
+      ]
+    },
+    "migrator": {
+      "image": "crystal-p4-backend:local",
+      "build": {
+        "context": "../../..",
+        "dockerfile": "deploy/tdm/local/Runtime.Dockerfile"
+      },
+      "profiles": [
+        "tools"
+      ],
+      "env_file": [
+        "./state/migrator.env"
+      ],
+      "environment": {
+        "PGSSLROOTCERT": "/home/crystal/.postgresql/root.crt",
+        "SSL_CERT_FILE": "/home/crystal/.postgresql/root.crt"
+      },
+      "volumes": [
+        "trust:/home/crystal/.postgresql:ro",
+        "api-identity:/run/identity:ro",
+        "./state/bootstrap.json:/run/p4/bootstrap.json:ro"
+      ],
+      "networks": [
+        "isolated"
+      ],
+      "restart": "no",
+      "depends_on": {
+        "core-db": {
+          "condition": "service_healthy"
+        },
+        "vault": {
+          "condition": "service_started"
+        }
+      },
+      "command": [
+        "python",
+        "-m",
+        "deploy.tdm.bootstrap",
+        "--config",
+        "/run/p4/bootstrap.json"
+      ]
+    }
+  },
+  "networks": {
+    "isolated": {
+      "internal": true
+    }
+  },
+  "volumes": {
+    "core-data": {},
+    "tenant-data": {},
+    "vault-data": {},
+    "storage-data": {},
+    "core-tls": {},
+    "tenant-tls": {},
+    "vault-tls": {},
+    "storage-tls": {},
+    "trust": {},
+    "api-identity": {},
+    "worker-identity": {},
+    "storage-identity": {}
+  }
+}

@@ -17,7 +17,6 @@ from app.modules.contacts import service as contacts_service
 from app.modules.contacts.models import Contact
 from app.modules.deals import service as deals_service
 from app.modules.deals.models import Deal
-from app.modules.events.service import publish_event
 from app.modules.leads import service as leads_service
 from app.modules.leads.models import Lead
 from app.modules.relationships.lifecycle import prepare_endpoint_deletion
@@ -30,6 +29,7 @@ from app.modules.tasks.errors import (
     TaskTemplateNameTakenError,
     TaskTemplateNotFoundError,
 )
+from app.modules.tasks.events import publish_task_completion
 from app.modules.tasks.models import (
     Project,
     Tag,
@@ -122,9 +122,7 @@ async def _replace_participants(
     helper_ids: list[UUID],
     observer_ids: list[UUID],
 ) -> None:
-    await identity_directory.ensure_active_members(
-        context.tenant_id, helper_ids + observer_ids
-    )
+    await identity_directory.ensure_active_members(context.tenant_id, helper_ids + observer_ids)
     existing = list(
         await session.scalars(
             select(TaskParticipant).where(
@@ -246,13 +244,7 @@ async def create_task(session: AsyncSession, context: TenantContext, data: TaskC
         details={"title": task.title, "status": task.status, "priority": task.priority},
     )
     if task.status == "done":
-        await publish_event(
-            session,
-            tenant_id=context.tenant_id,
-            event_type="tasks.task.completed",
-            producer="tasks",
-            payload={"task_id": str(task.id)},
-        )
+        await publish_task_completion(session, context, task)
     await session.commit()
     return await get_task(session, context.tenant_id, task.id)
 
@@ -516,13 +508,7 @@ async def update_task(
         details={"task_id": str(task.id), "fields": sorted(changes), "status": task.status},
     )
     if old_status != "done" and task.status == "done":
-        await publish_event(
-            session,
-            tenant_id=context.tenant_id,
-            event_type="tasks.task.completed",
-            producer="tasks",
-            payload={"task_id": str(task.id)},
-        )
+        await publish_task_completion(session, context, task)
     await session.commit()
     # updated_at вычисляется БД: без refresh lazy-загрузка упала бы в async-сессии.
     await session.refresh(task)

@@ -1,0 +1,66 @@
+{
+  "tenant_id": "f43d31eb-9ff4-4afa-84bc-d797bdfba551",
+  "migrations": false,
+  "deferred_without_business_effect": true,
+  "rollback_activity_and_inbox": true,
+  "dead_and_authorized_replay": true,
+  "retry_one_activity": true,
+  "duplicate_no_second_activity": true,
+  "concurrent_delivery_once": true,
+  "company_history_and_actual_actor": true,
+  "recompletion_new_activity": true,
+  "monitoring": {
+    "pending": 0,
+    "processing": 0,
+    "delivered": 7,
+    "dead": 0,
+    "deferred": 0,
+    "retry_attempts": 3,
+    "oldest_pending_seconds": 0
+  },
+  "attempt_history": [
+    {
+      "attempt_no": 1,
+      "replay_count": 0,
+      "outcome": "retry",
+      "error_type": "DeliveryDeferred",
+      "started_at": "2026-12-31T20:51:21.302956Z",
+      "finished_at": "2026-12-31T20:51:21.326649Z"
+    },
+    {
+      "attempt_no": 2,
+      "replay_count": 0,
+      "outcome": "retry",
+      "error_type": "RuntimeError",
+      "started_at": "2026-12-31T20:51:21.362091Z",
+      "finished_at": "2026-12-31T20:51:21.407385Z"
+    },
+    {
+      "attempt_no": 3,
+      "replay_count": 0,
+      "outcome": "dead",
+      "error_type": "RuntimeError",
+      "started_at": "2026-12-31T20:51:21.429979Z",
+      "finished_at": "2026-12-31T20:51:21.471088Z"
+    },
+    {
+      "attempt_no": 1,
+      "replay_count": 1,
+      "outcome": "delivered",
+      "error_type": null,
+      "started_at": "2026-12-31T20:51:21.545425Z",
+      "finished_at": "2026-12-31T20:51:21.579857Z"
+    },
+    {
+      "attempt_no": 2,
+      "replay_count": 1,
+      "outcome": "duplicate",
+      "error_type": null,
+      "started_at": "2026-12-31T20:51:21.597977Z",
+      "finished_at": "2026-12-31T20:51:21.610912Z"
+    }
+  ],
+  "task_id": "ca2d1c9b-6524-484c-8e17-4e8537adeaec",
+  "event_id": "bc871554-e937-412e-88b1-18d703990d31",
+  "initial_enabled_restored": true
+}
