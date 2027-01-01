@@ -1,0 +1,13 @@
+{
+  "run_id": "aa00f622-329d-4948-b20c-a79f6f19d10d",
+  "tenant_id": "f43d31eb-9ff4-4afa-84bc-d797bdfba551",
+  "placement_id": "1ded1133-6a96-4882-9fc2-6abb193f914b",
+  "placement_version": 1,
+  "credential_version": 1,
+  "cluster_id": "8a7e3ab8-2ea1-4637-96a4-3b7034afb542",
+  "host": "127.0.0.1",
+  "port": 5434,
+  "source_database": "crystal_wms_p14_5645c742eb_4a577f461c34",
+  "source_instance_id": "f21638cd-9169-4b2b-85fc-8f50e55e6245",
+  "target_database": "p4_restore_aa00f622329d4948b20c"
+}

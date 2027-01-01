@@ -1,0 +1,147 @@
+{
+  "prepared_at": "2027-01-01T02:34:42.494067+00:00",
+  "host": "127.0.0.1",
+  "port": 5434,
+  "target_product_version": "1.1.0",
+  "target_revision": "tasks_0002",
+  "new_table": "task_timeline_entries",
+  "mode": "read_only_plan",
+  "targets": [
+    {
+      "tenant_id": "d16cad4a-2540-44a9-980f-58c18b16d3e8",
+      "organization": "admin-alexandr",
+      "slug": "admin-alexandr",
+      "placement_id": "840dec16-68e8-4251-832e-1c9cf39f5361",
+      "database": "crystal_tenant_d16cad4a254044a9980f58c18b16d3e8",
+      "tasks_version": "1.0.0",
+      "tasks_status": "active",
+      "tenant_heads": [
+        "tasks_0001",
+        "warehouse_0002"
+      ],
+      "timeline_exists": false
+    },
+    {
+      "tenant_id": "ade9ea3b-0985-490a-8e8e-20935d1b9aa1",
+      "organization": "core-check-63eaea3c1085",
+      "slug": "core-check-63eaea3c1085",
+      "placement_id": "c4ef05b6-f4c0-4812-8734-d0e1df7710ea",
+      "database": "crystal_core_check_63eaea3c1085_5f6cfececa29",
+      "tasks_version": "1.0.0",
+      "tasks_status": "active",
+      "tenant_heads": [
+        "tasks_0001"
+      ],
+      "timeline_exists": false
+    },
+    {
+      "tenant_id": "cff5785b-3d63-4a75-a9cf-9bec31300aa7",
+      "organization": "core-check-ea0871f7e069",
+      "slug": "core-check-ea0871f7e069",
+      "placement_id": "3a12138a-5876-4525-ad05-7c5c99680a6e",
+      "database": "crystal_core_check_ea0871f7e069_2b97e9b5ca4e",
+      "tasks_version": "1.0.0",
+      "tasks_status": "active",
+      "tenant_heads": [
+        "tasks_0001"
+      ],
+      "timeline_exists": false
+    },
+    {
+      "tenant_id": "6d0f578b-4734-427f-81e7-bdc1b2b2b94e",
+      "organization": "core-check-f6b7ea1f6397",
+      "slug": "core-check-f6b7ea1f6397",
+      "placement_id": "3c324c86-1381-4306-bbcf-33bb67862592",
+      "database": "crystal_core_check_f6b7ea1f6397_a1282e565efa",
+      "tasks_version": "1.0.0",
+      "tasks_status": "active",
+      "tenant_heads": [
+        "tasks_0001"
+      ],
+      "timeline_exists": false
+    },
+    {
+      "tenant_id": "348bd5d0-38b1-4e4a-a765-54c230c6e5ea",
+      "organization": "Проверка новой организации",
+      "slug": "platform-check-24a2c04a",
+      "placement_id": "754bfb5e-8476-4b05-a6d3-4fb5d3d03d81",
+      "database": "crystal_platform_check_24a2c04a_cf0307f7fb95",
+      "tasks_version": "1.0.0",
+      "tasks_status": "active",
+      "tenant_heads": [
+        "tasks_0001",
+        "warehouse_0002"
+      ],
+      "timeline_exists": false
+    },
+    {
+      "tenant_id": "c427006b-03ae-4080-ba72-4e32f72f4ea2",
+      "organization": "Рога и копыта ",
+      "slug": "roga-i-kopyta",
+      "placement_id": "45457741-264b-4ee2-afc1-446fcb25759f",
+      "database": "crystal_tenant_c427006b03ae4080ba724e32f72f4ea2",
+      "tasks_version": "1.0.0",
+      "tasks_status": "active",
+      "tenant_heads": [
+        "tasks_0001"
+      ],
+      "timeline_exists": false
+    },
+    {
+      "tenant_id": "81e68e84-1156-4c6b-9f4e-6500fc5330cd",
+      "organization": "Тест шаблонов",
+      "slug": "tpl-demo-2525",
+      "placement_id": "144c15be-065a-45a7-b611-08c8b8dbc2f3",
+      "database": "crystal_tenant_81e68e8411564c6b9f4e6500fc5330cd",
+      "tasks_version": "1.0.0",
+      "tasks_status": "active",
+      "tenant_heads": [
+        "tasks_0001"
+      ],
+      "timeline_exists": false
+    },
+    {
+      "tenant_id": "f43d31eb-9ff4-4afa-84bc-d797bdfba551",
+      "organization": "Приёмка склада P1.4 wms-p14-5645c742eb",
+      "slug": "wms-p14-5645c742eb",
+      "placement_id": "1ded1133-6a96-4882-9fc2-6abb193f914b",
+      "database": "crystal_wms_p14_5645c742eb_4a577f461c34",
+      "tasks_version": "1.0.0",
+      "tasks_status": "active",
+      "tenant_heads": [
+        "tasks_0001",
+        "warehouse_0002"
+      ],
+      "timeline_exists": false
+    }
+  ],
+  "blocked_not_in_scope": [
+    {
+      "tenant_id": "70310a91-ce01-4445-8b15-5e1fbd09decb",
+      "organization": "Core test organization",
+      "database": "never_created_f7a9246bc08b",
+      "reason": "local_credentials_unavailable"
+    },
+    {
+      "tenant_id": "7ac6983a-946d-4aed-8b97-6f01b1974838",
+      "organization": "Core test organization",
+      "database": "never_created_129e2ddcebab",
+      "reason": "local_credentials_unavailable"
+    },
+    {
+      "tenant_id": "bc676659-6473-4762-a5bc-ad3c508f17b9",
+      "organization": "Core test organization",
+      "database": "never_created_c52a5d8393cf",
+      "reason": "local_credentials_unavailable"
+    },
+    {
+      "tenant_id": "ef16af0c-bca6-44c7-9478-6f2d39d6c429",
+      "organization": "Core test organization",
+      "database": "never_created_9c3bb03c6691",
+      "reason": "local_credentials_unavailable"
+    }
+  ],
+  "migration_applied": false,
+  "migration_checksum_sha256": "1cb8ebcae22d96472280269178496d090f97c38523be0f4931cf6fc79b618301",
+  "target_manifest_digest": "ca1a28966a9bc971bed33dc80d2252478e8bf8a0a8ae01b169b3df96852b05b3"
+}

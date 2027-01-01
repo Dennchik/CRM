@@ -1,0 +1,150 @@
+{
+  "checked_at": "2027-01-01T02:47:45.840910+00:00",
+  "tenant_id": "f43d31eb-9ff4-4afa-84bc-d797bdfba551",
+  "checks": [
+    {
+      "code": "new_api_and_tasks_capabilities",
+      "passed": true
+    },
+    {
+      "code": "task_created_0",
+      "passed": true
+    },
+    {
+      "code": "task_created_1",
+      "passed": true
+    },
+    {
+      "code": "anonymous_denied",
+      "passed": true
+    },
+    {
+      "code": "nonmember_denied",
+      "passed": true
+    },
+    {
+      "code": "foreign_database_cannot_read_task",
+      "passed": true
+    },
+    {
+      "code": "creation_event_has_real_actor",
+      "passed": true
+    },
+    {
+      "code": "can_send_for_authorized_member",
+      "passed": true
+    },
+    {
+      "code": "message_committed",
+      "passed": true
+    },
+    {
+      "code": "server_records_author",
+      "passed": true
+    },
+    {
+      "code": "retry_returns_same_entry",
+      "passed": true
+    },
+    {
+      "code": "changed_retry_conflict",
+      "passed": true
+    },
+    {
+      "code": "author_injection_rejected",
+      "passed": true
+    },
+    {
+      "code": "blank_message_rejected",
+      "passed": true
+    },
+    {
+      "code": "concurrent_retry_has_one_entry",
+      "passed": true
+    },
+    {
+      "code": "second_actor_can_reply",
+      "passed": true
+    },
+    {
+      "code": "independent_session_reads_both_authors",
+      "passed": true
+    },
+    {
+      "code": "task_change_recorded",
+      "passed": true
+    },
+    {
+      "code": "status_and_deadline_have_before_after",
+      "passed": true
+    },
+    {
+      "code": "description_not_copied_into_event",
+      "passed": true
+    },
+    {
+      "code": "project_assigned",
+      "passed": true
+    },
+    {
+      "code": "project_id_returned",
+      "passed": true
+    },
+    {
+      "code": "project_catalog_uses_real_link",
+      "passed": true
+    },
+    {
+      "code": "project_filter_excludes_other_task",
+      "passed": true
+    },
+    {
+      "code": "dialog_preview_is_last_action",
+      "passed": true
+    },
+    {
+      "code": "latest_page_has_older",
+      "passed": true
+    },
+    {
+      "code": "older_cursor_is_exclusive",
+      "passed": true
+    },
+    {
+      "code": "forward_cursor_is_exclusive",
+      "passed": true
+    },
+    {
+      "code": "completion_still_works",
+      "passed": true
+    },
+    {
+      "code": "flushed_change_and_event_roll_back_together",
+      "passed": true
+    },
+    {
+      "code": "archive_succeeds",
+      "passed": true
+    },
+    {
+      "code": "archived_thread_is_read_only",
+      "passed": true
+    },
+    {
+      "code": "archived_new_message_denied",
+      "passed": true
+    },
+    {
+      "code": "unified_history_is_unique_and_ordered",
+      "passed": true
+    }
+  ],
+  "task_ids": [
+    "16881154-9284-4aaf-8f6a-0906cfd2f25d",
+    "90528a3b-c8ce-4721-8bc1-c286392ebe70"
+  ],
+  "project_id": "546242d8-bf84-4f6d-b3ac-247554d2e072",
+  "test_tasks_archived": true,
+  "messages_and_history_preserved": true,
+  "original_organization_business_data_changed": false
+}

@@ -130,12 +130,18 @@ PRODUCT_MIGRATION_MANIFESTS = (
     ),
     ProductMigrationManifest(
         product_code="tasks",
-        schema_version="1.0.0",
-        revision_id="tasks_0001",
-        source_file="0003_tasks_product.py",
-        checksum_sha256="58eab4adb6bcbffd1f93518964ef2ff382ffb40ea9b9ba057d42aa03e453ada6",
+        schema_version="1.1.0",
+        revision_id="tasks_0002",
+        source_file="0006_task_timeline.py",
+        checksum_sha256="1cb8ebcae22d96472280269178496d090f97c38523be0f4931cf6fc79b618301",
         branch_label="product_tasks",
         dependencies=("crm",),
+        ancestor_checksums=(
+            (
+                "0003_tasks_product.py",
+                "58eab4adb6bcbffd1f93518964ef2ff382ffb40ea9b9ba057d42aa03e453ada6",
+            ),
+        ),
     ),
     ProductMigrationManifest(
         product_code="warehouse",

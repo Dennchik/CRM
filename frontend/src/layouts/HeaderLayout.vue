@@ -117,14 +117,6 @@ const sectionMenus: Record<
       { label: 'Задачи', route: 'tasks', section: 'tasks' },
       { label: 'Активности', route: 'activities', section: 'activities' },
    ],
-   overview: [
-      { label: 'Обзор', route: 'overview', section: 'overview' },
-      { label: 'Рабочий стол', route: 'dashboard', section: '' },
-   ],
-   '': [
-      { label: 'Рабочий стол', route: 'dashboard', section: '' },
-      { label: 'Обзор', route: 'overview', section: 'overview' },
-   ],
 };
 const sectionNavigation = computed(() => {
    const policy = productRoutePolicies[String(route.name)];
@@ -134,7 +126,7 @@ const sectionNavigation = computed(() => {
    )
       return [];
    return (
-      sectionMenus[sectionKey.value] ?? [{ label: sectionLabel.value }]
+      sectionMenus[sectionKey.value] ?? []
    ).flatMap((item) => {
       if (!item.route) return [item];
       if (item.route === 'platform-tdm')
@@ -258,6 +250,7 @@ async function logout() {
 <template>
    <header class="header" :class="{ 'header--tasks': sectionKey === 'tasks' }">
       <nav
+         v-if="sectionKey === 'warehouse' || sectionNavigation.length"
          class="header__section-nav"
          :aria-label="`Навигация: ${sectionLabel}`"
       >
@@ -276,8 +269,9 @@ async function logout() {
                      'header__section-link--active': isSectionNavActive(item),
                   }"
                   :to="{ name: item.route }"
-                  >{{ item.label }}</RouterLink
                >
+                  <span>{{ item.label }}</span>
+               </RouterLink>
                <button
                   v-else
                   class="button header__section-link"

@@ -1,4 +1,7 @@
-export type TaskStatus = 'open' | 'in_progress' | 'review' | 'deferred' | 'done' | 'canceled';
+import type { TaskTimelinePreview } from './timeline';
+
+export type TaskStatus =
+   'open' | 'in_progress' | 'review' | 'deferred' | 'done' | 'canceled';
 export type TaskPriority = 'low' | 'normal' | 'high';
 
 export const TASK_STATUS_LABELS: Record<TaskStatus, string> = {
@@ -25,6 +28,7 @@ export const TASK_PRIORITY_OPTIONS = (
 ).map(([value, label]) => ({ value, label }));
 
 export interface Task {
+   last_entry?: TaskTimelinePreview | null;
    id: string;
    tenant_id: string;
    title: string;
@@ -100,7 +104,9 @@ export interface TaskTagRef {
 
 export function formatTimeSpent(minutes: number | null | undefined): string {
    // Старый backend без поля времени или пустое значение — нулевое время, не NaN.
-   const safe = Number.isFinite(Number(minutes)) ? Math.max(0, Math.round(Number(minutes))) : 0;
+   const safe = Number.isFinite(Number(minutes))
+      ? Math.max(0, Math.round(Number(minutes)))
+      : 0;
    const hours = Math.floor(safe / 60);
    const rest = safe % 60;
    return `${String(hours).padStart(2, '0')}:${String(rest).padStart(2, '0')}`;

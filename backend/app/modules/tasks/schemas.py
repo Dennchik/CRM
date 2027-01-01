@@ -4,6 +4,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from app.modules.tasks.timeline_schemas import TaskTimelinePreview
+
 TaskStatus = Literal["open", "in_progress", "review", "deferred", "done", "canceled"]
 TaskPriority = Literal["low", "normal", "high"]
 TaskRole = Literal["doer", "helper", "assigner", "observer"]
@@ -129,6 +131,7 @@ class TaskUpdate(BaseModel):
 
 class TaskResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
+    last_entry: TaskTimelinePreview | None = None
 
     id: UUID
     tenant_id: UUID

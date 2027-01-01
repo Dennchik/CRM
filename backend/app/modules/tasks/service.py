@@ -44,6 +44,7 @@ from app.modules.tasks.schemas import (
     TaskTemplateUpdate,
     TaskUpdate,
 )
+from app.modules.tasks.timeline import changed_fields, record_event
 from app.platform_core.identity import directory as identity_directory
 
 BaseTaskRow = tuple[
@@ -236,6 +237,7 @@ async def create_task(session: AsyncSession, context: TenantContext, data: TaskC
     session.add(task)
     await session.flush()
     await _replace_participants(session, context, task.id, data.helper_ids, data.observer_ids)
+    record_event(session, context, task.id, "task.created", {"status": task.status})
     await audit_service.record(
         session,
         "task.created",
@@ -269,6 +271,7 @@ async def list_tasks(
     user_id: UUID | None = None,
     due_filter: str | None = None,
     include_archived: bool = False,
+    project_id: UUID | None = None,
 ) -> tuple[list[TaskRow], int]:
     conditions = [Task.tenant_id == tenant_id]
     if not include_archived:
@@ -281,6 +284,8 @@ async def list_tasks(
         conditions.append(Task.priority == priority)
     if deal_id is not None:
         conditions.append(Task.deal_id == deal_id)
+    if project_id is not None:
+        conditions.append(Task.project_id == project_id)
     if due_filter:
         today = date.today()
         conditions.append(Task.status.notin_(("done", "canceled")))
@@ -469,10 +474,17 @@ async def delete_task_template(
 async def update_task(
     session: AsyncSession, context: TenantContext, task_id: UUID, data: TaskUpdate
 ) -> TaskRow:
+    await lock_task_for_lifecycle(session, context.tenant_id, task_id)
     task_row = await get_task(session, context.tenant_id, task_id)
     task = task_row[0]
     ensure_entity_active(task, "task")
     changes = data.model_dump(exclude_unset=True)
+    event_data = changed_fields(task, changes)
+    for field, previous in (("helper_ids", task_row[8]), ("observer_ids", task_row[9])):
+        if field in changes:
+            fields = event_data["fields"]
+            if changes[field] is None or set(changes[field]) == set(previous):
+                event_data["fields"] = [item for item in fields if item != field]
     helper_ids = changes.pop("helper_ids", None)
     observer_ids = changes.pop("observer_ids", None)
     await _validate_refs(
@@ -509,6 +521,9 @@ async def update_task(
     )
     if old_status != "done" and task.status == "done":
         await publish_task_completion(session, context, task)
+    if event_data["fields"]:
+        task.updated_at = func.clock_timestamp()
+        record_event(session, context, task_id, "task.updated", event_data)
     await session.commit()
     # updated_at вычисляется БД: без refresh lazy-загрузка упала бы в async-сессии.
     await session.refresh(task)
@@ -518,9 +533,13 @@ async def update_task(
 async def archive_task(session: AsyncSession, context: TenantContext, task_id: UUID) -> TaskRow:
     await lock_task_for_lifecycle(session, context.tenant_id, task_id)
     task = (await get_task(session, context.tenant_id, task_id))[0]
+    was_archived = task.archived_at is not None
     await set_entity_archive_state(
         session, context, task, entity_type="task", display_name=task.title, archived=True
     )
+    if not was_archived:
+        task.updated_at = func.clock_timestamp()
+        record_event(session, context, task_id, "task.archived")
     await session.commit()
     return await get_task(session, context.tenant_id, task_id)
 
@@ -528,9 +547,13 @@ async def archive_task(session: AsyncSession, context: TenantContext, task_id: U
 async def restore_task(session: AsyncSession, context: TenantContext, task_id: UUID) -> TaskRow:
     await lock_task_for_lifecycle(session, context.tenant_id, task_id)
     task = (await get_task(session, context.tenant_id, task_id))[0]
+    was_archived = task.archived_at is not None
     await set_entity_archive_state(
         session, context, task, entity_type="task", display_name=task.title, archived=False
     )
+    if was_archived:
+        task.updated_at = func.clock_timestamp()
+        record_event(session, context, task_id, "task.restored")
     await session.commit()
     return await get_task(session, context.tenant_id, task_id)
 
@@ -564,6 +587,7 @@ async def _get_task_entity(session: AsyncSession, tenant_id: UUID, task_id: UUID
 async def set_project(
     session: AsyncSession, context: TenantContext, task_id: UUID, name: str
 ) -> TaskRow:
+    await lock_task_for_lifecycle(session, context.tenant_id, task_id)
     task = await _get_task_entity(session, context.tenant_id, task_id)
     clean = name.strip()
     if not clean:
@@ -577,6 +601,9 @@ async def set_project(
         project = Project(tenant_id=context.tenant_id, name=clean)
         session.add(project)
         await session.flush()
+    if task.project_id != project.id:
+        task.updated_at = func.clock_timestamp()
+        record_event(session, context, task_id, "task.project_set", {"name": project.name})
     task.project_id = project.id
     await audit_service.record(
         session,
@@ -590,7 +617,11 @@ async def set_project(
 
 
 async def clear_project(session: AsyncSession, context: TenantContext, task_id: UUID) -> TaskRow:
+    await lock_task_for_lifecycle(session, context.tenant_id, task_id)
     task = await _get_task_entity(session, context.tenant_id, task_id)
+    if task.project_id is not None:
+        task.updated_at = func.clock_timestamp()
+        record_event(session, context, task_id, "task.project_cleared")
     task.project_id = None
     await audit_service.record(
         session,
@@ -606,6 +637,7 @@ async def clear_project(session: AsyncSession, context: TenantContext, task_id: 
 async def add_tag(
     session: AsyncSession, context: TenantContext, task_id: UUID, name: str
 ) -> list[Tag]:
+    await lock_task_for_lifecycle(session, context.tenant_id, task_id)
     task = await _get_task_entity(session, context.tenant_id, task_id)
     clean = name.strip()
     if not clean or len(clean) > 100:
@@ -626,6 +658,8 @@ async def add_tag(
     )
     if linked is None:
         session.add(TaskTag(tenant_id=context.tenant_id, task_id=task.id, tag_id=tag.id))
+        task.updated_at = func.clock_timestamp()
+        record_event(session, context, task_id, "task.tag_added", {"name": tag.name})
         await audit_service.record(
             session,
             "task.tag_added",
@@ -646,6 +680,7 @@ async def add_tag(
 async def remove_tag(
     session: AsyncSession, context: TenantContext, task_id: UUID, tag_id: UUID
 ) -> list[Tag]:
+    await lock_task_for_lifecycle(session, context.tenant_id, task_id)
     task = await _get_task_entity(session, context.tenant_id, task_id)
     link = await session.scalar(
         select(TaskTag).where(
@@ -657,6 +692,8 @@ async def remove_tag(
     if link is None:
         raise TaskTagNotFoundError()
     await session.delete(link)
+    task.updated_at = func.clock_timestamp()
+    record_event(session, context, task_id, "task.tag_removed")
     await audit_service.record(
         session,
         "task.tag_removed",

@@ -261,7 +261,7 @@ TASKS_MANIFEST = ProductManifest(
     product_code="tasks",
     name="Задачи и проекты",
     description="Планирование задач, проектов, участников и шаблонов работ.",
-    version="1.0.0",
+    version="1.1.0",
     product_type="business_product",
     platform_api_version="v1",
     platform_version_min="0.1.0",
@@ -279,7 +279,7 @@ TASKS_MANIFEST = ProductManifest(
     ),
     capabilities=("tasks.tasks", "tasks.projects", "tasks.templates"),
     modules=(
-        ProductModuleManifest("tasks.tasks", "Задачи", "1.0.0"),
+        ProductModuleManifest("tasks.tasks", "Задачи", "1.1.0"),
         ProductModuleManifest("tasks.projects", "Проекты", "1.0.0"),
         ProductModuleManifest("tasks.templates", "Шаблоны задач", "1.0.0"),
     ),
@@ -300,6 +300,7 @@ TASKS_MANIFEST = ProductManifest(
         "task_tags",
         "task_participants",
         "task_templates",
+        "task_timeline_entries",
     ),
     relationship_definitions=TASKS_RELATIONSHIPS,
 )

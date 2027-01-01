@@ -1,0 +1,167 @@
+{
+  "started_at": "2027-01-01T02:44:04.636305+00:00",
+  "revision": "tasks_0002",
+  "target_version": "1.1.0",
+  "operations": [
+    {
+      "tenant_id": "d16cad4a-2540-44a9-980f-58c18b16d3e8",
+      "database": "crystal_tenant_d16cad4a254044a9980f58c18b16d3e8",
+      "operation_id": "6476d8f5-cbc8-41c7-855a-46a7415e8495",
+      "requested_at": "2027-01-01T02:44:06.478585+00:00",
+      "status": "succeeded",
+      "attempts": 1,
+      "error_code": null
+    },
+    {
+      "tenant_id": "ade9ea3b-0985-490a-8e8e-20935d1b9aa1",
+      "database": "crystal_core_check_63eaea3c1085_5f6cfececa29",
+      "operation_id": "88c64747-1705-46de-a083-fc78f52b4e7f",
+      "requested_at": "2027-01-01T02:44:06.679392+00:00",
+      "status": "succeeded",
+      "attempts": 1,
+      "error_code": null
+    },
+    {
+      "tenant_id": "cff5785b-3d63-4a75-a9cf-9bec31300aa7",
+      "database": "crystal_core_check_ea0871f7e069_2b97e9b5ca4e",
+      "operation_id": "22850ad4-df77-429a-b85f-2bf2f9b5a180",
+      "requested_at": "2027-01-01T02:44:06.878739+00:00",
+      "status": "succeeded",
+      "attempts": 1,
+      "error_code": null
+    },
+    {
+      "tenant_id": "6d0f578b-4734-427f-81e7-bdc1b2b2b94e",
+      "database": "crystal_core_check_f6b7ea1f6397_a1282e565efa",
+      "operation_id": "5eda82e4-cfc5-4067-91d0-874a7fa52660",
+      "requested_at": "2027-01-01T02:44:07.101821+00:00",
+      "status": "succeeded",
+      "attempts": 1,
+      "error_code": null
+    },
+    {
+      "tenant_id": "348bd5d0-38b1-4e4a-a765-54c230c6e5ea",
+      "database": "crystal_platform_check_24a2c04a_cf0307f7fb95",
+      "operation_id": "955b19d9-2752-46a6-972a-2704749d65f8",
+      "requested_at": "2027-01-01T02:44:07.403116+00:00",
+      "status": "succeeded",
+      "attempts": 1,
+      "error_code": null
+    },
+    {
+      "tenant_id": "c427006b-03ae-4080-ba72-4e32f72f4ea2",
+      "database": "crystal_tenant_c427006b03ae4080ba724e32f72f4ea2",
+      "operation_id": "6f86a1b4-c3fb-417f-a4a0-0012edafa868",
+      "requested_at": "2027-01-01T02:44:07.668428+00:00",
+      "status": "succeeded",
+      "attempts": 1,
+      "error_code": null
+    },
+    {
+      "tenant_id": "81e68e84-1156-4c6b-9f4e-6500fc5330cd",
+      "database": "crystal_tenant_81e68e8411564c6b9f4e6500fc5330cd",
+      "operation_id": "074b1cca-519a-4d8c-9fa8-2ee1ad4dfd1b",
+      "requested_at": "2027-01-01T02:44:08.145530+00:00",
+      "status": "succeeded",
+      "attempts": 1,
+      "error_code": null
+    },
+    {
+      "tenant_id": "f43d31eb-9ff4-4afa-84bc-d797bdfba551",
+      "database": "crystal_wms_p14_5645c742eb_4a577f461c34",
+      "operation_id": "6199146b-c8ea-4904-a606-e0eb594d5488",
+      "requested_at": "2027-01-01T02:44:08.400408+00:00",
+      "status": "succeeded",
+      "attempts": 1,
+      "error_code": null
+    }
+  ],
+  "verification": "passed",
+  "verified_at": "2027-01-01T02:45:58.307719+00:00",
+  "databases": [
+    {
+      "tenant_id": "d16cad4a-2540-44a9-980f-58c18b16d3e8",
+      "database": "crystal_tenant_d16cad4a254044a9980f58c18b16d3e8",
+      "version": "1.1.0",
+      "status": "active",
+      "heads": [
+        "warehouse_0002",
+        "tasks_0002"
+      ],
+      "runtime_privileges": true
+    },
+    {
+      "tenant_id": "ade9ea3b-0985-490a-8e8e-20935d1b9aa1",
+      "database": "crystal_core_check_63eaea3c1085_5f6cfececa29",
+      "version": "1.1.0",
+      "status": "active",
+      "heads": [
+        "tasks_0002"
+      ],
+      "runtime_privileges": true
+    },
+    {
+      "tenant_id": "cff5785b-3d63-4a75-a9cf-9bec31300aa7",
+      "database": "crystal_core_check_ea0871f7e069_2b97e9b5ca4e",
+      "version": "1.1.0",
+      "status": "active",
+      "heads": [
+        "tasks_0002"
+      ],
+      "runtime_privileges": true
+    },
+    {
+      "tenant_id": "6d0f578b-4734-427f-81e7-bdc1b2b2b94e",
+      "database": "crystal_core_check_f6b7ea1f6397_a1282e565efa",
+      "version": "1.1.0",
+      "status": "active",
+      "heads": [
+        "tasks_0002"
+      ],
+      "runtime_privileges": true
+    },
+    {
+      "tenant_id": "348bd5d0-38b1-4e4a-a765-54c230c6e5ea",
+      "database": "crystal_platform_check_24a2c04a_cf0307f7fb95",
+      "version": "1.1.0",
+      "status": "active",
+      "heads": [
+        "warehouse_0002",
+        "tasks_0002"
+      ],
+      "runtime_privileges": true
+    },
+    {
+      "tenant_id": "c427006b-03ae-4080-ba72-4e32f72f4ea2",
+      "database": "crystal_tenant_c427006b03ae4080ba724e32f72f4ea2",
+      "version": "1.1.0",
+      "status": "active",
+      "heads": [
+        "tasks_0002"
+      ],
+      "runtime_privileges": true
+    },
+    {
+      "tenant_id": "81e68e84-1156-4c6b-9f4e-6500fc5330cd",
+      "database": "crystal_tenant_81e68e8411564c6b9f4e6500fc5330cd",
+      "version": "1.1.0",
+      "status": "active",
+      "heads": [
+        "tasks_0002"
+      ],
+      "runtime_privileges": true
+    },
+    {
+      "tenant_id": "f43d31eb-9ff4-4afa-84bc-d797bdfba551",
+      "database": "crystal_wms_p14_5645c742eb_4a577f461c34",
+      "version": "1.1.0",
+      "status": "active",
+      "heads": [
+        "warehouse_0002",
+        "tasks_0002"
+      ],
+      "runtime_privileges": true
+    }
+  ],
+  "blocked_placements_untouched": true
+}

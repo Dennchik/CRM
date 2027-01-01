@@ -24,6 +24,7 @@ node_modules/
 storage/avatars/
 backend/storage/avatars/
 backend/storage/tdm-secrets/
+backend/storage/tdm-acceptance/
 storage/tdm-secrets/
 
 # Локальные файлы с паролями и данными инструментов

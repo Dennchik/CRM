@@ -8,6 +8,7 @@ import {
 } from '@/modules/platform/productRoutes';
 
 export interface ProductAccess {
+   capabilities?: string[];
    product_code: string;
    available: boolean;
    permissions: string[];
@@ -48,6 +49,14 @@ export const useProductAccessStore = defineStore('product-access', () => {
       return (
          hasPermission(product, productViewPermission(product, permission)) &&
          hasPermission(product, permission)
+      );
+   }
+   function hasCapability(product: string, capability: string) {
+      return products.value.some(
+         (item) =>
+            item.product_code === product &&
+            item.available &&
+            item.capabilities?.includes(capability)
       );
    }
    const navigation = computed(() =>
@@ -170,6 +179,7 @@ export const useProductAccessStore = defineStore('product-access', () => {
       load,
       hasPermission,
       canOpen,
+      hasCapability,
       menuItem,
    };
 });

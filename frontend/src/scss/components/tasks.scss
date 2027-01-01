@@ -25,7 +25,7 @@
 
    // .tasks__title
    &__title {
-      margin: 0;
+      margin-right: 1.2rem;
       font-size: 2.4rem;
       color: $color-on-dark;
       letter-spacing: -0.02em;
@@ -51,15 +51,21 @@
       display: flex;
 
       height: 3.2rem;
-      margin-left: 1rem;
       border: 1px solid rgb(255 255 255 / 20%);
       border-radius: $border-radius;
 
       background: var(--color-button-primary);
+
+      [aria-expanded='true'] {
+         .icon {
+            transform: scale(-1);
+         }
+      }
    }
 
    // .tasks__create
    &__create {
+      border: none;
       white-space: nowrap;
    }
 
@@ -318,12 +324,8 @@
    // .tasks__roles
    &__roles {
       height: 3.2rem;
-      border: 1px solid rgb(255 255 255 / 20%);
-
       color: $color-on-dark;
       white-space: nowrap;
-
-      background: rgb(255 255 255 / 16%);
    }
 
    // .tasks__role-menu

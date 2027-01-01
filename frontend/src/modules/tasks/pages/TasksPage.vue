@@ -931,7 +931,7 @@ async function applyBulkAction() {
                   type="button"
                   @click="router.push({ name: 'task-create' })"
                >
-                  <i class="icon icon-plus" aria-hidden="true"></i>
+                  <i class="icon icon-add-plus" aria-hidden="true"></i>
                   <span>Создать</span>
                </button>
                <div class="tasks__create-more-wrap">
@@ -943,7 +943,7 @@ async function applyBulkAction() {
                      :aria-expanded="createMenuOpen"
                      @click="createMenuOpen = !createMenuOpen"
                   >
-                     <i class="icon icon-angle-down" aria-hidden="true"></i>
+                     <i class="icon icon-down-arrow" aria-hidden="true"></i>
                   </button>
                   <div
                      data-task-create-menu
@@ -1053,7 +1053,10 @@ async function applyBulkAction() {
                            @click="goToTemplateCreate"
                         >
                            <span class="tasks__create-submenu-plus">
-                              <i class="icon icon-plus" aria-hidden="true"></i>
+                              <i
+                                 class="icon icon-add-plus"
+                                 aria-hidden="true"
+                              ></i>
                            </span>
                            <span class="tasks__create-submenu-label"
                               >Создать шаблон</span
@@ -1075,7 +1078,7 @@ async function applyBulkAction() {
          </div>
          <div
             data-task-role-root
-            class="tasks__role-picker"
+            class="tasks__role-picker tasks__create-group"
             @keydown.esc.stop="roleMenuOpen = false"
          >
             <button
@@ -1087,7 +1090,7 @@ async function applyBulkAction() {
                @click="roleMenuOpen = !roleMenuOpen"
             >
                <span>{{ roleFilterLabel }}</span>
-               <i class="icon icon-angle-down" aria-hidden="true"></i>
+               <i class="icon icon-down-arrow" aria-hidden="true"></i>
             </button>
             <Transition name="tasks__role-menu">
                <div
@@ -1343,7 +1346,7 @@ async function applyBulkAction() {
                            disabled
                            title="Сохранение фильтров — скоро"
                         >
-                           <i class="icon icon-plus" aria-hidden="true"></i>
+                           <i class="icon icon-add-plus" aria-hidden="true"></i>
                            <span>Сохранить фильтр</span>
                            <i class="icon icon-angle-right"></i>
                         </button>
@@ -1612,7 +1615,7 @@ async function applyBulkAction() {
                aria-label="Дополнительные фильтры"
                @click="searchOpen = !searchOpen"
             >
-               <i class="icon icon-settings" aria-hidden="true"></i>
+               <i class="icon icon-settings-options" aria-hidden="true"></i>
             </button>
             <button
                class="button tasks__tool tasks__future"
@@ -1729,7 +1732,7 @@ async function applyBulkAction() {
             >
                <span
                   >Расширения
-                  <i class="icon icon-angle-down" aria-hidden="true"></i>
+                  <i class="icon icon-down-arrow" aria-hidden="true"></i>
                </span>
             </button>
          </div>
@@ -1964,7 +1967,7 @@ async function applyBulkAction() {
                         type="button"
                         :aria-label="`Назначить проект задаче ${task.title}`"
                      >
-                        <i class="icon icon-plus" aria-hidden="true"></i>
+                        <i class="icon icon-add-plus" aria-hidden="true"></i>
                      </button>
                   </template>
 
@@ -1990,7 +1993,7 @@ async function applyBulkAction() {
                            type="button"
                            :aria-label="`Добавить тег задаче ${task.title}`"
                         >
-                           <i class="icon icon-plus" aria-hidden="true"></i>
+                           <i class="icon icon-add-plus" aria-hidden="true"></i>
                         </button>
                      </div>
                   </template>

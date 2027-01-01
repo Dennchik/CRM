@@ -1,0 +1,33 @@
+{
+  "mode": "completed",
+  "checked_at": "2027-01-01T01:12:53.539324+00:00",
+  "run_id": "aa00f622-329d-4948-b20c-a79f6f19d10d",
+  "tenant_id": "f43d31eb-9ff4-4afa-84bc-d797bdfba551",
+  "placement_id": "1ded1133-6a96-4882-9fc2-6abb193f914b",
+  "placement_version": 1,
+  "credential_version": 1,
+  "cluster_id": "8a7e3ab8-2ea1-4637-96a4-3b7034afb542",
+  "host": "127.0.0.1",
+  "port": 5434,
+  "source_database": "crystal_wms_p14_5645c742eb_4a577f461c34",
+  "source_instance_id": "f21638cd-9169-4b2b-85fc-8f50e55e6245",
+  "target_database": "p4_restore_aa00f622329d4948b20c",
+  "source_writes": false,
+  "alembic_migrations": false,
+  "new_database_created": true,
+  "registry_changed": false,
+  "data_matches_snapshot": true,
+  "tools": {
+    "pg_dump": "pg_dump (PostgreSQL) 18.7",
+    "pg_restore": "pg_restore (PostgreSQL) 18.7"
+  },
+  "backup_file": "D:\\Web Development\\Applications\\CRM\\backend\\storage\\tdm-acceptance\\p4\\aa00f622329d4948b20ca79f6f19d10d\\tenant.dump",
+  "external_storage_verified": false,
+  "tables_verified": 43,
+  "rows_verified": 1077,
+  "source_placement_still_ready": true,
+  "target_not_registered": true,
+  "runtime_role_cannot_connect_to_copy": true,
+  "source_api_available": true,
+  "backup_sha256": "9952d9a8948de30a6726b243c9c033c18d6033f8413320d37c11d85c4eb0cb60"
+}

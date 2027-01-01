@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.platform_core.product_registry.schemas import (
     ProductCatalogResponse,
@@ -57,3 +57,4 @@ class ProductNavigationResponse(BaseModel):
 class ParticipantProductResponse(ProductAccessResponse):
     name: str
     navigation: list[ProductNavigationResponse]
+    capabilities: list[str] = Field(default_factory=list)

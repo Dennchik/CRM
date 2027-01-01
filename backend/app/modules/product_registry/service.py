@@ -898,6 +898,7 @@ async def list_participant_products(
             ParticipantProductResponse(
                 **access.model_dump(),
                 name=manifest.name,
+                capabilities=list(manifest.capabilities) if access.available else [],
                 navigation=[
                     ProductNavigationResponse(
                         item_code=item.item_code,

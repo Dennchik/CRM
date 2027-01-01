@@ -19,18 +19,17 @@
 
    span {
       font-size: var(--crystal-font-size-small);
-      line-height: 138.5%;
       color: inherit;
+   }
+
+   .icon {
+      transition: transform 0.3s ease-in-out;
    }
 
    // .button:disabled
    &:disabled {
       cursor: not-allowed;
       opacity: 0.55;
-   }
-
-   .icon {
-      font-size: 1.8rem;
    }
 
    // .button--danger

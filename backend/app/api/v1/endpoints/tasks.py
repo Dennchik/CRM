@@ -6,12 +6,17 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.deps import (
     get_tenant_db_session as get_db_session,
+)
+from app.api.v1.deps import (
     require_core_permission as require_permission,
+)
+from app.api.v1.deps import (
     require_core_product as require_product,
 )
 from app.core.schemas import ListQuery, ListResponse
 from app.core.tenant import TenantContext
 from app.modules.tasks import service as tasks_service
+from app.modules.tasks import timeline
 from app.modules.tasks.schemas import (
     TagResponse,
     TaskCreate,
@@ -22,6 +27,7 @@ from app.modules.tasks.schemas import (
     TaskStatus,
     TaskUpdate,
 )
+from app.modules.tasks.timeline_schemas import TaskTimelinePreview
 from app.platform_core.authorization.permissions import (
     PERMISSION_TASK_DELETE,
     PERMISSION_TASK_MANAGE,
@@ -33,7 +39,9 @@ router = APIRouter(
 )
 
 
-def _task_response(row: tasks_service.TaskRow) -> TaskResponse:
+def _task_response(
+    row: tasks_service.TaskRow, preview: TaskTimelinePreview | None = None
+) -> TaskResponse:
     (
         task,
         owner_name,
@@ -48,6 +56,7 @@ def _task_response(row: tasks_service.TaskRow) -> TaskResponse:
         tags,
     ) = row
     response = TaskResponse.model_validate(task)
+    response.last_entry = preview
     response.owner_name = owner_name
     response.creator_name = creator_name
     response.deal_title = deal_title
@@ -77,6 +86,7 @@ async def list_tasks(
     roles: Annotated[list[TaskRole] | None, Query()] = None,
     due_filter: Annotated[Literal["overdue", "soon"] | None, Query()] = None,
     include_archived: Annotated[bool, Query()] = False,
+    project_id: Annotated[UUID | None, Query()] = None,
 ) -> ListResponse[TaskResponse]:
     rows, total = await tasks_service.list_tasks(
         session,
@@ -90,9 +100,13 @@ async def list_tasks(
         context.user_id,
         due_filter,
         include_archived,
+        project_id=project_id,
+    )
+    previews = await timeline.latest_previews(
+        session, context.tenant_id, [row[0].id for row in rows]
     )
     return ListResponse(
-        items=[_task_response(row) for row in rows],
+        items=[_task_response(row, previews.get(row[0].id)) for row in rows],
         total=total,
         limit=page.limit,
         offset=page.offset,

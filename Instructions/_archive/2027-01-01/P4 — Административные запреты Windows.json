@@ -1,0 +1,99 @@
+{
+  "checked_at": "2027-01-01T01:16:52.721230+00:00",
+  "tenant_id": "f43d31eb-9ff4-4afa-84bc-d797bdfba551",
+  "checks": [
+    {
+      "code": "initial_holds_readable",
+      "passed": true
+    },
+    {
+      "code": "no_initial_active_holds",
+      "passed": true
+    },
+    {
+      "code": "organization_owner_denied_write",
+      "passed": true
+    },
+    {
+      "code": "anonymous_denied_write",
+      "passed": true
+    },
+    {
+      "code": "operator_one_creates_hold",
+      "passed": true
+    },
+    {
+      "code": "same_actor_same_key_same_hold",
+      "passed": true
+    },
+    {
+      "code": "same_key_other_payload_conflict",
+      "passed": true
+    },
+    {
+      "code": "second_actor_has_separate_key_scope",
+      "passed": true
+    },
+    {
+      "code": "second_operator_observes_first_hold",
+      "passed": true
+    },
+    {
+      "code": "owner_cannot_release_hold",
+      "passed": true
+    },
+    {
+      "code": "active_hold_blocks_deletion_request",
+      "passed": true
+    },
+    {
+      "code": "second_operator_releases_first_hold",
+      "passed": true
+    },
+    {
+      "code": "release_retry_preserves_original_actor_and_time",
+      "passed": true
+    },
+    {
+      "code": "first_operator_releases_second_hold",
+      "passed": true
+    },
+    {
+      "code": "unverified_backup_blocks_approval",
+      "passed": true
+    },
+    {
+      "code": "owner_cannot_request_deletion_approval",
+      "passed": true
+    },
+    {
+      "code": "both_closed_holds_remain_in_history",
+      "passed": true
+    },
+    {
+      "code": "no_approval_or_deletion_operation_created",
+      "passed": true
+    },
+    {
+      "code": "one_create_and_release_audit_per_hold",
+      "passed": true
+    },
+    {
+      "code": "audit_preserves_actual_operator",
+      "passed": true
+    }
+  ],
+  "passed": 20,
+  "holds_created_and_released": [
+    "673112df-9ca0-5944-b63e-d0a085a97f94",
+    "0810d3e1-c989-5a04-8a7f-57ad47c2e5ad"
+  ],
+  "deletion_operations_created": 0,
+  "approval_records_created": 0,
+  "roles_changed": false,
+  "databases_deleted": false,
+  "limitations": [
+    "full_deletion_approval_requires_genuine_platform_backup"
+  ],
+  "audit_additionally_verified_at": "2027-01-01T01:18:52.844538+00:00"
+}
