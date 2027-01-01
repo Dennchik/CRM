@@ -5,6 +5,7 @@ from uuid import UUID
 
 from sqlalchemy import Row, Select, case, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.sql.elements import ColumnElement
 
 from app.core.entity_lifecycle import ensure_entity_active, set_entity_archive_state
 from app.core.query import apply_list_options
@@ -230,7 +231,16 @@ async def create_task(session: AsyncSession, context: TenantContext, data: TaskC
         data.contact_id,
         data.lead_id,
     )
-    values = data.model_dump(exclude={"helper_ids", "observer_ids"})
+    project = None
+    if data.project_id:
+        from app.modules.tasks import projects
+
+        await projects.lock_names(session, context.tenant_id)
+        project = await projects.require_project(
+            session, context.tenant_id, data.project_id, lock=True
+        )
+        ensure_entity_active(project, "project")
+    values = data.model_dump(exclude={"helper_ids", "observer_ids", "project_id"})
     task = Task(tenant_id=context.tenant_id, creator_id=context.user_id, **values)
     if task.status == "done":
         task.completed_at = datetime.now(UTC)
@@ -238,6 +248,8 @@ async def create_task(session: AsyncSession, context: TenantContext, data: TaskC
     await session.flush()
     await _replace_participants(session, context, task.id, data.helper_ids, data.observer_ids)
     record_event(session, context, task.id, "task.created", {"status": task.status})
+    if project:
+        await _assign_project(session, context, task, project)
     await audit_service.record(
         session,
         "task.created",
@@ -272,8 +284,13 @@ async def list_tasks(
     due_filter: str | None = None,
     include_archived: bool = False,
     project_id: UUID | None = None,
+    conversation_filter: str | None = None,
 ) -> tuple[list[TaskRow], int]:
     conditions = [Task.tenant_id == tenant_id]
+    if conversation_filter in {"unread", "mentions"} and user_id:
+        from app.modules.tasks.attention import conversation_condition
+
+        conditions.append(conversation_condition(tenant_id, user_id, conversation_filter))
     if not include_archived:
         conditions.append(Task.archived_at.is_(None))
     if search:
@@ -294,7 +311,18 @@ async def list_tasks(
         else:
             conditions.extend((Task.due_date >= today, Task.due_date <= today + timedelta(days=3)))
     if roles and user_id:
-        role_conditions = []
+        role_conditions: list[ColumnElement[bool]] = []
+        if conversation_filter is not None:
+            from app.modules.tasks.timeline_models import TaskTimelineEntry
+
+            role_conditions.append(
+                Task.id.in_(
+                    select(TaskTimelineEntry.task_id).where(
+                        TaskTimelineEntry.tenant_id == tenant_id,
+                        TaskTimelineEntry.mentions.contains([{"user_id": str(user_id)}]),
+                    )
+                )
+            )
         if "doer" in roles:
             role_conditions.append(Task.owner_id == user_id)
         if "assigner" in roles:
@@ -584,52 +612,100 @@ async def _get_task_entity(session: AsyncSession, tenant_id: UUID, task_id: UUID
     return task
 
 
+async def _assign_project(
+    session: AsyncSession, context: TenantContext, task: Task, project: Project | None
+) -> None:
+    from app.modules.tasks.project_timeline import record_event as project_event
+
+    target_id = project.id if project else None
+    if task.project_id == target_id:
+        return
+    ids = {value for value in (task.project_id, target_id) if value is not None}
+    # Две параллельные перестановки задач блокируют проекты в одном порядке.
+    locked = list(
+        await session.scalars(
+            select(Project)
+            .where(Project.tenant_id == context.tenant_id, Project.id.in_(ids))
+            .order_by(Project.id)
+            .with_for_update()
+        )
+    )
+    by_id = {row.id: row for row in locked}
+    if project:
+        ensure_entity_active(by_id[project.id], "project")
+    if task.project_id in by_id:
+        old = by_id[task.project_id]
+        old.updated_at = func.clock_timestamp()
+        project_event(
+            session,
+            context,
+            old.id,
+            "project.task_removed",
+            {"task_id": str(task.id), "title": task.title},
+        )
+    if project:
+        by_id[project.id].updated_at = func.clock_timestamp()
+        project_event(
+            session,
+            context,
+            project.id,
+            "project.task_added",
+            {"task_id": str(task.id), "title": task.title},
+        )
+    task.project_id = target_id
+    task.updated_at = func.clock_timestamp()
+    record_event(
+        session,
+        context,
+        task.id,
+        "task.project_set" if project else "task.project_cleared",
+        {"name": project.name} if project else None,
+    )
+    await audit_service.record(
+        session,
+        "task.project_set" if project else "task.project_cleared",
+        actor_id=context.user_id,
+        tenant_id=context.tenant_id,
+        details={"task_id": str(task.id), "project_id": str(target_id) if target_id else None},
+    )
+
+
 async def set_project(
     session: AsyncSession, context: TenantContext, task_id: UUID, name: str
 ) -> TaskRow:
+    from app.modules.tasks import projects
+
     await lock_task_for_lifecycle(session, context.tenant_id, task_id)
     task = await _get_task_entity(session, context.tenant_id, task_id)
-    clean = name.strip()
-    if not clean:
+    if not name.strip():
         raise ProjectNameRequiredError()
-    project = await session.scalar(
-        select(Project).where(
-            func.lower(Project.name) == clean.lower(), Project.tenant_id == context.tenant_id
-        )
-    )
-    if project is None:
-        project = Project(tenant_id=context.tenant_id, name=clean)
-        session.add(project)
-        await session.flush()
-    if task.project_id != project.id:
-        task.updated_at = func.clock_timestamp()
-        record_event(session, context, task_id, "task.project_set", {"name": project.name})
-    task.project_id = project.id
-    await audit_service.record(
-        session,
-        "task.project_set",
-        actor_id=context.user_id,
-        tenant_id=context.tenant_id,
-        details={"task_id": str(task.id), "project_name": project.name},
-    )
+    project = await projects.get_or_create(session, context, name)
+    await _assign_project(session, context, task, project)
+    await session.commit()
+    return await get_task(session, context.tenant_id, task_id)
+
+
+async def set_project_by_id(
+    session: AsyncSession, context: TenantContext, task_id: UUID, project_id: UUID
+) -> TaskRow:
+    from app.modules.tasks import projects
+
+    await lock_task_for_lifecycle(session, context.tenant_id, task_id)
+    task = await _get_task_entity(session, context.tenant_id, task_id)
+    await projects.lock_names(session, context.tenant_id)
+    project = await projects.require_project(session, context.tenant_id, project_id)
+    await _assign_project(session, context, task, project)
     await session.commit()
     return await get_task(session, context.tenant_id, task_id)
 
 
 async def clear_project(session: AsyncSession, context: TenantContext, task_id: UUID) -> TaskRow:
+    from app.modules.tasks.projects import lock_names
+
     await lock_task_for_lifecycle(session, context.tenant_id, task_id)
     task = await _get_task_entity(session, context.tenant_id, task_id)
-    if task.project_id is not None:
-        task.updated_at = func.clock_timestamp()
-        record_event(session, context, task_id, "task.project_cleared")
-    task.project_id = None
-    await audit_service.record(
-        session,
-        "task.project_cleared",
-        actor_id=context.user_id,
-        tenant_id=context.tenant_id,
-        details={"task_id": str(task.id)},
-    )
+    await lock_names(session, context.tenant_id)
+    await _assign_project(session, context, task, None)
     await session.commit()
     return await get_task(session, context.tenant_id, task_id)
 

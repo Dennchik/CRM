@@ -15,7 +15,13 @@
    // Идентификатор темы
    --crystal-theme-name: 'purple-wave';
    --theme-color: #{$color-primary};
-   --color-border: #{$color-border};
+   --color-border: rgb(209 208 208 / 20%);
+   --workspace-header-height: #{$workspace-header-height};
+   --window-taskbar-height: #{$window-taskbar-height};
+   --workspace-sidebar-collapsed-width: #{$workspace-sidebar-collapsed-width};
+   --workspace-sidebar-width: #{$workspace-sidebar-width};
+   --quick-access-width: #{$quick-access-width};
+   --workspace-taskbar-height: 0.1rem;
 
    // * Кнопки
    --color-button-secondary: #{$color-surface-600};
@@ -47,17 +53,12 @@
    --crystal-background: #{$color-background};
    --crystal-surface: #{$color-surface};
    --crystal-surface-subtle: #{$color-surface-subtle};
-   --crystal-border: #{$color-border};
    --crystal-border-strong: #{$color-border-strong};
    --crystal-border-hover: #{$color-border-hover};
    --crystal-hover: #{$color-hover};
    --crystal-selection: #{$color-selection};
    --crystal-focus: #{$color-focus};
    --crystal-focus-ring: #{$color-focus-ring};
-
-   //   --crystal-background-section:
-   //      radial-gradient(circle at 100% 0, #16aad347, transparent 45%),
-   //      linear-gradient(223deg, #081433 0%, #102b56 62%, #075277 100%);
 
    // * Семантические статусы
    --crystal-info: #{$color-info};
@@ -88,9 +89,9 @@
    // * Сайдбар
    --crystal-sidebar-start: rgb(8 20 51 / 39%);
    --crystal-sidebar-end: rgb(19 40 106 / 51%);
-   --crystal-sidebar-border: #{$color-sidebar-border};
    --crystal-sidebar-active: #{$color-sidebar-active};
    --crystal-sidebar-hover: #{$color-sidebar-hover};
+   --crystal-sidebar-border: rgb(255 255 255 / 9%);
    --crystal-sidebar-icon: #{$color-icon};
 
    // * Страница входа

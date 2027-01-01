@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router';
 import { useAuthStore } from '@/stores/auth';
 import { useProductAccessStore } from '@/modules/platform/productAccess';
 import '@/scss/components/sidebar.scss';
+import SidebarDesktopGroup from './SidebarDesktopGroup.vue';
 
 const collapsed = defineModel<boolean>('collapsed', { default: false });
 const route = useRoute();
@@ -269,12 +270,12 @@ onUnmounted(() => {
          </RouterLink>
       </div>
 
-      <nav class="sidebar__nav workspace__nav">
+      <nav class="sidebar__nav">
          <div class="sidebar__section">
             <RouterLink
-               class="workspace__nav-item"
+               class="sidebar__nav-item"
                :class="{
-                  'workspace__nav-item--active': isCurrentSection('/overview'),
+                  'sidebar__nav-item--active': isCurrentSection('/overview'),
                }"
                :to="{ name: 'overview' }"
                aria-label="Обзор"
@@ -282,21 +283,13 @@ onUnmounted(() => {
                <i class="pi pi-chart-bar" aria-hidden="true" />
                <span :class="{ 'is-hidden': collapsed }">Обзор</span>
             </RouterLink>
-            <RouterLink
-               class="workspace__nav-item"
-               :class="{ 'workspace__nav-item--active': isCurrentSection('/') }"
-               :to="{ name: 'dashboard' }"
-               aria-label="Рабочий стол"
-            >
-               <i class="pi pi-th-large" aria-hidden="true" />
-               <span :class="{ 'is-hidden': collapsed }">Рабочий стол</span>
-            </RouterLink>
+            <SidebarDesktopGroup :collapsed="collapsed" />
             <RouterLink
                v-for="item in productAccess.mainNavigation"
                :key="item.item_code"
-               class="workspace__nav-item"
+               class="sidebar__nav-item"
                :class="{
-                  'workspace__nav-item--active': isCurrentSection(
+                  'sidebar__nav-item--active': isCurrentSection(
                      item.product === 'warehouse' ? '/warehouse' : item.to
                   ),
                }"
@@ -308,9 +301,9 @@ onUnmounted(() => {
             </RouterLink>
             <RouterLink
                v-if="authStore.isPlatformOperator"
-               class="workspace__nav-item"
+               class="sidebar__nav-item"
                :class="{
-                  'workspace__nav-item--active':
+                  'sidebar__nav-item--active':
                      isCurrentSection('/platform/tdm'),
                }"
                :to="{ name: 'platform-tdm' }"
@@ -320,15 +313,15 @@ onUnmounted(() => {
                <span :class="{ 'is-hidden': collapsed }">Базы организаций</span>
             </RouterLink>
          </div>
-         <div class="sidebar__section">
+         <div class="sidebar__section sidebar__section--footer">
             <button
                v-if="canManageProducts"
                type="button"
                data-sidebar-settings
                data-sidebar-settings-trigger
-               class="button workspace__nav-item workspace__settings-trigger"
+               class="button sidebar__nav-item workspace__settings-trigger"
                :class="{
-                  'workspace__nav-item--active':
+                  'sidebar__nav-item--active':
                      settingsOpen || isCurrentSection('/platform/products'),
                }"
                aria-label="Настройки"
@@ -341,7 +334,7 @@ onUnmounted(() => {
                <span :class="{ 'is-hidden': collapsed }">Настройки</span>
             </button>
             <button
-               class="button button--danger workspace__nav-item workspace__settings-trigger subscription"
+               class="button button--danger sidebar__nav-item workspace__settings-trigger subscription"
                type="button"
                disabled
                title="Тариф — скоро"

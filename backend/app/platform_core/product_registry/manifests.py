@@ -257,11 +257,33 @@ CRM_MANIFEST = ProductManifest(
     relationship_definitions=CRM_RELATIONSHIPS,
 )
 
+MESSENGER_MANIFEST = ProductManifest(
+    product_code="messenger",
+    name="Мессенджер",
+    description="Личные и групповые чаты сотрудников организации.",
+    version="1.1.0",
+    product_type="business_product",
+    platform_api_version="v1",
+    platform_version_min="0.1.0",
+    platform_version_max=None,
+    dependencies=_PLATFORM_DEPENDENCIES,
+    permissions=("messenger.view", "messenger.send"),
+    capabilities=("messenger.chats", "messenger.channels"),
+    modules=(
+        ProductModuleManifest("messenger.chats", "Чаты", "1.0.0"),
+        ProductModuleManifest("messenger.channels", "Каналы", "1.0.0"),
+    ),
+    data_ownership=("messenger_chats", "messenger_chat_members", "messenger_chat_entries"),
+    default_entitlement=False,
+    default_install=False,
+    default_activate=False,
+)
+
 TASKS_MANIFEST = ProductManifest(
     product_code="tasks",
     name="Задачи и проекты",
     description="Планирование задач, проектов, участников и шаблонов работ.",
-    version="1.1.0",
+    version="1.3.0",
     product_type="business_product",
     platform_api_version="v1",
     platform_version_min="0.1.0",
@@ -277,10 +299,16 @@ TASKS_MANIFEST = ProductManifest(
         "relationship.view",
         "relationship.manage",
     ),
-    capabilities=("tasks.tasks", "tasks.projects", "tasks.templates"),
+    capabilities=(
+        "tasks.tasks",
+        "tasks.projects",
+        "tasks.templates",
+        "tasks.discussion_attention",
+        "tasks.project_chat",
+    ),
     modules=(
-        ProductModuleManifest("tasks.tasks", "Задачи", "1.1.0"),
-        ProductModuleManifest("tasks.projects", "Проекты", "1.0.0"),
+        ProductModuleManifest("tasks.tasks", "Задачи", "1.3.0"),
+        ProductModuleManifest("tasks.projects", "Проекты", "1.1.0"),
         ProductModuleManifest("tasks.templates", "Шаблоны задач", "1.0.0"),
     ),
     publishes_events=(
@@ -301,6 +329,9 @@ TASKS_MANIFEST = ProductManifest(
         "task_participants",
         "task_templates",
         "task_timeline_entries",
+        "task_read_states",
+        "project_timeline_entries",
+        "project_read_states",
     ),
     relationship_definitions=TASKS_RELATIONSHIPS,
 )

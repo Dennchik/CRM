@@ -150,6 +150,8 @@ ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
 ROLE_PERMISSIONS[ROLE_OWNER] |= WAREHOUSE_STOCK_ADMIN_PERMISSIONS
 ROLE_PERMISSIONS[ROLE_ADMIN] |= WAREHOUSE_STOCK_ADMIN_PERMISSIONS
 ROLE_PERMISSIONS[ROLE_MEMBER] |= {"warehouse.document.manage"}
+for _role in (ROLE_OWNER, ROLE_ADMIN, ROLE_MEMBER):
+    ROLE_PERMISSIONS[_role] |= {"messenger.view", "messenger.send"}
 
 
 def has_permission(role_code: str, permission: str) -> bool:

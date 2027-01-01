@@ -146,5 +146,21 @@
   "project_id": "546242d8-bf84-4f6d-b3ac-247554d2e072",
   "test_tasks_archived": true,
   "messages_and_history_preserved": true,
-  "original_organization_business_data_changed": false
+  "original_organization_business_data_changed": false,
+  "browser_verification": {
+    "checked_at": "2027-01-01T11:14:43.153089+00:00",
+    "browser": "Chrome",
+    "three_columns": true,
+    "tools_navigation": true,
+    "task_chat_without_task_card": true,
+    "persisted_message_visible": true,
+    "persisted_action_visible": true,
+    "last_entry_preview_visible": true,
+    "no_duplicate_header_navigation": true,
+    "composer_visible": true,
+    "avatar_contrast_checked": true,
+    "console_error_count": 0,
+    "business_writes_performed_by_browser": false,
+    "note": "Просмотрены существующие пользовательские сообщение и действие. Каталог проектов текущей организации пуст; настоящая проектная связь проверена отдельными запросами в приёмочной организации."
+  }
 }

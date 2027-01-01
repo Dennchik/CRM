@@ -62,6 +62,7 @@ def state(monkeypatch):
     )
     audit = AsyncMock()
     monkeypatch.setattr(timeline.audit_service, "record", audit)
+    monkeypatch.setattr(timeline.attention, "summaries", AsyncMock(return_value={}))
     return SimpleNamespace(context=context, task=task, session=session, audit=audit)
 
 

@@ -37,6 +37,9 @@ export const useProductAccessStore = defineStore('product-access', () => {
    let pending: Promise<void> | undefined;
    let loadedIdentity = '';
 
+   function hasProduct(product: string) {
+      return products.value.some((item) => item.product_code === product);
+   }
    function hasPermission(product: string, permission: string) {
       return products.value.some(
          (item) =>
@@ -177,6 +180,7 @@ export const useProductAccessStore = defineStore('product-access', () => {
       loading,
       error,
       load,
+      hasProduct,
       hasPermission,
       canOpen,
       hasCapability,

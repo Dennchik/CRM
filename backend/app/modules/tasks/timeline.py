@@ -11,10 +11,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.entity_lifecycle import ensure_entity_active
 from app.core.tenant import TenantContext
 from app.modules.audit import service as audit_service
+from app.modules.tasks import attention
+from app.modules.tasks.discussion import prepare_mentions
 from app.modules.tasks.errors import TaskNotFoundError
 from app.modules.tasks.models import Task
 from app.modules.tasks.timeline_models import TaskTimelineEntry as Entry
 from app.modules.tasks.timeline_schemas import (
+    TaskAttention,
     TaskMessageCreate,
     TaskTimelineEntryResponse,
     TaskTimelinePreview,
@@ -130,6 +133,9 @@ async def list_entries(
         items=[TaskTimelineEntryResponse.model_validate(row) for row in rows],
         has_more=has_more,
         can_send=task.archived_at is None and has_permission(context.role_code, "task.manage"),
+        attention=(await attention.summaries(session, context, [task_id])).get(
+            task_id, TaskAttention()
+        ),
     )
 
 
@@ -150,7 +156,9 @@ async def send_message(
         )
     )
     if existing is not None:
-        if existing.body != data.body:
+        if existing.body != data.body or {
+            UUID(item["user_id"]) for item in (getattr(existing, "mentions", None) or [])
+        } != set(data.mention_ids):
             raise HTTPException(
                 409,
                 detail={
@@ -160,6 +168,7 @@ async def send_message(
             )
         return existing
     ensure_entity_active(task, "task")
+    mentions = await prepare_mentions(context, data.mention_ids)
     entry = Entry(
         tenant_id=context.tenant_id,
         task_id=task_id,
@@ -170,6 +179,7 @@ async def send_message(
         client_message_id=data.client_message_id,
         event_code=None,
         event_data={},
+        mentions=mentions,
     )
     session.add(entry)
     task.updated_at = func.clock_timestamp()

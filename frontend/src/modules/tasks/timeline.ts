@@ -3,6 +3,7 @@ import {
    TASK_PRIORITY_LABELS,
 } from '@/modules/tasks/types';
 export interface TaskTimelineEntry {
+   mentions?: TaskMention[];
    id: string;
    task_id: string;
    position: number;
@@ -17,14 +18,34 @@ export interface TaskTimelineEntry {
       changes?: Record<string, { before: unknown; after: unknown }>;
       name?: string;
       status?: string;
+      role?: string;
+      title?: string;
    };
    created_at: string;
 }
+export type DiscussionEntry = Omit<TaskTimelineEntry, 'task_id'> & {
+   task_id?: string;
+   project_id?: string;
+};
+export type DiscussionResponse = Omit<TaskTimelineResponse, 'items'> & {
+   items: DiscussionEntry[];
+};
 export interface TaskTimelineResponse {
    items: TaskTimelineEntry[];
    has_more: boolean;
    can_send: boolean;
+   attention?: TaskAttention;
 }
+export interface TaskMention {
+   user_id: string;
+   name: string;
+}
+export interface TaskAttention {
+   read_position: number;
+   unread_count: number;
+   mention_count: number;
+}
+export type ConversationFilter = 'all' | 'unread' | 'mentions';
 export type TaskTimelinePreview = Pick<
    TaskTimelineEntry,
    'kind' | 'author_name' | 'body' | 'event_code' | 'event_data' | 'created_at'
@@ -72,6 +93,20 @@ export function eventDescription(
       'task.project_set': `Назначил(а) проект: ${data.name ?? '—'}`,
       'task.tag_added': `Добавил(а) тег: ${data.name ?? '—'}`,
       'task.tag_removed': 'Убрал(а) тег',
+      'channel.created': 'Создал(а) закрытый канал',
+      'channel.role_changed': `Изменил(а) роль участника ${data.name ?? '—'}: ${data.role === 'editor' ? 'редактор' : 'подписчик'}`,
+      'chat.created': 'Создал(а) беседу',
+      'chat.renamed': `Переименовал(а) группу: ${data.name ?? '—'}`,
+      'chat.member_added': `Добавил(а) участника: ${data.name ?? '—'}`,
+      'chat.member_removed': `Исключил(а) участника: ${data.name ?? '—'}`,
+      'chat.member_left': `Покинул(а) группу`,
+      'chat.owner_changed': `Передал(а) владение: ${data.name ?? '—'}`,
+      'project.created': 'Создал(а) проект',
+      'project.updated': 'Изменил(а) сведения о проекте',
+      'project.archived': 'Отправил(а) проект в архив',
+      'project.restored': 'Восстановил(а) проект из архива',
+      'project.task_added': `Добавил(а) задачу: ${data.title ?? '—'}`,
+      'project.task_removed': `Убрал(а) задачу: ${data.title ?? '—'}`,
    };
    if (entry.event_code !== 'task.updated')
       return descriptions[entry.event_code ?? ''] ?? 'Изменил(а) задачу';
@@ -87,9 +122,9 @@ export function eventDescription(
          .join('; ') || 'Изменены данные задачи'
    );
 }
-export function mergeTimeline(
-   previous: TaskTimelineEntry[],
-   incoming: TaskTimelineEntry[]
+export function mergeTimeline<T extends { id: string; position: number }>(
+   previous: T[],
+   incoming: T[]
 ) {
    return [
       ...new Map(

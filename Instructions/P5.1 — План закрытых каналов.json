@@ -1,0 +1,183 @@
+{
+  "prepared_at": "2027-01-01T19:32:49.662247+00:00",
+  "mode": "read_only_plan",
+  "target_product_version": "1.1.0",
+  "target_revision": "messenger_0002",
+  "source_file": "0010_messenger_channels.py",
+  "source_checksum": "3cd2a0b7b1e09ee0da6ce86e0d61f87ea2c437dcafa961f47e781e41a523a1c8",
+  "manifest_digest": "e2f868deccc16624f659746e734fb8899e359bc7e4dab13d2edb8a9d94f3cbd2",
+  "changes": [
+    "Закрытые каналы по приглашению",
+    "Публикации владельца и редакторов; подписчики читают",
+    "Сохранение прежней переписки",
+    "Перезапуск локального программного сервера и фонового исполнителя",
+    "Временное включение прежней приёмочной записи только в P1.4; после проверки повторное отключение"
+  ],
+  "targets": [
+    {
+      "tenant_id": "d16cad4a-2540-44a9-980f-58c18b16d3e8",
+      "organization": "admin-alexandr",
+      "database": "crystal_tenant_d16cad4a254044a9980f58c18b16d3e8",
+      "placement_id": "840dec16-68e8-4251-832e-1c9cf39f5361",
+      "current_version": "1.0.0",
+      "current_status": "active",
+      "tenant_heads": [
+        "messenger_0001",
+        "tasks_0004",
+        "warehouse_0002"
+      ],
+      "before_counts": {
+        "messenger_chats": 0,
+        "messenger_chat_members": 0,
+        "messenger_chat_entries": 0
+      },
+      "active_operations": 0,
+      "ready": true
+    },
+    {
+      "tenant_id": "ade9ea3b-0985-490a-8e8e-20935d1b9aa1",
+      "organization": "core-check-63eaea3c1085",
+      "database": "crystal_core_check_63eaea3c1085_5f6cfececa29",
+      "placement_id": "c4ef05b6-f4c0-4812-8734-d0e1df7710ea",
+      "current_version": "1.0.0",
+      "current_status": "active",
+      "tenant_heads": [
+        "messenger_0001",
+        "tasks_0004"
+      ],
+      "before_counts": {
+        "messenger_chats": 0,
+        "messenger_chat_members": 0,
+        "messenger_chat_entries": 0
+      },
+      "active_operations": 0,
+      "ready": true
+    },
+    {
+      "tenant_id": "cff5785b-3d63-4a75-a9cf-9bec31300aa7",
+      "organization": "core-check-ea0871f7e069",
+      "database": "crystal_core_check_ea0871f7e069_2b97e9b5ca4e",
+      "placement_id": "3a12138a-5876-4525-ad05-7c5c99680a6e",
+      "current_version": "1.0.0",
+      "current_status": "active",
+      "tenant_heads": [
+        "messenger_0001",
+        "tasks_0004"
+      ],
+      "before_counts": {
+        "messenger_chats": 0,
+        "messenger_chat_members": 0,
+        "messenger_chat_entries": 0
+      },
+      "active_operations": 0,
+      "ready": true
+    },
+    {
+      "tenant_id": "6d0f578b-4734-427f-81e7-bdc1b2b2b94e",
+      "organization": "core-check-f6b7ea1f6397",
+      "database": "crystal_core_check_f6b7ea1f6397_a1282e565efa",
+      "placement_id": "3c324c86-1381-4306-bbcf-33bb67862592",
+      "current_version": "1.0.0",
+      "current_status": "active",
+      "tenant_heads": [
+        "messenger_0001",
+        "tasks_0004"
+      ],
+      "before_counts": {
+        "messenger_chats": 0,
+        "messenger_chat_members": 0,
+        "messenger_chat_entries": 0
+      },
+      "active_operations": 0,
+      "ready": true
+    },
+    {
+      "tenant_id": "348bd5d0-38b1-4e4a-a765-54c230c6e5ea",
+      "organization": "Проверка новой организации",
+      "database": "crystal_platform_check_24a2c04a_cf0307f7fb95",
+      "placement_id": "754bfb5e-8476-4b05-a6d3-4fb5d3d03d81",
+      "current_version": "1.0.0",
+      "current_status": "active",
+      "tenant_heads": [
+        "messenger_0001",
+        "tasks_0004",
+        "warehouse_0002"
+      ],
+      "before_counts": {
+        "messenger_chats": 0,
+        "messenger_chat_members": 0,
+        "messenger_chat_entries": 0
+      },
+      "active_operations": 0,
+      "ready": true
+    },
+    {
+      "tenant_id": "c427006b-03ae-4080-ba72-4e32f72f4ea2",
+      "organization": "Рога и копыта ",
+      "database": "crystal_tenant_c427006b03ae4080ba724e32f72f4ea2",
+      "placement_id": "45457741-264b-4ee2-afc1-446fcb25759f",
+      "current_version": "1.0.0",
+      "current_status": "active",
+      "tenant_heads": [
+        "messenger_0001",
+        "tasks_0004"
+      ],
+      "before_counts": {
+        "messenger_chats": 0,
+        "messenger_chat_members": 0,
+        "messenger_chat_entries": 0
+      },
+      "active_operations": 0,
+      "ready": true
+    },
+    {
+      "tenant_id": "81e68e84-1156-4c6b-9f4e-6500fc5330cd",
+      "organization": "Тест шаблонов",
+      "database": "crystal_tenant_81e68e8411564c6b9f4e6500fc5330cd",
+      "placement_id": "144c15be-065a-45a7-b611-08c8b8dbc2f3",
+      "current_version": "1.0.0",
+      "current_status": "active",
+      "tenant_heads": [
+        "messenger_0001",
+        "tasks_0004"
+      ],
+      "before_counts": {
+        "messenger_chats": 0,
+        "messenger_chat_members": 0,
+        "messenger_chat_entries": 0
+      },
+      "active_operations": 0,
+      "ready": true
+    },
+    {
+      "tenant_id": "f43d31eb-9ff4-4afa-84bc-d797bdfba551",
+      "organization": "Приёмка склада P1.4 wms-p14-5645c742eb",
+      "database": "crystal_wms_p14_5645c742eb_4a577f461c34",
+      "placement_id": "1ded1133-6a96-4882-9fc2-6abb193f914b",
+      "current_version": "1.0.0",
+      "current_status": "active",
+      "tenant_heads": [
+        "messenger_0001",
+        "tasks_0004",
+        "warehouse_0002"
+      ],
+      "before_counts": {
+        "messenger_chats": 2,
+        "messenger_chat_members": 5,
+        "messenger_chat_entries": 14
+      },
+      "active_operations": 0,
+      "ready": true
+    }
+  ],
+  "applied": false,
+  "reuse_qa_user_id": "0fc8521d-75fe-41dd-9008-c5ebd70c1e7e",
+  "qa_tenant_id": "f43d31eb-9ff4-4afa-84bc-d797bdfba551",
+  "ready": true,
+  "qa_account_check": {
+    "is_active": false,
+    "membership_active": false,
+    "membership_count": 1,
+    "only_qa_organization": true
+  }
+}

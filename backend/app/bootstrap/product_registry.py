@@ -23,6 +23,7 @@ def register_builtin_products() -> None:
     )
     from app.platform_core.product_registry.manifests import (
         CRM_MANIFEST,
+        MESSENGER_MANIFEST,
         TASKS_MANIFEST,
         WAREHOUSE_MANIFEST,
     )
@@ -35,6 +36,7 @@ def register_builtin_products() -> None:
                 (DealProvider(), CompanyProvider(), ContactProvider(), LeadProvider()),
             ),
             (TASKS_MANIFEST, (TaskProvider(),)),
+            (MESSENGER_MANIFEST, ()),
             (
                 WAREHOUSE_MANIFEST,
                 (

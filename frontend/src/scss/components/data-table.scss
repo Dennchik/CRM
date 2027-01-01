@@ -107,8 +107,8 @@
 
       width: min(1100px, 100%);
       max-height: 88dvh;
-      border: 1px solid $color-border;
-      border-radius: 20px;
+      border: 1px solid var(--color-border);
+      border-radius: $border-radius;
 
       color: $color-text;
 
@@ -351,7 +351,7 @@
 
       margin: 0 20px;
       padding: 16px 0;
-      border-top: 1px solid $color-border;
+      border-top: 1px solid var(--color-border);
 
       font-size: 12px;
    }
@@ -414,8 +414,8 @@
    &__apply,
    &__cancel,
    &__reset {
-      min-height: 38px;
-      padding: 9px 14px;
+      min-height: 3.2rem;
+      padding: $padding-button;
       font-size: 13px;
    }
 

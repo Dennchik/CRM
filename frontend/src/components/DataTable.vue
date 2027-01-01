@@ -71,6 +71,24 @@ const visibleColumns = computed(() =>
       .filter((column) => column.visible)
       .sort((a, b) => a.order - b.order)
 );
+const viewColumns = computed(() =>
+   columnState.value.map(({ key, visible, order, label }) => ({
+      key,
+      visible,
+      order,
+      label,
+   }))
+);
+async function applyViewColumns(columns: DataTableColumnPreference[]) {
+   const key = props.storageKey;
+   if (!preferences.loaded.value) await preferences.reload();
+   if (key !== props.storageKey) return false;
+   if (!preferences.loaded.value)
+      throw new Error(
+         'Не удалось загрузить настройки столбцов. Повторите применение представления.'
+      );
+   return preferences.save(columns, false);
+}
 function normalize(columns: DataTableColumnState[]) {
    const sorted = [
       ...columns.filter((column) => column.locked),
@@ -158,17 +176,21 @@ const { displayedRows, pending, revealing } = useTableLoading(
    () => props.storageKey
 );
 const head = useTemplateRef<HTMLElement>('head');
+const root = useTemplateRef<HTMLElement>('root');
 const headerHeight = shallowRef(48);
 let headerObserver: ResizeObserver | undefined;
 function measureHeader() {
-   if (head.value)
-      headerHeight.value = head.value.getBoundingClientRect().height;
+   if (head.value && root.value)
+      headerHeight.value =
+         head.value.getBoundingClientRect().bottom -
+         root.value.getBoundingClientRect().top;
 }
 onMounted(() => {
    measureHeader();
    if (typeof ResizeObserver !== 'undefined' && head.value) {
       headerObserver = new ResizeObserver(measureHeader);
       headerObserver.observe(head.value);
+      if (root.value) headerObserver.observe(root.value);
    }
 });
 onBeforeUnmount(() => headerObserver?.disconnect());
@@ -183,6 +205,7 @@ watch(() => props.columns, preferences.restore);
 
 <template>
    <div
+      ref="root"
       class="data-table"
       :class="{
          'data-table--pending': pending,
@@ -191,6 +214,11 @@ watch(() => props.columns, preferences.restore);
       }"
       :aria-busy="pending"
    >
+      <slot
+         name="toolbar"
+         :columns="viewColumns"
+         :apply-columns="applyViewColumns"
+      />
       <table
          :class="['data-table__table', tableClass]"
          :aria-label="tableLabel"

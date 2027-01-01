@@ -94,6 +94,7 @@ class TaskTemplateResponse(BaseModel):
 
 
 class TaskCreate(BaseModel):
+    project_id: UUID | None = None
     title: str = Field(min_length=1, max_length=200)
     description: str | None = Field(default=None, max_length=4000)
     status: TaskStatus = "open"
@@ -132,6 +133,8 @@ class TaskUpdate(BaseModel):
 class TaskResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     last_entry: TaskTimelinePreview | None = None
+    unread_count: int = 0
+    mention_count: int = 0
 
     id: UUID
     tenant_id: UUID

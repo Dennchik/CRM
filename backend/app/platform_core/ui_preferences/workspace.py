@@ -4,7 +4,7 @@ from datetime import datetime
 from typing import Annotated, Literal
 
 from fastapi import HTTPException
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -14,12 +14,30 @@ from app.core.tenant import TenantContext
 from app.platform_core.audit.service import identity_audit_recorder
 from app.platform_core.ui_preferences.models import PersonalWorkspacePreference as Preference
 
+HeaderNavigationKey = Literal[
+    "chats", "calls", "calendar", "mail", "notifications", "documents", "disk", "boards", "feed"
+]
+
+
+def default_header_hidden() -> list[HeaderNavigationKey]:
+    return ["boards", "feed"]
+
 
 class WorkspaceLayout(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    tool: Literal["all", "tasks", "projects"] = "all"
+    tool: Literal["all", "tasks", "projects", "chats", "channels"] = "all"
     task_scope: Literal["all", "mine"] = "mine"
     task_filter: Literal["all", "active", "done"] = "active"
+    header_hidden: list[HeaderNavigationKey] = Field(
+        default_factory=default_header_hidden, max_length=9
+    )
+
+    @field_validator("header_hidden")
+    @classmethod
+    def unique_header_items(cls, value: list[HeaderNavigationKey]) -> list[HeaderNavigationKey]:
+        if len(set(value)) != len(value):
+            raise ValueError("Пункт меню указан повторно.")
+        return value
 
 
 class WorkspaceUpdate(BaseModel):

@@ -15,8 +15,8 @@ from app.api.v1.deps import (
 )
 from app.core.schemas import ListQuery, ListResponse
 from app.core.tenant import TenantContext
+from app.modules.tasks import attention, timeline
 from app.modules.tasks import service as tasks_service
-from app.modules.tasks import timeline
 from app.modules.tasks.schemas import (
     TagResponse,
     TaskCreate,
@@ -87,6 +87,7 @@ async def list_tasks(
     due_filter: Annotated[Literal["overdue", "soon"] | None, Query()] = None,
     include_archived: Annotated[bool, Query()] = False,
     project_id: Annotated[UUID | None, Query()] = None,
+    conversation_filter: Annotated[Literal["all", "unread", "mentions"] | None, Query()] = None,
 ) -> ListResponse[TaskResponse]:
     rows, total = await tasks_service.list_tasks(
         session,
@@ -101,12 +102,26 @@ async def list_tasks(
         due_filter,
         include_archived,
         project_id=project_id,
+        conversation_filter=conversation_filter,
     )
     previews = await timeline.latest_previews(
         session, context.tenant_id, [row[0].id for row in rows]
     )
+    counts = (
+        await attention.summaries(session, context, [row[0].id for row in rows])
+        if conversation_filter
+        else {}
+    )
+    items = []
+    for row in rows:
+        item = _task_response(row, previews.get(row[0].id))
+        count = counts.get(item.id)
+        if count:
+            item.unread_count = count.unread_count
+            item.mention_count = count.mention_count
+        items.append(item)
     return ListResponse(
-        items=[_task_response(row, previews.get(row[0].id)) for row in rows],
+        items=items,
         total=total,
         limit=page.limit,
         offset=page.offset,

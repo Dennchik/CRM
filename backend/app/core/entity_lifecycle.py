@@ -60,9 +60,9 @@ async def set_entity_archive_state(
         session,
         tenant_id=context.tenant_id,
         event_type="entity.archived" if archived else "entity.restored",
-        producer="crm" if entity_type != "task" else "tasks",
+        producer="tasks" if entity_type in {"task", "project"} else "crm",
         payload={
-            "product_code": "crm" if entity_type != "task" else "tasks",
+            "product_code": "tasks" if entity_type in {"task", "project"} else "crm",
             "entity_type": entity_type,
             "entity_id": str(entity.id),
         },

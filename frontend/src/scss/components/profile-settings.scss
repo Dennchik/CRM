@@ -247,7 +247,7 @@
          text-align: left;
 
          &:not(:last-child) {
-            border-bottom: 1px solid $color-border;
+            border-bottom: 1px solid var(--color-border);
          }
       }
    }
@@ -372,7 +372,7 @@
       justify-content: space-between;
 
       padding: $padding-16;
-      border-bottom: 1px solid $color-border;
+      border-bottom: 1px solid var(--color-border);
 
       background: linear-gradient(
          160deg,
@@ -743,7 +743,7 @@
       dd {
          margin: 0;
          padding-block: 0 0.5rem;
-         border-bottom: 1px solid $color-border;
+         border-bottom: 1px solid var(--color-border);
 
          font-size: 1.4rem;
          overflow-wrap: anywhere;

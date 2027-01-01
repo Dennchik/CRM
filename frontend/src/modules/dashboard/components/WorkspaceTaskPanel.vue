@@ -2,13 +2,14 @@
 import { computed } from 'vue';
 import ContentPreloader from '@/core/ContentPreloader.vue';
 import type { Task } from '@/modules/tasks/types';
-import TaskConversation from './TaskConversation.vue';
+import DiscussionConversation from './DiscussionConversation.vue';
 const props = defineProps<{
    task: Task | null;
    loading: boolean;
    error: string;
    selectedId: string;
    projectName?: string;
+   allTools?: boolean;
 }>();
 const emit = defineEmits<{ back: []; retry: []; activity: [] }>();
 const participants = computed(() =>
@@ -44,7 +45,7 @@ const participants = computed(() =>
          <div>
             <h2>{{ task?.title ?? 'Обсуждение задачи' }}</h2>
             <p v-if="task">
-               Участников: {{ participants }}
+               Участников задачи: {{ participants }}
                <RouterLink :to="`/tasks/${selectedId}`"
                   >Открыть задачу</RouterLink
                >
@@ -65,7 +66,7 @@ const participants = computed(() =>
          v-show="selectedId && !loading && !error"
          class="task-workspace__thread"
       >
-         <TaskConversation
+         <DiscussionConversation
             :task-id="selectedId"
             :archived="!!task?.archived_at"
             :updated-at="task?.updated_at"
@@ -74,8 +75,14 @@ const participants = computed(() =>
       </div>
       <div v-if="!selectedId && !loading" class="task-workspace__empty">
          <span class="task-workspace__empty-icon" aria-hidden="true">✓</span>
-         <h2>Выберите диалог задачи</h2>
-         <p>Здесь — обсуждение задачи и действия участников.</p>
+         <h2>{{ allTools ? 'Выберите диалог' : 'Выберите диалог задачи' }}</h2>
+         <p>
+            {{
+               allTools
+                  ? 'Откройте диалог в списке слева.'
+                  : 'Здесь — обсуждение задачи и действия участников.'
+            }}
+         </p>
       </div>
    </section>
 </template>

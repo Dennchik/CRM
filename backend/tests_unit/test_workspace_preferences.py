@@ -27,6 +27,8 @@ from app.platform_core.ui_preferences import workspace as service
         {"task_filter": 1},
         {"blocks": []},
         {"unknown": True},
+        {"header_hidden": ["not-a-tool"]},
+        {"header_hidden": ["chats", "chats"]},
     ],
 )
 def test_rejects_invalid_layout(change):

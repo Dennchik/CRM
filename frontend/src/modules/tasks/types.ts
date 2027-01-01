@@ -28,6 +28,8 @@ export const TASK_PRIORITY_OPTIONS = (
 ).map(([value, label]) => ({ value, label }));
 
 export interface Task {
+   unread_count?: number;
+   mention_count?: number;
    last_entry?: TaskTimelinePreview | null;
    id: string;
    tenant_id: string;

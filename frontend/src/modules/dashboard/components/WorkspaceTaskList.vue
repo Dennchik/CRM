@@ -3,8 +3,18 @@ import { ref, watch } from 'vue';
 import ContentPreloader from '@/core/ContentPreloader.vue';
 import type { Task } from '@/modules/tasks/types';
 import { eventDescription } from '@/modules/tasks/timeline';
+import type { ConversationFilter } from '@/modules/tasks/timeline';
+export type ConversationRow = Pick<
+   Task,
+   | 'id'
+   | 'title'
+   | 'updated_at'
+   | 'last_entry'
+   | 'unread_count'
+   | 'mention_count'
+> & { kind?: 'task' | 'project' | 'direct' | 'group' | 'channel' };
 const props = defineProps<{
-   rows: Task[];
+   rows: ConversationRow[];
    selectedId: string;
    loading: boolean;
    error: string;
@@ -13,13 +23,25 @@ const props = defineProps<{
    search: string;
    canManage: boolean;
    allTools?: boolean;
+   channelMode?: boolean;
+   filter: ConversationFilter;
+   attentionAvailable: boolean;
 }>();
 const emit = defineEmits<{
-   select: [id: string];
+   select: [
+      id: string,
+      kind: 'task' | 'project' | 'direct' | 'group' | 'channel',
+   ];
    search: [value: string];
    page: [direction: -1 | 1];
    refresh: [];
+   filter: [value: ConversationFilter];
 }>();
+const filters: { value: ConversationFilter; label: string }[] = [
+   { value: 'all', label: 'Все' },
+   { value: 'unread', label: 'Непрочитанные' },
+   { value: 'mentions', label: 'С упоминанием' },
+];
 const query = ref(props.search);
 watch(
    () => props.search,
@@ -27,7 +49,7 @@ watch(
       query.value = value;
    }
 );
-function preview(task: Task): string {
+function preview(task: ConversationRow): string {
    const entry = task.last_entry;
    if (!entry) return 'Пока нет сообщений и действий';
    return `${entry.author_name ?? 'Участник'}: ${entry.kind === 'message' ? entry.body : eventDescription(entry)}`;
@@ -42,7 +64,9 @@ function dateLabel(value: string) {
 <template>
    <aside
       class="task-workspace__list"
-      :aria-label="allTools ? 'Все диалоги' : 'Диалоги задач'"
+      :aria-label="
+         channelMode ? 'Каналы' : allTools ? 'Все диалоги' : 'Диалоги задач'
+      "
    >
       <header class="task-workspace__list-header">
          <form
@@ -54,8 +78,20 @@ function dateLabel(value: string) {
                v-model="query"
                type="search"
                maxlength="200"
-               :placeholder="allTools ? 'Найти диалог' : 'Найти задачу'"
-               :aria-label="allTools ? 'Поиск диалогов' : 'Поиск задач'"
+               :placeholder="
+                  channelMode
+                     ? 'Найти канал'
+                     : allTools
+                       ? 'Найти диалог'
+                       : 'Найти задачу'
+               "
+               :aria-label="
+                  channelMode
+                     ? 'Поиск каналов'
+                     : allTools
+                       ? 'Поиск диалогов'
+                       : 'Поиск задач'
+               "
             /><button
                class="button button--secondary"
                type="submit"
@@ -63,15 +99,37 @@ function dateLabel(value: string) {
                aria-label="Найти"
             >
                <span>Найти</span></button
-            ><RouterLink
-               v-if="canManage"
-               class="button button--primary task-workspace__create"
-               to="/tasks/new"
-               aria-label="Создать задачу"
-               >+</RouterLink
+            ><slot name="create"
+               ><RouterLink
+                  v-if="canManage"
+                  class="button button--primary task-workspace__create"
+                  to="/tasks/new"
+                  aria-label="Создать задачу"
+                  >+</RouterLink
+               ></slot
             >
          </form>
+         <div
+            v-if="attentionAvailable"
+            class="task-workspace__filters"
+            aria-label="Фильтры обсуждений"
+         >
+            <button
+               v-for="item in filters"
+               :key="item.value"
+               class="button task-workspace__filter"
+               :class="{
+                  'task-workspace__filter--active': filter === item.value,
+               }"
+               type="button"
+               :aria-pressed="filter === item.value"
+               @click="emit('filter', item.value)"
+            >
+               <span>{{ item.label }}</span>
+            </button>
+         </div>
       </header>
+      <slot name="toolbar" />
       <div class="task-workspace__conversations" :aria-busy="loading">
          <ContentPreloader
             :loading="loading"
@@ -98,11 +156,13 @@ function dateLabel(value: string) {
                   }"
                   type="button"
                   :aria-pressed="selectedId === task.id"
-                  @click="emit('select', task.id)"
+                  @click="emit('select', task.id, task.kind ?? 'task')"
                >
-                  <span class="task-workspace__avatar" aria-hidden="true"
-                     >✓</span
-                  ><span class="task-workspace__preview"
+                  <span class="task-workspace__avatar" aria-hidden="true">{{
+                     task.kind && task.kind !== 'task'
+                        ? task.title.slice(0, 1)
+                        : '✓'
+                  }}</span><span class="task-workspace__preview"
                      ><span class="task-workspace__subject">{{
                         task.title
                      }}</span
@@ -120,6 +180,20 @@ function dateLabel(value: string) {
                         )
                      }}</time
                   >
+                  <span
+                     v-if="task.unread_count"
+                     class="task-workspace__badge"
+                     :aria-label="`Непрочитанных записей: ${task.unread_count}`"
+                     >{{
+                        task.unread_count > 99 ? '99+' : task.unread_count
+                     }}</span
+                  >
+                  <span
+                     v-if="task.mention_count"
+                     class="task-workspace__badge task-workspace__badge--mention"
+                     :aria-label="`Непрочитанных упоминаний: ${task.mention_count}`"
+                     >@</span
+                  >
                </button>
             </li>
          </ul>
@@ -127,7 +201,7 @@ function dateLabel(value: string) {
             v-if="!loading && !error && !rows.length"
             class="task-workspace__notice"
          >
-            Диалоги не найдены.
+            {{ channelMode ? 'Каналы не найдены.' : 'Диалоги не найдены.' }}
          </p>
       </div>
       <footer v-if="total > 10" class="task-workspace__pagination">

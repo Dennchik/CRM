@@ -40,6 +40,7 @@ class TaskTimelineEntry(TenantEntityMixin, TenantBase):
             name="uq_task_timeline_client_message",
         ),
         Index("ix_task_timeline_order", "tenant_id", "task_id", "position"),
+        Index("ix_task_timeline_mentions", "mentions", postgresql_using="gin"),
         CheckConstraint(
             "(kind = 'message' AND body IS NOT NULL "
             "AND client_message_id IS NOT NULL AND event_code IS NULL) OR "
@@ -64,3 +65,25 @@ class TaskTimelineEntry(TenantEntityMixin, TenantBase):
     client_message_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)
     event_code: Mapped[str | None] = mapped_column(String(40), nullable=True)
     event_data: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
+    mentions: Mapped[list[dict[str, str]]] = mapped_column(
+        JSONB, nullable=False, default=list, server_default="[]"
+    )
+
+
+class TaskReadState(TenantBase):
+    """Личный курсор чтения; идентификатор пользователя проверяется через ядро."""
+
+    __tablename__ = "task_read_states"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["tenant_id", "task_id"], ["tasks.tenant_id", "tasks.id"], ondelete="CASCADE"
+        ),
+        CheckConstraint("position >= 0", name="position_nonnegative"),
+    )
+    tenant_id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
+    task_id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
+    user_id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
+    position: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.clock_timestamp()
+    )

@@ -1,17 +1,65 @@
 <script setup lang="ts">
-import { nextTick, useTemplateRef, watch } from 'vue';
+import {
+   nextTick,
+   onMounted,
+   onScopeDispose,
+   useTemplateRef,
+   watch,
+} from 'vue';
 import ContentPreloader from '@/core/ContentPreloader.vue';
-import { useTaskTimeline } from '../useTaskTimeline';
+import { useDiscussionTimeline } from '../useDiscussionTimeline';
 import { eventDescription } from '@/modules/tasks/timeline';
+import TaskMentionPicker from './TaskMentionPicker.vue';
 
 const props = defineProps<{
    taskId: string;
    archived: boolean;
    updatedAt?: string;
+   readonlyLabel?: string;
+   resource?: 'tasks' | 'task-projects' | 'messenger/chats';
 }>();
-const timeline = useTaskTimeline(() => props.taskId);
+const timeline = useDiscussionTimeline(
+   () => props.taskId,
+   () => props.resource ?? 'tasks'
+);
 const emit = defineEmits<{ activity: [] }>();
 const messages = useTemplateRef<HTMLElement>('messages');
+let readTimer: ReturnType<typeof setTimeout> | undefined;
+function canRead() {
+   const container = messages.value;
+   return (
+      !!props.taskId &&
+      !!container &&
+      !!container.getClientRects().length &&
+      document.visibilityState !== 'hidden' &&
+      document.hasFocus() &&
+      container.scrollHeight - container.scrollTop - container.clientHeight <=
+         40
+   );
+}
+function scheduleRead() {
+   clearTimeout(readTimer);
+   if (!canRead()) return;
+   // Короткая выдержка исключает прочтение при быстром переключении диалогов.
+   readTimer = setTimeout(() => {
+      if (canRead()) void timeline.markRead();
+   }, 500);
+}
+watch(timeline.readVersion, () => emit('activity'));
+watch(
+   () => props.taskId,
+   () => clearTimeout(readTimer),
+   { flush: 'sync' }
+);
+onMounted(() => {
+   window.addEventListener('focus', scheduleRead);
+   document.addEventListener('visibilitychange', scheduleRead);
+});
+onScopeDispose(() => {
+   clearTimeout(readTimer);
+   window.removeEventListener('focus', scheduleRead);
+   document.removeEventListener('visibilitychange', scheduleRead);
+});
 watch(
    () => props.updatedAt,
    () => {
@@ -31,6 +79,7 @@ watch(timeline.entries, async (current, previous) => {
    if (older) container.scrollTop = top + container.scrollHeight - height;
    else if (!previous.length || atBottom)
       container.scrollTop = container.scrollHeight;
+   scheduleRead();
 });
 function formatTime(value: string) {
    return new Intl.DateTimeFormat('ru-RU', {
@@ -58,7 +107,12 @@ function formatTime(value: string) {
          class="task-conversation__messages"
          :aria-busy="timeline.loading.value"
          tabindex="0"
-         aria-label="Лента задачи"
+         :aria-label="
+            resource === 'task-projects' ? 'Лента проекта' : 'Лента задачи'
+         "
+         @scroll.passive="scheduleRead"
+         @focusin="scheduleRead"
+         @pointerenter="scheduleRead"
       >
          <ContentPreloader
             :loading="timeline.loading.value"
@@ -95,7 +149,7 @@ function formatTime(value: string) {
             "
             class="task-conversation__empty"
          >
-            Сообщений и действий пока нет. Начните обсуждение задачи.
+            Сообщений и действий пока нет. Начните обсуждение.
          </p>
          <ol class="task-conversation__entries">
             <li
@@ -119,6 +173,17 @@ function formatTime(value: string) {
                         : eventDescription(entry)
                   }}
                </p>
+               <p
+                  v-if="entry.mentions?.length"
+                  class="task-conversation__mention-label"
+               >
+                  Упомянуты:
+                  {{
+                     entry.mentions
+                        .map((member) => `@${member.name}`)
+                        .join(', ')
+                  }}
+               </p>
                <time
                   class="task-conversation__time"
                   :datetime="entry.created_at"
@@ -132,11 +197,17 @@ function formatTime(value: string) {
          class="task-conversation__composer"
          @submit.prevent="timeline.send()"
       >
-         <label class="task-conversation__label" :for="`task-message-${taskId}`"
-            >Сообщение участникам задачи</label
+         <label
+            class="task-conversation__label"
+            :for="`discussion-message-${resource ?? 'tasks'}-${taskId}`"
+            >{{
+               resource === 'task-projects'
+                  ? 'Сообщение в проект'
+                  : 'Сообщение участникам задачи'
+            }}</label
          >
          <textarea
-            :id="`task-message-${taskId}`"
+            :id="`discussion-message-${resource ?? 'tasks'}-${taskId}`"
             v-model="timeline.draft.value"
             rows="2"
             maxlength="4000"
@@ -144,6 +215,15 @@ function formatTime(value: string) {
             :disabled="timeline.sending.value"
             @keydown.ctrl.enter.prevent="timeline.send()"
          ></textarea>
+         <TaskMentionPicker
+            :resource="resource"
+            v-if="timeline.attentionAvailable.value"
+            :task-id="taskId"
+            :selected="timeline.mentions.value"
+            :disabled="timeline.sending.value"
+            @add="timeline.addMention"
+            @remove="timeline.removeMention"
+         />
          <div class="task-conversation__send">
             <span>Ctrl + Enter · {{ timeline.draft.value.length }}/4000</span
             ><button
@@ -168,9 +248,24 @@ function formatTime(value: string) {
       >
          {{
             archived
-               ? 'Задача в архиве. Обсуждение доступно только для чтения.'
-               : 'Отправка сообщений недоступна с текущими правами.'
+               ? 'Объект в архиве. Обсуждение доступно только для чтения.'
+               : (readonlyLabel ??
+                 'Отправка сообщений недоступна с текущими правами.')
          }}
+      </p>
+      <p
+         v-if="timeline.readError.value"
+         class="task-conversation__readonly"
+         role="alert"
+      >
+         Не удалось сохранить прочтение. {{ timeline.readError.value }}
+         <button
+            class="button button--secondary"
+            type="button"
+            @click="scheduleRead"
+         >
+            <span>Повторить</span>
+         </button>
       </p>
    </section>
 </template>

@@ -28,6 +28,10 @@ const { useWorkspacePreferences } =
    await import('../src/modules/dashboard/useWorkspacePreferences.ts');
 const { useTaskWorkspace } =
    await import('../src/modules/dashboard/useTaskWorkspace.ts');
+const { useProjectWorkspace } =
+   await import('../src/modules/dashboard/useProjectWorkspace.ts');
+const { useDiscussionIndex } =
+   await import('../src/modules/dashboard/useDiscussionIndex.ts');
 const { defaultWorkspace, cloneWorkspace } =
    await import('../src/modules/dashboard/workspace.ts');
 const tick = () => new Promise((resolve) => setImmediate(resolve));
@@ -160,9 +164,10 @@ test('выход сразу очищает личные настройки', asy
    assert.equal(state.preference.value.version, 0);
 });
 
-function taskSetup(t, permission = true) {
+function taskSetup(t, permission = true, attention = false) {
    const context = setup(t);
    const access = useProductAccessStore();
+   t.mock.method(access, 'hasCapability', () => attention);
    t.mock.method(access, 'canOpen', () => permission);
    const view = ref(defaultWorkspace());
    const state = context.run(() =>
@@ -308,4 +313,146 @@ test('черновик личного вида не изменяет сохра�
    const draft = cloneWorkspace(original);
    draft.task_scope = 'all';
    assert.equal(original.task_scope, 'mine');
+   draft.header_hidden.push('chats');
+   assert.deepEqual(original.header_hidden, ['boards', 'feed']);
+});
+
+test('фильтры обсуждений передаются серверу до разбиения списка на страницы', async (t) => {
+   const get = t.mock.method(api, 'get', async () => ({
+      data: { items: [], total: 0 },
+   }));
+   const { state } = taskSetup(t, true, true);
+   await tick();
+   assert.equal(
+      get.mock.calls.at(-1).arguments[1].params.get('conversation_filter'),
+      'all'
+   );
+   state.filter('mentions');
+   await tick();
+   assert.equal(
+      get.mock.calls.at(-1).arguments[1].params.get('conversation_filter'),
+      'mentions'
+   );
+   state.filter('unread');
+   await tick();
+   assert.equal(
+      get.mock.calls.at(-1).arguments[1].params.get('conversation_filter'),
+      'unread'
+   );
+});
+
+function projectSetup(t) {
+   const context = setup(t);
+   const access = useProductAccessStore();
+   t.mock.method(access, 'canOpen', () => true);
+   t.mock.method(access, 'hasCapability', () => true);
+   const id = ref('project-one');
+   const active = ref(true);
+   const state = context.run(() =>
+      useProjectWorkspace(
+         () => id.value,
+         () => active.value
+      )
+   );
+   return { ...context, state, id, active };
+}
+const projectData = (id = 'project-one') => ({
+   id,
+   name: 'Проект',
+   version: 1,
+   archived_at: null,
+   task_count: 0,
+});
+
+test('запоздалый проект прежней организации не отображается в новой', async (t) => {
+   const late = deferred();
+   t.mock.method(api, 'get', (_path, options) =>
+      options.headers['X-Tenant-ID'] === 'a'
+         ? late.promise
+         : Promise.resolve({ data: projectData('new') })
+   );
+   const { state, auth } = projectSetup(t);
+   auth.tenantId = 'b';
+   await tick();
+   late.resolve({ data: projectData('old') });
+   await tick();
+   assert.equal(state.project.value.id, 'new');
+});
+
+test('задача создаётся со связью проекта, повторная команда блокируется', async (t) => {
+   t.mock.method(api, 'get', async () => ({ data: projectData() }));
+   const late = deferred();
+   const post = t.mock.method(api, 'post', () => late.promise);
+   const { state } = projectSetup(t);
+   await tick();
+   const pending = state.createTask(' Новая задача ');
+   assert.equal(await state.createTask('Дубль'), false);
+   assert.deepEqual(post.mock.calls[0].arguments[1], {
+      title: 'Новая задача',
+      project_id: 'project-one',
+   });
+   late.resolve({ data: { id: 'task' } });
+   assert.equal(await pending, true);
+});
+
+test('ответ команды старого проекта не очищает новый контекст', async (t) => {
+   t.mock.method(api, 'get', async (path) => ({
+      data: projectData(path.split('/').at(-1)),
+   }));
+   const late = deferred();
+   t.mock.method(api, 'post', () => late.promise);
+   const { state, id } = projectSetup(t);
+   await tick();
+   const pending = state.createTask('Задача');
+   id.value = 'project-two';
+   await tick();
+   late.resolve({ data: {} });
+   assert.equal(await pending, false);
+   assert.equal(state.project.value.id, 'project-two');
+});
+
+test('архивный проект не принимает создание и добавление задач', async (t) => {
+   t.mock.method(api, 'get', async () => ({
+      data: { ...projectData(), archived_at: '2027-01-01' },
+   }));
+   const post = t.mock.method(api, 'post', async () => ({ data: {} }));
+   const { state } = projectSetup(t);
+   await tick();
+   assert.equal(await state.createTask('Задача'), false);
+   assert.equal(await state.attach('task'), false);
+   assert.equal(post.mock.callCount(), 0);
+});
+
+test('список Все использует общую серверную страницу задач и проектов', async (t) => {
+   const get = t.mock.method(api, 'get', async () => ({
+      data: {
+         items: [
+            {
+               id: 'p',
+               kind: 'project',
+               title: 'Проект',
+               updated_at: '2027-01-01',
+            },
+         ],
+         total: 12,
+      },
+   }));
+   const { run } = setup(t);
+   const access = useProductAccessStore();
+   t.mock.method(access, 'hasProduct', () => false);
+   t.mock.method(access, 'canOpen', () => true);
+   t.mock.method(access, 'hasCapability', () => true);
+   const state = run(() => useDiscussionIndex(() => true));
+   await tick();
+   assert.equal(state.rows.value[0].kind, 'project');
+   assert.equal(get.mock.calls.at(-1).arguments[0], '/task-discussions');
+   state.chooseFilter('mentions');
+   await tick();
+   assert.equal(
+      get.mock.calls.at(-1).arguments[1].params.conversation_filter,
+      'mentions'
+   );
+   state.page(1);
+   await tick();
+   assert.equal(get.mock.calls.at(-1).arguments[1].params.offset, 10);
 });

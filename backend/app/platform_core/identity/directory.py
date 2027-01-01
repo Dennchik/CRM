@@ -33,6 +33,24 @@ async def get_user_name(tenant_id: UUID, user_id: UUID) -> str | None:
     return (await get_user_names(tenant_id, (user_id,))).get(user_id)
 
 
+async def get_active_user_names(tenant_id: UUID, user_ids: Iterable[UUID]) -> dict[UUID, str]:
+    ids = set(user_ids)
+    if not ids:
+        return {}
+    async with get_core_session_factory()() as session:
+        rows = await session.execute(
+            select(User.id, User.full_name)
+            .join(Membership, Membership.user_id == User.id)
+            .where(
+                Membership.tenant_id == tenant_id,
+                User.id.in_(ids),
+                Membership.is_active.is_(True),
+                User.is_active.is_(True),
+            )
+        )
+        return {user_id: name for user_id, name in rows}
+
+
 async def ensure_active_members(tenant_id: UUID, user_ids: Iterable[UUID]) -> None:
     requested = set(user_ids)
     if not requested:

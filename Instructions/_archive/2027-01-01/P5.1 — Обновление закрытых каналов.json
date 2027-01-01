@@ -1,0 +1,338 @@
+{
+  "started_at": "2027-01-01T19:44:31.144081+00:00",
+  "product_code": "messenger",
+  "version": "1.1.0",
+  "revision": "messenger_0002",
+  "targets": [
+    {
+      "tenant_id": "d16cad4a-2540-44a9-980f-58c18b16d3e8",
+      "database": "crystal_tenant_d16cad4a254044a9980f58c18b16d3e8",
+      "actor_id": "d4982d49-2f63-40b6-bd48-2f1e4309d672",
+      "before_heads": [
+        "messenger_0001",
+        "tasks_0004",
+        "warehouse_0002"
+      ],
+      "before_products": [
+        {
+          "product_code": "crm",
+          "manifest_version": "1.0.0",
+          "status": "active"
+        },
+        {
+          "product_code": "tasks",
+          "manifest_version": "1.3.0",
+          "status": "active"
+        },
+        {
+          "product_code": "warehouse",
+          "manifest_version": "1.1.0",
+          "status": "active"
+        }
+      ],
+      "before_counts": {
+        "tasks": 3,
+        "projects": 0,
+        "task_timeline_entries": 2,
+        "project_timeline_entries": 0,
+        "warehouse_documents": 17,
+        "messenger_chats": 0,
+        "messenger_chat_members": 0,
+        "messenger_chat_entries": 0
+      },
+      "status": "active",
+      "after_heads": [
+        "messenger_0002",
+        "tasks_0004",
+        "warehouse_0002"
+      ],
+      "existing_counts_unchanged": true,
+      "existing_products_unchanged": true,
+      "existing_chat_count": 0
+    },
+    {
+      "tenant_id": "ade9ea3b-0985-490a-8e8e-20935d1b9aa1",
+      "database": "crystal_core_check_63eaea3c1085_5f6cfececa29",
+      "actor_id": "50b5f65c-eed0-4c57-a642-182653266ae7",
+      "before_heads": [
+        "messenger_0001",
+        "tasks_0004"
+      ],
+      "before_products": [
+        {
+          "product_code": "crm",
+          "manifest_version": "1.0.0",
+          "status": "active"
+        },
+        {
+          "product_code": "tasks",
+          "manifest_version": "1.3.0",
+          "status": "active"
+        }
+      ],
+      "before_counts": {
+        "tasks": 1,
+        "projects": 0,
+        "task_timeline_entries": 0,
+        "project_timeline_entries": 0,
+        "messenger_chats": 0,
+        "messenger_chat_members": 0,
+        "messenger_chat_entries": 0
+      },
+      "status": "active",
+      "after_heads": [
+        "messenger_0002",
+        "tasks_0004"
+      ],
+      "existing_counts_unchanged": true,
+      "existing_products_unchanged": true,
+      "existing_chat_count": 0
+    },
+    {
+      "tenant_id": "cff5785b-3d63-4a75-a9cf-9bec31300aa7",
+      "database": "crystal_core_check_ea0871f7e069_2b97e9b5ca4e",
+      "actor_id": "1c3d1852-dd91-4d3e-87a6-c97b95c490b8",
+      "before_heads": [
+        "messenger_0001",
+        "tasks_0004"
+      ],
+      "before_products": [
+        {
+          "product_code": "crm",
+          "manifest_version": "1.0.0",
+          "status": "active"
+        },
+        {
+          "product_code": "tasks",
+          "manifest_version": "1.3.0",
+          "status": "active"
+        }
+      ],
+      "before_counts": {
+        "tasks": 0,
+        "projects": 0,
+        "task_timeline_entries": 0,
+        "project_timeline_entries": 0,
+        "messenger_chats": 0,
+        "messenger_chat_members": 0,
+        "messenger_chat_entries": 0
+      },
+      "status": "active",
+      "after_heads": [
+        "messenger_0002",
+        "tasks_0004"
+      ],
+      "existing_counts_unchanged": true,
+      "existing_products_unchanged": true,
+      "existing_chat_count": 0
+    },
+    {
+      "tenant_id": "6d0f578b-4734-427f-81e7-bdc1b2b2b94e",
+      "database": "crystal_core_check_f6b7ea1f6397_a1282e565efa",
+      "actor_id": "ee721ef2-d263-46b9-8a1e-c2b4b555947b",
+      "before_heads": [
+        "messenger_0001",
+        "tasks_0004"
+      ],
+      "before_products": [
+        {
+          "product_code": "crm",
+          "manifest_version": "1.0.0",
+          "status": "active"
+        },
+        {
+          "product_code": "tasks",
+          "manifest_version": "1.3.0",
+          "status": "active"
+        }
+      ],
+      "before_counts": {
+        "tasks": 1,
+        "projects": 0,
+        "task_timeline_entries": 0,
+        "project_timeline_entries": 0,
+        "messenger_chats": 0,
+        "messenger_chat_members": 0,
+        "messenger_chat_entries": 0
+      },
+      "status": "active",
+      "after_heads": [
+        "messenger_0002",
+        "tasks_0004"
+      ],
+      "existing_counts_unchanged": true,
+      "existing_products_unchanged": true,
+      "existing_chat_count": 0
+    },
+    {
+      "tenant_id": "348bd5d0-38b1-4e4a-a765-54c230c6e5ea",
+      "database": "crystal_platform_check_24a2c04a_cf0307f7fb95",
+      "actor_id": "b77c8b93-13a0-4df2-902b-0a004ef3219b",
+      "before_heads": [
+        "messenger_0001",
+        "tasks_0004",
+        "warehouse_0002"
+      ],
+      "before_products": [
+        {
+          "product_code": "crm",
+          "manifest_version": "1.0.0",
+          "status": "active"
+        },
+        {
+          "product_code": "tasks",
+          "manifest_version": "1.3.0",
+          "status": "active"
+        },
+        {
+          "product_code": "warehouse",
+          "manifest_version": "1.1.0",
+          "status": "active"
+        }
+      ],
+      "before_counts": {
+        "tasks": 0,
+        "projects": 0,
+        "task_timeline_entries": 0,
+        "project_timeline_entries": 0,
+        "warehouse_documents": 105,
+        "messenger_chats": 0,
+        "messenger_chat_members": 0,
+        "messenger_chat_entries": 0
+      },
+      "status": "active",
+      "after_heads": [
+        "messenger_0002",
+        "tasks_0004",
+        "warehouse_0002"
+      ],
+      "existing_counts_unchanged": true,
+      "existing_products_unchanged": true,
+      "existing_chat_count": 0
+    },
+    {
+      "tenant_id": "c427006b-03ae-4080-ba72-4e32f72f4ea2",
+      "database": "crystal_tenant_c427006b03ae4080ba724e32f72f4ea2",
+      "actor_id": "7a010462-47ea-495a-9964-38806e24413d",
+      "before_heads": [
+        "messenger_0001",
+        "tasks_0004"
+      ],
+      "before_products": [
+        {
+          "product_code": "crm",
+          "manifest_version": "1.0.0",
+          "status": "active"
+        },
+        {
+          "product_code": "tasks",
+          "manifest_version": "1.3.0",
+          "status": "active"
+        }
+      ],
+      "before_counts": {
+        "tasks": 0,
+        "projects": 0,
+        "task_timeline_entries": 0,
+        "project_timeline_entries": 0,
+        "messenger_chats": 0,
+        "messenger_chat_members": 0,
+        "messenger_chat_entries": 0
+      },
+      "status": "active",
+      "after_heads": [
+        "messenger_0002",
+        "tasks_0004"
+      ],
+      "existing_counts_unchanged": true,
+      "existing_products_unchanged": true,
+      "existing_chat_count": 0
+    },
+    {
+      "tenant_id": "81e68e84-1156-4c6b-9f4e-6500fc5330cd",
+      "database": "crystal_tenant_81e68e8411564c6b9f4e6500fc5330cd",
+      "actor_id": "d0372ca4-c4da-4dee-ad1f-52baace1c8ac",
+      "before_heads": [
+        "messenger_0001",
+        "tasks_0004"
+      ],
+      "before_products": [
+        {
+          "product_code": "crm",
+          "manifest_version": "1.0.0",
+          "status": "active"
+        },
+        {
+          "product_code": "tasks",
+          "manifest_version": "1.3.0",
+          "status": "active"
+        }
+      ],
+      "before_counts": {
+        "tasks": 0,
+        "projects": 0,
+        "task_timeline_entries": 0,
+        "project_timeline_entries": 0,
+        "messenger_chats": 0,
+        "messenger_chat_members": 0,
+        "messenger_chat_entries": 0
+      },
+      "status": "active",
+      "after_heads": [
+        "messenger_0002",
+        "tasks_0004"
+      ],
+      "existing_counts_unchanged": true,
+      "existing_products_unchanged": true,
+      "existing_chat_count": 0
+    },
+    {
+      "tenant_id": "f43d31eb-9ff4-4afa-84bc-d797bdfba551",
+      "database": "crystal_wms_p14_5645c742eb_4a577f461c34",
+      "actor_id": "03b3d01e-15db-4d15-b9d9-6d8ceb71326c",
+      "before_heads": [
+        "messenger_0001",
+        "tasks_0004",
+        "warehouse_0002"
+      ],
+      "before_products": [
+        {
+          "product_code": "crm",
+          "manifest_version": "1.0.0",
+          "status": "active"
+        },
+        {
+          "product_code": "tasks",
+          "manifest_version": "1.3.0",
+          "status": "active"
+        },
+        {
+          "product_code": "warehouse",
+          "manifest_version": "1.1.0",
+          "status": "active"
+        }
+      ],
+      "before_counts": {
+        "tasks": 12,
+        "projects": 3,
+        "task_timeline_entries": 39,
+        "project_timeline_entries": 21,
+        "warehouse_documents": 91,
+        "messenger_chats": 2,
+        "messenger_chat_members": 5,
+        "messenger_chat_entries": 14
+      },
+      "status": "active",
+      "after_heads": [
+        "messenger_0002",
+        "tasks_0004",
+        "warehouse_0002"
+      ],
+      "existing_counts_unchanged": true,
+      "existing_products_unchanged": true,
+      "existing_chat_count": 2
+    }
+  ],
+  "completed_at": "2027-01-01T19:45:39.904905+00:00",
+  "passed": true
+}

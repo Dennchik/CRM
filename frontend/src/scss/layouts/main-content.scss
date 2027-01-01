@@ -9,7 +9,10 @@
       grid-template-columns: auto minmax(0, 1fr) auto;
 
       @include screen-620 {
-         grid-template-columns: var(--workspace-sidebar-collapsed-width) minmax(0, 1fr);
+         grid-template-columns: var(--workspace-sidebar-collapsed-width) minmax(
+               0,
+               1fr
+            );
       }
    }
 
@@ -19,14 +22,13 @@
       z-index: 12;
       top: 0;
 
-      overflow: hidden auto;
       grid-area: sidebar;
 
       width: var(--workspace-sidebar-width);
       min-width: 0;
-      height: calc(100lvh - $window-taskbar-height);
-      border-right: 1px solid $color-sidebar-border;
-      border-bottom: 1px solid $color-sidebar-border;
+      height: calc(100lvh - var(--window-taskbar-height));
+      border-right: 1px solid var(--color-border);
+      border-bottom: 1px solid var(--color-border);
 
       color: var(--crystal-text-inverse-muted);
 
@@ -89,10 +91,10 @@
       align-self: start;
 
       width: var(--quick-access-width);
-      height: calc(100lvh - $window-taskbar-height);
+      height: calc(100lvh - var(--window-taskbar-height));
       padding: 1.6rem 0.8rem;
-      border-bottom: 1px solid $color-sidebar-border;
-      border-left: 1px solid $color-sidebar-border;
+      border-bottom: 1px solid var(--color-border);
+      border-left: 1px solid var(--color-border);
 
       background:
          radial-gradient(

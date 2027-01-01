@@ -1,5 +1,6 @@
 import { computed, onScopeDispose, shallowRef, watch } from 'vue';
 import { isAxiosError } from 'axios';
+import { defineStore, storeToRefs } from 'pinia';
 import { api, extractApiError } from '@/core/api';
 import { useAuthStore } from '@/stores/auth';
 import {
@@ -10,7 +11,7 @@ import {
 
 const PATH = '/platform/workspace-preferences';
 
-export function useWorkspacePreferences() {
+const useWorkspacePreferenceStore = defineStore('workspace-preferences', () => {
    const auth = useAuthStore();
    const preference = shallowRef<WorkspacePreference>({
       version: 0,
@@ -130,4 +131,9 @@ export function useWorkspacePreferences() {
       load,
       save,
    };
+});
+
+export function useWorkspacePreferences() {
+   const store = useWorkspacePreferenceStore();
+   return { ...storeToRefs(store), load: store.load, save: store.save };
 }

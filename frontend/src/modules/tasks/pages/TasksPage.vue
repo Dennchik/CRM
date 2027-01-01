@@ -8,6 +8,7 @@ import CustomSelect from '@/core/CustomSelect.vue';
 import { api, extractApiError } from '@/core/api';
 import { confirmAction } from '@/core/confirmation';
 import DataTable from '@/components/DataTable.vue';
+import SavedListViews from '@/components/SavedListViews.vue';
 import type { DataTableColumn } from '@/components/data-table.types';
 import { useAuthStore } from '@/stores/auth';
 import { useListQuery } from '@/core/useListQuery';
@@ -275,7 +276,7 @@ let loadController: AbortController | undefined;
 function toggleArchived() {
    includeArchived.value = !includeArchived.value;
    offset.value = 0;
-   void load();
+   sync();
 }
 
 async function load() {
@@ -363,9 +364,11 @@ const { sync } = useListQuery(
       sort: sortParamForUrl(),
       dir: sortDirParamForUrl(),
       size: limit.value === 5 ? null : String(limit.value),
+      archived: includeArchived.value ? 'true' : null,
    }),
    (query) => {
       search.value = query.search ?? '';
+      includeArchived.value = query.archived === 'true';
       statusFilters.value = (query.status ?? '')
          .split(',')
          .filter(
@@ -899,7 +902,7 @@ async function applyBulkAction() {
 </script>
 
 <template>
-   <section class="tasks">
+   <div class="tasks">
       <div class="tasks__toolbar">
          <div class="tasks__heading">
             <h1 class="tasks__title">Мои задачи</h1>
@@ -1762,6 +1765,13 @@ async function applyBulkAction() {
                   :sort-direction="sortDir"
                   @sort="handleTableSort"
                >
+                  <template #toolbar="{ columns, applyColumns }">
+                     <SavedListViews
+                        resource="tasks"
+                        :columns="columns"
+                        :apply-columns="applyColumns"
+                     />
+                  </template>
                   <template #header-selection>
                      <input
                         type="checkbox"
@@ -2079,5 +2089,5 @@ async function applyBulkAction() {
             </div>
          </div>
       </div>
-   </section>
+   </div>
 </template>

@@ -68,7 +68,7 @@
 
    // .button--secondary
    &--secondary {
-      border-color: $color-border;
+      border-color: var(--color-border);
       transition:
          color 0.2s,
          background-color 0.2s ease-in-out;

@@ -329,11 +329,13 @@ watch(
                                  :key="viewRoute.path"
                                  class="workspace__page"
                               >
-                                 <component
-                                    v-if="productContentAllowed"
-                                    :is="Component"
-                                 />
-                                 <ContentPreloader v-else :loading="true" />
+                                 <section class="workspace__section">
+                                    <component
+                                       v-if="productContentAllowed"
+                                       :is="Component"
+                                    />
+                                    <ContentPreloader v-else :loading="true" />
+                                 </section>
                               </div>
                            </Transition>
                         </RouterView>

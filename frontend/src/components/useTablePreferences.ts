@@ -96,5 +96,5 @@ export function useTablePreferences(storageKey: () => string, sharedKey: () => s
       timer = setInterval(refresh, 15000);
    });
    onBeforeUnmount(() => { request?.abort(); writeRequest?.abort(); clearInterval(timer); window.removeEventListener('focus', refresh); window.removeEventListener('storage', storageChanged); });
-   return { save, canShare, saving, error, version: () => shared.value.version, restore: applyCurrent, reload: () => load() };
+   return { save, canShare, saving, error, loaded, version: () => shared.value.version, restore: applyCurrent, reload: () => load() };
 }

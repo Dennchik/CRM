@@ -24,17 +24,21 @@ TASK_STATUSES = ("open", "in_progress", "review", "deferred", "done", "canceled"
 TASK_PRIORITIES = ("low", "normal", "high")
 
 
-class Project(TenantEntityMixin, TenantBase):
-    """Проект задачи: одна задача — не более одного проекта (MVP)."""
+class Project(ArchivableMixin, TenantEntityMixin, TenantBase):
+    """Проект объединяет задачи и собственное обсуждение внутри организации."""
 
     __tablename__ = "projects"
     __table_args__ = (
         UniqueConstraint("tenant_id", "name", name="uq_projects_tenant_name"),
         UniqueConstraint("tenant_id", "id", name="uq_projects_tenant_id_id"),
         Index("ix_projects_tenant_id_name", "tenant_id", "name"),
+        CheckConstraint("version > 0", name="project_version_positive"),
     )
 
     name: Mapped[str] = mapped_column(String(200), nullable=False)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    creator_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)
+    version: Mapped[int] = mapped_column(Integer, nullable=False, default=1, server_default="1")
 
 
 class Tag(TenantEntityMixin, TenantBase):

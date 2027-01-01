@@ -121,6 +121,20 @@ def validate_product_migrations(
 # Product-owned schema revisions. Paths are relative to migrations_tenant/versions.
 PRODUCT_MIGRATION_MANIFESTS = (
     ProductMigrationManifest(
+        product_code="messenger",
+        schema_version="1.1.0",
+        revision_id="messenger_0002",
+        source_file="0010_messenger_channels.py",
+        checksum_sha256="3cd2a0b7b1e09ee0da6ce86e0d61f87ea2c437dcafa961f47e781e41a523a1c8",
+        branch_label="product_messenger",
+        ancestor_checksums=(
+            (
+                "0009_messenger_product.py",
+                "49f242089a4fc7192e6439be86b975f1484821ea41816921708ad22d3baf349d",
+            ),
+        ),
+    ),
+    ProductMigrationManifest(
         product_code="crm",
         schema_version="1.0.0",
         revision_id="crm_0001",
@@ -130,13 +144,21 @@ PRODUCT_MIGRATION_MANIFESTS = (
     ),
     ProductMigrationManifest(
         product_code="tasks",
-        schema_version="1.1.0",
-        revision_id="tasks_0002",
-        source_file="0006_task_timeline.py",
-        checksum_sha256="1cb8ebcae22d96472280269178496d090f97c38523be0f4931cf6fc79b618301",
+        schema_version="1.3.0",
+        revision_id="tasks_0004",
+        source_file="0008_project_workspace.py",
+        checksum_sha256="a0c51e7ccdbd3885f8a121e2d08822ac3082eb93fa4cfb59dcddc65dcd921e60",
         branch_label="product_tasks",
         dependencies=("crm",),
         ancestor_checksums=(
+            (
+                "0007_task_attention.py",
+                "9017a546495a6dfc93c8ddc5231f2ffc295a37ba1857889d0450ac8a7f3421e8",
+            ),
+            (
+                "0006_task_timeline.py",
+                "1cb8ebcae22d96472280269178496d090f97c38523be0f4931cf6fc79b618301",
+            ),
             (
                 "0003_tasks_product.py",
                 "58eab4adb6bcbffd1f93518964ef2ff382ffb40ea9b9ba057d42aa03e453ada6",

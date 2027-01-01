@@ -1,0 +1,21 @@
+{
+  "prepared_at": "2027-01-01T20:12:45.781413+00:00",
+  "database": "crystal_platform_core",
+  "host": "127.0.0.1",
+  "port": 5434,
+  "current_revisions": [
+    "core_0007"
+  ],
+  "target_revision": "core_0008",
+  "source_file": "migrations_core/versions/0008_saved_list_views.py",
+  "source_checksum": "66245f00893ae98cf6e9580da337b6229fea5f2ce4151ad9f5a7bde07e40f213",
+  "table_already_exists": false,
+  "can_create": true,
+  "can_update_revision": true,
+  "ready": true,
+  "applied": false,
+  "tenant_databases_affected": 0,
+  "qa_tenant_id": "f43d31eb-9ff4-4afa-84bc-d797bdfba551",
+  "acceptance_accounts": "existing_active_owner_and_admin_only",
+  "acceptance_accounts_ready": true
+}

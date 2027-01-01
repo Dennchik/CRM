@@ -1,0 +1,263 @@
+{
+  "started_at": "2027-01-01T12:55:06.865207+00:00",
+  "tenant_id": "f43d31eb-9ff4-4afa-84bc-d797bdfba551",
+  "checks": [
+    {
+      "code": "project_capability_available",
+      "passed": true
+    },
+    {
+      "code": "project_created_and_normalized",
+      "passed": true
+    },
+    {
+      "code": "case_insensitive_duplicate_rejected",
+      "passed": true
+    },
+    {
+      "code": "concurrent_duplicate_one_creation",
+      "passed": true
+    },
+    {
+      "code": "second_actor_can_view_project",
+      "passed": true
+    },
+    {
+      "code": "foreign_or_missing_project_denied",
+      "passed": true
+    },
+    {
+      "code": "creator_injection_rejected",
+      "passed": true
+    },
+    {
+      "code": "anonymous_create_denied",
+      "passed": true
+    },
+    {
+      "code": "inactive_membership_denied",
+      "passed": true
+    },
+    {
+      "code": "rename_preserves_description",
+      "passed": true
+    },
+    {
+      "code": "stale_edit_rejected",
+      "passed": true
+    },
+    {
+      "code": "description_edit_versioned",
+      "passed": true
+    },
+    {
+      "code": "project_history_has_own_identity",
+      "passed": true
+    },
+    {
+      "code": "project_creation_and_updates_recorded",
+      "passed": true
+    },
+    {
+      "code": "project_read_persisted",
+      "passed": true
+    },
+    {
+      "code": "task_created_with_project",
+      "passed": true
+    },
+    {
+      "code": "project_count_updates",
+      "passed": true
+    },
+    {
+      "code": "project_link_event",
+      "passed": true
+    },
+    {
+      "code": "task_link_event",
+      "passed": true
+    },
+    {
+      "code": "project_message_author_and_mention",
+      "passed": true
+    },
+    {
+      "code": "project_retry_idempotent",
+      "passed": true
+    },
+    {
+      "code": "project_retry_payload_conflict",
+      "passed": true
+    },
+    {
+      "code": "project_message_absent_from_task",
+      "passed": true
+    },
+    {
+      "code": "task_message_absent_from_project",
+      "passed": true
+    },
+    {
+      "code": "project_mentions_counted",
+      "passed": true
+    },
+    {
+      "code": "project_mentions_filter_before_page",
+      "passed": true
+    },
+    {
+      "code": "all_combines_project_and_task",
+      "passed": true
+    },
+    {
+      "code": "all_has_single_count",
+      "passed": true
+    },
+    {
+      "code": "all_has_common_server_pagination",
+      "passed": true
+    },
+    {
+      "code": "all_mentions_filter",
+      "passed": true
+    },
+    {
+      "code": "existing_task_attached",
+      "passed": true
+    },
+    {
+      "code": "task_moved_to_other_project",
+      "passed": true
+    },
+    {
+      "code": "move_records_both_project_histories",
+      "passed": true
+    },
+    {
+      "code": "cannot_detach_from_wrong_project",
+      "passed": true
+    },
+    {
+      "code": "detach_preserves_task",
+      "passed": true
+    },
+    {
+      "code": "old_name_route_reuses_managed_project",
+      "passed": true
+    },
+    {
+      "code": "opposite_moves_without_deadlock",
+      "passed": true
+    },
+    {
+      "code": "project_history_cursor",
+      "passed": true
+    },
+    {
+      "code": "project_receipt_monotonic",
+      "passed": true
+    },
+    {
+      "code": "other_project_cursor_rejected",
+      "passed": true
+    },
+    {
+      "code": "link_rollback_preserves_task",
+      "passed": true
+    },
+    {
+      "code": "link_rollback_preserves_both_histories",
+      "passed": true
+    },
+    {
+      "code": "project_message_rollback",
+      "passed": true
+    },
+    {
+      "code": "project_archived_and_versioned",
+      "passed": true
+    },
+    {
+      "code": "project_archive_preserves_task",
+      "passed": true
+    },
+    {
+      "code": "archive_hidden_by_default",
+      "passed": true
+    },
+    {
+      "code": "archive_can_be_listed",
+      "passed": true
+    },
+    {
+      "code": "archive_rejects_new_message",
+      "passed": true
+    },
+    {
+      "code": "archive_rejects_new_task",
+      "passed": true
+    },
+    {
+      "code": "old_task_field_cannot_bypass_archive",
+      "passed": true
+    },
+    {
+      "code": "archive_rejects_metadata_edit",
+      "passed": true
+    },
+    {
+      "code": "archive_chat_readable",
+      "passed": true
+    },
+    {
+      "code": "restore_preserves_chat_and_tasks",
+      "passed": true
+    },
+    {
+      "code": "project_message_retained_after_restore",
+      "passed": true
+    },
+    {
+      "code": "acceptance_task_archived_ace9b525-e831-4a93-92da-42501771dcbb",
+      "passed": true
+    },
+    {
+      "code": "acceptance_task_archived_52b6a538-f38c-4031-855e-9404104cf29d",
+      "passed": true
+    },
+    {
+      "code": "acceptance_project_archived_33a9b161-f96b-46f2-96b2-a3c3df2a3222",
+      "passed": true
+    },
+    {
+      "code": "acceptance_project_archived_62b19271-8eb2-4119-a8f3-79f5a3690e39",
+      "passed": true
+    }
+  ],
+  "projects": [
+    "33a9b161-f96b-46f2-96b2-a3c3df2a3222",
+    "62b19271-8eb2-4119-a8f3-79f5a3690e39"
+  ],
+  "tasks": [
+    "ace9b525-e831-4a93-92da-42501771dcbb",
+    "52b6a538-f38c-4031-855e-9404104cf29d"
+  ],
+  "verification": "passed",
+  "completed_at": "2027-01-01T12:55:10.751346+00:00",
+  "browser_verification": {
+    "checked_at": "2027-01-01T16:27:42.241849+00:00",
+    "browser": "Chrome",
+    "project_list_checked": true,
+    "project_filters_checked": true,
+    "archive_checkbox_alignment_checked": true,
+    "editor_modal_checked": true,
+    "editor_fields_checked": true,
+    "save_enabled_after_title": true,
+    "escape_closes_and_restores_focus": true,
+    "business_writes_performed_by_browser": false,
+    "new_console_error_count_after_form_fix": 0,
+    "populated_project_panel_visually_checked": false,
+    "note": "В текущей организации нет проектов. Наполненный проект и чат проверены запросами двух пользователей к работающему приложению в отдельной приёмочной организации. В браузере форма заполнена без сохранения и закрыта по Escape."
+  }
+}

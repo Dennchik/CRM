@@ -1,0 +1,148 @@
+{
+  "started_at": "2027-01-01T11:59:28.530041+00:00",
+  "target_version": "1.2.0",
+  "revision": "tasks_0003",
+  "operations": [
+    {
+      "tenant_id": "d16cad4a-2540-44a9-980f-58c18b16d3e8",
+      "database": "crystal_tenant_d16cad4a254044a9980f58c18b16d3e8",
+      "operation_id": "800fa936-879b-468a-b687-ae381c2fa52c",
+      "timeline_count_before": 2,
+      "status": "succeeded",
+      "attempts": 1,
+      "error_code": null,
+      "tasks_version": "1.2.0",
+      "tasks_status": "active",
+      "manifest_digest": "855be4757ffa8e29c01dd4a89f2f67832784a5e2ed0f909b12638ca9787b5a50",
+      "tenant_heads": [
+        "tasks_0003",
+        "warehouse_0002"
+      ],
+      "timeline_count_after": 2,
+      "read_state_privileges": true
+    },
+    {
+      "tenant_id": "ade9ea3b-0985-490a-8e8e-20935d1b9aa1",
+      "database": "crystal_core_check_63eaea3c1085_5f6cfececa29",
+      "operation_id": "d9392683-f6d6-46c1-a855-afeb8d0079c4",
+      "timeline_count_before": 0,
+      "status": "succeeded",
+      "attempts": 1,
+      "error_code": null,
+      "tasks_version": "1.2.0",
+      "tasks_status": "active",
+      "manifest_digest": "855be4757ffa8e29c01dd4a89f2f67832784a5e2ed0f909b12638ca9787b5a50",
+      "tenant_heads": [
+        "tasks_0003"
+      ],
+      "timeline_count_after": 0,
+      "read_state_privileges": true
+    },
+    {
+      "tenant_id": "cff5785b-3d63-4a75-a9cf-9bec31300aa7",
+      "database": "crystal_core_check_ea0871f7e069_2b97e9b5ca4e",
+      "operation_id": "d1c39a66-9b4c-43b6-bb45-295330861123",
+      "timeline_count_before": 0,
+      "status": "succeeded",
+      "attempts": 1,
+      "error_code": null,
+      "tasks_version": "1.2.0",
+      "tasks_status": "active",
+      "manifest_digest": "855be4757ffa8e29c01dd4a89f2f67832784a5e2ed0f909b12638ca9787b5a50",
+      "tenant_heads": [
+        "tasks_0003"
+      ],
+      "timeline_count_after": 0,
+      "read_state_privileges": true
+    },
+    {
+      "tenant_id": "6d0f578b-4734-427f-81e7-bdc1b2b2b94e",
+      "database": "crystal_core_check_f6b7ea1f6397_a1282e565efa",
+      "operation_id": "a9f9431d-55ca-420e-8cce-01c7ec47f08c",
+      "timeline_count_before": 0,
+      "status": "succeeded",
+      "attempts": 1,
+      "error_code": null,
+      "tasks_version": "1.2.0",
+      "tasks_status": "active",
+      "manifest_digest": "855be4757ffa8e29c01dd4a89f2f67832784a5e2ed0f909b12638ca9787b5a50",
+      "tenant_heads": [
+        "tasks_0003"
+      ],
+      "timeline_count_after": 0,
+      "read_state_privileges": true
+    },
+    {
+      "tenant_id": "348bd5d0-38b1-4e4a-a765-54c230c6e5ea",
+      "database": "crystal_platform_check_24a2c04a_cf0307f7fb95",
+      "operation_id": "5b5a987b-e69e-4c95-95ad-a155b068b064",
+      "timeline_count_before": 0,
+      "status": "succeeded",
+      "attempts": 1,
+      "error_code": null,
+      "tasks_version": "1.2.0",
+      "tasks_status": "active",
+      "manifest_digest": "855be4757ffa8e29c01dd4a89f2f67832784a5e2ed0f909b12638ca9787b5a50",
+      "tenant_heads": [
+        "tasks_0003",
+        "warehouse_0002"
+      ],
+      "timeline_count_after": 0,
+      "read_state_privileges": true
+    },
+    {
+      "tenant_id": "c427006b-03ae-4080-ba72-4e32f72f4ea2",
+      "database": "crystal_tenant_c427006b03ae4080ba724e32f72f4ea2",
+      "operation_id": "debc7c3e-0edb-4eaa-a56e-d85176a7c9e1",
+      "timeline_count_before": 0,
+      "status": "succeeded",
+      "attempts": 1,
+      "error_code": null,
+      "tasks_version": "1.2.0",
+      "tasks_status": "active",
+      "manifest_digest": "855be4757ffa8e29c01dd4a89f2f67832784a5e2ed0f909b12638ca9787b5a50",
+      "tenant_heads": [
+        "tasks_0003"
+      ],
+      "timeline_count_after": 0,
+      "read_state_privileges": true
+    },
+    {
+      "tenant_id": "81e68e84-1156-4c6b-9f4e-6500fc5330cd",
+      "database": "crystal_tenant_81e68e8411564c6b9f4e6500fc5330cd",
+      "operation_id": "755151ba-6665-46a5-885b-be3af8b08a45",
+      "timeline_count_before": 0,
+      "status": "succeeded",
+      "attempts": 1,
+      "error_code": null,
+      "tasks_version": "1.2.0",
+      "tasks_status": "active",
+      "manifest_digest": "855be4757ffa8e29c01dd4a89f2f67832784a5e2ed0f909b12638ca9787b5a50",
+      "tenant_heads": [
+        "tasks_0003"
+      ],
+      "timeline_count_after": 0,
+      "read_state_privileges": true
+    },
+    {
+      "tenant_id": "f43d31eb-9ff4-4afa-84bc-d797bdfba551",
+      "database": "crystal_wms_p14_5645c742eb_4a577f461c34",
+      "operation_id": "b611d192-2ae6-463d-bbad-9703761d99b5",
+      "timeline_count_before": 10,
+      "status": "succeeded",
+      "attempts": 1,
+      "error_code": null,
+      "tasks_version": "1.2.0",
+      "tasks_status": "active",
+      "manifest_digest": "855be4757ffa8e29c01dd4a89f2f67832784a5e2ed0f909b12638ca9787b5a50",
+      "tenant_heads": [
+        "tasks_0003",
+        "warehouse_0002"
+      ],
+      "timeline_count_after": 10,
+      "read_state_privileges": true
+    }
+  ],
+  "verification": "passed",
+  "completed_at": "2027-01-01T12:00:19.418781+00:00"
+}

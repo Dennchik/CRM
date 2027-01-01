@@ -1,0 +1,149 @@
+{
+  "started_at": "2027-01-01T19:49:07.384819+00:00",
+  "tenant_id": "f43d31eb-9ff4-4afa-84bc-d797bdfba551",
+  "temporary_user_id": "0fc8521d-75fe-41dd-9008-c5ebd70c1e7e",
+  "new_accounts_created": 0,
+  "checks": [
+    {
+      "name": "Каналы объявлены доступной возможностью продукта",
+      "passed": true
+    },
+    {
+      "name": "Канал создаётся только с владельцем",
+      "passed": true
+    },
+    {
+      "name": "Посторонний администратор не читает закрытый канал",
+      "passed": true
+    },
+    {
+      "name": "Посторонний не видит канал и его счётчик: /messenger/channels",
+      "passed": true
+    },
+    {
+      "name": "Посторонний не видит канал и его счётчик: /workspace/discussions",
+      "passed": true
+    },
+    {
+      "name": "Приглашённый участник получает только чтение",
+      "passed": true
+    },
+    {
+      "name": "Подписчик не публикует и не повышает свои права",
+      "passed": true
+    },
+    {
+      "name": "Подписчик читает прежнюю историю и явное упоминание",
+      "passed": true
+    },
+    {
+      "name": "Подписчик сохраняет личное прочтение",
+      "passed": true
+    },
+    {
+      "name": "Редактор публикует без права управления составом",
+      "passed": true
+    },
+    {
+      "name": "Повторная конкурентная публикация редактора создаёт одну запись",
+      "passed": true
+    },
+    {
+      "name": "Редактор не меняет состав, устаревшая версия отклоняется",
+      "passed": true
+    },
+    {
+      "name": "Понижение ожидающего блокировки редактора запрещает публикацию",
+      "passed": true
+    },
+    {
+      "name": "Пониженный редактор не повторяет даже прежнюю публикацию",
+      "passed": true
+    },
+    {
+      "name": "После понижения история по-прежнему читается",
+      "passed": true
+    },
+    {
+      "name": "Запрещённая публикация не сохранилась",
+      "passed": true
+    },
+    {
+      "name": "Администратор организации остаётся подписчиком канала",
+      "passed": true
+    },
+    {
+      "name": "Владелец не оставляет участников без передачи владения",
+      "passed": true
+    },
+    {
+      "name": "Прежний владелец становится подписчиком",
+      "passed": true
+    },
+    {
+      "name": "Отключение владельца не повышает подписчика до владельца",
+      "passed": true
+    },
+    {
+      "name": "Действующий редактор восстанавливает управление",
+      "passed": true
+    },
+    {
+      "name": "Владение возвращено действующему первоначальному владельцу",
+      "passed": true
+    },
+    {
+      "name": "Канал присутствует в Каналах и Все, но не в Чатах",
+      "passed": true
+    },
+    {
+      "name": "Скрытие канала действует только для текущего участника",
+      "passed": true
+    },
+    {
+      "name": "Новая публикация возвращает скрытый канал",
+      "passed": true
+    },
+    {
+      "name": "Прежняя группа сохраняет публикации участников и не принимает роли канала",
+      "passed": true
+    },
+    {
+      "name": "Ошибка фиксации откатывает публикацию",
+      "passed": true
+    },
+    {
+      "name": "Аудит не раскрывает названия и содержание каналов",
+      "passed": true
+    },
+    {
+      "name": "Проверочные каналы и группа закрыты без удаления истории",
+      "passed": true
+    }
+  ],
+  "passed": true,
+  "temporary_account_disabled": true,
+  "created_chat_ids": [
+    "94aff447-f789-4a36-a010-545d07cb9fcf",
+    "498c8239-b618-4aa8-aeb7-a5d540f96658"
+  ],
+  "completed_at": "2027-01-01T19:49:13.269952+00:00",
+  "prior_attempt_cleanup": {
+    "closed_without_deletion": [
+      "a8624a78-1486-4a3c-8948-ebdc97a2cf69"
+    ],
+    "passed": true
+  },
+  "read_only_final_check": {
+    "temporary_user_active": false,
+    "temporary_membership_active": false,
+    "active_operations": 0
+  },
+  "browser_validation": {
+    "channel_tool_and_empty_list": true,
+    "channel_creation_form_and_history_warning": true,
+    "owner_only_creation_enabled_after_name": true,
+    "form_cancelled_without_save": true,
+    "populated_acceptance_channel_visually_checked": false
+  }
+}

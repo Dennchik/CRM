@@ -23,6 +23,8 @@ const { api } = await import('../src/core/api.ts');
 const { useAuthStore } = await import('../src/stores/auth.ts');
 const { useProductAccessStore } =
    await import('../src/modules/platform/productAccess.ts');
+const { useDiscussionTimeline } =
+   await import('../src/modules/dashboard/useDiscussionTimeline.ts');
 const { useTaskTimeline } =
    await import('../src/modules/dashboard/useTaskTimeline.ts');
 const { eventDescription, mergeTimeline } =
@@ -51,7 +53,7 @@ const entry = (position, task_id = 'one') => ({
 const page = (items = [], can_send = true, has_more = false) => ({
    data: { items, can_send, has_more },
 });
-function setup(t, writable = true) {
+function setup(t, writable = true, attention = false) {
    const pinia = createPinia();
    setActivePinia(pinia);
    const auth = useAuthStore();
@@ -68,6 +70,7 @@ function setup(t, writable = true) {
       },
    });
    const access = useProductAccessStore();
+   t.mock.method(access, 'hasCapability', () => attention);
    t.mock.method(
       access,
       'canOpen',
@@ -271,4 +274,145 @@ test('единая лента упорядочена, повторные зап�
    });
    assert.match(text, /Новая → Выполнена/);
    assert.match(text, /10.01.2027/);
+});
+
+test('прочтение подтверждает загруженную ленту, собственный ответ не пропускает чужие сообщения', async (t) => {
+   mockRead(t, () => page([entry(10)]));
+   const put = t.mock.method(api, 'put', async (_path, payload) => ({
+      data: {
+         read_position: payload.position,
+         unread_count: 0,
+         mention_count: 0,
+      },
+   }));
+   t.mock.method(api, 'post', async () => ({ data: entry(12) }));
+   const { state } = setup(t, true, true);
+   await tick();
+   state.draft.value = 'Ответ';
+   await state.send();
+   await state.markRead();
+   assert.equal(put.mock.calls[0].arguments[1].position, 10);
+   assert.equal(state.attention.value.read_position, 10);
+   await state.markRead();
+   assert.equal(put.mock.callCount(), 1);
+});
+
+test('серверная отметка прочтения другого устройства не откатывается старым ответом ленты', async (t) => {
+   let data = {
+      ...page([entry(10)]).data,
+      attention: { read_position: 5, unread_count: 3, mention_count: 1 },
+   };
+   mockRead(t, () => ({ data }));
+   t.mock.method(api, 'put', async () => ({
+      data: { read_position: 20, unread_count: 0, mention_count: 0 },
+   }));
+   const { state } = setup(t, true, true);
+   await tick();
+   await state.markRead();
+   data = { ...data, items: [entry(11)] };
+   await state.load('new');
+   assert.equal(state.attention.value.read_position, 20);
+   assert.equal(state.attention.value.unread_count, 0);
+});
+
+test('запоздалое прочтение прежней организации не меняет счётчики новой', async (t) => {
+   mockRead(t, () => page([entry(10)]));
+   const late = deferred();
+   t.mock.method(api, 'put', () => late.promise);
+   const { state, auth } = setup(t, true, true);
+   await tick();
+   const pending = state.markRead();
+   auth.tenantId = 'b';
+   late.resolve({
+      data: { read_position: 100, unread_count: 0, mention_count: 0 },
+   });
+   await pending;
+   assert.equal(state.attention.value.read_position, 0);
+});
+
+test('упоминания сохраняются с черновиком задачи и очищаются при смене пользователя', async (t) => {
+   mockRead(t);
+   const { state, id, auth } = setup(t, true, true);
+   await tick();
+   state.addMention({ user_id: 'other', name: 'Сотрудник' });
+   state.addMention({ user_id: 'other', name: 'Сотрудник' });
+   assert.equal(state.mentions.value.length, 1);
+   id.value = 'two';
+   assert.equal(state.mentions.value.length, 0);
+   id.value = 'one';
+   assert.equal(state.mentions.value[0].user_id, 'other');
+   auth.tenantId = 'b';
+   assert.equal(state.mentions.value.length, 0);
+});
+
+test('изменение адресатов после ошибки отправки создаёт новый ключ команды', async (t) => {
+   mockRead(t);
+   const post = t.mock.method(api, 'post', async () => {
+      throw new Error('network');
+   });
+   const { state } = setup(t, true, true);
+   await tick();
+   state.draft.value = 'Посмотри';
+   state.addMention({ user_id: 'other', name: 'Коллега' });
+   await state.send();
+   const first = post.mock.calls[0].arguments[1];
+   assert.deepEqual(first.mention_ids, ['other']);
+   await state.send();
+   assert.equal(
+      post.mock.calls[1].arguments[1].client_message_id,
+      first.client_message_id
+   );
+   state.removeMention('other');
+   await state.send();
+   assert.notEqual(
+      post.mock.calls[2].arguments[1].client_message_id,
+      first.client_message_id
+   );
+});
+
+test('старая версия продукта не получает новые команды прочтения и поля отправки', async (t) => {
+   mockRead(t, () => page([entry(10)]));
+   const put = t.mock.method(api, 'put', async () => {
+      throw new Error('unexpected');
+   });
+   const post = t.mock.method(api, 'post', async () => ({ data: entry(11) }));
+   const { state } = setup(t);
+   await tick();
+   await state.markRead();
+   state.draft.value = 'Обычный текст';
+   await state.send();
+   assert.equal(put.mock.callCount(), 0);
+   assert.equal('mention_ids' in post.mock.calls[0].arguments[1], false);
+});
+
+test('чат проекта использует отдельные адреса и не смешивает черновик с задачей того же идентификатора', async (t) => {
+   const get = t.mock.method(api, 'get', async (path) =>
+      path.endsWith('/timeline') ? page([entry(10)]) : { data: [] }
+   );
+   const { auth } = setup(t, true, true);
+   const resource = ref('task-projects');
+   const scope = effectScope();
+   t.after(() => scope.stop());
+   const state = scope.run(() =>
+      useDiscussionTimeline(
+         () => 'same',
+         () => resource.value
+      )
+   );
+   await tick();
+   state.draft.value = 'Черновик проекта';
+   resource.value = 'tasks';
+   await tick();
+   assert.equal(state.draft.value, '');
+   state.draft.value = 'Черновик задачи';
+   resource.value = 'task-projects';
+   await tick();
+   assert.equal(state.draft.value, 'Черновик проекта');
+   assert.ok(
+      get.mock.calls.some(
+         (call) => call.arguments[0] === '/task-projects/same/timeline'
+      )
+   );
+   auth.tenantId = 'b';
+   assert.equal(state.draft.value, '');
 });

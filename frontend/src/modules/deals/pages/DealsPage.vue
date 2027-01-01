@@ -7,6 +7,7 @@ import CustomSelect from '@/core/CustomSelect.vue';
 import { api, extractApiError } from '@/core/api';
 import { confirmAction } from '@/core/confirmation';
 import DataTable from '@/components/DataTable.vue';
+import SavedListViews from '@/components/SavedListViews.vue';
 import type { DataTableColumn } from '@/components/data-table.types';
 import { useAuthStore } from '@/stores/auth';
 import EntitySelect from '@/core/EntitySelect.vue';
@@ -120,9 +121,11 @@ const { sync } = useListQuery(
       search: search.value,
       status: statusFilter.value,
       pipeline: pipelineFilter.value,
+      archived: includeArchived.value ? 'true' : null,
    }),
    (query) => {
       search.value = query.search ?? '';
+      includeArchived.value = query.archived === 'true';
       statusFilter.value = (query.status as DealStatus) || null;
       pipelineFilter.value = (query.pipeline as string) || null;
    },
@@ -132,7 +135,7 @@ const { sync } = useListQuery(
 function toggleArchived() {
    includeArchived.value = !includeArchived.value;
    offset.value = 0;
-   void load();
+   sync();
 }
 
 function resetFilters() {
@@ -256,6 +259,13 @@ async function remove(deal: Deal) {
                table-class="deals__table"
                :empty="!items.length && !loading && !error"
             >
+               <template #toolbar="{ columns, applyColumns }">
+                  <SavedListViews
+                     resource="deals"
+                     :columns="columns"
+                     :apply-columns="applyColumns"
+                  />
+               </template>
                <template #cell-title="{ row: deal }">
                   <RouterLink
                      class="deals__link"

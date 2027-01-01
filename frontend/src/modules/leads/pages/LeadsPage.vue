@@ -7,6 +7,7 @@ import CustomSelect from '@/core/CustomSelect.vue';
 import { api, extractApiError } from '@/core/api';
 import { confirmAction } from '@/core/confirmation';
 import DataTable from '@/components/DataTable.vue';
+import SavedListViews from '@/components/SavedListViews.vue';
 import type { DataTableColumn } from '@/components/data-table.types';
 import { useAuthStore } from '@/stores/auth';
 import { useListQuery } from '@/core/useListQuery';
@@ -103,9 +104,14 @@ onBeforeUnmount(() => {
 const { sync } = useListQuery(
    offset,
    limit,
-   () => ({ search: search.value, status: statusFilter.value }),
+   () => ({
+      search: search.value,
+      status: statusFilter.value,
+      archived: includeArchived.value ? 'true' : null,
+   }),
    (query) => {
       search.value = query.search ?? '';
+      includeArchived.value = query.archived === 'true';
       statusFilter.value = (query.status as LeadStatus) || null;
    },
    load
@@ -114,7 +120,7 @@ const { sync } = useListQuery(
 function toggleArchived() {
    includeArchived.value = !includeArchived.value;
    offset.value = 0;
-   void load();
+   sync();
 }
 
 function resetFilters() {
@@ -229,6 +235,13 @@ async function remove(lead: Lead) {
                table-class="leads__table"
                :empty="!items.length && !loading && !error"
             >
+               <template #toolbar="{ columns, applyColumns }">
+                  <SavedListViews
+                     resource="leads"
+                     :columns="columns"
+                     :apply-columns="applyColumns"
+                  />
+               </template>
                <template #cell-title="{ row: lead }">
                   <RouterLink
                      class="leads__link"

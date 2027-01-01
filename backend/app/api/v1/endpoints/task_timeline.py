@@ -8,9 +8,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.deps import get_tenant_db_session, require_core_permission, require_core_product
 from app.core.tenant import TenantContext
-from app.modules.tasks import timeline
+from app.modules.tasks import attention, timeline
 from app.modules.tasks.timeline_schemas import (
+    TaskAttention,
     TaskMessageCreate,
+    TaskReadInput,
     TaskTimelineEntryResponse,
     TaskTimelineResponse,
 )
@@ -21,6 +23,13 @@ router = APIRouter(
 Session = Annotated[AsyncSession, Depends(get_tenant_db_session)]
 Viewer = Annotated[TenantContext, Depends(require_core_permission("task.view"))]
 Writer = Annotated[TenantContext, Depends(require_core_permission("task.manage"))]
+
+
+@router.put("/{task_id}/read", response_model=TaskAttention)
+async def mark_read(
+    task_id: UUID, data: TaskReadInput, context: Viewer, session: Session
+) -> TaskAttention:
+    return await attention.mark_read(session, context, task_id, data.position)
 
 
 @router.get("/{task_id}/timeline", response_model=TaskTimelineResponse)

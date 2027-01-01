@@ -1,0 +1,116 @@
+{
+  "started_at": "2027-01-01T20:17:25.827476+00:00",
+  "tenant_id": "f43d31eb-9ff4-4afa-84bc-d797bdfba551",
+  "checks": [
+    {
+      "name": "Список представлений доступен владельцу",
+      "passed": true
+    },
+    {
+      "name": "Личное представление создано",
+      "passed": true
+    },
+    {
+      "name": "Повторное чтение сохраняет условия, порядок и видимость столбцов",
+      "passed": true
+    },
+    {
+      "name": "Администратор не видит чужой личный вариант",
+      "passed": true
+    },
+    {
+      "name": "Администратор не изменяет чужой личный вариант",
+      "passed": true
+    },
+    {
+      "name": "Повтор названия без учёта регистра отклонён",
+      "passed": true
+    },
+    {
+      "name": "Общий вариант создан отдельно от личного",
+      "passed": true
+    },
+    {
+      "name": "Общий вариант доступен другому сотруднику",
+      "passed": true
+    },
+    {
+      "name": "Конкурентное обновление: один успех и один конфликт",
+      "passed": true
+    },
+    {
+      "name": "Устаревшая версия не удаляет представление",
+      "passed": true
+    },
+    {
+      "name": "Условия другого списка не смешиваются",
+      "passed": true
+    },
+    {
+      "name": "Представление списка companies сохранено",
+      "passed": true
+    },
+    {
+      "name": "Представление списка contacts сохранено",
+      "passed": true
+    },
+    {
+      "name": "Представление списка leads сохранено",
+      "passed": true
+    },
+    {
+      "name": "Представление списка deals сохранено",
+      "passed": true
+    },
+    {
+      "name": "Параметр чужой организации не сохраняется",
+      "passed": true
+    }
+  ],
+  "passed": true,
+  "new_accounts_created": 0,
+  "accounts_modified": 0,
+  "cleanup": [
+    {
+      "view_id": "0a882185-6b44-40e7-89a1-725ef116f8ff",
+      "removed": true
+    },
+    {
+      "view_id": "1a1cc313-7af1-44e3-a4de-cf1fb8a291d6",
+      "removed": true
+    },
+    {
+      "view_id": "6fc6cf9f-0dac-4867-afd6-c1e02c5ae39e",
+      "removed": true
+    },
+    {
+      "view_id": "30355560-a985-45f7-834f-6681df6c64d0",
+      "removed": true
+    },
+    {
+      "view_id": "7b6ddfe9-fe52-42f2-8164-a495575a53db",
+      "removed": true
+    },
+    {
+      "view_id": "2c96906b-6df2-4940-b042-f140921b0fd8",
+      "removed": true
+    }
+  ],
+  "completed_at": "2027-01-01T20:17:26.796043+00:00",
+  "read_only_final_check": {
+    "remaining_acceptance_views": 0,
+    "core_revisions": [
+      "core_0008"
+    ]
+  },
+  "browser_validation": {
+    "toolbar_without_duplicate_columns_button": true,
+    "existing_settings_gear_opens": true,
+    "new_view_dialog_centered": true,
+    "shared_checkbox_and_hint": true,
+    "required_name_validation": true,
+    "forms_cancelled_without_save": true,
+    "real_ui_organization_preferences_written": false,
+    "saved_variant_application_visually_checked": false
+  }
+}

@@ -72,7 +72,7 @@
       overflow: clip;
 
       width: min(256px, calc(100vw - 24px));
-      border: 1px solid $color-border;
+      border: 1px solid var(--color-border);
       border-radius: 14px;
 
       color: var(--crystal-text, #0b1738);

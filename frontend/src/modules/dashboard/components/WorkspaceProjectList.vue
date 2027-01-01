@@ -3,11 +3,36 @@ import { computed, onScopeDispose, ref, shallowRef, watch } from 'vue';
 import { api, extractApiError } from '@/core/api';
 import { useAuthStore } from '@/stores/auth';
 import ContentPreloader from '@/core/ContentPreloader.vue';
+import { useProductAccessStore } from '@/modules/platform/productAccess';
+import {
+   eventDescription,
+   type ConversationFilter,
+} from '@/modules/tasks/timeline';
+import ProjectEditor from './ProjectEditor.vue';
 
 import type { WorkspaceProject } from '../workspace';
-const props = defineProps<{ active: boolean; selectedId: string }>();
+const props = defineProps<{
+   active: boolean;
+   selectedId: string;
+   refreshKey?: number;
+}>();
 const emit = defineEmits<{ select: [project: WorkspaceProject] }>();
 const auth = useAuthStore();
+const access = useProductAccessStore();
+const managed = computed(() =>
+   access.hasCapability('tasks', 'tasks.project_chat')
+);
+const canManage = computed(
+   () => managed.value && access.canOpen('tasks', 'task.manage')
+);
+const editor = ref(false);
+const archived = ref(false);
+const filter = ref<ConversationFilter>('all');
+const filters: { value: ConversationFilter; label: string }[] = [
+   { value: 'all', label: 'Все' },
+   { value: 'unread', label: 'Непрочитанные' },
+   { value: 'mentions', label: 'С упоминанием' },
+];
 const scope = computed(() =>
    props.active && auth.token && auth.currentMembership?.is_active
       ? [auth.user?.id, auth.tenantId, auth.currentMembership.role_code].join(
@@ -23,13 +48,16 @@ const search = ref('');
 const offset = ref(0);
 const total = ref(0);
 let request: AbortController | undefined;
-async function load() {
+let timer: ReturnType<typeof setTimeout> | undefined;
+let disposed = false;
+async function load(silent = false) {
+   clearTimeout(timer);
    request?.abort();
    if (!scope.value) return;
    const controller = new AbortController();
    request = controller;
    const key = scope.value;
-   loading.value = true;
+   loading.value = !silent;
    error.value = '';
    try {
       const { data } = await api.get<{
@@ -42,6 +70,12 @@ async function load() {
             limit: 10,
             offset: offset.value,
             search: search.value || undefined,
+            ...(managed.value
+               ? {
+                    include_archived: archived.value,
+                    conversation_filter: filter.value,
+                 }
+               : {}),
          },
       });
       if (controller.signal.aborted || scope.value !== key) return;
@@ -52,12 +86,29 @@ async function load() {
          error.value = extractApiError(failure);
    } finally {
       if (request === controller) loading.value = false;
+      if (request === controller) schedule();
    }
+}
+function schedule() {
+   clearTimeout(timer);
+   if (!disposed && scope.value)
+      timer = setTimeout(() => {
+         if (document.visibilityState !== 'hidden') void load(true);
+         else schedule();
+      }, 5000);
+}
+function saved(project: WorkspaceProject) {
+   void load();
+   emit('select', project);
 }
 watch(
    scope,
    () => {
       request?.abort();
+      clearTimeout(timer);
+      editor.value = false;
+      archived.value = false;
+      filter.value = 'all';
       rows.value = [];
       total.value = 0;
       offset.value = 0;
@@ -68,7 +119,13 @@ watch(
    { flush: 'sync' }
 );
 watch(
-   () => [scope.value, search.value, offset.value],
+   () => [
+      scope.value,
+      search.value,
+      offset.value,
+      archived.value,
+      filter.value,
+   ],
    () => {
       void load();
    },
@@ -78,7 +135,24 @@ function find() {
    offset.value = 0;
    search.value = query.value.trim();
 }
-onScopeDispose(() => request?.abort());
+watch(
+   () => props.refreshKey,
+   () => {
+      void load(true);
+   }
+);
+watch(
+   () => [archived.value, filter.value],
+   () => {
+      offset.value = 0;
+   },
+   { flush: 'sync' }
+);
+onScopeDispose(() => {
+   disposed = true;
+   clearTimeout(timer);
+   request?.abort();
+});
 </script>
 <template>
    <aside class="task-workspace__list" aria-label="Проекты">
@@ -101,7 +175,38 @@ onScopeDispose(() => request?.abort());
             >
                <span>Найти</span>
             </button>
+            <button
+               v-if="canManage"
+               class="button button--primary task-workspace__create"
+               type="button"
+               aria-label="Создать проект"
+               @click="editor = true"
+            >
+               +
+            </button>
          </form>
+         <div
+            v-if="managed"
+            class="task-workspace__filters"
+            aria-label="Фильтры проектов"
+         >
+            <button
+               v-for="item in filters"
+               :key="item.value"
+               class="button task-workspace__filter"
+               :class="{
+                  'task-workspace__filter--active': filter === item.value,
+               }"
+               type="button"
+               :aria-pressed="filter === item.value"
+               @click="filter = item.value"
+            >
+               <span>{{ item.label }}</span>
+            </button>
+         </div>
+         <label v-if="managed" class="workspace-project__archive-filter"
+            ><input v-model="archived" type="checkbox" /> Показать архив</label
+         >
       </header>
       <div class="task-workspace__conversations" :aria-busy="loading">
          <ContentPreloader
@@ -133,14 +238,32 @@ onScopeDispose(() => request?.abort());
                >
                   <span class="task-workspace__avatar" aria-hidden="true">{{
                      project.name.slice(0, 1)
-                  }}</span
-                  ><span class="task-workspace__preview"
+                  }}</span><span class="task-workspace__preview"
                      ><span class="task-workspace__subject">{{
                         project.name
                      }}</span
                      ><span class="task-workspace__snippet"
-                        >Задач: {{ project.task_count }}</span
+                        >{{ project.archived_at ? 'Архив · ' : ''
+                        }}{{
+                           project.last_entry
+                              ? `${project.last_entry.author_name ?? 'Участник'}: ${project.last_entry.kind === 'message' ? project.last_entry.body : eventDescription(project.last_entry)}`
+                              : `Задач: ${project.task_count}`
+                        }}</span
                      ></span
+                  >
+                  <span
+                     v-if="project.unread_count"
+                     class="task-workspace__badge"
+                     :aria-label="`Непрочитанных записей: ${project.unread_count}`"
+                     >{{
+                        project.unread_count > 99 ? '99+' : project.unread_count
+                     }}</span
+                  >
+                  <span
+                     v-if="project.mention_count"
+                     class="task-workspace__badge task-workspace__badge--mention"
+                     :aria-label="`Непрочитанных упоминаний: ${project.mention_count}`"
+                     >@</span
                   >
                </button>
             </li>
@@ -169,5 +292,6 @@ onScopeDispose(() => request?.abort());
             <span>Следующая</span>
          </button>
       </footer>
+      <ProjectEditor v-model:visible="editor" @saved="saved" />
    </aside>
 </template>

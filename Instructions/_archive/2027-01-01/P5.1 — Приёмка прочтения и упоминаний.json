@@ -1,0 +1,181 @@
+{
+  "started_at": "2027-01-01T12:02:49.718531+00:00",
+  "tenant_id": "f43d31eb-9ff4-4afa-84bc-d797bdfba551",
+  "checks": [
+    {
+      "code": "capability_active",
+      "passed": true
+    },
+    {
+      "code": "foreign_creation_unread",
+      "passed": true
+    },
+    {
+      "code": "own_creation_excluded",
+      "passed": true
+    },
+    {
+      "code": "get_does_not_mark_read",
+      "passed": true
+    },
+    {
+      "code": "creation_read",
+      "passed": true
+    },
+    {
+      "code": "plain_has_empty_mentions",
+      "passed": true
+    },
+    {
+      "code": "plain_unread",
+      "passed": true
+    },
+    {
+      "code": "own_message_excluded",
+      "passed": true
+    },
+    {
+      "code": "receipt_persisted_independent_client",
+      "passed": true
+    },
+    {
+      "code": "recipient_snapshot_from_core",
+      "passed": true
+    },
+    {
+      "code": "unread_mention_count",
+      "passed": true
+    },
+    {
+      "code": "filter_unread",
+      "passed": true
+    },
+    {
+      "code": "filter_mentions",
+      "passed": true
+    },
+    {
+      "code": "recipient_personal_list",
+      "passed": true
+    },
+    {
+      "code": "idempotent_retry_no_extra_unread",
+      "passed": true
+    },
+    {
+      "code": "retry_cannot_change_recipients",
+      "passed": true
+    },
+    {
+      "code": "self_mention_rejected",
+      "passed": true
+    },
+    {
+      "code": "duplicate_recipients_rejected",
+      "passed": true
+    },
+    {
+      "code": "unknown_recipient_rejected",
+      "passed": true
+    },
+    {
+      "code": "inactive_recipient_rejected",
+      "passed": true
+    },
+    {
+      "code": "author_injection_rejected",
+      "passed": true
+    },
+    {
+      "code": "own_reply_does_not_read_mention",
+      "passed": true
+    },
+    {
+      "code": "reply_unread_for_other",
+      "passed": true
+    },
+    {
+      "code": "read_through_loaded_latest",
+      "passed": true
+    },
+    {
+      "code": "old_receipt_cannot_rewind",
+      "passed": true
+    },
+    {
+      "code": "new_message_remains_unread",
+      "passed": true
+    },
+    {
+      "code": "concurrent_receipts_monotonic",
+      "passed": true
+    },
+    {
+      "code": "other_task_position_rejected",
+      "passed": true
+    },
+    {
+      "code": "future_position_rejected",
+      "passed": true
+    },
+    {
+      "code": "receipt_owner_injection_rejected",
+      "passed": true
+    },
+    {
+      "code": "anonymous_denied",
+      "passed": true
+    },
+    {
+      "code": "inactive_membership_denied",
+      "passed": true
+    },
+    {
+      "code": "foreign_organization_task_denied",
+      "passed": true
+    },
+    {
+      "code": "failed_commit_rolls_back_message_and_mentions",
+      "passed": true
+    },
+    {
+      "code": "failed_commit_preserves_counts",
+      "passed": true
+    },
+    {
+      "code": "archived_thread_readable",
+      "passed": true
+    },
+    {
+      "code": "archived_cannot_receive_mentions",
+      "passed": true
+    },
+    {
+      "code": "acceptance_task_archived_50570483-5736-4928-a675-175549ba5b94",
+      "passed": true
+    },
+    {
+      "code": "acceptance_task_archived_6e31a70c-1220-423c-b13a-97af1806dc4f",
+      "passed": true
+    }
+  ],
+  "tasks": [
+    "50570483-5736-4928-a675-175549ba5b94",
+    "6e31a70c-1220-423c-b13a-97af1806dc4f"
+  ],
+  "verification": "passed",
+  "completed_at": "2027-01-01T12:03:28.686800+00:00",
+  "resumed_at": "2027-01-01T12:03:27.698263+00:00",
+  "note": "Первые 33 проверки пройдены в предыдущем запуске. Для непосредственной проверки отката подключены все модели приложения, как при обычном запуске сервера; результат незавершённого запуска сохранён отдельно.",
+  "browser_verification": {
+    "browser": "Chrome",
+    "filters_visible": true,
+    "unread_empty_state_checked": true,
+    "mentions_empty_state_checked": true,
+    "composer_visible": true,
+    "mention_picker_empty_state_checked": true,
+    "console_error_count": 0,
+    "messages_and_tasks_created_in_browser": false,
+    "note": "В текущей организации нет других активных сотрудников; выбор и доставка настоящих адресатов проверены запросами двух пользователей в отдельной приёмочной организации."
+  }
+}

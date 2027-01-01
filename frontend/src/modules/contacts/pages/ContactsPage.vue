@@ -6,6 +6,7 @@ import InputText from 'primevue/inputtext';
 import { api, extractApiError } from '@/core/api';
 import { confirmAction } from '@/core/confirmation';
 import DataTable from '@/components/DataTable.vue';
+import SavedListViews from '@/components/SavedListViews.vue';
 import type { DataTableColumn } from '@/components/data-table.types';
 import { useAuthStore } from '@/stores/auth';
 import ListPagination from '@/core/ListPagination.vue';
@@ -98,9 +99,13 @@ onBeforeUnmount(() => {
 const { sync } = useListQuery(
    offset,
    limit,
-   () => ({ search: search.value }),
+   () => ({
+      search: search.value,
+      archived: includeArchived.value ? 'true' : null,
+   }),
    (query) => {
       search.value = query.search ?? '';
+      includeArchived.value = query.archived === 'true';
    },
    load
 );
@@ -108,7 +113,7 @@ const { sync } = useListQuery(
 function toggleArchived() {
    includeArchived.value = !includeArchived.value;
    offset.value = 0;
-   void load();
+   sync();
 }
 
 function resetFilters() {
@@ -211,6 +216,13 @@ async function remove(contact: Contact) {
                table-class="contacts__table"
                :empty="!items.length && !loading && !error"
             >
+               <template #toolbar="{ columns, applyColumns }">
+                  <SavedListViews
+                     resource="contacts"
+                     :columns="columns"
+                     :apply-columns="applyColumns"
+                  />
+               </template>
                <template #cell-full_name="{ row: contact }">
                   <RouterLink
                      class="contacts__link"

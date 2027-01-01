@@ -1,0 +1,14 @@
+{
+  "started_at": "2027-01-01T20:14:15.544985+00:00",
+  "database": "crystal_platform_core",
+  "revision": "core_0008",
+  "source_checksum": "66245f00893ae98cf6e9580da337b6229fea5f2ce4151ad9f5a7bde07e40f213",
+  "passed": true,
+  "tenant_databases_affected": 0,
+  "command_exit_code": 0,
+  "current_revisions": [
+    "core_0008"
+  ],
+  "table_exists": true,
+  "completed_at": "2027-01-01T20:14:18.669602+00:00"
+}

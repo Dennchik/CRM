@@ -31,6 +31,7 @@ const props = withDefaults(
       filterPlaceholder?: string;
       emptyMessage?: string;
       emptyFilterMessage?: string;
+      appendTo?: string | HTMLElement;
    }>(),
    {
       optionLabel: 'label',
@@ -248,7 +249,7 @@ onBeforeUnmount(() => controller?.destroy());
             <i class="icon icon-close" aria-hidden="true"></i>
          </button>
       </div>
-      <Teleport to="body">
+      <Teleport :to="appendTo ?? 'body'">
          <div
             :data-select-panel="id"
             class="select__dropdown _collapse"

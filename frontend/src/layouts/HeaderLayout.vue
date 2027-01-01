@@ -6,6 +6,7 @@ import { useAppStore } from '@/stores/app';
 import { useAuthStore } from '@/stores/auth';
 import { ROLE_LABELS, otherOrganizations } from '@/modules/auth/types';
 import WarehouseNavigation from '@/modules/warehouse/components/WarehouseNavigation.vue';
+import WorkspaceNavigation from '@/modules/dashboard/components/WorkspaceNavigation.vue';
 import { useProductAccessStore } from '@/modules/platform/productAccess';
 import { productRoutePolicies } from '@/modules/platform/productRoutes';
 import CreateOrganizationDialog from '@/modules/auth/components/CreateOrganizationDialog.vue';
@@ -250,12 +251,13 @@ async function logout() {
 <template>
    <header class="header" :class="{ 'header--tasks': sectionKey === 'tasks' }">
       <nav
-         v-if="sectionKey === 'warehouse' || sectionNavigation.length"
+         v-if="sectionKey === '' || sectionKey === 'warehouse' || sectionNavigation.length"
          class="header__section-nav"
          :aria-label="`Навигация: ${sectionLabel}`"
       >
+         <WorkspaceNavigation v-if="sectionKey === ''" />
          <WarehouseNavigation
-            v-if="
+            v-else-if="
                sectionKey === 'warehouse' &&
                productAccess.hasPermission('warehouse', 'warehouse.view')
             "

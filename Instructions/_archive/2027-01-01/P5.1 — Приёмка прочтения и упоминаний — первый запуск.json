@@ -1,0 +1,74 @@
+{
+  "started_at": "2027-01-01T12:01:36.200915+00:00",
+  "tenant_id": "f43d31eb-9ff4-4afa-84bc-d797bdfba551",
+  "checks": [
+    {
+      "code": "two_active_actors",
+      "passed": true
+    },
+    {
+      "code": "attention_capability_active",
+      "passed": true
+    },
+    {
+      "code": "initial_foreign_event_unread",
+      "passed": true
+    },
+    {
+      "code": "author_own_event_not_unread",
+      "passed": true
+    },
+    {
+      "code": "timeline_get_does_not_mark_read",
+      "passed": true
+    },
+    {
+      "code": "receipt_clears_foreign_event",
+      "passed": true
+    },
+    {
+      "code": "plain_message_has_no_mentions",
+      "passed": true
+    },
+    {
+      "code": "plain_message_unread",
+      "passed": true
+    },
+    {
+      "code": "own_message_excluded",
+      "passed": true
+    },
+    {
+      "code": "read_synced_to_independent_get",
+      "passed": true
+    },
+    {
+      "code": "server_names_and_recipient",
+      "passed": true
+    },
+    {
+      "code": "mention_counts",
+      "passed": true
+    },
+    {
+      "code": "server_filter_unread",
+      "passed": false
+    },
+    {
+      "code": "acceptance_task_archived_f79116b9-fa56-4fd2-86ff-e60ebab3f184",
+      "passed": true
+    },
+    {
+      "code": "acceptance_task_archived_0e932202-0705-4d48-9e8c-ed505b5cfd8f",
+      "passed": true
+    }
+  ],
+  "tasks": [
+    "f79116b9-fa56-4fd2-86ff-e60ebab3f184",
+    "0e932202-0705-4d48-9e8c-ed505b5cfd8f"
+  ],
+  "verification": "test_expectation_corrected",
+  "failure": "server_filter_unread",
+  "completed_at": "2027-01-01T12:01:37.554859+00:00",
+  "note": "Первый запуск остановлен из-за неверного ожидания единственной непрочитанной задачи: событие создания второй задачи тоже является непрочитанным. Обе задачи архивированы, результат сохранён. Повторная приёмка использует новые задачи и исправленное ожидание."
+}

@@ -1,23 +1,64 @@
 @use '../core/variables' as *;
 @use '../core/mixins' as *;
 
+@property --sidebar-scrollbar-color {
+   inherits: true;
+   initial-value: transparent;
+   syntax: '<color>';
+}
+
 .sidebar {
    height: 100%;
 
    // .sidebar__nav
    &__nav {
+      --sidebar-scrollbar-color: transparent;
+
+      scrollbar-gutter: stable;
+
+      overflow: hidden auto;
       display: flex;
       flex: 1;
       flex-direction: column;
-      gap: 1rem;
+      gap: 1.6rem;
       align-items: stretch;
       justify-content: space-between;
 
       height: 100%;
+      padding: 1.6rem 0.2rem 0.1rem 0.6rem;
+
+      transition: --sidebar-scrollbar-color 0.3s ease;
+
+      @include reduced-motion {
+         transition: none;
+      }
+
+      // .sidebar__nav::-webkit-scrollbar-thumb
+      &::-webkit-scrollbar-thumb {
+         background-color: var(--sidebar-scrollbar-color);
+      }
+
+      // .sidebar:hover .sidebar__nav
+      // .sidebar:focus-within .sidebar__nav
+      .sidebar:hover &,
+      .sidebar:focus-within & {
+         --sidebar-scrollbar-color: var(--theme-color);
+      }
+
+      // .sidebar:hover .sidebar__nav::-webkit-scrollbar-thumb:hover
+      // .sidebar:focus-within .sidebar__nav::-webkit-scrollbar-thumb:hover
+      .sidebar:hover &::-webkit-scrollbar-thumb:hover,
+      .sidebar:focus-within &::-webkit-scrollbar-thumb:hover {
+         background-color: var(--crystal-primary-active);
+      }
+
+      @supports not selector(::-webkit-scrollbar-thumb) {
+         scrollbar-color: var(--sidebar-scrollbar-color) transparent;
+      }
    }
 
    // .sidebar__section
-   .sidebar__section {
+   &__section {
       display: flex;
       flex-direction: column;
       gap: 0.8rem;
@@ -25,6 +66,155 @@
       .button--danger {
          align-self: flex-start;
          width: 100%;
+      }
+
+      &--footer {
+         position: sticky;
+         bottom: 0;
+
+         padding: 0.8rem 0.1rem;
+         border: 1px solid var(--crystal-sidebar-border);
+         border-radius: 12px;
+
+         background: rgb(41 56 101);
+         backdrop-filter: blur(100px);
+      }
+   }
+
+   // .sidebar__nav-item
+   &__nav-item {
+      display: flex;
+      gap: 1rem;
+      align-items: flex-end;
+      justify-content: flex-start;
+
+      padding: 0.8rem 0.8rem 0.8rem 0.5rem;
+      border-left: 3px solid transparent;
+      border-radius: 4px;
+
+      font-size: 1.4rem;
+      color: $color-on-dark-muted;
+
+      &.subscription {
+         align-items: center;
+
+         padding: 0.8rem;
+         border: none;
+         border-radius: $border-radius-16;
+
+         color: var(--crystal-primary-soft);
+
+         .icon,
+         span {
+            color: var(--crystal-primary-soft);
+            transition: all 0.4s ease-in-out;
+         }
+
+         &:hover {
+            span {
+               transform: translateX(1rem);
+            }
+
+            .icon {
+               color: $color-neon-yellow;
+            }
+         }
+      }
+
+      span {
+         overflow: hidden;
+         flex: 1;
+
+         min-width: 0;
+
+         line-height: 1;
+         text-overflow: ellipsis;
+         white-space: nowrap;
+
+         opacity: 1;
+
+         transition: opacity 0.3s ease-in-out;
+      }
+
+      span {
+         &.is-hidden {
+            opacity: 0;
+         }
+      }
+
+      i {
+         font-size: 1.8rem;
+         color: $color-icon;
+      }
+
+      // .sidebar__nav-item:hover
+      &:hover {
+         color: $color-on-dark;
+         background: $color-sidebar-hover;
+
+         i {
+            color: $color-on-dark;
+         }
+      }
+
+      // .sidebar__nav-item--active
+      &--active {
+         border-left: 3px solid var(--crystal-warning);
+         color: $color-on-dark;
+         background: $color-sidebar-active;
+
+         i {
+            color: $color-on-dark;
+         }
+      }
+   }
+}
+
+.sidebar-desktop {
+   padding: 0.5rem 0;
+   border: 1px solid var(--crystal-sidebar-border);
+   border-radius: 12px;
+   background: rgb(255 255 255 / 6%);
+
+   // .sidebar-desktop__trigger
+   &__trigger {
+      width: 100%;
+      color: rgb(255 255 255 / 65%);
+      background: transparent;
+
+      &:hover {
+         background: transparent;
+      }
+   }
+
+   // .sidebar-desktop__chevron
+   &__chevron {
+      margin-left: auto;
+      font-size: 12px;
+   }
+
+   // .sidebar-desktop__panel
+   &__panel {
+      overflow: hidden;
+   }
+
+   // .sidebar-desktop__items
+   &__items {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding-top: 4px;
+
+      .sidebar__nav-item {
+         justify-content: flex-start;
+         text-align: left;
+      }
+   }
+
+   // .sidebar-desktop--collapsed
+   &--collapsed {
+      .sidebar-desktop__chevron {
+         display: none;
       }
    }
 }
