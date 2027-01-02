@@ -36,7 +36,7 @@ async def test_configuration_read_permissions(monkeypatch, role, status):
         response = await client.get(PATH)
     assert response.status_code == status
     if status == 200:
-        get.assert_awaited_once_with(None, context.tenant_id)
+        get.assert_awaited_once_with(None, context.tenant_id, api.interactions.TASK_PROFILE)
     else:
         get.assert_not_awaited()
 
@@ -80,3 +80,49 @@ async def test_journal_rejects_invalid_query(query):
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         response = await client.get(PATH + "/deliveries?" + query)
     assert response.status_code == 422
+
+
+@pytest.mark.parametrize(
+    "role,status", [(None, 401), ("member", 403), ("admin", 200), ("owner", 200)]
+)
+@pytest.mark.parametrize("operation", ["draft", "publish", "preview", "versions", "trace"])
+async def test_designer_permissions_and_verified_scope(monkeypatch, role, status, operation):
+    app, context = application(role)
+    save = AsyncMock(return_value=InteractionInfo(available=True))
+    publish = AsyncMock(return_value=InteractionInfo(available=True))
+    history = AsyncMock(return_value={"items": [], "total": 0})
+    trace = AsyncMock(return_value={"attempts": []})
+    monkeypatch.setattr(api.designer, "save_draft", save)
+    monkeypatch.setattr(api.designer, "publish_draft", publish)
+    monkeypatch.setattr(api.designer, "history", history)
+    monkeypatch.setattr(api.designer, "trace", trace)
+    routes = {
+        "draft": ("PUT", "/draft", {"expected_draft_version": 0, "definition": {}}),
+        "publish": (
+            "POST",
+            "/publish",
+            {"expected_draft_version": 0, "expected_configuration_version": None},
+        ),
+        "preview": (
+            "POST",
+            "/preview",
+            {"definition": {}, "title": "Задача", "links": ["company"]},
+        ),
+        "versions": ("GET", "/versions", None),
+        "trace": ("GET", f"/deliveries/{uuid4()}/trace", None),
+    }
+    method, suffix, body = routes[operation]
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        response = await client.request(method, PATH + suffix, **({"json": body} if body else {}))
+    assert response.status_code == status
+    handler = {"draft": save, "publish": publish, "versions": history, "trace": trace}.get(
+        operation
+    )
+    if status != 200 or operation == "preview":
+        for mock in (save, publish, history, trace):
+            mock.assert_not_awaited()
+    elif handler:
+        verified = handler.await_args.args[1]
+        assert (
+            verified.tenant_id if operation in {"draft", "publish"} else verified
+        ) == context.tenant_id

@@ -1,0 +1,24 @@
+{
+  "tenant_id": "f43d31eb-9ff4-4afa-84bc-d797bdfba551",
+  "migrations": false,
+  "checks": {
+    "post_idempotency": true,
+    "unavailable_defers": true,
+    "deferred_has_no_activity": true,
+    "failure_retries": true,
+    "activity_rollback": true,
+    "posted_delivered": true,
+    "two_posted_targets": true,
+    "posted_revision": true,
+    "duplicate_has_no_new_activity": true,
+    "two_events": true,
+    "reversed_delivered": true,
+    "four_activities": true,
+    "stock_restored": true,
+    "source_reversed": true,
+    "original_setting_read_back": true
+  },
+  "document_id": "5f0addeb-47c8-45a3-8672-f0be7d336761",
+  "reversal_id": "209f0dda-38e9-4c1a-8a31-c213ec2962ce",
+  "checks_passed": 15
+}

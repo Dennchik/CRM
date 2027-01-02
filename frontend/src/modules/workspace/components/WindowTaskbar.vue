@@ -15,7 +15,7 @@ const emit = defineEmits<{
 
 <template>
    <nav class="window-taskbar" aria-label="Панель задач">
-      <span class="window-taskbar__brand" role="img" aria-label="Crystal CRM">
+      <span class="window-taskbar__brand" role="img" aria-label="CRYSTAL PLATFORM">
          <i class="icon icon-grid-black" aria-hidden="true"></i>
       </span>
       <span class="window-taskbar__divider" aria-hidden="true"></span>

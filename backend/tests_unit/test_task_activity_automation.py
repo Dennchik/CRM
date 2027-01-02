@@ -332,3 +332,8 @@ async def test_history_filters_both_rows_and_count_by_tenant_and_entity(field):
         assert f"activities.{field} =" in str(compiled)
         assert "activities.tenant_id =" in str(compiled)
     assert "ORDER BY activities.author_name ASC" in str(session.execute.await_args.args[0])
+
+
+@pytest.fixture(autouse=True)
+def no_additional_rules(monkeypatch):
+    monkeypatch.setattr(events,"list_rule_states",AsyncMock(return_value=[]))

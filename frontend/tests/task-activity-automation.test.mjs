@@ -162,3 +162,23 @@ test('запрет чтения удаляет историю, обычная о
    assert.deepEqual(state.rows.value, []);
    assert.equal(state.forbidden.value, true);
 });
+
+const { WAREHOUSE_AUTOMATION } =
+   await import('../src/modules/platform/automationDesigner.ts');
+test('складской журнал и переключение не обращаются к правилу задач', async (t) => {
+   const get = t.mock.method(api, 'get', async (path) => response(path));
+   const put = t.mock.method(api, 'put', async () => ({ data: configuration }));
+   const { run } = setup(t);
+   const state = run(() => useTaskActivityAutomation(WAREHOUSE_AUTOMATION));
+   await tick();
+   await state.configure(true);
+   assert.ok(
+      get.mock.calls.every((call) =>
+         call.arguments[0].startsWith(WAREHOUSE_AUTOMATION.path)
+      )
+   );
+   assert.equal(put.mock.calls[0].arguments[0], WAREHOUSE_AUTOMATION.path);
+   assert.ok(
+      state.storageKey.value.startsWith('warehouse-automation-deliveries:')
+   );
+});

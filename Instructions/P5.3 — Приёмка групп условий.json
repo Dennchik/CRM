@@ -1,0 +1,24 @@
+{
+  "tenant_id": "f43d31eb-9ff4-4afa-84bc-d797bdfba551",
+  "migrations": false,
+  "new_business_objects": false,
+  "checks": {
+    "nested_and_or_0": true,
+    "nested_and_or_1": true,
+    "nested_and_or_2": true,
+    "nested_and_or_3": true,
+    "nested_and_or_4": true,
+    "nested_and_or_5": true,
+    "invalid_tree_rejected_0": true,
+    "invalid_tree_rejected_1": true,
+    "invalid_tree_rejected_2": true,
+    "draft_keeps_active_rule": true,
+    "publication_keeps_tree": true,
+    "publication_keeps_enabled": true,
+    "version_history_keeps_tree": true,
+    "editing_legacy_draft_keeps_published_tree": true,
+    "no_new_tasks_or_activities": true,
+    "original_rules_read_back": true
+  },
+  "checks_passed": 16
+}

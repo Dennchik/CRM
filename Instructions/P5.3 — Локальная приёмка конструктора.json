@@ -1,0 +1,27 @@
+{
+  "tenant_id": "f43d31eb-9ff4-4afa-84bc-d797bdfba551",
+  "migrations": false,
+  "checks": {
+    "draft_does_not_change_runtime": true,
+    "stale_draft_rejected": true,
+    "preview_matches": true,
+    "publication_keeps_enabled": true,
+    "created_with_revision": true,
+    "duplicate_not_repeated": true,
+    "condition_skipped": true,
+    "old_generation_skipped": true,
+    "unselected_target_skipped": true,
+    "published_history": true,
+    "one_activity": true,
+    "original_rules_restored": true,
+    "running_server_reads": true,
+    "four_tasks_in_acceptance_tenant": true
+  },
+  "task_ids": [
+    "222bf143-6166-4f79-9f6c-f2e8b5627e4e",
+    "b77a482f-f5e1-4e39-ac2f-3324bd2bd478",
+    "9b81bbb8-5db1-44e4-8507-1a2fcdd20c52",
+    "23a78b04-9d52-42d5-96c2-b24e1489f931"
+  ],
+  "checks_passed": 14
+}

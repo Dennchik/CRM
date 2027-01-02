@@ -8,7 +8,36 @@
 }
 
 .sidebar {
-   height: 100%;
+   // .sidebar__header
+   &__header {
+      position: fixed;
+      z-index: 11;
+      top: 0;
+      right: var(--quick-access-width);
+      left: var(--workspace-sidebar-width);
+
+      width: auto;
+      height: var(--workspace-header-height);
+      margin-right: 0;
+      padding: 0 2rem;
+      border-bottom: 1px solid var(--color-border);
+
+      background:
+         radial-gradient(
+            circle at 100% 0,
+            rgb(22 170 211 / 28%),
+            transparent 45%
+         ),
+         linear-gradient(230deg, #081433 0%, #102b56 62%, #075277 100%);
+
+      @include screen-960 {
+         left: var(--workspace-sidebar-collapsed-width);
+      }
+
+      @include screen-620 {
+         right: 0;
+      }
+   }
 
    // .sidebar__nav
    &__nav {
@@ -25,7 +54,7 @@
       justify-content: space-between;
 
       height: 100%;
-      padding: 1.6rem 0.2rem 0.1rem 0.6rem;
+      padding: 1.6rem 0.2rem 0.3rem 0.6rem;
 
       transition: --sidebar-scrollbar-color 0.3s ease;
 
@@ -72,12 +101,38 @@
          position: sticky;
          bottom: 0;
 
-         padding: 0.8rem 0.1rem;
-         border: 1px solid var(--crystal-sidebar-border);
+         padding: 0.8rem 0;
+         border: 1px solid var(--sidebar-border);
          border-radius: 12px;
 
          background: rgb(41 56 101);
          backdrop-filter: blur(100px);
+
+         .subscription {
+            align-items: center;
+
+            padding: 0.8rem;
+            border: none;
+            border-radius: $border-radius-16;
+
+            color: var(--crystal-primary-soft);
+
+            .icon,
+            span {
+               color: var(--crystal-primary-soft);
+               transition: all 0.4s ease-in-out;
+            }
+
+            &:hover {
+               span {
+                  transform: translateX(1rem);
+               }
+
+               .icon {
+                  color: $color-neon-yellow;
+               }
+            }
+         }
       }
    }
 
@@ -88,7 +143,7 @@
       align-items: center;
       justify-content: flex-start;
 
-      padding: 0.8rem 0.8rem 0.8rem 0.5rem;
+      padding: 0.8rem 0.8rem 0.8rem 0.7rem;
       border-left: 3px solid transparent;
       border-radius: 4px;
 
@@ -96,32 +151,6 @@
       color: $color-on-dark-muted;
 
       transition: background 0.3s ease-in-out;
-
-      &.subscription {
-         align-items: center;
-
-         padding: 0.8rem;
-         border: none;
-         border-radius: $border-radius-16;
-
-         color: var(--crystal-primary-soft);
-
-         .icon,
-         span {
-            color: var(--crystal-primary-soft);
-            transition: all 0.4s ease-in-out;
-         }
-
-         &:hover {
-            span {
-               transform: translateX(1rem);
-            }
-
-            .icon {
-               color: $color-neon-yellow;
-            }
-         }
-      }
 
       span {
          overflow: hidden;
@@ -131,7 +160,7 @@
 
          font-weight: 300;
          line-height: 1;
-         color: $color-icon;
+         color: var(--sidebar-icon);
          text-align: left;
          text-overflow: ellipsis;
          white-space: nowrap;
@@ -151,7 +180,7 @@
          height: 18px;
 
          font-size: 1.8rem;
-         color: $color-icon;
+         color: var(--sidebar-icon);
 
          filter: contrast(150%);
 
@@ -168,7 +197,7 @@
       // .sidebar__nav-item:hover
       &:hover {
          color: var(--sidebar-active-linck);
-         background: $color-sidebar-hover;
+         background: var(--sidebar-hover);
 
          span,
          i {
@@ -180,7 +209,7 @@
       &--active {
          border-left: 3px solid var(--crystal-warning);
          color: var(--sidebar-active-linck);
-         background: $color-sidebar-active;
+         background: var(--sidebar-hover);
 
          span,
          i {
@@ -192,7 +221,7 @@
 
 .sidebar-desktop {
    padding: 0.3rem 0;
-   border: 1px solid var(--crystal-sidebar-border);
+   border: 1px solid var(--sidebar-border);
    border-radius: 12px;
    background: rgb(255 255 255 / 6%);
 

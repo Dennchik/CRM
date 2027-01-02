@@ -3,7 +3,7 @@
 // * ---------------------------- Тема по умолчанию ----------------------------
 
 /*
-   * purple-wave — первая тема Crystal CRM и тема по умолчанию.
+   * purple-wave — первая тема CRYSTAL PLATFORM и тема по умолчанию.
    * Компоненты используют семантические токены --crystal-*, а не конкретные цвета.
    * Все значения объявлены на :root, поэтому следующая тема подключается
    * переопределением тех же переменных, например:
@@ -89,11 +89,11 @@
    // * Сайдбар
    --crystal-sidebar-start: rgb(8 20 51 / 39%);
    --crystal-sidebar-end: rgb(19 40 106 / 51%);
-   --crystal-sidebar-active: #{$color-sidebar-active};
-   --crystal-sidebar-hover: #{$color-sidebar-hover};
-   --crystal-sidebar-border: rgb(255 255 255 / 9%);
-   --crystal-sidebar-icon: #{$color-icon};
-   --sidebar-active-linck: #{$color-on-dark-hover};
+   --sidebar-active: rgb(126 166 255 / 22%);
+   --sidebar-hover: rgb(255 255 255 / 8%);
+   --sidebar-border: rgb(255 255 255 / 9%);
+   --sidebar-icon: rgb(147 181 251);
+   --sidebar-active-linck: rgb(99 202 241);
 
    // * Страница входа
    --crystal-auth-panel-dark: #{$color-auth-panel-dark};
@@ -125,8 +125,8 @@
    --crystal-font-size-body: 1.6rem;
    --crystal-font-size-small: 1.3rem;
    --crystal-font-size-caption: 1.2rem;
-   --crystal-font-size-h1: clamp(28px, 2.2vw, 36px);
-   --crystal-font-size-h2: clamp(18px, 1.6vw, 26px);
+   --crystal-font-size-h1: clamp(20px, 2.2vw, 24px);
+   --crystal-font-size-h2: clamp(24px, 1.6vw, 26px);
    --crystal-font-size-h3: clamp(16px, 1.6vw, 2rem);
    --crystal-line-body: 1.5;
    --crystal-line-heading: 1.2;

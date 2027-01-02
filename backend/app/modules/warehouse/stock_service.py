@@ -19,6 +19,7 @@ from app.core.tenant import TenantContext
 from app.modules.audit import service as audit
 from app.modules.events.service import publish_event
 from app.modules.warehouse.domain import ZERO, StockError, after_issue, checked_balance, quantity
+from app.modules.warehouse.events import publish_document_change
 from app.modules.warehouse.models import Warehouse, WarehouseProduct
 from app.modules.warehouse.stock_models import (
     ReservationEntry,
@@ -626,7 +627,7 @@ async def post_document(
     document.version += 1
     document.posted_at, document.posted_by = datetime.now(UTC), context.user_id
     await _record(session, context, "document.posted", document.id, {}, document=True)
-    await _event(session, context, "document.posted", document.id)
+    await publish_document_change(session, context, document, "posted")
     command.result = await document_result(session, document)
     return command.result
 
@@ -745,7 +746,7 @@ async def reverse_document(
         {"original_id": str(original.id)},
         document=True,
     )
-    await _event(session, context, "document.reversed", original.id)
+    await publish_document_change(session, context, original, "reversed", reversal.id)
     command.result = await document_result(session, reversal)
     return command.result
 

@@ -1,0 +1,15 @@
+{
+  "tenant_id": "f43d31eb-9ff4-4afa-84bc-d797bdfba551",
+  "business_writes": false,
+  "checks": {
+    "tasks_and": true,
+    "tasks_or": true,
+    "tasks_unconditional": true,
+    "tasks_legacy_not_recomputed": true,
+    "warehouse_and": true,
+    "warehouse_or": true,
+    "warehouse_unconditional": true,
+    "warehouse_legacy_not_recomputed": true
+  },
+  "checks_passed": 8
+}

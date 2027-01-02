@@ -126,9 +126,7 @@ const sectionNavigation = computed(() => {
       !productAccess.hasPermission(policy.product, policy.permission)
    )
       return [];
-   return (
-      sectionMenus[sectionKey.value] ?? []
-   ).flatMap((item) => {
+   return (sectionMenus[sectionKey.value] ?? []).flatMap((item) => {
       if (!item.route) return [item];
       if (item.route === 'platform-tdm')
          return authStore.isPlatformOperator ? [item] : [];
@@ -251,7 +249,11 @@ async function logout() {
 <template>
    <header class="header" :class="{ 'header--tasks': sectionKey === 'tasks' }">
       <nav
-         v-if="sectionKey === '' || sectionKey === 'warehouse' || sectionNavigation.length"
+         v-if="
+            sectionKey === '' ||
+            sectionKey === 'warehouse' ||
+            sectionNavigation.length
+         "
          class="header__section-nav"
          :aria-label="`Навигация: ${sectionLabel}`"
       >
@@ -287,7 +289,6 @@ async function logout() {
          </template>
       </nav>
       <div class="header__section-tools">
-         <span class="header__section-brand">Crystal CRM</span>
          <button
             class="button header__section-tool"
             type="button"

@@ -9,7 +9,7 @@ from app.core.entity_lifecycle import ArchivableEntity
 from app.core.query import apply_list_options
 from app.core.schemas import ListQuery
 from app.core.tenant import TenantContext
-from app.modules.activities.contracts import CompletedTaskActivity
+from app.modules.activities.contracts import CompletedTaskActivity, WarehouseDocumentActivity
 from app.modules.activities.errors import ActivityNotFoundError, CommentNotFoundError
 from app.modules.activities.models import Activity, Comment
 from app.modules.activities.schemas import ActivityCreate, CommentCreate
@@ -171,6 +171,56 @@ async def record_task_completion_activity(
         },
     )
     return activity.id
+
+
+async def record_warehouse_document_activity(
+    session: AsyncSession, tenant_id: UUID, command: WarehouseDocumentActivity
+) -> list[UUID]:
+    """По одной записи каждой прямой цели; общая транзакция принадлежит получателю."""
+    identifiers: list[UUID] = []
+    # Проверяем весь контракт до первой записи; ссылки не предоставляют права чтения.
+    unique = {(target.entity_type, target.entity_id) for target in command.targets}
+    if any(
+        target.product_code != "crm" or target.entity_type not in {"company", "deal"}
+        for target in command.targets
+    ):
+        raise ValueError("Складской сценарий поддерживает компании и сделки.")
+    author_name = await _author_name(tenant_id, command.actor_id)
+    for kind, identifier in sorted(unique):
+        model = Company if kind == "company" else Deal
+        row = await session.scalar(
+            select(model)
+            .where(model.tenant_id == tenant_id, model.id == identifier)
+            .with_for_update(read=True)
+        )
+        if row is None or cast(ArchivableEntity, row).archived_at is not None:
+            continue
+        operation_label = "Проведён" if command.operation == "posted" else "Сторнирован"
+        activity = Activity(
+            tenant_id=tenant_id,
+            kind="note",
+            description=f"{operation_label} складской документ № {command.number}.",
+            happened_at=command.happened_at,
+            author_id=command.actor_id,
+            author_name=author_name,
+            **{f"{kind}_id": identifier},
+        )
+        session.add(activity)
+        await session.flush()
+        identifiers.append(activity.id)
+    await audit_service.record(
+        session,
+        "activity.warehouse_document_recorded",
+        tenant_id=tenant_id,
+        actor_id=command.actor_id,
+        details={
+            "code": "warehouse.document_activity",
+            "source_event_id": str(command.source_event_id),
+            "document_id": str(command.document_id),
+            "activity_ids": [str(value) for value in identifiers],
+        },
+    )
+    return identifiers
 
 
 async def list_activities(

@@ -29,4 +29,4 @@ def test_openapi_document_is_available() -> None:
     response = client.get("/openapi.json")
 
     assert response.status_code == 200
-    assert response.json()["info"]["title"] == "Crystal CRM"
+    assert response.json()["info"]["title"] == "CRYSTAL PLATFORM"

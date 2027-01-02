@@ -109,10 +109,12 @@
       display: flex;
       flex-direction: column;
       align-self: start;
+      height: 100%;
    }
 
    // .workspace__sidebar-header
    &__sidebar-header {
+      overflow: hidden;
       display: flex;
       gap: 12px;
       align-items: center;
@@ -144,7 +146,7 @@
 
    // .workspace__brand-name
    &__brand-name {
-      font-size: 1.6rem;
+      font-size: 1.2rem;
       color: $color-on-dark;
       white-space: nowrap;
    }
@@ -212,13 +214,13 @@
 
       i {
          font-size: 1.8rem;
-         color: $color-icon;
+         color: var(--sidebar-icon);
       }
 
       // .workspace__nav-item:hover
       &:hover {
          color: $color-on-dark;
-         background: $color-sidebar-hover;
+         background: var(--sidebar-hover);
 
          i {
             color: $color-on-dark;
@@ -229,7 +231,7 @@
       &--active {
          border-left: 3px solid var(--crystal-warning);
          color: $color-on-dark;
-         background: $color-sidebar-active;
+         background: var(--sidebar-active);
 
          i {
             color: $color-on-dark;
@@ -243,7 +245,7 @@
       text-align: left;
    }
 
-   // .workspace__settings-menu — всплывающее меню настроек в цветах темы Crystal CRM.
+   // .workspace__settings-menu — всплывающее меню настроек в цветах темы CRYSTAL PLATFORM.
    // .workspace__settings-menu
    &__settings-menu {
       position: fixed;
@@ -324,7 +326,7 @@
       i {
          flex: 0 0 auto;
          font-size: 1.2rem;
-         color: $color-icon;
+         color: var(--sidebar-icon);
       }
 
       &:disabled {
@@ -335,21 +337,21 @@
       @include screen-hover {
          &:hover:not(:disabled) {
             color: $color-on-dark;
-            background: $color-sidebar-hover;
+            background: var(--sidebar-hover);
          }
       }
 
       // .workspace__settings-item--active
       &--active {
          color: $color-on-dark;
-         background: $color-sidebar-active;
+         background: var(--sidebar-active);
          box-shadow: inset 0.3rem 0 0 $color-primary;
       }
 
       // .workspace__settings-item--open
       &--open {
          color: $color-on-dark;
-         background: $color-sidebar-active;
+         background: var(--sidebar-active);
       }
    }
 
@@ -370,7 +372,7 @@
       .icon {
          transform: scale(1);
          font-size: 2.2rem;
-         color: $color-icon;
+         color: var(--sidebar-icon);
          transition: transform 0.3s ease-in-out;
       }
    }

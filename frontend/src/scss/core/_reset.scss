@@ -196,7 +196,7 @@ h6 {
 
 h1 {
    font-family: var(--crystal-font-title, #{$font-family-title});
-   font-size: var(--crystal-font-size-h1, 32px);
+   font-size: var(--crystal-font-size-h1);
    font-weight: 600;
    line-height: var(--crystal-line-heading, 1.2);
 }

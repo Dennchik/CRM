@@ -5,7 +5,11 @@ import { api, extractApiError } from '@/core/api';
 import { confirmAction } from '@/core/confirmation';
 import { useAuthStore } from '@/stores/auth';
 import { useWarehouseAccessStore } from '@/modules/warehouse/access';
-import TaskActivityAutomation from '@/modules/platform/components/TaskActivityAutomation.vue';
+import AutomationRules from '@/modules/platform/components/AutomationRules.vue';
+import {
+   WAREHOUSE_AUTOMATION,
+   TASK_AUTOMATION,
+} from '@/modules/platform/automationDesigner';
 import '@/scss/components/products.scss';
 
 type EntitlementStatus =
@@ -450,6 +454,7 @@ onUnmounted(() => stopPolling());
             </div>
          </article>
       </div>
-      <TaskActivityAutomation v-if="canManage" />
+      <AutomationRules v-if="canManage" :profile="TASK_AUTOMATION" />
+      <AutomationRules v-if="canManage" :profile="WAREHOUSE_AUTOMATION" />
    </section>
 </template>

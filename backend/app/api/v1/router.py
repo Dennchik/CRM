@@ -14,6 +14,10 @@ from app.api.v1.endpoints.messenger_channels import router as messenger_channels
 from app.api.v1.endpoints.organizations import router as organizations_router
 from app.api.v1.endpoints.pipelines import router as pipelines_router
 from app.api.v1.endpoints.product_interactions import router as product_interactions_router
+from app.api.v1.endpoints.product_interactions import task_rules_router, warehouse_rules_router
+from app.api.v1.endpoints.product_interactions import (
+    warehouse_router as warehouse_interactions_router,
+)
 from app.api.v1.endpoints.product_registry import router as product_registry_router
 from app.api.v1.endpoints.relationships import router as relationships_router
 from app.api.v1.endpoints.table_preferences import router as table_preferences_router
@@ -35,6 +39,7 @@ api_router.include_router(auth_router)
 api_router.include_router(organizations_router)
 api_router.include_router(product_registry_router)
 api_router.include_router(product_interactions_router)
+api_router.include_router(warehouse_interactions_router)
 api_router.include_router(tdm_admin_router)
 api_router.include_router(tdm_governance_router)
 api_router.include_router(relationships_router)
@@ -60,3 +65,7 @@ api_router.include_router(table_preferences_router)
 api_router.include_router(list_views_router)
 api_router.include_router(workspace_preferences_router)
 api_router.include_router(workspace_discussions_router)
+
+
+api_router.include_router(task_rules_router)
+api_router.include_router(warehouse_rules_router)

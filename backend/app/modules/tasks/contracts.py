@@ -14,6 +14,7 @@ class TaskCompletedFact(BaseModel):
     title: str = Field(min_length=1, max_length=200)
     actor_id: UUID
     completed_at: AwareDatetime
+    rule_id: UUID | None = None
     interaction_version: UUID
     deal_id: UUID | None = None
     company_id: UUID | None = None

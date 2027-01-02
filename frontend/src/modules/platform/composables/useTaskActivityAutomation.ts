@@ -2,10 +2,15 @@ import { computed, onScopeDispose, shallowRef, watch } from 'vue';
 import { api, extractApiError } from '@/core/api';
 import { useAuthStore } from '@/stores/auth';
 import { isAxiosError } from 'axios';
+import {
+   TASK_AUTOMATION,
+   type AutomationProfile,
+} from '@/modules/platform/automationDesigner';
 
 export const automationPath =
    '/organizations/current/automations/task-completion-activity';
 export interface AutomationSetting {
+   designer?: import('@/modules/platform/automationDesigner').DesignerState;
    code: string;
    title: string;
    description: string;
@@ -47,9 +52,13 @@ const defaults = (): QueryState => ({
    direction: 'desc',
 });
 
-export function useTaskActivityAutomation() {
+export function useTaskActivityAutomation(
+   profile: AutomationProfile = TASK_AUTOMATION
+) {
+   const endpoint = profile.path;
    const auth = useAuthStore();
    const setting = shallowRef<AutomationSetting | null>(null);
+   const settingScope = shallowRef('');
    const stats = shallowRef<AutomationStats | null>(null);
    const rows = shallowRef<AutomationDelivery[]>([]);
    const total = shallowRef(0);
@@ -73,7 +82,8 @@ export function useTaskActivityAutomation() {
          : ''
    );
    const storageKey = computed(
-      () => `automation-deliveries:${auth.tenantId}:${auth.user?.id ?? ''}`
+      () =>
+         `${profile.key === 'tasks' ? 'automation-deliveries' : 'warehouse-automation-deliveries'}${profile.path.includes('/rules/') ? ':' + profile.path : ''}:${auth.tenantId}:${auth.user?.id ?? ''}`
    );
    const headers = () => ({ 'X-Tenant-ID': auth.tenantId });
 
@@ -90,10 +100,10 @@ export function useTaskActivityAutomation() {
       error.value = '';
       try {
          const [configuration, counts, deliveries] = await Promise.all([
-            api.get<AutomationSetting>(automationPath, options),
-            api.get<AutomationStats>(`${automationPath}/status`, options),
+            api.get<AutomationSetting>(endpoint, options),
+            api.get<AutomationStats>(`${endpoint}/status`, options),
             api.get<{ items: AutomationDelivery[]; total: number }>(
-               `${automationPath}/deliveries`,
+               `${endpoint}/deliveries`,
                {
                   ...options,
                   params: {
@@ -110,6 +120,7 @@ export function useTaskActivityAutomation() {
             return false;
          accessDenied.value = false;
          setting.value = configuration.data;
+         settingScope.value = scope;
          stats.value = counts.data;
          rows.value = deliveries.data.items;
          total.value = deliveries.data.total;
@@ -124,6 +135,7 @@ export function useTaskActivityAutomation() {
             ) {
                accessDenied.value = true;
                setting.value = null;
+               settingScope.value = '';
                stats.value = null;
                rows.value = [];
                total.value = 0;
@@ -147,11 +159,12 @@ export function useTaskActivityAutomation() {
       try {
          const options = { headers: headers(), signal: controller.signal };
          const [configuration, counts] = await Promise.all([
-            api.get<AutomationSetting>(automationPath, options),
-            api.get<AutomationStats>(`${automationPath}/status`, options),
+            api.get<AutomationSetting>(endpoint, options),
+            api.get<AutomationStats>(`${endpoint}/status`, options),
          ]);
          if (!controller.signal.aborted && scope === identity.value) {
             setting.value = configuration.data;
+            settingScope.value = scope;
             stats.value = counts.data;
          }
       } catch (failure) {
@@ -163,11 +176,11 @@ export function useTaskActivityAutomation() {
          ) {
             accessDenied.value = true;
             setting.value = null;
+            settingScope.value = '';
             stats.value = null;
             rows.value = [];
             total.value = 0;
-            error.value =
-               'РќРµС‚ РґРѕСЃС‚СѓРїР° Рє РЅР°СЃС‚СЂРѕР№РєР°Рј Р°РІС‚РѕРјР°С‚РёР·Р°С†РёРё.';
+            error.value = 'Нет доступа к настройкам автоматизации.';
          }
       } finally {
          if (statusRequest === controller) statusRequest = undefined;
@@ -180,12 +193,13 @@ export function useTaskActivityAutomation() {
       error.value = '';
       try {
          const { data } = await api.put<AutomationSetting>(
-            automationPath,
+            endpoint,
             { enabled, expected_version: setting.value.version },
             { headers: headers() }
          );
          if (scope === identity.value) {
             setting.value = data;
+            settingScope.value = scope;
             await load();
          }
       } catch (failure) {
@@ -205,10 +219,9 @@ export function useTaskActivityAutomation() {
       error.value = '';
       try {
          await api.post(
-            `${automationPath}/deliveries/${id}/replay`,
+            `${endpoint}/deliveries/${id}/replay`,
             {
-               reason:
-                  'Р СѓС‡РЅРѕР№ РїРѕРІС‚РѕСЂ РёР· РЅР°СЃС‚СЂРѕРµРє Р°РІС‚РѕРјР°С‚РёР·Р°С†РёРё',
+               reason: 'Ручной повтор из настроек автоматизации',
             },
             { headers: headers() }
          );
@@ -242,6 +255,7 @@ export function useTaskActivityAutomation() {
          statusRequest?.abort();
          statusRequest = undefined;
          setting.value = null;
+         settingScope.value = '';
          stats.value = null;
          rows.value = [];
          total.value = 0;
@@ -261,6 +275,7 @@ export function useTaskActivityAutomation() {
    });
    return {
       setting,
+      settingScope,
       stats,
       rows,
       total,
@@ -274,6 +289,7 @@ export function useTaskActivityAutomation() {
       configure,
       replay,
       refreshStatus,
+      pauseRefresh: () => statusRequest?.abort(),
       sort,
       next: () => {
          if (

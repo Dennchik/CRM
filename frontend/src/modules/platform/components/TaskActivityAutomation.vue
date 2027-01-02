@@ -1,7 +1,16 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, shallowRef, watch } from 'vue';
+import {
+   computed,
+   onMounted,
+   onUnmounted,
+   shallowRef,
+   watch,
+   useId,
+} from 'vue';
 import DataTable from '@/components/DataTable.vue';
 import CustomSelect from '@/core/CustomSelect.vue';
+import AutomationDesigner from './AutomationDesigner.vue';
+import AutomationExecutionTrace from './AutomationExecutionTrace.vue';
 import { confirmAction } from '@/core/confirmation';
 import { useAuthStore } from '@/stores/auth';
 import {
@@ -10,9 +19,23 @@ import {
 } from '@/modules/platform/composables/useTaskActivityAutomation';
 import '@/scss/components/automation.scss';
 
+import {
+   TASK_AUTOMATION,
+   type AutomationProfile,
+} from '@/modules/platform/automationDesigner';
+const emit = defineEmits<{
+   changed: [];
+   dirty: [value: boolean];
+   working: [value: boolean];
+}>();
+const props = withDefaults(defineProps<{ profile?: AutomationProfile }>(), {
+   profile: () => TASK_AUTOMATION,
+});
+const titleId = useId();
 const auth = useAuthStore();
 const {
    setting,
+   settingScope,
    stats,
    rows,
    total,
@@ -26,14 +49,35 @@ const {
    configure,
    replay,
    refreshStatus,
+   pauseRefresh,
    sort,
    next,
    previous,
    setSize,
    setStatus,
-} = useTaskActivityAutomation();
+} = useTaskActivityAutomation(props.profile);
+watch(
+   () => [setting.value?.enabled, setting.value?.designer?.draft.name],
+   () => {
+      if (setting.value) emit('changed');
+   }
+);
 const requestedEnabled = shallowRef(false);
 const settingsOpen = shallowRef(false);
+const designerBusy = shallowRef(false);
+watch(
+   () => busy.value || loading.value || designerBusy.value,
+   (value) => emit('working', value),
+   { immediate: true }
+);
+const traceDeliveryId = shallowRef<string | null>(null);
+watch(
+   designerBusy,
+   (value) => {
+      if (value) pauseRefresh();
+   },
+   { flush: 'sync' }
+);
 watch(
    () => setting.value?.enabled,
    (enabled) => {
@@ -104,28 +148,26 @@ async function repeat(row: AutomationDelivery) {
 let timer: ReturnType<typeof setInterval> | undefined;
 onMounted(() => {
    timer = setInterval(() => {
-      if (document.visibilityState === 'visible') void refreshStatus();
+      if (document.visibilityState === 'visible' && !designerBusy.value)
+         void refreshStatus();
    }, 10000);
 });
 onUnmounted(() => clearInterval(timer));
 </script>
 
 <template>
-   <section class="automation" aria-labelledby="task-activity-title">
+   <section class="automation" :aria-labelledby="titleId" data-automation-editor>
       <header class="automation__header">
          <div>
-            <h2 id="task-activity-title">Автоматизация</h2>
+            <h2 :id="titleId">{{ profile.title }}</h2>
             <p>
-               {{
-                  setting?.description ??
-                  'Активность клиента при завершении связанной задачи.'
-               }}
+               {{ setting?.description ?? profile.description }}
             </p>
          </div>
          <button
             class="button button--primary"
             type="button"
-            :disabled="loading || busy"
+            :disabled="loading || busy || designerBusy"
             @click="load()"
          >
             Обновить
@@ -147,21 +189,31 @@ onUnmounted(() => clearInterval(timer));
                :disabled="
                   !setting ||
                   busy ||
+                  designerBusy ||
                   loading ||
                   (!setting.available && !setting.enabled)
                "
                @change="toggle"
             />
-            Добавлять активность при завершении связанной задачи
+            {{ profile.toggleLabel }}
          </label>
          <p class="automation__hint">
-            Настройка действует только для новых завершений. Возврат задачи в
-            работу и новое завершение создают новый факт. Повторы доставки не
-            дублируют активность.
+            {{ profile.hint }}
          </p>
+         <AutomationDesigner
+            v-if="setting"
+            :setting="setting"
+            :profile="profile"
+            :scope-key="settingScope"
+            :blocked="loading || busy"
+            @updated="setting = $event"
+            @dirty="emit('dirty', $event)"
+            @busy="designerBusy = $event"
+         />
          <p v-if="setting && !setting.available" class="automation__hint">
-            Для работы нужны активные продукты управления клиентами и задач.
-            Ожидание продукта не расходует лимит ошибок.
+            Для работы нужны активные продукты управления клиентами и
+            {{ profile.sourceLabel }}. Ожидание продукта не расходует лимит
+            ошибок.
          </p>
          <dl class="automation__metrics">
             <div
@@ -214,20 +266,29 @@ onUnmounted(() => clearInterval(timer));
                <template #cell-error="{ row }">{{ resultLabel(row) }}</template>
                <template #cell-actions="{ row }"
                   ><button
+                     type="button"
+                     class="button"
+                     @click="traceDeliveryId = row.id"
+                  >
+                     <span>Ход выполнения</span></button
+                  ><button
                      v-if="row.status === 'dead'"
                      type="button"
                      class="button"
                      :disabled="
-                        busy || !setting?.enabled || !setting?.available
+                        busy ||
+                        designerBusy ||
+                        !setting?.enabled ||
+                        !setting?.available
                      "
                      @click="repeat(row)"
                   >
-                     Повторить</button
-                  ><span v-else>—</span></template
+                     <span>Повторить</span>
+                  </button></template
                >
                <template #empty
                   >Сообщений пока нет. После включения здесь появятся новые
-                  завершения связанных задач.</template
+                  события этого сценария.</template
                >
             </DataTable>
          </div>
@@ -263,5 +324,10 @@ onUnmounted(() => clearInterval(timer));
             />
          </footer>
       </template>
+      <AutomationExecutionTrace
+         :delivery-id="traceDeliveryId"
+         :profile="profile"
+         @close="traceDeliveryId = null"
+      />
    </section>
 </template>

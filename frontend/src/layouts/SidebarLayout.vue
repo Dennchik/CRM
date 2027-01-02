@@ -251,7 +251,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-   <aside class="workspace__sidebar sidebar">
+   <aside class="sidebar workspace__sidebar">
       <div class="workspace__sidebar-header">
          <button
             type="button"
@@ -266,7 +266,7 @@ onUnmounted(() => {
             :class="{ 'is-hidden': collapsed }"
             :to="{ name: 'dashboard' }"
          >
-            <span class="workspace__brand-name">Crystal CRM</span>
+            <span class="workspace__brand-name">CRYSTAL PLATFORM</span>
          </RouterLink>
       </div>
 

@@ -1,0 +1,161 @@
+@use '../core/mixins' as *;
+
+.automation-designer {
+   // .automation-designer__result
+   &__result {
+      margin-block: 8px;
+      padding-left: 12px;
+      border-left: 2px solid var(--color-primary, #6054ff);
+      overflow-wrap: anywhere;
+   }
+   display: grid;
+   grid-template-columns: minmax(0, 1fr);
+   gap: 16px;
+   min-width: 0;
+
+   // .automation-designer__header
+   &__header {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+   }
+
+   // .automation-designer__flow
+   &__flow {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 16px;
+
+   }
+
+   // .automation-designer__step
+   &__step {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
+      align-content: start;
+
+      min-width: 0;
+      padding: 16px;
+      border: 1px solid var(--color-border, #dce1ed);
+      border-top: 3px solid var(--color-primary, #6054ff);
+      border-radius: 12px;
+
+      background: var(--crystal-surface-soft, #f3f4fa);
+   }
+
+   // .automation-designer__field
+   &__field {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 6px;
+      min-width: 0;
+
+      input {
+         box-sizing: border-box;
+         width: 100%;
+         min-width: 0;
+         padding: 10px 12px;
+         border: 1px solid var(--color-border, #dce1ed);
+         border-radius: 8px;
+
+         font: inherit;
+
+         background: #fff;
+      }
+   }
+
+   // .automation-designer__group
+   &__group {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
+
+      min-width: 0;
+      padding: 12px;
+      border: 1px solid var(--color-border, #dce1ed);
+      border-left: 3px solid var(--color-primary, #6054ff);
+      border-radius: 8px;
+
+      @include media-max-620 {
+         padding: 8px;
+      }
+   }
+
+   // .automation-designer__condition
+   &__condition {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+      gap: 10px;
+      align-items: end;
+
+      @include media-max-760 {
+         grid-template-columns: minmax(0, 1fr);
+      }
+   }
+
+   // .automation-designer__check
+   &__check {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+
+      input {
+         flex: 0 0 16px;
+         width: 16px;
+         height: 16px;
+      }
+   }
+
+   // .automation-designer__actions
+   &__actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+
+      > .button {
+         max-width: 100%;
+         overflow-wrap: anywhere;
+         white-space: normal;
+      }
+   }
+
+   // .automation-designer__preview
+   &__preview {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
+
+      min-width: 0;
+      padding: 16px;
+      border: 1px solid var(--color-border, #dce1ed);
+      border-radius: 12px;
+   }
+
+   // .automation-designer__error
+   &__error {
+      color: var(--color-danger, #bd3348);
+   }
+
+   // .automation-designer__dialog
+   &__dialog {
+      width: min(940px, calc(100vw - 32px));
+      max-height: calc(100dvh - 40px);
+      margin: auto;
+      padding: 24px;
+      border: 0;
+      border-radius: 16px;
+
+      color: var(--crystal-text, #13203a);
+
+      background: #fff;
+
+      // .automation-designer__dialog::backdrop
+      &::backdrop {
+         background: rgb(10 20 48 / 45%);
+      }
+   }
+}

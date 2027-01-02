@@ -1,4 +1,4 @@
-# Рекомендации по улучшению Crystal CRM (Customer Relationship Management — система управления взаимоотношениями с клиентами)
+# Рекомендации по улучшению CRYSTAL PLATFORM (Customer Relationship Management — система управления взаимоотношениями с клиентами)
 
 ## Статусы (проверено по коду, 18.12.2026)
 

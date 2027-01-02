@@ -1,0 +1,33 @@
+{
+  "tenant_id": "f43d31eb-9ff4-4afa-84bc-d797bdfba551",
+  "checks": {
+    "created_disabled_tasks_0": true,
+    "published_independently_tasks_0": true,
+    "created_disabled_tasks_1": true,
+    "published_independently_tasks_1": true,
+    "created_disabled_warehouse_0": true,
+    "published_independently_warehouse_0": true,
+    "created_disabled_warehouse_1": true,
+    "published_independently_warehouse_1": true,
+    "two_separate_deliveries": true,
+    "first_rule_retry": true,
+    "second_rule_independent": true,
+    "first_rule_recovered": true,
+    "duplicates_not_repeated": true,
+    "ee106101-2026-4099-8b95-f2d4b83c9fa3_own_journal": true,
+    "d165337f-d190-4e81-a6c1-1ea8f4ee40de_own_journal": true,
+    "ee106101-2026-4099-8b95-f2d4b83c9fa3_disabled_after_acceptance": true,
+    "d165337f-d190-4e81-a6c1-1ea8f4ee40de_disabled_after_acceptance": true,
+    "b81ee930-7d47-4d09-9bee-3b3deee8aea3_disabled_after_acceptance": true,
+    "613eb632-50aa-4320-8598-4b803cd7fc7f_disabled_after_acceptance": true
+  },
+  "rule_ids": [
+    "ee106101-2026-4099-8b95-f2d4b83c9fa3",
+    "d165337f-d190-4e81-a6c1-1ea8f4ee40de",
+    "b81ee930-7d47-4d09-9bee-3b3deee8aea3",
+    "613eb632-50aa-4320-8598-4b803cd7fc7f"
+  ],
+  "migrations": false,
+  "task_id": "5e62c432-34b6-4229-bea6-77fba22063ad",
+  "checks_passed": 19
+}

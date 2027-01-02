@@ -1,5 +1,5 @@
 {
-   "name": "crystal-crm",
+   "name": "crystal-platform",
    "private": true,
    "description": "Монорепозиторий: backend (FastAPI) + frontend (Vue 3/Vite)",
    "scripts": {

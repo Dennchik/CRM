@@ -76,7 +76,13 @@ async def dispatch_pending_events(session: AsyncSession, *, batch_size: int) -> 
     )
     delivery_count = 0
     for event in events:
-        for consumer in consumers_for_event(event.event_type, event.schema_version):
+        for consumer in consumers_for_event(
+            event.event_type,
+            event.schema_version,
+            UUID(str(event.payload["rule_id"]))
+            if event.schema_version == 3 and event.payload.get("rule_id")
+            else None,
+        ):
             session.add(
                 EventDelivery(
                     event_id=event.id,
