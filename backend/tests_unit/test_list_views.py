@@ -106,6 +106,64 @@ def test_resource_rejects_foreign_filters():
         service.validate_configuration("companies", config({"status": "won"}))
 
 
+@pytest.mark.parametrize(
+    "resource,query",
+    [
+        ("activities", {"kind": "call", "deal": str(uuid4())}),
+        (
+            "warehouse-warehouses",
+            {"search": "Основной", "archived": "true", "sort": "code", "size": "10"},
+        ),
+        ("warehouse-products", {"search": "Товар", "sort": "detail", "dir": "desc"}),
+        ("warehouse-balances", {"sort": "available", "size": "20"}),
+        ("warehouse-movements", {"sort": "quantity", "dir": "desc"}),
+        ("warehouse-documents-all", {"kind": "reversal", "status": "posted", "sort": "date"}),
+        ("warehouse-documents-receipt", {"status": "draft", "sort": "name"}),
+        ("warehouse-documents-issue", {"status": "cancelled"}),
+        ("warehouse-documents-transfer", {"sort": "warehouse"}),
+        ("warehouse-documents-adjustment", {"sort": "comment"}),
+    ],
+)
+def test_extended_resource_contracts(resource, query):
+    data = service.Configuration(
+        query=query, columns=[] if resource == "activities" else config().columns
+    )
+    service.validate_configuration(resource, data)
+
+
+@pytest.mark.parametrize(
+    "resource,query",
+    [
+        ("activities", {"kind": "sql"}),
+        ("activities", {"deal": "invalid"}),
+        ("warehouse-documents-receipt", {"kind": "issue"}),
+        ("warehouse-movements", {"warehouse_id": str(uuid4())}),
+        ("warehouse-movements", {"product_id": str(uuid4())}),
+        ("warehouse-movements", {"sort": "available"}),
+        ("warehouse-balances", {"sort": "quantity"}),
+        ("warehouse-products", {"size": "500"}),
+        ("warehouse-documents-all", {"status": "done"}),
+    ],
+)
+def test_extended_resources_reject_wrong_context(resource, query):
+    with pytest.raises(HTTPException):
+        service.validate_configuration(
+            resource,
+            service.Configuration(
+                query=query, columns=[] if resource == "activities" else config().columns
+            ),
+        )
+
+
+def test_feed_has_no_fake_columns_and_tables_require_columns():
+    with pytest.raises(HTTPException):
+        service.validate_configuration("activities", config())
+    with pytest.raises(HTTPException):
+        service.validate_configuration(
+            "warehouse-products", service.Configuration(query={}, columns=[])
+        )
+
+
 async def test_list_filters_organization_personal_owner_and_shared(state):
     session, context, _ = state
     session.scalars.return_value = [row(context), row(context, "shared")]
@@ -226,6 +284,67 @@ async def test_administrator_can_update_shared_with_version(state):
     assert result and result.scope == "shared"
     sql = str(session.scalar.call_args.args[0].compile(dialect=postgresql.dialect()))
     assert "version =" in sql and "tenant_id =" in sql
+
+
+@pytest.mark.parametrize("scope", ["personal", "shared"])
+async def test_member_selects_accessible_default_without_changing_shared_view(state, scope):
+    from app.platform_core.ui_preferences.workspace import WorkspaceLayout
+
+    session, context, audit = state
+    item = row(context, scope)
+    layout = WorkspaceLayout(tool="projects", header_hidden=["feed"])
+    current = SimpleNamespace(version=2, layout=layout.model_dump(mode="json"), updated_at=None)
+    session.scalar.side_effect = [item, current, 3]
+    result = await service.set_default_view(
+        session, context, "tasks", service.DefaultViewUpdate(expected_version=2, view_id=item.id)
+    )
+    assert result.version == 3 and result.layout.list_defaults == {"tasks": item.id}
+    assert result.layout.tool == "projects" and result.layout.header_hidden == ["feed"]
+    sql = session.scalar.call_args_list[0].args[0].compile(dialect=postgresql.dialect())
+    assert "FOR KEY SHARE" in str(sql)
+    assert {context.tenant_id, context.user_id, "tasks", item.id} <= set(sql.params.values())
+    assert "Мои задачи" not in str(audit.call_args)
+    session.add.assert_not_called()
+
+
+async def test_default_cannot_reference_foreign_private_or_other_list(state):
+    session, context, audit = state
+    session.scalar.return_value = None
+    with pytest.raises(HTTPException) as error:
+        await service.set_default_view(
+            session,
+            context,
+            "tasks",
+            service.DefaultViewUpdate(expected_version=0, view_id=uuid4()),
+        )
+    assert error.value.status_code == 404
+    session.commit.assert_not_awaited()
+    audit.assert_not_awaited()
+
+
+async def test_default_uses_workspace_version_and_preserves_other_list_choices(state):
+    from app.platform_core.ui_preferences.workspace import WorkspaceLayout
+
+    session, context, _ = state
+    other = uuid4()
+    current = SimpleNamespace(
+        version=4,
+        layout=WorkspaceLayout(list_defaults={"tasks": uuid4(), "companies": other}).model_dump(
+            mode="json"
+        ),
+        updated_at=None,
+    )
+    session.scalar.side_effect = [current, 5]
+    result = await service.set_default_view(
+        session, context, "tasks", service.DefaultViewUpdate(expected_version=4, view_id=None)
+    )
+    assert result.layout.list_defaults == {"companies": other}
+    session.scalar.side_effect = [current]
+    with pytest.raises(HTTPException) as error:
+        await service.set_default_view(
+            session, context, "tasks", service.DefaultViewUpdate(expected_version=3, view_id=None)
+        )
+    assert error.value.status_code == 409
 
 
 def test_migration_creates_only_view_table_and_guards_downgrade():

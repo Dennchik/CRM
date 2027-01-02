@@ -1,8 +1,11 @@
+import type { ListViewResource } from '@/components/list-views';
+
 export interface WorkspaceLayout {
    tool: 'all' | 'tasks' | 'projects' | 'chats' | 'channels';
    task_scope: 'all' | 'mine';
    task_filter: 'all' | 'active' | 'done';
    header_hidden?: HeaderNavigationKey[];
+   list_defaults?: Partial<Record<ListViewResource, string>>;
 }
 export type HeaderNavigationKey =
    | 'chats'
@@ -24,6 +27,7 @@ export function defaultWorkspace(): WorkspaceLayout {
       task_scope: 'mine',
       task_filter: 'active',
       header_hidden: ['boards', 'feed'],
+      list_defaults: {},
    };
 }
 export function cloneWorkspace(layout: WorkspaceLayout): WorkspaceLayout {
@@ -31,6 +35,7 @@ export function cloneWorkspace(layout: WorkspaceLayout): WorkspaceLayout {
       ...defaultWorkspace(),
       ...layout,
       header_hidden: [...(layout.header_hidden ?? ['boards', 'feed'])],
+      list_defaults: { ...layout.list_defaults },
    };
 }
 

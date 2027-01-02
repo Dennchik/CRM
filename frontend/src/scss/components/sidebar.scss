@@ -85,7 +85,7 @@
    &__nav-item {
       display: flex;
       gap: 1rem;
-      align-items: flex-end;
+      align-items: center;
       justify-content: flex-start;
 
       padding: 0.8rem 0.8rem 0.8rem 0.5rem;
@@ -94,6 +94,8 @@
 
       font-size: 1.4rem;
       color: $color-on-dark-muted;
+
+      transition: background 0.3s ease-in-out;
 
       &.subscription {
          align-items: center;
@@ -127,51 +129,69 @@
 
          min-width: 0;
 
+         font-weight: 300;
          line-height: 1;
+         color: $color-icon;
+         text-align: left;
          text-overflow: ellipsis;
          white-space: nowrap;
 
          opacity: 1;
+         filter: contrast(150%);
 
          transition: opacity 0.3s ease-in-out;
-      }
 
-      span {
          &.is-hidden {
             opacity: 0;
          }
       }
 
       i {
+         width: 18px;
+         height: 18px;
+
          font-size: 1.8rem;
          color: $color-icon;
+
+         filter: contrast(150%);
+
+         transition: color 0.3s ease-in-out;
+      }
+
+      .icon-mail-open {
+         position: relative;
+         bottom: 0;
+         transform: translate(-0, -3px);
+         font-size: 2.3rem;
       }
 
       // .sidebar__nav-item:hover
       &:hover {
-         color: $color-on-dark;
+         color: var(--sidebar-active-linck);
          background: $color-sidebar-hover;
 
+         span,
          i {
-            color: $color-on-dark;
+            color: var(--sidebar-active-linck);
          }
       }
 
       // .sidebar__nav-item--active
       &--active {
          border-left: 3px solid var(--crystal-warning);
-         color: $color-on-dark;
+         color: var(--sidebar-active-linck);
          background: $color-sidebar-active;
 
+         span,
          i {
-            color: $color-on-dark;
+            color: var(--sidebar-active-linck);
          }
       }
    }
 }
 
 .sidebar-desktop {
-   padding: 0.5rem 0;
+   padding: 0.3rem 0;
    border: 1px solid var(--crystal-sidebar-border);
    border-radius: 12px;
    background: rgb(255 255 255 / 6%);
@@ -184,6 +204,12 @@
 
       &:hover {
          background: transparent;
+      }
+
+      &[aria-expanded='true'] {
+         .icon-down-arrow {
+            transform: scale(-1);
+         }
       }
    }
 

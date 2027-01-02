@@ -7,6 +7,7 @@ import {
    documentSections,
 } from '@/modules/warehouse/warehouseNavigation';
 import '@/scss/components/warehouse-register.scss';
+import type { ListViewBinding } from '@/components/list-views';
 import { documentColumns } from '../warehouseColumns';
 import { useAuthStore } from '@/stores/auth';
 import WarehouseDocumentActions from '../components/WarehouseDocumentActions.vue';
@@ -77,6 +78,8 @@ const {
    load,
    next,
    previous,
+   captureView,
+   applyView,
 } = useStockQuery<StockDocument>(() => ({
    resource: 'documents',
    params: {
@@ -97,7 +100,34 @@ function applyFilters() {
    else filters.value = nextFilters;
 }
 
-watch([kind, status], applyFilters);
+let restoringView = false;
+watch(
+   [kind, status],
+   () => {
+      if (!restoringView) applyFilters();
+   },
+   { flush: 'sync' }
+);
+const views = computed<ListViewBinding>(() => ({
+   resource: `warehouse-documents-${section.value || 'all'}`,
+   capture: captureView,
+   apply: (values) =>
+      applyView(values, () => {
+         restoringView = true;
+         try {
+            searchInput.value = values.search ?? '';
+            kind.value = section.value ? '' : (values.kind ?? '');
+            status.value = values.status ?? '';
+            filters.value = {
+               search: searchInput.value,
+               kind: kind.value,
+               status: status.value,
+            };
+         } finally {
+            restoringView = false;
+         }
+      }),
+}));
 watch(section, () => {
    filters.value = {
       search: searchInput.value.trim(),
@@ -193,6 +223,7 @@ const formatDate = (value: string | null | undefined) =>
             {{ error }}
          </p>
          <WarehouseTable
+            :views="views"
             :loading="loading"
             :row-link="
                (row) => ({

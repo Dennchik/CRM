@@ -3,6 +3,7 @@ import { isAxiosError } from 'axios';
 import { defineStore, storeToRefs } from 'pinia';
 import { api, extractApiError } from '@/core/api';
 import { useAuthStore } from '@/stores/auth';
+import type { ListViewResource } from '@/components/list-views';
 import {
    type WorkspaceLayout,
    type WorkspacePreference,
@@ -60,7 +61,7 @@ const useWorkspacePreferenceStore = defineStore('workspace-preferences', () => {
          if (request === controller) loading.value = false;
       }
    }
-   async function save(layout: WorkspaceLayout): Promise<boolean> {
+   async function write(path: string, values: object): Promise<boolean> {
       if (
          !identity.value ||
          !ready.value ||
@@ -77,10 +78,10 @@ const useWorkspacePreferenceStore = defineStore('workspace-preferences', () => {
       error.value = '';
       try {
          const { data } = await api.put<WorkspacePreference>(
-            PATH,
+            path,
             {
                expected_version: preference.value.version,
-               layout,
+               ...values,
             },
             {
                signal: controller.signal,
@@ -104,6 +105,9 @@ const useWorkspacePreferenceStore = defineStore('workspace-preferences', () => {
          if (request === controller) saving.value = false;
       }
    }
+   const save = (layout: WorkspaceLayout) => write(PATH, { layout });
+   const setListDefault = (resource: ListViewResource, viewId: string | null) =>
+      write(`/platform/list-views/${resource}/default`, { view_id: viewId });
    watch(
       identity,
       () => {
@@ -130,10 +134,16 @@ const useWorkspacePreferenceStore = defineStore('workspace-preferences', () => {
       conflict,
       load,
       save,
+      setListDefault,
    };
 });
 
 export function useWorkspacePreferences() {
    const store = useWorkspacePreferenceStore();
-   return { ...storeToRefs(store), load: store.load, save: store.save };
+   return {
+      ...storeToRefs(store),
+      load: store.load,
+      save: store.save,
+      setListDefault: store.setListDefault,
+   };
 }

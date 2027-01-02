@@ -12,6 +12,8 @@ import {
 import type { RouteLocationRaw } from 'vue-router';
 import Collapse from '@/assets/collapse';
 import DataTable from '@/components/DataTable.vue';
+import SavedListViews from '@/components/SavedListViews.vue';
+import type { ListViewBinding } from '@/components/list-views';
 import type { DataTableColumn } from '@/components/data-table.types';
 import { useAuthStore } from '@/stores/auth';
 import '@/scss/components/warehouse-register.scss';
@@ -28,6 +30,7 @@ const props = defineProps<{
    loading?: boolean;
    sortField?: string;
    sortDirection?: 'asc' | 'desc';
+   views?: ListViewBinding;
 }>();
 const emit = defineEmits<{
    'update:selected': [value: string[]];
@@ -172,6 +175,15 @@ watch(storageKey, () => {
          table-class="warehouse-register__table"
          :empty="!loading && !rows.length && !!$slots.empty"
       >
+         <template v-if="views" #toolbar="{ columns, applyColumns }">
+            <SavedListViews
+               :resource="views.resource"
+               :columns="columns"
+               :apply-columns="applyColumns"
+               :capture-query="views.capture"
+               :apply-query="views.apply"
+            />
+         </template>
          <template #header-__selection>
             <div class="warehouse-register__selection-tools" @click.stop>
                <input

@@ -1,7 +1,22 @@
 import type { DataTableColumnPreference } from './data-table.types';
 
 export type ListViewResource =
-   'tasks' | 'companies' | 'contacts' | 'leads' | 'deals';
+   | 'tasks'
+   | 'companies'
+   | 'contacts'
+   | 'leads'
+   | 'deals'
+   | 'activities'
+   | 'warehouse-warehouses'
+   | 'warehouse-products'
+   | 'warehouse-balances'
+   | 'warehouse-movements'
+   | `warehouse-documents-${'all' | 'receipt' | 'issue' | 'transfer' | 'adjustment'}`;
+export interface ListViewBinding {
+   resource: ListViewResource;
+   capture: () => Record<string, string | undefined>;
+   apply: (query: Record<string, string>) => Promise<void>;
+}
 export interface ListViewConfiguration {
    query: Record<string, string>;
    columns: DataTableColumnPreference[];
@@ -29,6 +44,29 @@ const QUERY_KEYS: Record<ListViewResource, readonly string[]> = {
    contacts: ['search', 'archived'],
    leads: ['search', 'status', 'archived'],
    deals: ['search', 'status', 'pipeline', 'archived'],
+   activities: ['kind', 'deal'],
+   'warehouse-warehouses': ['search', 'archived', 'sort', 'dir', 'size'],
+   'warehouse-products': ['search', 'archived', 'sort', 'dir', 'size'],
+   'warehouse-balances': ['search', 'sort', 'dir', 'size'],
+   'warehouse-movements': ['sort', 'dir', 'size'],
+   'warehouse-documents-all': [
+      'search',
+      'kind',
+      'status',
+      'sort',
+      'dir',
+      'size',
+   ],
+   'warehouse-documents-receipt': ['search', 'status', 'sort', 'dir', 'size'],
+   'warehouse-documents-issue': ['search', 'status', 'sort', 'dir', 'size'],
+   'warehouse-documents-transfer': ['search', 'status', 'sort', 'dir', 'size'],
+   'warehouse-documents-adjustment': [
+      'search',
+      'status',
+      'sort',
+      'dir',
+      'size',
+   ],
 };
 
 // Адрес, идентификатор организации, страница и посторонние параметры не сохраняются.
@@ -68,4 +106,14 @@ export function viewFingerprint(configuration: ListViewConfiguration) {
             label: label ?? '',
          })),
    });
+}
+
+export function hasExplicitViewQuery(
+   resource: ListViewResource,
+   query: Record<string, unknown>
+) {
+   return (
+      query.page !== undefined ||
+      Object.keys(viewQuery(resource, query)).length > 0
+   );
 }

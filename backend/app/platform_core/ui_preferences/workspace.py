@@ -2,6 +2,7 @@
 
 from datetime import datetime
 from typing import Annotated, Literal
+from uuid import UUID
 
 from fastapi import HTTPException
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -13,6 +14,7 @@ from sqlalchemy.sql.dml import ReturningInsert, ReturningUpdate
 from app.core.tenant import TenantContext
 from app.platform_core.audit.service import identity_audit_recorder
 from app.platform_core.ui_preferences.models import PersonalWorkspacePreference as Preference
+from app.platform_core.ui_preferences.views import RESOURCE_PERMISSIONS
 
 HeaderNavigationKey = Literal[
     "chats", "calls", "calendar", "mail", "notifications", "documents", "disk", "boards", "feed"
@@ -31,6 +33,14 @@ class WorkspaceLayout(BaseModel):
     header_hidden: list[HeaderNavigationKey] = Field(
         default_factory=default_header_hidden, max_length=9
     )
+    list_defaults: dict[str, UUID] = Field(default_factory=dict, max_length=15)
+
+    @field_validator("list_defaults")
+    @classmethod
+    def known_list_defaults(cls, value: dict[str, UUID]) -> dict[str, UUID]:
+        if set(value) - RESOURCE_PERMISSIONS.keys():
+            raise ValueError("Неизвестный список представлений.")
+        return value
 
     @field_validator("header_hidden")
     @classmethod
@@ -71,9 +81,22 @@ async def read_workspace(session: AsyncSession, context: TenantContext) -> Works
 
 
 async def save_workspace(
-    session: AsyncSession, context: TenantContext, data: WorkspaceUpdate
+    session: AsyncSession,
+    context: TenantContext,
+    data: WorkspaceUpdate,
+    *,
+    list_defaults: dict[str, UUID] | None = None,
 ) -> WorkspaceResponse:
-    layout = data.layout.model_dump()
+    # Обычное сохранение рабочего стола не изменяет выбор списков, в том числе у старого клиента.
+    if list_defaults is None:
+        existing = await session.get(Preference, (context.tenant_id, context.user_id))
+        stored = existing.layout.get("list_defaults", {}) if existing else {}
+    else:
+        stored = list_defaults
+    saved_layout = WorkspaceLayout.model_validate(
+        data.layout.model_dump() | {"list_defaults": stored}
+    )
+    layout = saved_layout.model_dump(mode="json")
     statement: ReturningInsert[int] | ReturningUpdate[int]
     if data.expected_version == 0:
         statement = (
@@ -114,4 +137,4 @@ async def save_workspace(
         details={"version": version},
     )
     await session.commit()
-    return WorkspaceResponse(version=version, layout=data.layout)
+    return WorkspaceResponse(version=version, layout=saved_layout)

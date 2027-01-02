@@ -20,7 +20,7 @@ const panelId = useId();
 const expanded = shallowRef(true);
 let collapse: Collapse | undefined;
 const items = computed(() => [
-   { key: 'all', label: 'Чаты', icon: 'pi pi-comments', available: true },
+   { key: 'all', label: 'Чаты', icon: 'icon icon-comments', available: true },
    ...(access.hasCapability('messenger', 'messenger.channels')
       ? [
            {
@@ -35,25 +35,30 @@ const items = computed(() => [
    {
       key: 'calendar',
       label: 'Календарь',
-      icon: 'pi pi-calendar',
+      icon: 'icon icon-calendar-date',
       available: false,
    },
    {
       key: 'documents',
       label: 'Документы',
-      icon: 'pi pi-file',
+      icon: 'icon icon-clipboard-list',
       available: false,
    },
    { key: 'boards', label: 'Доски', icon: 'pi pi-th-large', available: false },
    { key: 'disk', label: 'Диск', icon: 'pi pi-folder', available: false },
-   { key: 'mail', label: 'Почта', icon: 'pi pi-envelope', available: false },
+   {
+      key: 'mail',
+      label: 'Почта',
+      icon: 'icon icon-mail-open',
+      available: false,
+   },
    ...(access.canOpen('tasks', 'task.view') &&
    access.hasCapability('tasks', 'tasks.projects')
       ? [
            {
               key: 'projects',
               label: 'Проекты',
-              icon: 'pi pi-objects-column',
+              icon: 'icon icon-folders',
               available: true,
            },
         ]
@@ -104,8 +109,8 @@ onScopeDispose(() => collapse?.destroy());
          <i class="icon icon-work-desk" aria-hidden="true" />
          <span :class="{ 'is-hidden': props.collapsed }">Рабочий стол</span>
          <i
-            class="pi sidebar-desktop__chevron"
-            :class="expanded ? 'pi-angle-up' : 'pi-angle-down'"
+            class="icon icon-down-arrow sidebar-desktop__chevron"
+            :class="{ 'is-expanded': expanded }"
             aria-hidden="true"
          />
       </button>

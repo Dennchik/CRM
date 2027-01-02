@@ -2,6 +2,7 @@
 import {
    computed,
    nextTick,
+   onMounted,
    onScopeDispose,
    shallowRef,
    useId,
@@ -13,6 +14,7 @@ import CustomSelect from '@/core/CustomSelect.vue';
 import { confirmAction } from '@/core/confirmation';
 import { extractApiError } from '@/core/api';
 import { useListViews } from './useListViews';
+import { useDefaultListView } from './useDefaultListView';
 import {
    applyViewQuery,
    viewQuery,
@@ -24,11 +26,16 @@ import {
 import type { DataTableColumnPreference } from './data-table.types';
 import '@/scss/components/saved-list-views.scss';
 
-const props = defineProps<{
-   resource: ListViewResource;
-   columns: DataTableColumnPreference[];
-   applyColumns: (columns: DataTableColumnPreference[]) => Promise<boolean>;
-}>();
+const props = withDefaults(
+   defineProps<{
+      resource: ListViewResource;
+      columns?: DataTableColumnPreference[];
+      applyColumns?: (columns: DataTableColumnPreference[]) => Promise<boolean>;
+      captureQuery?: () => Record<string, string | undefined>;
+      applyQuery?: (query: Record<string, string>) => Promise<void>;
+   }>(),
+   { columns: () => [] }
+);
 const route = useRoute(),
    router = useRouter();
 const {
@@ -65,11 +72,11 @@ const options = computed(() => [
    { value: '', label: 'Текущее представление' },
    ...items.value.map((item) => ({
       value: item.id,
-      label: `${item.name}${item.scope === 'shared' ? ' · Для всех' : ''}`,
+      label: `${item.name}${item.scope === 'shared' ? ' · Для всех' : ''}${item.id === defaultId.value ? ' · По умолчанию' : ''}`,
    })),
 ]);
 const current = () => ({
-   query: viewQuery(props.resource, route.query),
+   query: viewQuery(props.resource, props.captureQuery?.() ?? route.query),
    columns: props.columns.map((column) => ({ ...column })),
 });
 const changed = computed(
@@ -78,6 +85,50 @@ const changed = computed(
       viewFingerprint(current()) !==
          viewFingerprint(selected.value.configuration)
 );
+const {
+   defaultId,
+   defaultReady,
+   defaultBusy,
+   defaultError,
+   setDefault,
+   markInteracted,
+   reloadDefaults,
+} = useDefaultListView({
+   resource: () => props.resource,
+   identity: () => identity.value,
+   ready: () => ready.value && !loading.value,
+   items: () => items.value,
+   query: () => current().query,
+   routeQuery: () => route.query,
+   apply,
+});
+const defaultMissing = computed(
+   () =>
+      ready.value &&
+      !!defaultId.value &&
+      !items.value.some((item) => item.id === defaultId.value)
+);
+onMounted(() => {
+   document.addEventListener('pointerdown', markInteracted, true);
+   document.addEventListener('keydown', markInteracted, true);
+});
+onScopeDispose(() => {
+   document.removeEventListener('pointerdown', markInteracted, true);
+   document.removeEventListener('keydown', markInteracted, true);
+});
+function refreshViews() {
+   void load();
+   void reloadDefaults();
+}
+async function chooseDefault(event: Event) {
+   const input = event.target as HTMLInputElement;
+   const enabled = input.checked;
+   if (await setDefault(enabled ? selectedId.value : null))
+      notice.value = enabled
+         ? 'Представление выбрано по умолчанию.'
+         : 'Выбор по умолчанию сброшен.';
+   input.checked = !!selectedId.value && defaultId.value === selectedId.value;
+}
 
 async function apply(id: string | number | null) {
    const item = items.value.find((row) => row.id === id);
@@ -89,21 +140,28 @@ async function apply(id: string | number | null) {
    notice.value = '';
    error.value = '';
    try {
-      const failure = await router.push({
-         query: applyViewQuery(
-            props.resource,
-            route.query,
-            item.configuration.query
-         ) as LocationQueryRaw,
-         hash: route.hash,
-      });
+      const failure = props.applyQuery
+         ? await props.applyQuery(
+              viewQuery(props.resource, item.configuration.query)
+           )
+         : await router.push({
+              query: applyViewQuery(
+                 props.resource,
+                 route.query,
+                 item.configuration.query
+              ) as LocationQueryRaw,
+              hash: route.hash,
+           });
       if (
          key !== identity.value ||
          route.path !== path ||
          (failure && failure.type !== 16)
       )
          return;
-      if (await props.applyColumns(item.configuration.columns))
+      if (
+         !props.applyColumns ||
+         (await props.applyColumns(item.configuration.columns))
+      )
          notice.value = 'Представление применено.';
    } catch (failure) {
       if (key === identity.value) error.value = extractApiError(failure);
@@ -181,7 +239,7 @@ onScopeDispose(() => dialog.value?.close());
                :options="options"
                accessible-label="Сохранённое представление"
                selection-style="check"
-               :disabled="!ready || busy || applying"
+               :disabled="!ready || busy || defaultBusy || applying"
                @update:model-value="apply"
             />
          </div>
@@ -214,11 +272,45 @@ onScopeDispose(() => dialog.value?.close());
             type="button"
             :disabled="loading || busy || applying"
             aria-label="Обновить список представлений"
-            @click="load"
+            @click="refreshViews"
          >
             <span aria-hidden="true">↻</span>
          </button>
+         <label
+            class="saved-list-views__check"
+            title="Применять выбранный вариант при открытии списка"
+         >
+            <input
+               type="checkbox"
+               :checked="!!selectedId && defaultId === selectedId"
+               :disabled="
+                  !selectedId ||
+                  !ready ||
+                  !defaultReady ||
+                  busy ||
+                  defaultBusy ||
+                  applying
+               "
+               @change="chooseDefault"
+            />По умолчанию
+         </label>
+         <button
+            v-if="defaultMissing"
+            class="button"
+            type="button"
+            :disabled="!defaultReady || defaultBusy"
+            @click="setDefault(null)"
+         >
+            <span>Сбросить выбор по умолчанию</span>
+         </button>
       </div>
+      <p v-if="defaultMissing" class="saved-list-views__notice">
+         Представление по умолчанию удалено или недоступно. Автоматическое
+         применение недоступно.
+      </p>
+      <p v-if="defaultError" class="saved-list-views__error" role="alert">
+         {{ defaultError }}
+      </p>
       <p v-if="error && !editing" class="saved-list-views__error" role="alert">
          {{ error }}
       </p>
@@ -248,7 +340,11 @@ onScopeDispose(() => dialog.value?.close());
                   :disabled="busy"
             /></label>
             <p>
-               Сохраняются применённые условия поиска, сортировка и столбцы.
+               {{
+                  columns.length
+                     ? 'Сохраняются применённые условия поиска, сортировка и столбцы.'
+                     : 'Сохраняются применённые фильтры ленты.'
+               }}
                Номер страницы и несохранённый текст поиска не включаются.
             </p>
             <label class="saved-list-views__check"

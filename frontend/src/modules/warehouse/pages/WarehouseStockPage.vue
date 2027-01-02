@@ -26,10 +26,21 @@ const {
    load,
    next,
    previous,
+   captureView,
+   applyView,
 } = useStockQuery<StockBalance>(() => ({
    resource: 'balances',
    params: { search: search.value || undefined },
 }));
+
+const views = {
+   resource: 'warehouse-balances' as const,
+   capture: captureView,
+   apply: (values: Record<string, string>) =>
+      applyView(values, () => {
+         searchInput.value = search.value = values.search ?? '';
+      }),
+};
 
 const columns = [
    { key: 'product', sortable: true, label: 'Товар', locked: true },
@@ -97,6 +108,7 @@ function applySearch() {
          в списке.
       </p>
       <WarehouseTable
+         :views="views"
          :loading="loading"
          :row-link="
             (row) => ({

@@ -1,7 +1,7 @@
 """Личные и общие снимки условий и столбцов списков."""
 
 from datetime import datetime
-from typing import Annotated, Literal, NoReturn
+from typing import TYPE_CHECKING, Annotated, Literal, NoReturn
 from unicodedata import normalize
 from uuid import UUID, uuid4
 
@@ -19,12 +19,30 @@ from app.platform_core.authorization.permissions import has_permission
 from app.platform_core.ui_preferences.models import SavedListView as View
 from app.platform_core.ui_preferences.service import ColumnPreference
 
+if TYPE_CHECKING:
+    from app.platform_core.ui_preferences.workspace import WorkspaceResponse
+
 RESOURCE_PERMISSIONS = {
     "tasks": "task.view",
     "companies": "company.view",
     "contacts": "contact.view",
     "leads": "lead.view",
     "deals": "deal.view",
+    "activities": "activity.view",
+    **{
+        f"warehouse-{key}": "warehouse.view"
+        for key in (
+            "warehouses",
+            "products",
+            "balances",
+            "movements",
+            "documents-all",
+            "documents-receipt",
+            "documents-issue",
+            "documents-transfer",
+            "documents-adjustment",
+        )
+    },
 }
 QUERY_KEYS = {
     "tasks": {"search", "status", "priority", "due", "roles", "sort", "dir", "size", "archived"},
@@ -32,6 +50,18 @@ QUERY_KEYS = {
     "contacts": {"search", "archived"},
     "leads": {"search", "status", "archived"},
     "deals": {"search", "status", "pipeline", "archived"},
+    "activities": {"kind", "deal"},
+    **{
+        f"warehouse-{key}": {"sort", "dir", "size", "search", "archived"}
+        for key in ("warehouses", "products")
+    },
+    "warehouse-balances": {"search", "sort", "dir", "size"},
+    "warehouse-movements": {"sort", "dir", "size"},
+    "warehouse-documents-all": {"search", "kind", "status", "sort", "dir", "size"},
+    **{
+        f"warehouse-documents-{key}": {"search", "status", "sort", "dir", "size"}
+        for key in ("receipt", "issue", "transfer", "adjustment")
+    },
 }
 TASK_SORTS = {
     "title",
@@ -62,13 +92,13 @@ def can_share(context: TenantContext) -> bool:
 class Configuration(BaseModel):
     model_config = ConfigDict(extra="forbid")
     query: dict[str, Annotated[str, Field(strict=True, max_length=200)]] = Field(max_length=12)
-    columns: list[ColumnPreference] = Field(min_length=1, max_length=150)
+    columns: list[ColumnPreference] = Field(default_factory=list, max_length=150)
 
     @model_validator(mode="after")
     def unique_columns(self) -> "Configuration":
         if len({c.key for c in self.columns}) != len(self.columns):
             raise ValueError("Столбец указан повторно.")
-        if not any(c.visible for c in self.columns):
+        if self.columns and not any(c.visible for c in self.columns):
             raise ValueError("Выберите хотя бы один столбец.")
         return self
 
@@ -92,6 +122,12 @@ class ViewUpdate(ViewInput):
     expected_version: Annotated[int, Field(strict=True, ge=1)]
 
 
+class DefaultViewUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    expected_version: Annotated[int, Field(strict=True, ge=0)]
+    view_id: UUID | None
+
+
 class ViewResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: UUID
@@ -111,6 +147,11 @@ def validate_configuration(resource: str, data: Configuration) -> None:
     query = data.query
     if set(query) - QUERY_KEYS[resource]:
         fail(422, "invalid_view_query", "Сохранение этих условий списка не поддерживается.")
+    if resource == "activities":
+        if data.columns:
+            fail(422, "invalid_view_columns", "Лента активностей сохраняет только фильтры.")
+    elif not data.columns:
+        fail(422, "invalid_view_columns", "Выберите столбцы таблицы.")
     choices = {"archived": {"true"}}
     if resource == "tasks":
         choices |= {
@@ -135,6 +176,35 @@ def validate_configuration(resource: str, data: Configuration) -> None:
                 UUID(query["pipeline"])
             except ValueError:
                 fail(422, "invalid_view_query", "Неверный идентификатор воронки.")
+    elif resource == "activities":
+        choices["kind"] = {"call", "email", "meeting", "note", "other"}
+        if "deal" in query:
+            try:
+                UUID(query["deal"])
+            except ValueError:
+                fail(422, "invalid_view_query", "Неверный идентификатор сделки.")
+    elif resource.startswith("warehouse-"):
+        choices |= {"dir": {"asc", "desc"}, "size": {"5", "10", "20", "50", "100"}}
+        if resource in {"warehouse-warehouses", "warehouse-products"}:
+            choices["sort"] = {"name", "code", "detail", "state"}
+        elif resource == "warehouse-balances":
+            choices["sort"] = {
+                "default",
+                "product",
+                "warehouse_name",
+                "unit",
+                "on_hand",
+                "reserved",
+                "available",
+            }
+        elif resource == "warehouse-movements":
+            choices["sort"] = {"default", "date", "quantity", "unit"}
+        else:
+            choices |= {
+                "sort": {"default", "name", "status", "date", "warehouse", "lines", "comment"},
+                "kind": {"receipt", "issue", "transfer", "adjustment", "reversal"},
+                "status": {"draft", "posted", "cancelled", "reversed"},
+            }
     if any(key in query and query[key] not in allowed for key, allowed in choices.items()):
         fail(422, "invalid_view_query", "Недопустимое значение условия списка.")
 
@@ -144,6 +214,40 @@ def visible(context: TenantContext, resource: str) -> tuple[ColumnElement[bool],
         View.tenant_id == context.tenant_id,
         View.resource == resource,
         or_(View.scope == "shared", View.owner_id == context.user_id),
+    )
+
+
+async def set_default_view(
+    session: AsyncSession, context: TenantContext, resource: str, data: DefaultViewUpdate
+) -> "WorkspaceResponse":
+    from app.platform_core.ui_preferences import workspace
+
+    check_resource(context, resource)
+    if data.view_id is not None:
+        item = await session.scalar(
+            select(View)
+            .where(*visible(context, resource), View.id == data.view_id)
+            .with_for_update(read=True, key_share=True)
+        )
+        if item is None:
+            fail(404, "view_not_found", "Представление не найдено или недоступно.")
+    current = await workspace.read_workspace(session, context)
+    if current.version != data.expected_version:
+        fail(
+            409,
+            "workspace_preference_conflict",
+            "Настройки изменились. Обновите их перед выбором представления.",
+        )
+    defaults = dict(current.layout.list_defaults)
+    if data.view_id is None:
+        defaults.pop(resource, None)
+    else:
+        defaults[resource] = data.view_id
+    return await workspace.save_workspace(
+        session,
+        context,
+        workspace.WorkspaceUpdate(expected_version=data.expected_version, layout=current.layout),
+        list_defaults=defaults,
     )
 
 

@@ -1,0 +1,284 @@
+{
+  "started_at": "2027-01-02T08:19:28.564896+00:00",
+  "tenant_id": "f43d31eb-9ff4-4afa-84bc-d797bdfba551",
+  "checks": [
+    {
+      "name": "Список представлений доступен владельцу",
+      "passed": true
+    },
+    {
+      "name": "Личное представление создано",
+      "passed": true
+    },
+    {
+      "name": "Повторное чтение сохраняет условия, порядок и видимость столбцов",
+      "passed": true
+    },
+    {
+      "name": "Администратор не видит чужой личный вариант",
+      "passed": true
+    },
+    {
+      "name": "Администратор не изменяет чужой личный вариант",
+      "passed": true
+    },
+    {
+      "name": "Повтор названия без учёта регистра отклонён",
+      "passed": true
+    },
+    {
+      "name": "Общий вариант создан отдельно от личного",
+      "passed": true
+    },
+    {
+      "name": "Общий вариант доступен другому сотруднику",
+      "passed": true
+    },
+    {
+      "name": "Конкурентное обновление: один успех и один конфликт",
+      "passed": true
+    },
+    {
+      "name": "Устаревшая версия не удаляет представление",
+      "passed": true
+    },
+    {
+      "name": "Условия другого списка не смешиваются",
+      "passed": true
+    },
+    {
+      "name": "Представление списка companies сохранено",
+      "passed": true
+    },
+    {
+      "name": "Представление списка contacts сохранено",
+      "passed": true
+    },
+    {
+      "name": "Представление списка leads сохранено",
+      "passed": true
+    },
+    {
+      "name": "Представление списка deals сохранено",
+      "passed": true
+    },
+    {
+      "name": "Параметр чужой организации не сохраняется",
+      "passed": true
+    },
+    {
+      "name": "Создание представления activities",
+      "passed": true
+    },
+    {
+      "name": "Повторное чтение условий activities",
+      "passed": true
+    },
+    {
+      "name": "Создание представления warehouse-warehouses",
+      "passed": true
+    },
+    {
+      "name": "Повторное чтение условий warehouse-warehouses",
+      "passed": true
+    },
+    {
+      "name": "Создание представления warehouse-products",
+      "passed": true
+    },
+    {
+      "name": "Повторное чтение условий warehouse-products",
+      "passed": true
+    },
+    {
+      "name": "Создание представления warehouse-balances",
+      "passed": true
+    },
+    {
+      "name": "Повторное чтение условий warehouse-balances",
+      "passed": true
+    },
+    {
+      "name": "Создание представления warehouse-movements",
+      "passed": true
+    },
+    {
+      "name": "Повторное чтение условий warehouse-movements",
+      "passed": true
+    },
+    {
+      "name": "Создание представления warehouse-documents-all",
+      "passed": true
+    },
+    {
+      "name": "Повторное чтение условий warehouse-documents-all",
+      "passed": true
+    },
+    {
+      "name": "Создание представления warehouse-documents-receipt",
+      "passed": true
+    },
+    {
+      "name": "Повторное чтение условий warehouse-documents-receipt",
+      "passed": true
+    },
+    {
+      "name": "Создание представления warehouse-documents-issue",
+      "passed": true
+    },
+    {
+      "name": "Повторное чтение условий warehouse-documents-issue",
+      "passed": true
+    },
+    {
+      "name": "Создание представления warehouse-documents-transfer",
+      "passed": true
+    },
+    {
+      "name": "Повторное чтение условий warehouse-documents-transfer",
+      "passed": true
+    },
+    {
+      "name": "Создание представления warehouse-documents-adjustment",
+      "passed": true
+    },
+    {
+      "name": "Повторное чтение условий warehouse-documents-adjustment",
+      "passed": true
+    },
+    {
+      "name": "Чужие условия отклонены для warehouse-documents-receipt",
+      "passed": true
+    },
+    {
+      "name": "Чужие условия отклонены для warehouse-movements",
+      "passed": true
+    },
+    {
+      "name": "Чужие условия отклонены для activities",
+      "passed": true
+    },
+    {
+      "name": "Личный вариант выбран по умолчанию",
+      "passed": true
+    },
+    {
+      "name": "Выбор по умолчанию сохраняется при повторном чтении",
+      "passed": true
+    },
+    {
+      "name": "Чужой личный выбор не отображается администратору",
+      "passed": true
+    },
+    {
+      "name": "Чужое личное представление нельзя выбрать по умолчанию",
+      "passed": true
+    },
+    {
+      "name": "Общий вариант можно выбрать лично без изменения его состава",
+      "passed": true
+    },
+    {
+      "name": "Изменение меню старым клиентом не сбрасывает выбор списков",
+      "passed": true
+    },
+    {
+      "name": "Устаревшая версия настроек отклонена",
+      "passed": true
+    },
+    {
+      "name": "Сброс выбора сохраняет настройки меню",
+      "passed": true
+    },
+    {
+      "name": "Конкурентный выбор по умолчанию не перезаписывает настройки",
+      "passed": true
+    }
+  ],
+  "passed": true,
+  "new_accounts_created": 0,
+  "accounts_modified": 0,
+  "preferences_restored": true,
+  "cleanup": [
+    {
+      "view_id": "0f549f46-5bac-4684-8a50-b05504268d6b",
+      "removed": true
+    },
+    {
+      "view_id": "a2553979-e4e9-451d-9538-38889e4afee7",
+      "removed": true
+    },
+    {
+      "view_id": "223cced2-8fd7-475d-9b28-61dd1e3ff49c",
+      "removed": true
+    },
+    {
+      "view_id": "7e1b3ceb-a89c-4af8-8a09-23365b8694e5",
+      "removed": true
+    },
+    {
+      "view_id": "0cb00259-42dd-4466-a21a-4530d02b3716",
+      "removed": true
+    },
+    {
+      "view_id": "0170133e-a17c-437f-abc1-71a2b6ae70c4",
+      "removed": true
+    },
+    {
+      "view_id": "df6247b4-86f1-4c10-b06f-e56d1e0470e6",
+      "removed": true
+    },
+    {
+      "view_id": "ce520215-272c-4c5a-bec7-eb3ae649dad0",
+      "removed": true
+    },
+    {
+      "view_id": "a60e504e-7a03-49d2-b7b8-13f9480161e7",
+      "removed": true
+    },
+    {
+      "view_id": "35ed8a7d-991d-4170-937e-5b151287ab47",
+      "removed": true
+    },
+    {
+      "view_id": "294c0172-3f3b-4548-921b-be86a93047c8",
+      "removed": true
+    },
+    {
+      "view_id": "42cd6ebf-5445-4896-8a13-09a2b1d9ab0f",
+      "removed": true
+    },
+    {
+      "view_id": "696b0a27-1eec-4158-8ef4-f2c2381c00f4",
+      "removed": true
+    },
+    {
+      "view_id": "ab24959a-b5ba-489a-9a4e-47e742e8ef12",
+      "removed": true
+    },
+    {
+      "view_id": "0576724c-f81a-4a6a-9ad6-7b252c796c9d",
+      "removed": true
+    },
+    {
+      "view_id": "f178129f-0765-46dc-aa6c-68c3b451bbbc",
+      "removed": true
+    }
+  ],
+  "completed_at": "2027-01-02T08:19:31.717408+00:00",
+  "read_only_final_check": {
+    "remaining_acceptance_views": 0,
+    "core_revisions": [
+      "core_0008"
+    ],
+    "acceptance_views_created_and_removed": 16,
+    "tenant_databases_affected": 0
+  },
+  "browser_validation": {
+    "tasks_default_checkbox_visible": true,
+    "disabled_before_selecting_saved_view": true,
+    "checked_in_temporary_tab_without_changing_user_preferences": true,
+    "temporary_tab_closed": true,
+    "saved_default_and_auto_apply_visually_checked": false
+  }
+}

@@ -50,9 +50,40 @@ def test_defaults_are_independent():
     assert service.WorkspaceLayout().task_scope == "mine"
 
 
+@pytest.mark.parametrize("defaults", [{"unknown": str(uuid4())}, {"tasks": "invalid"}])
+def test_default_list_references_are_typed(defaults):
+    with pytest.raises(ValidationError):
+        service.WorkspaceLayout(list_defaults=defaults)
+
+
+@pytest.mark.parametrize("provided", [{}, {"tasks": str(uuid4())}])
+async def test_workspace_save_preserves_default_list_choice(state, provided):
+    session, context, _ = state
+    identifier = uuid4()
+    session.get.return_value = SimpleNamespace(layout={"list_defaults": {"tasks": str(identifier)}})
+    session.scalar.return_value = 3
+    result = await service.save_workspace(
+        session,
+        context,
+        service.WorkspaceUpdate(
+            expected_version=2,
+            layout=service.WorkspaceLayout(tool="projects", list_defaults=provided),
+        ),
+    )
+    assert result.layout.tool == "projects"
+    assert result.layout.list_defaults == {"tasks": identifier}
+    sql = session.scalar.call_args.args[0].compile(dialect=postgresql.dialect())
+    assert sql.params["layout"]["list_defaults"] == {"tasks": str(identifier)}
+
+
 @pytest.fixture
 def state(monkeypatch):
-    session = SimpleNamespace(scalar=AsyncMock(), rollback=AsyncMock(), commit=AsyncMock())
+    session = SimpleNamespace(
+        scalar=AsyncMock(),
+        get=AsyncMock(return_value=None),
+        rollback=AsyncMock(),
+        commit=AsyncMock(),
+    )
     context = TenantContext(tenant_id=uuid4(), user_id=uuid4(), role_code="member")
     audit = AsyncMock()
     monkeypatch.setattr(service.identity_audit_recorder, "record", audit)

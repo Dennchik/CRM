@@ -34,7 +34,7 @@ $color-muted: #5c6985;
 
 $color-border-strong: #c3cfe6;
 $color-border-hover: #93a9d8;
-$color-focus: $color-primary;
+$color-focus: $color-neon-blue;
 $color-focus-outline: rgb(151 84 214);
 $color-focus-ring: rgb(53 84 214 / 24%);
 $color-selection: #cfe0ff;
@@ -44,14 +44,15 @@ $color-hover: #e8eefb;
 $color-navy-950: #081433;
 $color-navy-900: #0d1d47;
 $color-navy-800: #13286a;
-$color-on-dark: #fff;
-$color-on-dark-muted: #c4d2f0;
-$color-on-dark-subtle: #9fb2d9;
+$color-on-dark: rgb(255 255 255);
+$color-on-dark-muted: rgb(196 210 240);
+$color-on-dark-subtle: rgb(159 178 217);
+$color-on-dark-hover: rgb(99 202 241);
 $color-sidebar-start: $color-navy-950;
 $color-sidebar-end: $color-navy-800;
 $color-sidebar-active: rgb(126 166 255 / 22%);
 $color-sidebar-hover: rgb(255 255 255 / 8%);
-$color-icon: #8fb0ef;
+$color-icon: rgb(147 181 251);
 
 // * Фон рабочей области и тема по умолчанию описаны в core/_theme.scss.
 

@@ -1,4 +1,4 @@
-import { onBeforeUnmount, shallowRef, watch } from 'vue';
+import { onScopeDispose, shallowRef, watch } from 'vue';
 
 import { useTableLayout } from '@/assets/table-layout';
 import { api, extractApiError } from '@/core/api';
@@ -53,6 +53,32 @@ export function useStockQuery<T extends object>(query: () => StockQuery) {
    const { offset, pageSize, pageNumber: page } = layout;
    const hasMore = shallowRef(false);
    let controller: AbortController | undefined;
+   let restoringView = false;
+
+   function captureView() {
+      return {
+         ...query().params,
+         sort: layout.sortField.value,
+         dir: layout.sortDirection.value,
+         size: String(pageSize.value),
+      };
+   }
+   async function applyView(
+      values: Record<string, string>,
+      restoreFilters: () => void = () => {}
+   ) {
+      restoringView = true;
+      try {
+         layout.sortField.value = values.sort ?? 'default';
+         layout.sortDirection.value = values.dir === 'desc' ? 'desc' : 'asc';
+         layout.setPageSize(Number(values.size ?? 10));
+         offset.value = 0;
+         restoreFilters();
+      } finally {
+         restoringView = false;
+      }
+      await load(0);
+   }
 
    function clear() {
       controller?.abort();
@@ -137,13 +163,14 @@ export function useStockQuery<T extends object>(query: () => StockQuery) {
    watch(
       () => [auth.tenantId, query()] as const,
       (value, previous) => {
+         if (restoringView) return;
          if (!previous || value[0] !== previous[0]) clear();
          offset.value = 0;
          void load(0);
       },
       { immediate: true, flush: 'sync' }
    );
-   onBeforeUnmount(clear);
+   onScopeDispose(clear);
 
    return {
       items,
@@ -161,5 +188,7 @@ export function useStockQuery<T extends object>(query: () => StockQuery) {
       load,
       next,
       previous,
+      captureView,
+      applyView,
    };
 }

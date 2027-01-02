@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router';
 import { api, extractApiError } from '@/core/api';
 import { useAuthStore } from '@/stores/auth';
 import { useTableLayout } from '@/assets/table-layout';
+import type { ListViewBinding } from '@/components/list-views';
 import { WAREHOUSE_PAGE_SIZES } from '../composables/useStockQuery';
 import { catalogColumns } from '../warehouseColumns';
 import WarehouseTable from '../components/WarehouseTable.vue';
@@ -16,6 +17,7 @@ const auth = useAuthStore();
 const router = useRouter();
 const items = ref<(Warehouse | WarehouseProduct)[]>([]);
 const search = shallowRef('');
+const searchInput = shallowRef('');
 const includeArchived = shallowRef(false);
 const loading = shallowRef(false);
 const saving = shallowRef(false);
@@ -143,6 +145,7 @@ watch(
    { immediate: true, flush: 'sync' }
 );
 function searchItems() {
+   search.value = searchInput.value.trim();
    offset.value = 0;
    void load();
 }
@@ -153,6 +156,29 @@ function turnPage(delta: number) {
 function setPageSize(value: number) {
    if (!loading.value && layout.setPageSize(value)) void load();
 }
+const views = computed<ListViewBinding>(() => ({
+   resource: isWarehouse() ? 'warehouse-warehouses' : 'warehouse-products',
+   capture: () => ({
+      search: search.value,
+      archived: includeArchived.value ? 'true' : undefined,
+      sort: sortField.value,
+      dir: sortDirection.value,
+      size: String(pageSize.value),
+   }),
+   apply: async (values) => {
+      search.value = searchInput.value = values.search ?? '';
+      includeArchived.value = values.archived === 'true';
+      sortField.value = ['name', 'code', 'detail', 'state'].includes(
+         values.sort ?? ''
+      )
+         ? (values.sort as typeof sortField.value)
+         : 'name';
+      sortDirection.value = values.dir === 'desc' ? 'desc' : 'asc';
+      layout.setPageSize(Number(values.size ?? 10));
+      offset.value = 0;
+      await load();
+   },
+}));
 onBeforeUnmount(() => {
    alive = false;
    request?.abort();
@@ -175,7 +201,7 @@ onBeforeUnmount(() => {
             @submit.prevent="searchItems"
          >
             <input
-               v-model="search"
+               v-model="searchInput"
                type="search"
                maxlength="200"
                aria-label="Поиск по коду и названию"
@@ -210,6 +236,7 @@ onBeforeUnmount(() => {
             {{ error }}
          </p>
          <WarehouseTable
+            :views="views"
             :loading="loading"
             :row-link="
                (row) => ({

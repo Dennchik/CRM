@@ -35,11 +35,18 @@ const {
    load,
    next,
    previous,
+   captureView,
+   applyView,
 } = useStockQuery<StockMovement>(() => ({
    resource: 'movements',
    params: { warehouse_id: warehouseId.value, product_id: productId.value },
    enabled: valid.value,
 }));
+const views = {
+   resource: 'warehouse-movements' as const,
+   capture: captureView,
+   apply: (values: Record<string, string>) => applyView(values),
+};
 const columns = [
    { key: 'date', sortable: true, label: 'Дата и время', locked: true },
    { key: 'operation', sortable: false, label: 'Операция' },
@@ -90,6 +97,7 @@ function formatDate(value: string) {
          фактический остаток и в этот журнал не входит.
       </p>
       <WarehouseTable
+         :views="views"
          :loading="loading"
          v-if="valid"
          v-model:selected="selected"
